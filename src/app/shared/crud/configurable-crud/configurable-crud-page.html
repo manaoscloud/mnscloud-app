@@ -16,7 +16,10 @@
             {{ 'New' | transloco }}
           </button>
         }
-        <mns-report-problem-button [context]="reportContext()" />
+        <!-- The list footer carries Report problem; a read-only list has no footer action, so it stays here. -->
+        @if (config.readOnly) {
+          <mns-report-problem-button [context]="reportContext()" />
+        }
       </div>
     </header>
 

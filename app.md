@@ -510,6 +510,10 @@ save, and any new one) uses one global design, based on the topbar Activity Cent
   generic CRUD form/collection dialogs already include it and pass resource, mode and record UUID
   (`reportContext()`); component dialogs add the element and import `ReportProblemButtonComponent`
   (included in `CONFIGURABLE_CRUD_IMPORTS`).
+- A collection dialog (list in a dialog) follows the CRUD list identity: its header carries only
+  list actions (Refresh, New) and Report problem lives once in the list footer, beside the
+  paginator, anchored right above the dialog footer (Close). Only a read-only collection dialog,
+  whose footer has no support action, keeps the header button.
 - The report records the window title and these details in `systemInfo.context`, never form values.
 - `npm run check:dialog-report` (part of `verify:changed`, app-wide, no allowlist) fails on a
   header without the button. A header that must not carry it documents
