@@ -97,6 +97,9 @@ export function documentVersionVerificationText(
     }
     return t('documents.scan.unverified');
   }
+  if (engine.startsWith('clamav+')) {
+    return t('documents.scan.verifiedAntivirus');
+  }
   return t('documents.scan.verified');
 }
 

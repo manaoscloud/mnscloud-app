@@ -16,6 +16,7 @@ export const GED_AUDIT_ACTION_OPTIONS: readonly ConfigurableCrudOption[] = [
   { value: 'document.reviewed', label: 'ged.audit.actions.document.reviewed' },
   { value: 'version.ready', label: 'ged.audit.actions.version.ready' },
   { value: 'version.rejected', label: 'ged.audit.actions.version.rejected' },
+  { value: 'version.quarantined', label: 'ged.audit.actions.version.quarantined' },
   { value: 'version.cancelled', label: 'ged.audit.actions.version.cancelled' },
   { value: 'version.downloaded', label: 'ged.audit.actions.version.downloaded' },
   { value: 'version.portal-downloaded', label: 'ged.audit.actions.version.portal-downloaded' },
