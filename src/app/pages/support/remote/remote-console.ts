@@ -340,6 +340,14 @@ const EVENT_ICONS: Record<string, string> = {
         }
         :host {
           padding: 12px 16px 16px;
+          height: auto;
+        }
+        /* One column: the panels stack at their natural height instead of sharing the viewport. */
+        .workspace {
+          flex: none;
+        }
+        .panel {
+          min-height: auto;
         }
       }
       /* Each column is a platform card (same surface, radius and border as .app-card). */
