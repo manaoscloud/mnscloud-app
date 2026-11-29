@@ -67,12 +67,12 @@ const DIALOG_STYLES = `
     font-size: 0.9375rem;
   }
   .meta {
-    color: var(--mat-sys-on-surface-variant);
+    color: var(--mat-sys-color-on-surface-variant);
     font-size: 0.8125rem;
     overflow-wrap: anywhere;
   }
   .block {
-    border: 1px solid var(--mat-sys-outline-variant, #ccc);
+    border: 1px solid var(--mat-sys-color-outline-variant);
     border-radius: 10px;
     padding: 8px 10px;
     margin-bottom: 8px;
@@ -93,16 +93,16 @@ const DIALOG_STYLES = `
     padding: 8px 12px;
     border-radius: 8px;
     font-size: 0.875rem;
-    background: var(--mat-sys-tertiary-container, #ffd8e4);
-    color: var(--mat-sys-on-tertiary-container, #31111d);
+    background: var(--mns-note-container);
+    color: var(--mns-on-note-container);
   }
   .problems {
     margin: 4px 0;
     padding: 8px 12px 8px 28px;
     border-radius: 8px;
     font-size: 0.875rem;
-    background: var(--mat-sys-error-container, #f9dedc);
-    color: var(--mat-sys-on-error-container, #410e0b);
+    background: var(--mat-sys-color-error-container);
+    color: var(--mat-sys-color-on-error-container);
   }
   textarea {
     font-family: monospace;

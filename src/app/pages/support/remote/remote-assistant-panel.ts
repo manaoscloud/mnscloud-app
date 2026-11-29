@@ -116,10 +116,26 @@ export type RunbookRequest = {
       }
       .head h2 {
         margin: 0;
-        font-size: 1rem;
+        font-size: 1.125rem;
+        font-weight: 500;
+      }
+      /* Manual/Copiloto: a segmented switch in the theme colors. */
+      .head mat-button-toggle-group {
+        --mat-standard-button-toggle-shape: 20px;
+        --mat-standard-button-toggle-height: 36px;
+        --mat-standard-button-toggle-divider-color: var(--mat-sys-color-outline-variant);
+        --mat-standard-button-toggle-text-color: var(--mat-sys-color-on-surface);
+        --mat-standard-button-toggle-background-color: transparent;
+        --mat-standard-button-toggle-selected-state-background-color: var(
+          --mat-sys-color-primary-container
+        );
+        --mat-standard-button-toggle-selected-state-text-color: var(
+          --mat-sys-color-on-primary-container
+        );
+        border-color: var(--mat-sys-color-outline-variant);
       }
       .meta {
-        color: var(--mat-sys-on-surface-variant);
+        color: var(--mat-sys-color-on-surface-variant);
         font-size: 0.8125rem;
         overflow-wrap: anywhere;
       }
@@ -170,16 +186,17 @@ export type RunbookRequest = {
       }
       .bubble.user {
         align-self: flex-end;
-        background: var(--mat-sys-secondary-container, #e8def8);
+        background: var(--mat-sys-color-primary-container);
+        color: var(--mat-sys-color-on-primary-container);
       }
       .bubble.assistant {
         align-self: flex-start;
-        background: var(--mat-sys-surface-container-highest, #333);
+        background: var(--mat-sys-color-surface-container-highest);
       }
       .when {
         display: block;
         margin-top: 4px;
-        color: var(--mat-sys-on-surface-variant);
+        color: var(--mat-sys-color-on-surface-variant);
         font-size: 0.6875rem;
       }
       .notice {
@@ -190,18 +207,18 @@ export type RunbookRequest = {
         border-radius: 8px;
         font-size: 0.875rem;
         overflow-wrap: anywhere;
-        color: var(--mat-sys-on-error-container, #410e0b);
-        background: var(--mat-sys-error-container, #f9dedc);
+        color: var(--mat-sys-color-on-error-container);
+        background: var(--mat-sys-color-error-container);
       }
       .thinking {
         display: flex;
         align-items: center;
         gap: 8px;
-        color: var(--mat-sys-on-surface-variant);
+        color: var(--mat-sys-color-on-surface-variant);
         font-size: 0.875rem;
       }
       .card {
-        border: 1px solid var(--mat-sys-outline-variant, #ccc);
+        border: 1px solid var(--mat-sys-color-outline-variant);
         border-radius: 10px;
         padding: 8px 10px;
         min-width: 0;
@@ -241,7 +258,7 @@ export type RunbookRequest = {
         white-space: pre-wrap;
         overflow-wrap: anywhere;
         font-size: 0.75rem;
-        background: var(--mat-sys-surface-container-highest, #333);
+        background: var(--mat-sys-color-surface-container-highest);
       }
       .cmd {
         font-family: monospace;
@@ -253,8 +270,8 @@ export type RunbookRequest = {
         gap: 6px;
         align-items: flex-start;
         font-size: 0.8125rem;
-        color: var(--mat-sys-on-tertiary-container, #31111d);
-        background: var(--mat-sys-tertiary-container, #ffd8e4);
+        color: var(--mns-on-note-container);
+        background: var(--mns-note-container);
         padding: 6px 8px;
         border-radius: 8px;
       }
@@ -289,7 +306,7 @@ export type RunbookRequest = {
         font: inherit;
         color: inherit;
         background: transparent;
-        border: 1px solid var(--mat-sys-outline, #888);
+        border: 1px solid var(--mat-sys-color-outline, var(--mat-sys-color-on-surface-variant));
       }
       ol.steps {
         margin: 0;
@@ -311,7 +328,7 @@ export type RunbookRequest = {
         font-weight: 600;
       }
       .empty {
-        color: var(--mat-sys-on-surface-variant);
+        color: var(--mat-sys-color-on-surface-variant);
         padding: 16px 8px;
         text-align: center;
         font-size: 0.875rem;

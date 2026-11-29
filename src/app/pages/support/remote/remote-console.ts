@@ -102,6 +102,27 @@ type TimelineItem = {
   params: Record<string, string>;
   text: string;
   date: string;
+  /** Color of the icon circle: accent, warn, bad or neutral (empty). */
+  tone: string;
+};
+
+const EVENT_TONES: Record<string, string> = {
+  created: 'accent',
+  connection_opened: 'accent',
+  ai_request: 'accent',
+  ai_reply: 'accent',
+  runbook_started: 'accent',
+  runbook_finished: 'accent',
+  change_applied: 'accent',
+  credential_rotated: 'accent',
+  closed: 'accent',
+  state: 'warn',
+  proposal_created: 'warn',
+  connection_closed: 'bad',
+  ai_error: 'bad',
+  change_failed: 'bad',
+  change_blocked: 'bad',
+  credential_rotation_failed: 'bad',
 };
 
 const EVENT_ICONS: Record<string, string> = {
@@ -168,92 +189,137 @@ const EVENT_ICONS: Record<string, string> = {
       :host {
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        padding: 16px;
+        gap: 16px;
+        padding: 16px 24px 24px;
         height: 100%;
         min-height: 0;
         box-sizing: border-box;
+        color: var(--mat-sys-color-on-surface);
       }
       .page-head {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: space-between;
         gap: 12px;
-        flex-wrap: wrap;
+      }
+      .page-title {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
       }
       h1 {
         margin: 0;
-        font-size: 1.25rem;
+        font-size: 1.375rem;
+        font-weight: 500;
       }
       .page-head p {
-        margin: 2px 0 0;
-        color: var(--mat-sys-on-surface-variant);
+        margin: 0;
+        color: var(--mat-sys-color-on-surface-variant);
         font-size: 0.875rem;
       }
+      /* Session tabs: a strip of pills; the selected one uses the theme container colors. */
       .tabs {
         display: flex;
-        gap: 6px;
-        overflow-x: auto;
+        gap: 8px;
         align-items: center;
-        padding-bottom: 2px;
+        flex-wrap: wrap;
+        padding: 6px;
+        border-radius: 16px;
+        background: var(--mat-sys-color-surface-container-low);
+        border: 1px solid var(--mat-sys-color-outline-variant);
       }
       .tab {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 6px 12px;
-        border-radius: 8px;
-        border: 1px solid var(--mat-sys-outline-variant, #ccc);
+        gap: 8px;
+        height: 40px;
+        padding: 0 14px;
+        border-radius: 12px;
+        border: 1px solid var(--mat-sys-color-outline-variant);
         background: transparent;
-        color: inherit;
+        color: var(--mat-sys-color-on-surface);
+        font: inherit;
+        font-weight: 500;
         cursor: pointer;
         white-space: nowrap;
-        max-width: 240px;
+        max-width: 280px;
+      }
+      .tab:hover {
+        background: var(--mat-sys-color-surface-container-high);
       }
       .tab.active {
-        background: var(--mat-sys-secondary-container, #e8def8);
+        background: var(--mat-sys-color-primary-container);
+        color: var(--mat-sys-color-on-primary-container);
         border-color: transparent;
       }
       .tab .name {
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      .tab-count {
+        margin-left: auto;
+        padding: 0 10px;
+        color: var(--mat-sys-color-on-surface-variant);
+        font-size: 0.75rem;
+      }
       .dot {
         width: 10px;
         height: 10px;
         border-radius: 50%;
         flex: none;
-        background: var(--mat-sys-outline, #888);
+        background: var(--mat-sys-color-on-surface-variant);
       }
       .dot.chip-success {
-        background: #2e7d32;
+        background: var(--mns-status-success);
       }
       .dot.chip-warning {
-        background: #f9a825;
+        background: var(--mns-status-warning);
       }
       .dot.chip-skipped {
-        background: var(--mat-sys-outline, #888);
+        background: var(--mat-sys-color-on-surface-variant);
+      }
+      .empty-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        padding: 48px 24px;
+        text-align: center;
+        border-radius: 16px;
+        background: var(--mat-sys-color-surface-container-high);
+        border: 1px solid var(--mat-sys-color-outline-variant);
+        color: var(--mat-sys-color-on-surface-variant);
+      }
+      .empty-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--mat-sys-color-primary-container);
+        color: var(--mat-sys-color-on-primary-container);
+      }
+      .empty-icon mat-icon {
+        font-size: 30px;
+        width: 30px;
+        height: 30px;
       }
       .workspace {
         display: grid;
-        grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
-        gap: 12px;
+        grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+        gap: 16px;
         flex: 1 1 auto;
         min-height: 0;
       }
       .workspace.with-assistant {
-        grid-template-columns: minmax(260px, 340px) minmax(0, 1fr) minmax(300px, 400px);
-      }
-      @media (max-width: 900px) {
-        .workspace,
-        .workspace.with-assistant {
-          grid-template-columns: minmax(0, 1fr);
-        }
+        grid-template-columns: minmax(260px, 340px) minmax(0, 1fr) minmax(300px, 380px);
       }
       /* Narrow screens: the assistant is a bottom sheet over the page instead of a third column. */
       @media (max-width: 1280px) {
         .workspace.with-assistant {
-          grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+          grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
         }
         .workspace.with-assistant > .assistant {
           position: fixed;
@@ -263,37 +329,104 @@ const EVENT_ICONS: Record<string, string> = {
           z-index: 20;
           height: min(70vh, 640px);
           border-radius: 16px 16px 0 0;
-          background: var(--mat-sys-surface, #fff);
           box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.35);
         }
       }
       @media (max-width: 900px) {
+        .workspace,
         .workspace.with-assistant {
           grid-template-columns: minmax(0, 1fr);
         }
+        :host {
+          padding: 12px 16px 16px;
+        }
       }
+      /* Each column is a platform card (same surface, radius and border as .app-card). */
       .panel {
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 12px;
         min-height: 0;
         min-width: 0;
-        border: 1px solid var(--mat-sys-outline-variant, #ccc);
-        border-radius: 12px;
-        padding: 12px;
+        border-radius: 16px;
+        padding: 16px 18px;
+        background: var(--mat-sys-color-surface-container-high);
+        border: 1px solid var(--mat-sys-color-outline-variant);
       }
-      .panel-head {
+      .session-head {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .session-head h2 {
+        margin: 0;
+        font-size: 1.125rem;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+      .badges {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 26px;
+        padding: 0 10px;
+        border-radius: 8px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        border: 1px solid var(--mat-sys-color-outline-variant);
+      }
+      .badge .dot {
+        width: 8px;
+        height: 8px;
+      }
+      .people {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        color: var(--mat-sys-color-on-surface-variant);
+        font-size: 0.8125rem;
+      }
+      .people span {
         display: flex;
         align-items: center;
-        justify-content: space-between;
         gap: 8px;
+        overflow-wrap: anywhere;
       }
-      .panel-head h2 {
-        margin: 0;
-        font-size: 1rem;
+      .people mat-icon {
+        flex: none;
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+      }
+      .session-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .session-actions button.on {
+        background: var(--mat-sys-color-primary-container);
+        color: var(--mat-sys-color-on-primary-container);
+        border-color: transparent;
+      }
+      .divider {
+        height: 1px;
+        flex: none;
+        background: var(--mat-sys-color-outline-variant);
+      }
+      .section-label {
+        font-size: 0.6875rem;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--mat-sys-color-on-surface-variant);
       }
       .meta {
-        color: var(--mat-sys-on-surface-variant);
+        color: var(--mat-sys-color-on-surface-variant);
         font-size: 0.8125rem;
         overflow-wrap: anywhere;
       }
@@ -307,76 +440,158 @@ const EVENT_ICONS: Record<string, string> = {
         max-height: 60vh;
         display: flex;
         flex-direction: column;
-        gap: 8px;
       }
       .timeline li {
         display: flex;
-        gap: 8px;
-        align-items: flex-start;
+        gap: 12px;
       }
-      .timeline mat-icon {
+      .rail {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
         flex: none;
-        font-size: 18px;
-        width: 18px;
-        height: 18px;
-        color: var(--mat-sys-on-surface-variant);
+      }
+      .rail::after {
+        content: '';
+        width: 2px;
+        flex: 1 1 auto;
+        min-height: 10px;
+        background: var(--mat-sys-color-outline-variant);
+      }
+      .timeline li:last-child .rail::after {
+        background: transparent;
+      }
+      .ev-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--mat-sys-color-surface-container-highest);
+        color: var(--mat-sys-color-on-surface-variant);
+      }
+      .ev-icon mat-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+      }
+      .ev-icon.accent {
+        background: var(--mat-sys-color-primary-container);
+        color: var(--mat-sys-color-on-primary-container);
+      }
+      .ev-icon.warn {
+        background: var(--mns-note-container);
+        color: var(--mns-on-note-container);
+      }
+      .ev-icon.bad {
+        background: var(--mat-sys-color-error-container);
+        color: var(--mat-sys-color-on-error-container);
       }
       .timeline .body {
         min-width: 0;
+        padding: 4px 0 12px;
+        font-size: 0.8125rem;
+        line-height: 1.35;
         overflow-wrap: anywhere;
       }
       .timeline .when {
-        color: var(--mat-sys-on-surface-variant);
+        color: var(--mat-sys-color-on-surface-variant);
         font-size: 0.75rem;
       }
       .timeline .note {
         white-space: pre-wrap;
+        margin-top: 4px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: var(--mns-note-container);
+        color: var(--mns-on-note-container);
       }
       .composer {
         display: flex;
-        gap: 6px;
+        gap: 8px;
         align-items: flex-end;
       }
       .composer textarea {
         flex: 1 1 auto;
-        min-height: 40px;
+        min-height: 44px;
         resize: vertical;
-        border-radius: 8px;
-        padding: 8px;
+        border-radius: 12px;
+        padding: 10px 12px;
         font: inherit;
         color: inherit;
-        background: transparent;
-        border: 1px solid var(--mat-sys-outline, #888);
+        background: var(--mat-sys-color-surface-container-lowest);
+        border: 1px solid var(--mat-sys-color-outline, var(--mat-sys-color-on-surface-variant));
       }
+      .composer textarea:focus-visible {
+        outline: 2px solid var(--mat-sys-color-primary);
+        outline-offset: -1px;
+      }
+      .composer .send {
+        flex: none;
+        background: var(--mat-sys-color-primary);
+        color: var(--mat-sys-color-on-primary);
+      }
+      .composer .send:disabled {
+        background: var(--mat-sys-color-surface-container-highest);
+        color: var(--mat-sys-color-on-surface-variant);
+      }
+      /* Device tabs of the session; the remove control sits inside the selected pill. */
       .chips {
         display: flex;
-        gap: 6px;
+        gap: 8px;
         flex-wrap: wrap;
         align-items: center;
       }
       .chip {
         display: inline-flex;
         align-items: center;
-        gap: 4px;
-        padding: 4px 4px 4px 10px;
-        border-radius: 16px;
-        border: 1px solid var(--mat-sys-outline-variant, #ccc);
+        gap: 6px;
+        height: 36px;
+        padding: 0 6px 0 12px;
+        border-radius: 10px;
+        border: 1px solid var(--mat-sys-color-outline-variant);
         cursor: pointer;
         background: transparent;
-        color: inherit;
+        color: var(--mat-sys-color-on-surface);
+        font-weight: 500;
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+      .chip:not(:has(.remove)) {
+        padding-right: 12px;
       }
       .chip.active {
-        background: var(--mat-sys-secondary-container, #e8def8);
+        background: var(--mat-sys-color-primary-container);
+        color: var(--mat-sys-color-on-primary-container);
         border-color: transparent;
       }
+      .chip mat-icon {
+        flex: none;
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+      }
+      .chip .label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       .chip .remove {
-        width: 24px;
-        height: 24px;
+        --mat-icon-button-state-layer-size: 26px;
+        width: 26px;
+        height: 26px;
         padding: 0;
-        line-height: 24px;
+        color: inherit;
+      }
+      .chip .remove mat-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
       }
       .empty {
-        color: var(--mat-sys-on-surface-variant);
+        color: var(--mat-sys-color-on-surface-variant);
         padding: 24px 8px;
         text-align: center;
       }
@@ -384,22 +599,28 @@ const EVENT_ICONS: Record<string, string> = {
         display: flex;
         gap: 8px;
         flex-wrap: wrap;
+        align-items: center;
+      }
+      .device-actions button {
+        background: var(--mat-sys-color-surface-container-highest);
+        color: var(--mat-sys-color-on-surface);
+        border-color: transparent;
       }
       .closed-banner {
-        padding: 8px 12px;
-        border-radius: 8px;
-        background: var(--mat-sys-surface-container-highest, #333);
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--mat-sys-color-surface-container-highest);
       }
     `,
   ],
   template: `
-    <div class="page-head">
-      <div>
+    <header class="page-head">
+      <div class="page-title">
         <h1>{{ 'support.remote.console.title' | transloco }}</h1>
         <p>{{ 'support.remote.console.description' | transloco }}</p>
       </div>
       <mns-report-problem-button />
-    </div>
+    </header>
     <nav class="tabs" role="tablist" [attr.aria-label]="'support.remote.console.title' | transloco">
       @for (tab of tabs(); track tab['SrsUUID']) {
         <button
@@ -427,43 +648,59 @@ const EVENT_ICONS: Record<string, string> = {
         <mat-icon>add</mat-icon>
         {{ 'support.remote.new.button' | transloco }}
       </button>
+      @if (tabs().length) {
+        <span class="tab-count">{{
+          'support.remote.console.tabCount' | transloco: { count: tabs().length, max: maxTabs }
+        }}</span>
+      }
     </nav>
     @if (!loading() && !tabs().length) {
-      <div class="empty">{{ 'support.remote.console.empty' | transloco }}</div>
+      <div class="empty-card">
+        <span class="empty-icon"><mat-icon>terminal</mat-icon></span>
+        <span>{{ 'support.remote.console.empty' | transloco }}</span>
+        <button mat-flat-button type="button" [disabled]="!canWrite()" (click)="createSession()">
+          <mat-icon>add</mat-icon>
+          {{ 'support.remote.new.button' | transloco }}
+        </button>
+      </div>
     }
     @if (session(); as current) {
       <div class="workspace" [class.with-assistant]="assistantOpen()">
         <section class="panel" [attr.aria-label]="'support.remote.timeline' | transloco">
-          <div class="panel-head">
-            <div>
-              <h2>{{ current['SrsTitle'] }}</h2>
-              <div class="meta">
-                {{ 'support.remote.state.' + current['SrsState'] | transloco }} ·
-                {{ 'support.remote.level.' + current['SrsLevel'] | transloco }} ·
-                {{ technicianName() }}
-                @if (customerText()) {
-                  · {{ customerText() }}
-                }
-              </div>
+          <div class="session-head">
+            <h2>{{ current['SrsTitle'] }}</h2>
+            <div class="badges">
+              <span class="badge">
+                <span class="dot" [class]="stateChip(current['SrsState'])"></span>
+                {{ 'support.remote.state.' + current['SrsState'] | transloco }}
+              </span>
+              <span class="badge">{{
+                'support.remote.level.' + current['SrsLevel'] | transloco
+              }}</span>
             </div>
-            <button
-              mat-icon-button
-              type="button"
-              [attr.aria-pressed]="assistantOpen()"
-              (click)="toggleAssistant()"
-              [matTooltip]="'support.remote.ai.toggle' | transloco"
-              [attr.aria-label]="'support.remote.ai.toggle' | transloco"
-            >
-              <mat-icon>smart_toy</mat-icon>
-            </button>
-            <button
-              mat-icon-button
-              type="button"
-              [matMenuTriggerFor]="actions"
-              [attr.aria-label]="'support.remote.actions' | transloco"
-            >
-              <mat-icon>more_vert</mat-icon>
-            </button>
+            <div class="people">
+              <span><mat-icon>person</mat-icon>{{ technicianName() }}</span>
+              @if (customerText()) {
+                <span><mat-icon>business</mat-icon>{{ customerText() }}</span>
+              }
+            </div>
+            <div class="session-actions">
+              <button
+                mat-stroked-button
+                type="button"
+                [class.on]="assistantOpen()"
+                [attr.aria-pressed]="assistantOpen()"
+                (click)="toggleAssistant()"
+                [matTooltip]="'support.remote.ai.toggle' | transloco"
+              >
+                <mat-icon>smart_toy</mat-icon>
+                {{ 'support.remote.ai.title' | transloco }}
+              </button>
+              <button mat-stroked-button type="button" [matMenuTriggerFor]="actions">
+                {{ 'support.remote.actions' | transloco }}
+                <mat-icon iconPositionEnd>expand_more</mat-icon>
+              </button>
+            </div>
             <mat-menu #actions="matMenu" class="mns-menu mns-menu-compact">
               @if (canWatch()) {
                 <button mat-menu-item mnsMenuItem type="button" (click)="watch()">
@@ -504,13 +741,19 @@ const EVENT_ICONS: Record<string, string> = {
               }
             </mat-menu>
           </div>
+          <div class="divider"></div>
+          <div class="section-label">{{ 'support.remote.timeline' | transloco }}</div>
           @if (feedMode() === 'polling') {
             <div class="meta">{{ 'support.remote.feed.polling' | transloco }}</div>
           }
           <ul class="timeline" aria-live="polite">
             @for (item of timeline(); track item.seq) {
               <li>
-                <mat-icon>{{ item.icon }}</mat-icon>
+                <div class="rail">
+                  <span class="ev-icon" [class]="item.tone"
+                    ><mat-icon>{{ item.icon }}</mat-icon></span
+                  >
+                </div>
                 <div class="body">
                   <div>{{ item.key | transloco: item.params }}</div>
                   @if (item.text) {
@@ -534,9 +777,11 @@ const EVENT_ICONS: Record<string, string> = {
               ></textarea>
               <button
                 mat-icon-button
+                class="send"
                 type="button"
                 [disabled]="!note().trim()"
                 (click)="sendNote()"
+                [matTooltip]="'support.remote.note.send' | transloco"
                 [attr.aria-label]="'support.remote.note.send' | transloco"
               >
                 <mat-icon>send</mat-icon>
@@ -552,17 +797,19 @@ const EVENT_ICONS: Record<string, string> = {
                 role="button"
                 tabindex="0"
                 [class.active]="device['NetworkDeviceNwdUUID'] === activeDevice()"
+                [attr.aria-pressed]="device['NetworkDeviceNwdUUID'] === activeDevice()"
                 (click)="openDevice(text(device['NetworkDeviceNwdUUID']))"
                 (keydown.enter)="openDevice(text(device['NetworkDeviceNwdUUID']))"
               >
                 <mat-icon>terminal</mat-icon>
-                {{ name(device) }}
+                <span class="label">{{ name(device) }}</span>
                 @if (isTechnician() && !closed()) {
                   <button
                     mat-icon-button
                     type="button"
                     class="remove"
                     [attr.aria-label]="'support.remote.device.remove' | transloco"
+                    [matTooltip]="'support.remote.device.remove' | transloco"
                     (click)="removeDevice(device, $event)"
                   >
                     <mat-icon>close</mat-icon>
@@ -570,12 +817,19 @@ const EVENT_ICONS: Record<string, string> = {
                 }
               </span>
             }
+            @if (isTechnician() && !closed()) {
+              <button mat-button type="button" (click)="addDevice()">
+                <mat-icon>add</mat-icon>
+                {{ 'support.remote.device.add' | transloco }}
+              </button>
+            }
             @if (!devices().length) {
               <span class="meta">{{ 'support.remote.device.none' | transloco }}</span>
             }
           </div>
           @if (isTechnician() && !closed() && activeDevice()) {
             <div class="device-actions">
+              <span class="meta">{{ 'support.remote.device.actions' | transloco }}</span>
               @if (
                 can('tenant.support.remote.runbooks.run') && can('tenant.network.devices.console')
               ) {
@@ -1052,20 +1306,30 @@ export class SupportRemoteConsolePage {
         ? this.transloco.translate(`support.remote.runbooks.run.status.${finished}`)
         : '';
     }
+    // Events without an actor (idle timer, gateway) are the platform's own.
+    if (!text(event.ActorName).trim() && !text(event.SreActorUUID)) {
+      params['actor'] = this.transloco.translate('support.remote.actor.system');
+    }
     const known = (REMOTE_EVENT_KINDS as readonly string[]).includes(event.SreKind);
-    const kind =
-      event.SreKind === 'runbook_step' && Number(data['step']) < 0
+    // A 'state' event with `mode` is the assistant Manual/Copiloto switch, not a session state.
+    const modeChange = event.SreKind === 'state' && text(data['mode']) !== '';
+    const kind = modeChange
+      ? 'mode'
+      : event.SreKind === 'runbook_step' && Number(data['step']) < 0
         ? 'runbook_preconditions'
         : known
           ? event.SreKind
           : 'unknown';
-    if (event.SreKind === 'state') {
+    if (modeChange) {
+      params['mode'] = this.transloco.translate(`support.remote.ai.mode.${text(data['mode'])}`);
+    } else if (event.SreKind === 'state') {
       const next = text(data['to'] ?? data['state']);
       params['state'] = next ? this.transloco.translate(`support.remote.state.${next}`) : '';
     }
     return {
       seq: Number(event.SreSeq),
-      icon: EVENT_ICONS[event.SreKind] ?? 'info',
+      icon: modeChange ? 'smart_toy' : (EVENT_ICONS[event.SreKind] ?? 'info'),
+      tone: modeChange ? 'accent' : (EVENT_TONES[event.SreKind] ?? ''),
       key: `support.remote.event.${kind}`,
       params,
       text: ['note', 'summary', 'transferred', 'closed'].includes(event.SreKind)
