@@ -25,8 +25,6 @@ const config = defineCrud({
   // A diagnosis is a record of what was observed: it is never edited or deleted.
   canEdit: false,
   canDelete: false,
-  // crud-bulk-delete-exempt: a diagnosis is a record of what was observed: never deleted.
-  bulkDelete: false,
   statusFilter: false,
   initialValues: { target: '', agents: [] },
   rowActions: [{ key: 'result', label: 'dns.diagnosisResult', icon: 'troubleshoot' }],

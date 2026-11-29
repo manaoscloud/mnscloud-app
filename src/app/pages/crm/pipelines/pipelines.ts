@@ -54,8 +54,6 @@ const config = defineCrud({
   ],
   listFilters: [crmWorkspaceFilter],
   serverSidePagination: true,
-  // crud-bulk-delete-exempt: CRM deletion keeps per-record confirmation (app.md, CRM form baseline).
-  bulkDelete: false,
   quickCreateLabelField: 'CpiName',
   payload: (values, editing) =>
     crmPayload(values, editing, 'CpiRevision', ['CpiStatus', 'CpiRevision'], []),
