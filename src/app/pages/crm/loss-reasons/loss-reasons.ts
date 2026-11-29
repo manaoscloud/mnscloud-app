@@ -50,8 +50,6 @@ const config = defineCrud({
   ],
   listFilters: [],
   serverSidePagination: true,
-  // crud-bulk-delete-exempt: CRM deletion keeps per-record confirmation (app.md, CRM form baseline).
-  bulkDelete: false,
   quickCreateLabelField: 'ClrName',
   payload: (values, editing) =>
     crmPayload(values, editing, 'ClrRevision', ['ClrStatus', 'ClrRevision'], []),
