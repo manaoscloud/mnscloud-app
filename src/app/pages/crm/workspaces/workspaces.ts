@@ -22,8 +22,7 @@ export const CRM_WORKSPACES_CONFIG = defineCrud({
   createTitle: 'crm.newWorkspace',
   editTitle: 'crm.editWorkspace',
   serverSidePagination: true,
-  // crud-bulk-delete-exempt: CRM deletion keeps per-record confirmation (app.md, CRM form baseline).
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deletePayload: (row) => ({ revision: row['CwsRevision'] }),
   initialValues: { CwsName: '', notes: '', RegCustomerRcuUUID: null, CwsStatus: 1 },
   fields: [

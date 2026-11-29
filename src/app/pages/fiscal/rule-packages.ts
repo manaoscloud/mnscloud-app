@@ -43,8 +43,7 @@ const rulesCollection = (row: ConfigurableCrudRecord) =>
       'Selectors decide when a rule applies (empty = any); the lowest priority wins, then the most specific rule.',
     createTitle: 'New fiscal rule',
     canEdit: false,
-    // crud-bulk-delete-exempt: the API has no DELETE route for package rules and sources.
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     statusFilter: false,
     serverSidePagination: true,
     initialValues: {
@@ -120,8 +119,7 @@ const sourcesCollection = (row: ConfigurableCrudRecord) =>
       'Norms and manuals the rules come from, with the consultation date; production needs validated sources.',
     createTitle: 'New source',
     canEdit: false,
-    // crud-bulk-delete-exempt: the API has no DELETE route for package rules and sources.
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     statusFilter: false,
     initialValues: { title: '', url: '', consultedAt: null, validation: 'unverified', notes: '' },
     columns: [
@@ -147,8 +145,7 @@ const config = defineCrud({
     'Versioned tax rules with their official sources; a validated package is frozen and only packages validated for production issue in production.',
   createTitle: 'New rule package',
   editTitle: 'Edit rule package',
-  // crud-bulk-delete-exempt: the API has no DELETE route for package rules and sources.
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusFilter: false,
   serverSidePagination: true,
   initialValues: {

@@ -40,7 +40,8 @@ const config: ConfigurableCrudConfig = {
   activeValue: 1,
   inactiveValue: 0,
   statusFilter: false,
-  // crud-bulk-delete-exempt: record deletion runs the page own deleteItem flow.
+  // Each deletion is a queued zone operation checked against the current zone serial.
+  // crud-bulk-delete-exempt: the zone serial changes after every deletion; one record at a time.
   bulkDelete: false,
   showAsyncOperationStatus: false,
   canEditRow: (row) => row['editable'] === true,

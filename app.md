@@ -1169,8 +1169,9 @@ result panel, is rendered by it. Pick the surface by where the rows live:
   deletes each confirmed row through the single delete request (`deleteUrlFor` + `deletePayload`,
   so per-record revisions apply), keeps failed rows selected and shows the first API message. Add a
   `/bulk` route later only when volume or a transaction needs it.
-- Exception: `bulkDelete: false` only with `// crud-bulk-delete-exempt: <why>` on the line above
-  (for example CRM per-record confirmation, secrets, a page with its own `deleteItem` flow). Read-only
+- Exception: `bulkDelete: false` only with `// crud-bulk-delete-exempt: <why>` on the line above,
+  for a screen that cannot offer it (secrets; DNS zone records, whose deletion needs the current
+  zone serial that each deletion changes). Read-only
   configs (`readOnly: true`, `canDelete: false`) need no `bulkDelete` at all.
 - `check:crud:list-defaults` (`scripts/validate-crud-list-defaults.mjs`, in `verify:changed`)
   enforces this, the 5-row default and the route breadcrumb translations (decision 2026-11-29).
@@ -2423,9 +2424,10 @@ Currency overrides are supported by CRM commercial records. Create defaults reso
 SystemParameterService; existing record currency wins on edit. Amounts use `type: 'currency'`
 and the record currency key. Proposal item dialogs inherit their parent proposal currency.
 
-CRM currently exposes individual audited deletion, without a bulk API contract. Its explicit
-bulk-delete exception keeps per-record confirmation until a canonical bulk endpoint is available;
-it does not change the shared default for other modules.
+CRM lists use the shared bulk delete (row multi-select): every CRM resource publishes the canonical
+`DELETE /crm/<resource>/bulk`, which runs the audited single delete procedure for each record and
+returns `{ deleted, failed }` (decision 2026-11-29). CRM workspaces delete with their own revision
+through `bulkDelete: 'per-row'`.
 
 Run `node --test scripts/tests/crm-form-contract.test.mjs` alongside the CRUD template, layout,
 i18n, FK and inventory validators. Visually check create/edit, Notes, compact date/time controls,
