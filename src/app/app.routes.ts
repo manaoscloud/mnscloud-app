@@ -1091,6 +1091,12 @@ export const routes: Routes = [
                 title: 'GED • Audit | mnscloud',
               },
               {
+                path: 'ged/retention',
+                loadComponent: () =>
+                  import('./pages/ged/retention').then((m) => m.GedRetentionPage),
+                title: 'GED • Retention | mnscloud',
+              },
+              {
                 path: 'ged/dossiers',
                 loadComponent: () => import('./pages/ged/dossiers').then((m) => m.GedDossiersPage),
                 title: 'GED • Dossiers | mnscloud',
