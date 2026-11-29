@@ -24,7 +24,7 @@ function items(quotation: ConfigurableCrudRecord) {
     uuidField: 'SqiUUID',
     pageTitle: 'Items',
     pageDescription: 'Add products and pricing details.',
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     statusFilter: false,
     initialValues: { productUUID: '', description: '', quantity: 1, unitPrice: 0, discount: 0 },
     columns: [

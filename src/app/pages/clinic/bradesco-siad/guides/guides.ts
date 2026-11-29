@@ -126,7 +126,6 @@ const GUIDE_CONFIG: ConfigurableCrudConfig = {
   canCreate: true,
   canEdit: true,
   canDelete: false,
-  bulkDelete: false,
 };
 
 @Component({

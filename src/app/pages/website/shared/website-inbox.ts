@@ -94,7 +94,6 @@ export function websiteInboxCrudDefaults() {
     canCreate: false,
     bulkDelete: true,
     serverSidePagination: true,
-    initialPageSize: 25,
     statusMode: 'string' as const,
     activeValue: 'new',
     inactiveValue: 'closed',

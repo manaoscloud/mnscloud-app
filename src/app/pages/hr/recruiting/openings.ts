@@ -99,7 +99,6 @@ const config = defineCrud({
   bulkDelete: true,
   statusFilter: false,
   serverSidePagination: true,
-  initialPageSize: 25,
   initialValues: {
     title: '',
     companyUUID: '',

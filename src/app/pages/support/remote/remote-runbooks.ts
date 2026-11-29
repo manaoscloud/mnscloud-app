@@ -56,11 +56,9 @@ export function remoteRunbooksConfig(
     emptyLabel: 'support.remote.runbooks.empty',
     searchPlaceholder: 'support.remote.runbooks.search',
     serverSidePagination: true,
-    initialPageSize: 50,
     canCreate: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusFilter: false,
     fields: [],
     filterActions: canWrite()

@@ -56,6 +56,7 @@ const SECRET_CONFIG: ConfigurableCrudConfig = {
   savedMessage: 'Secret saved successfully.',
   deletedMessage: 'Secret deleted successfully.',
   deleteFailedMessage: 'Failed to delete secret.',
+  // crud-bulk-delete-exempt: each secret deletion confirms its observed value version (app.md, secrets).
   bulkDelete: false,
   rowActions: [{ key: 'value', label: 'Set secret value', icon: 'key' }],
   statusMode: 'number',

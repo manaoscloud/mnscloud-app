@@ -22,10 +22,10 @@ const config = defineCrud({
   pageDescription: 'dns.diagnosticsDescription',
   dialogDescription: 'dns.diagnosticsDescription',
   serverSidePagination: true,
-  initialPageSize: 50,
   // A diagnosis is a record of what was observed: it is never edited or deleted.
   canEdit: false,
   canDelete: false,
+  // crud-bulk-delete-exempt: a diagnosis is a record of what was observed: never deleted.
   bulkDelete: false,
   statusFilter: false,
   initialValues: { target: '', agents: [] },

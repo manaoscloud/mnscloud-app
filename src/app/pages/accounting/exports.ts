@@ -23,7 +23,6 @@ const config = defineCrud({
   savedMessage: 'Accounting export created.',
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   serverSidePagination: true,
   initialValues: { periodStart: monthStart(), periodEnd: today() },

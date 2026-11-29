@@ -45,7 +45,7 @@ function externalConfig(system: boolean): ConfigurableCrudConfig {
     canCreate: !system,
     canEdit: !system,
     canDelete: true,
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     tabLabels: {
       record: 'Record',
       notes: 'Notes',

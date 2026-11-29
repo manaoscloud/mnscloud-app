@@ -52,7 +52,6 @@ function config(): ConfigurableCrudConfig {
     statusOptions,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     initialValues: {
       customerUUID: '',
       direction: 'port_in',

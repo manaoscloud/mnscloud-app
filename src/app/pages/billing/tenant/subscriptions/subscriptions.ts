@@ -36,7 +36,6 @@ const SUBSCRIPTIONS_CONFIG: ConfigurableCrudConfig = {
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   serverSidePagination: true,
   rowActions: [
     ...[true, false].map((enabled): ConfigurableCrudRowAction => ({

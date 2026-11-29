@@ -17,7 +17,7 @@ function prices(list: ConfigurableCrudRecord) {
     pageDescription: 'Prices of the list for each product and minimum quantity.',
     createTitle: 'New price',
     editTitle: 'Edit price',
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     statusFilter: false,
     serverSidePagination: true,
     initialValues: { productUUID: '', minQuantity: 1, price: 0 },
@@ -87,7 +87,7 @@ const config = defineCrud({
     'Price lists with currency, validity and priority used by quotations, orders and the POS.',
   createTitle: 'New price list',
   editTitle: 'Edit price list',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   initialValues: {
     status: 1,

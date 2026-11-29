@@ -94,7 +94,6 @@ function recipients(row: ConfigurableCrudRecord): ConfigurableCrudConfig {
     canCreate: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusFilter: false,
     initialValues: {},
     fields: [],
@@ -125,7 +124,6 @@ function reconciliation(row: ConfigurableCrudRecord): ConfigurableCrudConfig {
     canCreate: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusFilter: false,
     initialValues: {},
     fields: [],
@@ -182,7 +180,6 @@ const CONFIGS: Record<InfraGisUtilityResource, ConfigurableCrudConfig> = {
     canCreate: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusFilter: false,
     initialValues: {},
     fields: [],
@@ -214,7 +211,7 @@ const CONFIGS: Record<InfraGisUtilityResource, ConfigurableCrudConfig> = {
       'Attachment points on the poles: your network and third parties, by pole owner.',
     createTitle: 'New pole attachment',
     editTitle: 'Edit pole attachment',
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     statusFilter: false,
     serverSidePagination: true,
     listFilters: [
@@ -305,7 +302,7 @@ const CONFIGS: Record<InfraGisUtilityResource, ConfigurableCrudConfig> = {
       'Monthly price per attachment point by pole owner and start month, used by the reconciliation.',
     createTitle: 'New pole price',
     editTitle: 'Edit pole price',
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     statusFilter: false,
     initialValues: {},
     columns: [
@@ -352,7 +349,6 @@ const CONFIGS: Record<InfraGisUtilityResource, ConfigurableCrudConfig> = {
     savedMessage: 'Notice queued.',
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusFilter: false,
     initialValues: { assetUUID: '', portUUID: '', subject: '', message: '' },
     payload: (values) => ({
@@ -393,7 +389,6 @@ const CONFIGS: Record<InfraGisUtilityResource, ConfigurableCrudConfig> = {
     savedMessage: 'Credits processed.',
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusFilter: false,
     initialValues: {
       assetUUID: '',
@@ -445,7 +440,7 @@ const CONFIGS: Record<InfraGisUtilityResource, ConfigurableCrudConfig> = {
       'Invoices received from the pole owners, reconciled against your registered points.',
     createTitle: 'Register pole invoice',
     canEdit: false,
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     statusFilter: false,
     initialValues: {},
     columns: [

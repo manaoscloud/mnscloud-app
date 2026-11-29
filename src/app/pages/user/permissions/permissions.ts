@@ -61,7 +61,7 @@ const PERMISSION_CONFIG: ConfigurableCrudConfig = {
   statusFilter: true,
   serverSidePagination: true,
   canEdit: false,
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   tabLabels: {
     record: 'Record',
     notes: 'Notes',

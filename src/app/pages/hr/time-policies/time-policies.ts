@@ -64,7 +64,7 @@ const config = defineCrud({
   editTitle: 'Edit time policy',
   searchPlaceholder: 'Company',
   emptyLabel: 'No time policies found. The CLT defaults apply until you create one.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusFilter: false,
   serverSidePagination: true,
   initialValues: {

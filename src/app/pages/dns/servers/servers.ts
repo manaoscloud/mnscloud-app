@@ -41,8 +41,7 @@ const config = defineCrud({
   pageDescription: 'dns.serverSetupDescription',
   dialogDescription: 'dns.serverSetupDescription',
   serverSidePagination: true,
-  initialPageSize: 50,
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deletePayload: (row) => ({ revision: Number(row['DsvRevision']) }),
   initialValues: {
     name: '',
@@ -73,7 +72,6 @@ const config = defineCrud({
           dialogDescription: 'dns.serverRolesDescription',
           canEdit: false,
           canDelete: false,
-          bulkDelete: false,
           columns: [],
           initialValues: {
             roleRecursive: Number(row['DsvRoleRecursive'] ?? 0),

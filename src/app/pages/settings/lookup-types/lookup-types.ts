@@ -62,7 +62,6 @@ const config = defineCrud({
   searchPlaceholder: 'Lookup type',
   emptyLabel: 'No lookup types found.',
   savedMessage: 'Lookup type saved successfully.',
-  bulkDelete: false,
   canCreate: false,
   canDelete: false,
   statusFilter: false,

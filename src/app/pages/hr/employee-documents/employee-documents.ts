@@ -69,10 +69,9 @@ const config = defineCrud({
   searchPlaceholder: 'Employee, title or competence',
   emptyLabel: 'No documents found.',
   canEdit: false,
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusFilter: false,
   serverSidePagination: true,
-  initialPageSize: 25,
   canDeleteRow: (row) => row['Source'] === 'app' && !row['AcknowledgedAt'],
   createUpload: { fileField: 'file', formField: 'file', includeFields: true, optional: true },
   initialValuesFactory: () => ({

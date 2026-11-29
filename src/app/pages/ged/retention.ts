@@ -88,7 +88,6 @@ export class GedRetentionPage extends ConfigurableCrudPageBase<ConfigurableCrudR
         canCreate: false,
         canEdit: false,
         canDelete: false,
-        bulkDelete: false,
         statusFilter: false,
         serverSidePagination: true,
         listFilters: [

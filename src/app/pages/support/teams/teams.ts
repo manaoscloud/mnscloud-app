@@ -40,7 +40,7 @@ function config(desk: SupportDesk): ConfigurableCrudConfig {
     statusMode: 'number',
     activeValue: 1,
     inactiveValue: 0,
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     serverSidePagination: true,
     rowActions: [
       {
@@ -180,7 +180,7 @@ function membersConfig(desk: SupportDesk, team: ConfigurableCrudRecord): Configu
     statusMode: 'number',
     activeValue: 1,
     inactiveValue: 0,
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     initialValues: {
       memberUserUUID: '',
       role: 'member',

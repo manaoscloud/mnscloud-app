@@ -13,9 +13,7 @@ const config = defineCrud({
   pageTitle: 'authentication.clusters',
   pageDescription: 'authentication.clustersDescription',
   serverSidePagination: true,
-  initialPageSize: 50,
-  // Each deletion carries its own revision and dependency confirmation; no bulk deletion contract.
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deletePayload: (row) => ({ revision: Number(row['AtcRevision']) }),
   initialValues: { name: '', notes: '', status: 1, revision: 1, region: '', published: 1 },
   payload: (values, editing) => authenticationPayload(values, editing),
@@ -34,7 +32,6 @@ const config = defineCrud({
           dialogDescription: 'authentication.provisioningHelp',
           canEdit: false,
           canDelete: false,
-          bulkDelete: false,
           columns: [],
           initialValues: {
             MonitoringAgentMagUUID: row['MonitoringAgentMagUUID'] ?? '',

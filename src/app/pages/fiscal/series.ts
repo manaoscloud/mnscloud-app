@@ -20,7 +20,7 @@ const config = defineCrud({
     'Numbering of the fiscal documents per establishment, model and environment; a register may have its own series.',
   createTitle: 'New fiscal series',
   editTitle: 'Edit fiscal series',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   initialValues: {
     status: 1,

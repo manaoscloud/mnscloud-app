@@ -32,7 +32,6 @@ const config = defineCrud({
   createLabel: 'New movement',
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   serverSidePagination: true,
   initialValuesFactory: () => ({

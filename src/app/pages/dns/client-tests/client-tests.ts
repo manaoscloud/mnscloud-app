@@ -21,12 +21,10 @@ const config = defineCrud({
   pageTitle: 'dns.clientTests',
   pageDescription: 'dns.clientTestsDescription',
   serverSidePagination: true,
-  initialPageSize: 50,
   // A test is what the subscriber's browser observed: never created, edited or deleted here.
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   searchPlaceholder: 'dns.clientTestsSearch',
   rowActions: [{ key: 'result', label: 'dns.clientTestResult', icon: 'network_check' }],

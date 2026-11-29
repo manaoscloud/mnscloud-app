@@ -15,7 +15,7 @@ describe('ConversationsAccountsConfig', () => {
     expect(CONVERSATIONS_ACCOUNTS_CONFIG.createTitle).toBe('conversations.newAccount');
     expect(CONVERSATIONS_ACCOUNTS_CONFIG.editTitle).toBe('conversations.editAccount');
     expect(CONVERSATIONS_ACCOUNTS_CONFIG.serverSidePagination).toBe(true);
-    expect(CONVERSATIONS_ACCOUNTS_CONFIG.bulkDelete).toBe(false);
+    expect(CONVERSATIONS_ACCOUNTS_CONFIG.bulkDelete).toBe('per-row');
   });
 
   it('builds columns correctly via buildAccountColumns', () => {

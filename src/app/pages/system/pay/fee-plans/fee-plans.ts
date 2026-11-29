@@ -34,7 +34,7 @@ function tiers(rate: ConfigurableCrudRecord): ConfigurableCrudConfig {
     pageTitle: 'Pay — Volume tiers',
     pageDescription: 'pay.description.volumeTiers',
     statusFilter: false,
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     initialValues: { fixedAmount: 0, percentRate: 0, periodType: 'MONTHLY' },
     columns: [
       { id: 'count', label: 'Minimum volume count', field: 'PftMinVolumeCount', kind: 'identity' },
@@ -121,7 +121,7 @@ function rates(plan: ConfigurableCrudRecord): ConfigurableCrudConfig {
     pageTitle: 'Pay — Rates',
     pageDescription: 'pay.description.rates',
     statusFilter: false,
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     defaultCurrencyFields: ['currency'],
     defaultCurrencyScope: 'master',
     initialValues: {
@@ -237,7 +237,7 @@ const config = defineCrud({
   uuidField: 'PfpUUID',
   pageTitle: 'Pay — Fee Plans',
   pageDescription: 'pay.description.feePlans',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusOptions: statuses,
   initialValues: { status: 1, isDefault: 0, name: '', description: '' },
   columns: [

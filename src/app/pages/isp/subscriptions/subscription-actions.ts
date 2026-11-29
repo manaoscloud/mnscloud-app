@@ -41,7 +41,6 @@ function actionForm(row: ConfigurableCrudRecord, spec: ActionForm): Configurable
     statusFilter: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     columns: [],
     initialValues: spec.initialValues,
     fields: spec.fields,

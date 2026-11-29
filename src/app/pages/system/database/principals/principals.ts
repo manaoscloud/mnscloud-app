@@ -43,7 +43,6 @@ const config = defineCrud({
   savedMessage: 'Database account requested.',
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusMode: 'string',
   activeValue: 'active',
   inactiveValue: 'revoked',

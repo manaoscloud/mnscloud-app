@@ -92,7 +92,6 @@ export function defineGlobalTable({
     pageDescription: key,
     fields: [],
     readOnly: true,
-    bulkDelete: false,
     statusFilter: false,
     ...table,
   });

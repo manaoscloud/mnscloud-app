@@ -58,7 +58,7 @@ function registrations(issuer: ConfigurableCrudRecord) {
     pageDescription: 'State registrations (IE) of the issuer, one per state.',
     createTitle: 'New state registration',
     editTitle: 'Edit state registration',
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     initialValues: { status: 1, state: '', registration: '', isSubstitute: 0 },
     columns: [
       { id: 'state', label: 'State', field: 'FsrState', uuidField: 'FsrUUID', kind: 'identity' },
@@ -117,7 +117,7 @@ const config = defineCrud({
     'Fiscal profile of each establishment that issues fiscal documents for Sales, POS, ISP, Hosting and VoIP.',
   createTitle: 'New fiscal issuer',
   editTitle: 'Edit fiscal issuer',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   initialValues: {
     status: 1,

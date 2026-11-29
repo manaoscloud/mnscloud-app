@@ -82,7 +82,7 @@ const config = defineCrud({
   editTitle: 'Edit time clock',
   searchPlaceholder: 'Name or ID',
   emptyLabel: 'No time clocks found.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusFilter: false,
   initialValues: {
     name: '',

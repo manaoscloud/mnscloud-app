@@ -70,7 +70,7 @@ function barcodes(product: ConfigurableCrudRecord) {
     pageDescription: 'Additional barcodes of the product, such as packaging and internal codes.',
     createTitle: 'New barcode',
     editTitle: 'Edit barcode',
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     statusFilter: false,
     initialValues: { barcode: '', kind: 'packaging', unitUUID: '', quantity: 1 },
     columns: [
@@ -137,7 +137,7 @@ function images(product: ConfigurableCrudRecord) {
     pageTitle: 'Images',
     pageDescription: 'Upload product images and choose the cover.',
     createTitle: 'Upload image',
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     statusFilter: false,
     canEdit: false,
     createUpload: { fileField: 'image', formField: 'image' },

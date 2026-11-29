@@ -31,10 +31,8 @@ function ledgerConfig(row: ConfigurableCrudRecord) {
     canCreate: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusFilter: false,
     serverSidePagination: true,
-    initialPageSize: 25,
     fields: [],
     columns: [
       { id: 'month', label: 'Month', field: 'MonthKey', value: (r) => monthText(r['MonthKey']) },
@@ -83,7 +81,6 @@ function paymentConfig(row: ConfigurableCrudRecord) {
     savedMessage: 'Payment registered.',
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusFilter: false,
     columns: [],
     initialValues: {

@@ -575,7 +575,6 @@ export function documentCollection(
         createTitle: 'documents.upload',
         canEdit: false,
         canDelete: false,
-        bulkDelete: false,
         statusFilter: false,
         serverSidePagination: true,
         createUpload: { fileField: 'file', formField: 'file', includeFields: true },

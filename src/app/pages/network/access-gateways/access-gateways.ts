@@ -111,9 +111,8 @@ const config = defineCrud({
   savedMessage: 'network.accessGateways.saved',
   deletedMessage: 'network.accessGateways.deleted',
   serverSidePagination: true,
-  initialPageSize: 50,
   // Each deletion carries its own revision and is refused while connections are open.
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deletePayload: (row) => ({ revision: String(row['AgwRevision'] ?? '') }),
   statusMode: 'string',
   activeValue: 'active',

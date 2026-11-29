@@ -97,9 +97,7 @@ function websiteSitesConfig(): ConfigurableCrudConfig {
     deletedMessage: 'website.siteDeleted',
     deleteFailedMessage: 'website.siteDeleteFailed',
     // The list API has no status filter: load the tenant sites (up to 500) and filter them here.
-    initialPageSize: 25,
-    // Revision-checked deletes, one record at a time (no bulk contract with revisions).
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     deletePayload: (row) => ({ revision: Number(row['revision']) }),
     statusMode: 'string',
     activeValue: 'published',

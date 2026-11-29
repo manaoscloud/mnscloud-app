@@ -29,7 +29,7 @@ const config = defineCrud({
   savedMessage: 'Knowledge article saved successfully.',
   deletedMessage: 'Knowledge article deleted successfully.',
   deleteFailedMessage: 'Failed to delete knowledge article.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   statusOptions: PUBLISH_OPTIONS,
   initialValues: { status: 1, title: '', body: '', menuPath: '', route: '', keywords: '' },

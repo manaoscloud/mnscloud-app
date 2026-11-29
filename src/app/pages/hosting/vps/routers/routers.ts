@@ -119,7 +119,6 @@ const config = defineCrud({
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   initialValues: {},
   fields: [],

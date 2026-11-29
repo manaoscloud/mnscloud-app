@@ -29,7 +29,7 @@ export function capacityAssignments(role: ConfigurableCrudRecord): ConfigurableC
     deletedMessage: 'capacityAccess.revoked',
     deleteFailedMessage: 'capacityAccess.revokeFailed',
     canEdit: false,
-    bulkDelete: false, // Canonical role revocation is individual and audited.
+    bulkDelete: 'per-row',
     canDeleteRow: (row) => Number(row['protected'] ?? 0) !== 1,
     serverSidePagination: true,
     statusFilter: true,

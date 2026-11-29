@@ -32,7 +32,6 @@ const LEDGER_CONFIG: ConfigurableCrudConfig = {
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   initialValues: {},
   columns: [
     {
@@ -76,6 +75,7 @@ const LEDGER_CONFIG: ConfigurableCrudConfig = {
   standalone: true,
   imports: CONFIGURABLE_CRUD_IMPORTS,
   templateUrl: '../../../../shared/crud/configurable-crud/configurable-crud-page.html',
+  styleUrls: ['../../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class BillingTenantLedgerPage extends ConfigurableCrudPageBase<
   BillingLedgerEntry & ConfigurableCrudRecord

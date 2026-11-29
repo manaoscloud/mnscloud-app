@@ -67,7 +67,6 @@ const config = defineCrud({
   savedMessage: 'AI budget saved successfully.',
   deletedMessage: 'AI budget removed.',
   deleteFailedMessage: 'Failed to remove the AI budget.',
-  bulkDelete: false,
   serverSidePagination: false,
   statusFilter: false,
   canDelete: false,

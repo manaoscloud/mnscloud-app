@@ -137,7 +137,7 @@ const MESSAGES_CONFIG: ConfigurableCrudConfig = {
     },
   ],
   serverSidePagination: true,
-  pageSizeOptions: [10, 25, 50, 100],
+  pageSizeOptions: [5, 10, 25, 50, 100],
 };
 
 @Component({

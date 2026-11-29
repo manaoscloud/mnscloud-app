@@ -16,7 +16,7 @@ const config = defineCrud({
     'Debit and credit accounts of each accounting event; a mapping for a company or attribute wins over the general one.',
   createTitle: 'New account mapping',
   editTitle: 'Edit account mapping',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   listFilters: [
     {

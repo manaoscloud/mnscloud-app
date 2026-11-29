@@ -27,7 +27,7 @@ function config(desk: SupportDesk) {
     savedMessage: 'Ticket origin saved successfully.',
     deletedMessage: 'Ticket origin deleted successfully.',
     deleteFailedMessage: 'Failed to delete ticket origin.',
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     serverSidePagination: true,
     initialValues: { status: 1, name: '', code: '', description: '' },
     columns: [

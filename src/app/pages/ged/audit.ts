@@ -85,7 +85,6 @@ export class GedAuditPage extends ConfigurableCrudPageBase<ConfigurableCrudRecor
         canCreate: false,
         canEdit: false,
         canDelete: false,
-        bulkDelete: false,
         statusFilter: false,
         serverSidePagination: true,
         filterActions: [VERIFY_ACTION],

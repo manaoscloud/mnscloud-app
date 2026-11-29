@@ -22,7 +22,7 @@ const config = defineCrud({
   savedMessage: 'Free line saved successfully.',
   deletedMessage: 'Free line removed.',
   deleteFailedMessage: 'Failed to remove the free line.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   initialValues: { status: 1, target: '', notes: '' },
   columns: [

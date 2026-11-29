@@ -17,9 +17,7 @@ const config = defineCrud({
   pageTitle: 'authentication.accounts',
   pageDescription: 'authentication.accountsDescription',
   serverSidePagination: true,
-  initialPageSize: 50,
-  // Each deletion carries its own revision and dependency confirmation; no bulk deletion contract.
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deletePayload: (row) => ({ revision: Number(row['AacRevision']) }),
   initialValues: {
     name: '',

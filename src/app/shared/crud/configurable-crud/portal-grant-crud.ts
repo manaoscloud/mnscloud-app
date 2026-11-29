@@ -56,7 +56,7 @@ export function portalGrantCrud(options: PortalGrantCrudOptions) {
     createTitle: labels.createTitle,
     editTitle: labels.editTitle,
     emptyLabel: labels.emptyLabel,
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     ...revisionDeletePayloads(options.uuidField, options.revisionField),
     initialValues: {
       RegCustomerUserRcsUUID: '',

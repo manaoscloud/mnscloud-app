@@ -174,7 +174,7 @@ const config = defineCrud({
   editTitle: 'Edit work schedule',
   searchPlaceholder: 'Name',
   emptyLabel: 'No work schedules found.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   initialValues: {
     status: 1,

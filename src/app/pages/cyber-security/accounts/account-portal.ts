@@ -75,7 +75,6 @@ export function unblockRequestsConfig() {
       emptyLabel: 'cyberSecurity.unblockRequestsEmpty',
       canCreate: false,
       canDelete: false,
-      bulkDelete: false,
       statusFilter: false,
       canEditRow: (request) => request['CurStatus'] === 'pending',
       initialValues: { answer: 'approved', note: '' },

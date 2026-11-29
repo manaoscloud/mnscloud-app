@@ -35,7 +35,6 @@ const CDR_CONFIG: ConfigurableCrudConfig = {
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   rowActions: [
     {
       key: 'view-sip-summary',

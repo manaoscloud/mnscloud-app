@@ -67,7 +67,7 @@ export function phoneSessionsConfig(phoneUserUUID: string | null): ConfigurableC
     listQuery: phoneUserUUID ? { phoneUserUUID } : undefined,
     serverSidePagination: true,
     statusFilter: false,
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     canCreate: false,
     canEdit: false,
     canDeleteRow: (row: ConfigurableCrudRecord) => row['Active'] === true,

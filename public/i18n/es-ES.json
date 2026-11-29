@@ -2999,6 +2999,7 @@
   "Failed to delete SBC manipulation.": "Error al eliminar la manipulación SBC.",
   "Interfaces": "Interfaces",
   "Peers": "Peers",
+  "Pipe": "Pipe",
   "Pipes": "Pipes",
   "Forwarding": "Encaminamientos",
   "Connection": "Conexión",

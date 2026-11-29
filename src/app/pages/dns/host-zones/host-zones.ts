@@ -33,7 +33,7 @@ const config = defineCrud({
   pageTitle: 'dns.hostZones',
   pageDescription: 'dns.hostZonesDescription',
   dialogDescription: 'dns.hostZonesDescription',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deletePayload: (row) => ({ revision: Number(row['DhzRevision']) }),
   initialValues: { status: 1, domainUUID: '', environmentUUID: '', revision: 1 },
   payload: (values, editing) => ({

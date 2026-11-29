@@ -55,7 +55,6 @@ export class CrmImportPage extends ConfigurableCrudPageBase<ConfigurableCrudReco
         canEdit: false,
         canDelete: false,
         statusFilter: false,
-        initialPageSize: 25,
         initialValues: { CrmWorkspaceCwsUUID: '', csv: null },
         fields: [
           crmWorkspaceField,

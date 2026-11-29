@@ -408,8 +408,7 @@ function accessDialogConfig(
     emptyLabel: 'network.noAccessMethods',
     savedMessage: 'network.accessSaved',
     deletedMessage: 'network.accessDeleted',
-    // Each deletion carries its own revision; there is no bulk endpoint.
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     deletePayload: (access) => ({ revision: access['NweRevision'] }),
     canCreate: canWrite,
     canEdit: canWrite,
@@ -442,9 +441,7 @@ export function deviceConfig(
     pageTitle: platform ? 'network.platformDevices' : 'network.devices',
     pageDescription: platform ? 'network.platformDevicesDescription' : 'network.devicesDescription',
     ...crudTexts('Device'),
-    // The API has no bulk endpoint: each deletion carries its own revision, and devices managed
-    // in Hosting or with an active role are refused.
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     ...crudRights(can, 'devices', 'NwdRevision'),
     canEditRow: (row) => !managedByHosting(row),
     canDeleteRow: (row) => !managedByHosting(row),

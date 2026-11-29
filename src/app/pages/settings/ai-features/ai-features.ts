@@ -84,7 +84,7 @@ const config = defineCrud({
   savedMessage: 'AI feature saved successfully.',
   deletedMessage: 'AI feature configuration removed.',
   deleteFailedMessage: 'Failed to remove the AI feature configuration.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   initialValues: {
     status: 1,

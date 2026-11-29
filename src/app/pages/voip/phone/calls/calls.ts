@@ -48,7 +48,6 @@ const config = defineCrud({
   savedMessage: 'Call saved.',
   canCreate: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   serverSidePagination: true,
   initialValues: { disposition: '', notes: '', customer: '', contact: '', lead: '', revision: '' },

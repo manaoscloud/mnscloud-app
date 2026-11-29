@@ -99,7 +99,7 @@ const TENANT_ACCESS_CONFIG: ConfigurableCrudConfig = {
     if (entryType === 'INVITE') return String(row['Status'] ?? '').toUpperCase() === 'PENDING';
     return Number(row['Protected'] ?? 0) !== 1;
   },
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   rowActions: [{ key: 'resend', label: 'Resend invitation', icon: 'send' }],
 };
 

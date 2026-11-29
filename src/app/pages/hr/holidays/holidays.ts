@@ -47,9 +47,7 @@ function nationalHolidaysConfig(year: string) {
     canCreate: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusFilter: false,
-    initialPageSize: 25,
     columns: [
       {
         id: 'date',
@@ -77,7 +75,7 @@ const config = defineCrud({
   editTitle: 'Edit holiday',
   searchPlaceholder: 'Name',
   emptyLabel: 'No holidays found.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusFilter: false,
   serverSidePagination: true,
   initialValues: {

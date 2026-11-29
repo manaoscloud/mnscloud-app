@@ -54,7 +54,7 @@ function routesOf(
     savedMessage: 'Route saved.',
     deletedMessage: 'Route deleted.',
     deleteFailedMessage: 'Failed to delete route.',
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     statusFilter: false,
     initialValues: { destination: '', targetKind: 'internet', publicIpUUID: '', instanceUUID: '', description: '' },
     payload: (values) => ({
@@ -167,9 +167,9 @@ const config = defineCrud({
   savedMessage: 'Route table saved.',
   deletedMessage: 'Route table deleted.',
   deleteFailedMessage: 'Failed to delete route table.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusFilter: false,
-  pageSizeOptions: [10, 25, 100],
+  pageSizeOptions: [5, 10, 25, 100],
   initialValues: { zoneUUID: '', name: '', networkPolicy: 'allow', description: '' },
   fields: [
     {

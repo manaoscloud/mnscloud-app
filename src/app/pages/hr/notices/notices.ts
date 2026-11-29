@@ -57,10 +57,9 @@ const config = defineCrud({
   editTitle: 'Edit notice',
   searchPlaceholder: 'Title or text',
   emptyLabel: 'No notices found.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusFilter: false,
   serverSidePagination: true,
-  initialPageSize: 25,
   initialValues: {
     title: '',
     body: '',

@@ -185,7 +185,6 @@ export function connectionEventsConfig(
     canCreate: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusFilter: false,
     fields: [],
     columns: [
@@ -225,11 +224,9 @@ export function connectionHistoryConfig(
     pageDescription: 'network.connection.historyDescription',
     emptyLabel: 'network.connection.noConnections',
     serverSidePagination: true,
-    initialPageSize: 50,
     canCreate: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusMode: 'string',
     statusOptions: CONNECTION_STATE_OPTIONS,
     // The API filters by `state` (the generic Status filter would send `status`).

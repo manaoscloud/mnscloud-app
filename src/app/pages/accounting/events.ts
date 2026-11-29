@@ -17,7 +17,6 @@ const config = defineCrud({
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   serverSidePagination: true,
   filterActions: [{ key: 'post', label: 'Post pending', icon: 'playlist_add_check' }],
