@@ -112,27 +112,81 @@ export type RunbookRequest = {
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        flex-wrap: wrap;
       }
       .head h2 {
         margin: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
         font-size: 1.125rem;
         font-weight: 500;
       }
-      /* Manual/Copiloto: a segmented switch in the theme colors. */
-      .head mat-button-toggle-group {
-        --mat-standard-button-toggle-shape: 20px;
-        --mat-standard-button-toggle-height: 36px;
-        --mat-standard-button-toggle-divider-color: var(--mat-sys-color-outline-variant);
-        --mat-standard-button-toggle-text-color: var(--mat-sys-color-on-surface);
-        --mat-standard-button-toggle-background-color: transparent;
-        --mat-standard-button-toggle-selected-state-background-color: var(
-          --mat-sys-color-primary-container
+      .head h2 mat-icon {
+        color: var(--mat-sys-color-primary);
+        font-size: 20px;
+        width: 20px;
+        height: 20px;
+      }
+      /* Manual/Copiloto: full-width segmented switch in the theme colors (Material 22 tokens). */
+      mat-button-toggle-group.mode {
+        --mat-button-toggle-shape: 20px;
+        --mat-button-toggle-height: 38px;
+        --mat-button-toggle-divider-color: var(
+          --mat-sys-color-outline,
+          var(--mat-sys-color-on-surface-variant)
         );
-        --mat-standard-button-toggle-selected-state-text-color: var(
-          --mat-sys-color-on-primary-container
-        );
-        border-color: var(--mat-sys-color-outline-variant);
+        --mat-button-toggle-text-color: var(--mat-sys-color-on-surface);
+        --mat-button-toggle-background-color: transparent;
+        --mat-button-toggle-selected-state-background-color: var(--mat-sys-color-primary-container);
+        --mat-button-toggle-selected-state-text-color: var(--mat-sys-color-on-primary-container);
+        --mat-button-toggle-label-text-weight: 500;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        border: 1px solid var(--mat-sys-color-outline, var(--mat-sys-color-on-surface-variant));
+        border-radius: 20px;
+        overflow: hidden;
+      }
+      mat-button-toggle-group.mode mat-button-toggle {
+        width: 100%;
+      }
+      .start {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        padding: 24px 4px;
+        text-align: center;
+        color: var(--mat-sys-color-on-surface-variant);
+      }
+      .start-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--mat-sys-color-primary-container);
+        color: var(--mat-sys-color-on-primary-container);
+      }
+      .suggestions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 100%;
+      }
+      .suggestion {
+        text-align: left;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--mat-sys-color-outline-variant);
+        background: var(--mat-sys-color-surface-container-low);
+        color: var(--mat-sys-color-on-surface);
+        font: inherit;
+        cursor: pointer;
+      }
+      .suggestion:hover {
+        background: var(--mat-sys-color-surface-container-highest);
       }
       .meta {
         color: var(--mat-sys-color-on-surface-variant);
@@ -294,19 +348,40 @@ export type RunbookRequest = {
       }
       .composer {
         display: flex;
-        gap: 6px;
+        gap: 8px;
         align-items: flex-end;
       }
-      .composer textarea {
+      .composer label {
         flex: 1 1 auto;
-        min-height: 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 0.75rem;
+        color: var(--mat-sys-color-on-surface-variant);
+      }
+      .composer textarea {
+        min-height: 44px;
         resize: vertical;
-        border-radius: 8px;
-        padding: 8px;
+        border-radius: 12px;
+        padding: 10px 12px;
         font: inherit;
-        color: inherit;
-        background: transparent;
+        font-size: 0.875rem;
+        color: var(--mat-sys-color-on-surface);
+        background: var(--mat-sys-color-surface-container-lowest);
         border: 1px solid var(--mat-sys-color-outline, var(--mat-sys-color-on-surface-variant));
+      }
+      .composer textarea:focus-visible {
+        outline: 2px solid var(--mat-sys-color-primary);
+        outline-offset: -1px;
+      }
+      .composer .send {
+        flex: none;
+        margin-bottom: 20px;
+        background: var(--mat-sys-color-primary);
+        color: var(--mat-sys-color-on-primary);
+      }
+      .composer .send:disabled {
+        opacity: 0.55;
       }
       ol.steps {
         margin: 0;
@@ -337,26 +412,8 @@ export type RunbookRequest = {
   ],
   template: `
     <div class="head">
-      <h2>{{ 'support.remote.ai.title' | transloco }}</h2>
+      <h2><mat-icon>auto_awesome</mat-icon>{{ 'support.remote.ai.title' | transloco }}</h2>
       <span class="head-end">
-        @if (technician() && !closed()) {
-          <mat-button-toggle-group
-            #modeGroup
-            [value]="mode()"
-            [disabled]="modeBusy() || mode() === 'runbook'"
-            (change)="changeMode($event.value)"
-            hideSingleSelectionIndicator
-            [attr.aria-label]="'support.remote.ai.mode' | transloco"
-            [matTooltip]="'support.remote.ai.modeHelp' | transloco"
-          >
-            <mat-button-toggle value="manual">{{
-              'support.remote.ai.mode.manual' | transloco
-            }}</mat-button-toggle>
-            <mat-button-toggle value="copilot">{{
-              'support.remote.ai.mode.copilot' | transloco
-            }}</mat-button-toggle>
-          </mat-button-toggle-group>
-        }
         @if (mode() === 'runbook' || !technician() || closed()) {
           <span class="status-pill status-chip chip-skipped">{{
             'support.remote.ai.mode.' + mode() | transloco
@@ -373,6 +430,24 @@ export type RunbookRequest = {
         </button>
       </span>
     </div>
+    @if (technician() && !closed()) {
+      <mat-button-toggle-group
+        #modeGroup
+        class="mode"
+        [value]="mode()"
+        [disabled]="modeBusy() || mode() === 'runbook'"
+        (change)="changeMode($event.value)"
+        [attr.aria-label]="'support.remote.ai.mode' | transloco"
+        [matTooltip]="'support.remote.ai.modeHelp' | transloco"
+      >
+        <mat-button-toggle value="manual">{{
+          'support.remote.ai.mode.manual' | transloco
+        }}</mat-button-toggle>
+        <mat-button-toggle value="copilot">{{
+          'support.remote.ai.mode.copilot' | transloco
+        }}</mat-button-toggle>
+      </mat-button-toggle-group>
+    }
     <div class="meta">
       {{
         (mode() === 'copilot'
@@ -646,11 +721,21 @@ export type RunbookRequest = {
     <div class="scroll" #scroll (scroll)="onScroll()">
       <div class="chat" aria-live="polite">
         @if (!entries().length && !thinking()) {
-          <div class="empty">
-            {{
+          <div class="start">
+            <span class="start-icon"><mat-icon>smart_toy</mat-icon></span>
+            <span>{{
               (canAssist() ? 'support.remote.ai.empty' : 'support.remote.ai.emptyReadOnly')
                 | transloco
-            }}
+            }}</span>
+            @if (canAssist() && !closed()) {
+              <div class="suggestions">
+                @for (key of suggestions; track key) {
+                  <button type="button" class="suggestion" (click)="suggest(key)">
+                    {{ key | transloco }}
+                  </button>
+                }
+              </div>
+            }
           </div>
         }
         @for (entry of entries(); track entry.seq) {
@@ -763,17 +848,22 @@ export type RunbookRequest = {
     </div>
     @if (canAssist() && !closed()) {
       <div class="composer">
-        <textarea
-          rows="2"
-          maxlength="4000"
-          [attr.aria-label]="'support.remote.ai.placeholder' | transloco"
-          [placeholder]="'support.remote.ai.placeholder' | transloco"
-          [ngModel]="message()"
-          (ngModelChange)="message.set($event)"
-          (keydown.control.enter)="send()"
-        ></textarea>
+        <label>
+          {{ 'support.remote.ai.question' | transloco }}
+          <textarea
+            #question
+            rows="2"
+            maxlength="4000"
+            [placeholder]="'support.remote.ai.questionPlaceholder' | transloco"
+            [ngModel]="message()"
+            (ngModelChange)="message.set($event)"
+            (keydown.control.enter)="send()"
+          ></textarea>
+          <span>{{ 'support.remote.composer.hint' | transloco }}</span>
+        </label>
         <button
           mat-icon-button
+          class="send"
           type="button"
           [disabled]="!message().trim() || sending()"
           (click)="send()"
@@ -1049,6 +1139,19 @@ export class SupportRemoteAssistantComponent {
       this.busyRun.set('');
       await this.loadRunbookState(this.sessionUUID());
     }
+  }
+
+  /** Starter questions of the empty chat; a click fills the composer for review, never sends. */
+  readonly suggestions = [
+    'support.remote.ai.suggest.interfaces',
+    'support.remote.ai.suggest.routes',
+    'support.remote.ai.suggest.logs',
+  ];
+  private readonly question = viewChild<ElementRef<HTMLTextAreaElement>>('question');
+
+  suggest(key: string) {
+    this.message.set(this.transloco.translate(key));
+    this.question()?.nativeElement.focus();
   }
 
   async send() {

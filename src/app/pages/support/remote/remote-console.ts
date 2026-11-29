@@ -48,6 +48,7 @@ import {
   RemoteRecord,
   RemoteSessionDetail,
   assistModeOf,
+  initialDevice,
   deviceName,
   eventData,
   isClosed,
@@ -68,7 +69,8 @@ import {
   SupportRemoteRunDialogComponent,
 } from './remote-runbook-dialogs';
 import { sessionLevelAllowsRotation, stepStatusKey } from './remote-runbook';
-import { RemoteAssistService } from './remote-assistant';
+import { RemoteAssistService, sessionMode } from './remote-assistant';
+import { DateTimeFormatService } from '../../../services/date-time-format.service';
 
 const EVENT_PAGE = 500;
 /** Events that change the session itself: the header, members and devices are read again. */
@@ -412,15 +414,61 @@ const EVENT_ICONS: Record<string, string> = {
         width: 16px;
         height: 16px;
       }
+      .title-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .title-row .meta {
+        flex: none;
+        font-size: 0.75rem;
+      }
+      .badge.chip-warning {
+        background: var(--mns-note-container);
+        color: var(--mns-on-note-container);
+        border-color: transparent;
+      }
       .session-actions {
         display: flex;
         gap: 8px;
         flex-wrap: wrap;
       }
-      .session-actions button.on {
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 18px;
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .pill mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+      }
+      .pill.tonal {
+        border: none;
+        background: var(--mat-sys-color-surface-container-highest);
+        color: var(--mat-sys-color-on-surface);
+      }
+      .pill.tonal.on {
         background: var(--mat-sys-color-primary-container);
         color: var(--mat-sys-color-on-primary-container);
-        border-color: transparent;
+      }
+      .pill.outline {
+        padding: 0 10px 0 14px;
+        border: 1px solid var(--mat-sys-color-outline, var(--mat-sys-color-on-surface-variant));
+        background: transparent;
+        color: var(--mat-sys-color-on-surface);
+      }
+      .pill:focus-visible {
+        outline: 2px solid var(--mat-sys-color-primary);
+        outline-offset: 2px;
       }
       .divider {
         height: 1px;
@@ -522,14 +570,22 @@ const EVENT_ICONS: Record<string, string> = {
         gap: 8px;
         align-items: flex-end;
       }
-      .composer textarea {
+      .composer label {
         flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 0.75rem;
+        color: var(--mat-sys-color-on-surface-variant);
+      }
+      .composer textarea {
         min-height: 44px;
         resize: vertical;
         border-radius: 12px;
         padding: 10px 12px;
         font: inherit;
-        color: inherit;
+        font-size: 0.875rem;
+        color: var(--mat-sys-color-on-surface);
         background: var(--mat-sys-color-surface-container-lowest);
         border: 1px solid var(--mat-sys-color-outline, var(--mat-sys-color-on-surface-variant));
       }
@@ -539,12 +595,12 @@ const EVENT_ICONS: Record<string, string> = {
       }
       .composer .send {
         flex: none;
+        margin-bottom: 20px;
         background: var(--mat-sys-color-primary);
         color: var(--mat-sys-color-on-primary);
       }
       .composer .send:disabled {
-        background: var(--mat-sys-color-surface-container-highest);
-        color: var(--mat-sys-color-on-surface-variant);
+        opacity: 0.55;
       }
       /* Device tabs of the session; the remove control sits inside the selected pill. */
       .chips {
@@ -677,37 +733,61 @@ const EVENT_ICONS: Record<string, string> = {
       <div class="workspace" [class.with-assistant]="assistantOpen()">
         <section class="panel" [attr.aria-label]="'support.remote.timeline' | transloco">
           <div class="session-head">
-            <h2>{{ current['SrsTitle'] }}</h2>
+            <div class="title-row">
+              <h2>{{ current['SrsTitle'] }}</h2>
+              @if (openedAgo(); as ago) {
+                <span class="meta">{{ ago.key | transloco: ago.params }}</span>
+              }
+            </div>
             <div class="badges">
-              <span class="badge">
+              <span class="badge" [class]="'badge ' + stateChip(current['SrsState'])">
                 <span class="dot" [class]="stateChip(current['SrsState'])"></span>
                 {{ 'support.remote.state.' + current['SrsState'] | transloco }}
               </span>
               <span class="badge">{{
                 'support.remote.level.' + current['SrsLevel'] | transloco
               }}</span>
+              <span class="badge">{{
+                'support.remote.console.modeBadge'
+                  | transloco: { mode: ('support.remote.ai.mode.' + mode() | transloco) }
+              }}</span>
             </div>
             <div class="people">
-              <span><mat-icon>person</mat-icon>{{ technicianName() }}</span>
+              <span
+                ><mat-icon>person_outline</mat-icon
+                >{{
+                  'support.remote.console.technician' | transloco: { name: technicianName() }
+                }}</span
+              >
               @if (customerText()) {
-                <span><mat-icon>business</mat-icon>{{ customerText() }}</span>
+                <span
+                  ><mat-icon>apartment</mat-icon
+                  >{{
+                    'support.remote.console.customer' | transloco: { name: customerText() }
+                  }}</span
+                >
               }
             </div>
             <div class="session-actions">
               <button
-                mat-stroked-button
                 type="button"
+                class="pill tonal"
                 [class.on]="assistantOpen()"
                 [attr.aria-pressed]="assistantOpen()"
                 (click)="toggleAssistant()"
                 [matTooltip]="'support.remote.ai.toggle' | transloco"
               >
-                <mat-icon>smart_toy</mat-icon>
+                <mat-icon>auto_awesome</mat-icon>
                 {{ 'support.remote.ai.title' | transloco }}
               </button>
-              <button mat-stroked-button type="button" [matMenuTriggerFor]="actions">
-                {{ 'support.remote.actions' | transloco }}
-                <mat-icon iconPositionEnd>expand_more</mat-icon>
+              <button
+                type="button"
+                class="pill outline"
+                [matMenuTriggerFor]="actions"
+                [attr.aria-label]="'support.remote.actions' | transloco"
+              >
+                {{ 'support.remote.actions.short' | transloco }}
+                <mat-icon>expand_more</mat-icon>
               </button>
             </div>
             <mat-menu #actions="matMenu" class="mns-menu mns-menu-compact">
@@ -751,7 +831,7 @@ const EVENT_ICONS: Record<string, string> = {
             </mat-menu>
           </div>
           <div class="divider"></div>
-          <div class="section-label">{{ 'support.remote.timeline' | transloco }}</div>
+          <div class="section-label">{{ 'support.remote.timeline.short' | transloco }}</div>
           @if (feedMode() === 'polling') {
             <div class="meta">{{ 'support.remote.feed.polling' | transloco }}</div>
           }
@@ -775,15 +855,18 @@ const EVENT_ICONS: Record<string, string> = {
           </ul>
           @if (!closed() && canWrite()) {
             <div class="composer">
-              <textarea
-                rows="2"
-                maxlength="4000"
-                [attr.aria-label]="'support.remote.note.placeholder' | transloco"
-                [placeholder]="'support.remote.note.placeholder' | transloco"
-                [ngModel]="note()"
-                (ngModelChange)="note.set($event)"
-                (keydown.control.enter)="sendNote()"
-              ></textarea>
+              <label>
+                {{ 'support.remote.note.label' | transloco }}
+                <textarea
+                  rows="2"
+                  maxlength="4000"
+                  [placeholder]="'support.remote.note.placeholderShort' | transloco"
+                  [ngModel]="note()"
+                  (ngModelChange)="note.set($event)"
+                  (keydown.control.enter)="sendNote()"
+                ></textarea>
+                <span>{{ 'support.remote.composer.hint' | transloco }}</span>
+              </label>
               <button
                 mat-icon-button
                 class="send"
@@ -951,6 +1034,21 @@ export class SupportRemoteConsolePage {
   readonly customerText = computed(() =>
     this.context.platform ? '' : pick(this.session(), 'CustomerName', 'RegCustomerName'),
   );
+  readonly mode = computed(() => sessionMode(this.session()));
+  private readonly dates = inject(DateTimeFormatService);
+  /** Minute clock for "aberta há"; started in the constructor, stopped on destroy. */
+  private readonly now = signal(Date.now());
+  readonly openedAgo = computed(() => {
+    const created = this.dates.toEpoch(text(this.session()?.['SrsDateCreated']) || null);
+    if (!created || this.closed()) return null;
+    const minutes = Math.max(0, Math.floor((this.now() - created) / 60000));
+    if (minutes < 1) return { key: 'support.remote.console.openedNow', params: {} };
+    if (minutes < 60)
+      return { key: 'support.remote.console.openedMinutes', params: { n: minutes } };
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return { key: 'support.remote.console.openedHours', params: { n: hours } };
+    return { key: 'support.remote.console.openedDays', params: { n: Math.floor(hours / 24) } };
+  });
   readonly timeline = computed<TimelineItem[]>(() => {
     const events = this.events();
     // Runbook name per run, from its runbook_started event (steps and the end repeat only the run id).
@@ -975,7 +1073,9 @@ export class SupportRemoteConsolePage {
   }
 
   constructor() {
+    const clock = setInterval(() => this.now.set(Date.now()), 60000);
     this.destroyRef.onDestroy(() => {
+      clearInterval(clock);
       this.destroyed = true;
       this.loadSequence += 1;
       this.feed?.stop();
@@ -1147,16 +1247,15 @@ export class SupportRemoteConsolePage {
     if (this.stale(ticket)) return;
     this.events.set(all);
     this.startFeed(uuid, lastSeq(all));
-    // Reload reattaches the terminal the technician had open; a supervisor never auto-opens one.
-    const remembered = this.ui().devices[uuid];
-    if (
-      remembered &&
-      this.detail()?.myRole === 'technician' &&
-      !this.closed() &&
-      this.devices().some((d) => text(d['NetworkDeviceNwdUUID']) === remembered)
-    ) {
-      this.activeDevice.set(remembered);
-    }
+    // The technician lands on a terminal: the one open last in this browser, else the first device
+    // of the session (added at creation, from a ticket or on another computer). A supervisor never
+    // auto-opens one.
+    const device = initialDevice(
+      this.devices().map((d) => text(d['NetworkDeviceNwdUUID'])),
+      this.ui().devices[uuid],
+      this.detail()?.myRole === 'technician' && !this.closed(),
+    );
+    if (device) this.activeDevice.set(device);
   }
 
   async reloadDetail(uuid = this.selected()) {
@@ -1404,6 +1503,9 @@ export class SupportRemoteConsolePage {
       deviceUUID: result.uuid,
     });
     await this.reloadDetail();
+    if (this.devices().some((d) => text(d['NetworkDeviceNwdUUID']) === result.uuid)) {
+      this.openDevice(result.uuid);
+    }
   }
 
   async removeDevice(device: RemoteRecord, event: Event) {

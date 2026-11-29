@@ -4,6 +4,7 @@ import {
   SseParser,
   assistModeOf,
   eventData,
+  initialDevice,
   lastSeq,
   mergeEvents,
   unwrap,
@@ -166,5 +167,21 @@ describe('assistModeOf', () => {
     };
     expect(assistModeOf(state)).toBe('');
     expect(assistModeOf({ SreSeq: 9, SreKind: 'note', SreData: { mode: 'copilot' } })).toBe('');
+  });
+});
+
+describe('initialDevice', () => {
+  it('reopens the device remembered in this browser', () => {
+    expect(initialDevice(['a', 'b'], 'b', true)).toBe('b');
+  });
+
+  it('falls back to the first device when none is remembered or it left the session', () => {
+    expect(initialDevice(['a', 'b'], undefined, true)).toBe('a');
+    expect(initialDevice(['a', 'b'], 'gone', true)).toBe('a');
+  });
+
+  it('never auto-opens for a supervisor, a closed session or no devices', () => {
+    expect(initialDevice(['a'], 'a', false)).toBe('');
+    expect(initialDevice([], 'a', true)).toBe('');
   });
 });
