@@ -50,3 +50,13 @@ export function documentFieldsWithSuggestion(
       : field,
   );
 }
+
+/** Record shown by the apply form: the selected type label follows the suggested type. */
+export function documentRecordWithSuggestedType(
+  record: ConfigurableCrudRecord,
+  suggestion: DocumentAssistSuggestion | null | undefined,
+): ConfigurableCrudRecord {
+  const typeUUID = text(suggestion?.documentTypeUUID);
+  if (!typeUUID) return record;
+  return { ...record, RdtName: text(suggestion?.documentType) || typeUUID };
+}

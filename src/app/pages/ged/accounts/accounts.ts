@@ -103,7 +103,9 @@ export class GedAccountsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
           key: 'ai-limit',
           label: 'ged.aiLimit.action',
           icon: 'savings',
-          visible: () => canManage(),
+          visible: () =>
+            canManage() &&
+            hasEffectivePermission(auth.user()?.permissions ?? [], 'tenant.ged.accounts.write'),
           form: (row) =>
             defineCrud({
               endpoint: 'ged/accounts',

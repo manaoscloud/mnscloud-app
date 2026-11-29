@@ -1,4 +1,8 @@
-import { documentAssistFormValues, documentFieldsWithSuggestion } from './document-ai-apply';
+import {
+  documentAssistFormValues,
+  documentFieldsWithSuggestion,
+  documentRecordWithSuggestedType,
+} from './document-ai-apply';
 
 describe('document AI apply', () => {
   const suggestion = {
@@ -28,5 +32,16 @@ describe('document AI apply', () => {
     );
     expect(fields[0].fromRecord?.('old', {})).toBe('Contrato');
     expect(fields[1].fromRecord).toBeUndefined();
+  });
+
+  it('shows the suggested type name instead of the stored one', () => {
+    const record = { RdcUUID: 'd', RdtName: 'Old' };
+    expect(
+      documentRecordWithSuggestedType(record, {
+        documentTypeUUID: 'type-1',
+        documentType: 'Contrato',
+      })['RdtName'],
+    ).toBe('Contrato');
+    expect(documentRecordWithSuggestedType(record, { documentTypeUUID: null })).toBe(record);
   });
 });

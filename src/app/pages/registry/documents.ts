@@ -26,7 +26,11 @@ import {
   DOCUMENT_CAMERA_ACCEPT_ATTRIBUTE,
   documentUploadObservable,
 } from './document-upload';
-import { DocumentAssistSuggestion, documentFieldsWithSuggestion } from './document-ai-apply';
+import {
+  DocumentAssistSuggestion,
+  documentFieldsWithSuggestion,
+  documentRecordWithSuggestedType,
+} from './document-ai-apply';
 import { canPreviewDocumentVersion, openDocumentViewer } from './document-viewer';
 import {
   documentDisposalChipClass,
@@ -540,6 +544,12 @@ const hidden = (key: string, source = key): ConfigurableCrudField => ({
 
 /** One document component for all resource owners; the endpoint enforces the parent's scope. */
 /** Delete permission of the resource that owns a document collection (GED dossiers or a registry parent). */
+export function documentWritePermission(endpoint: string): string {
+  const parts = endpoint.split('/');
+  if (parts[0] === 'ged') return 'tenant.ged.dossiers.write';
+  return `tenant.registry.${parts[1] ?? 'documents'}.write`;
+}
+
 export function documentDeletePermission(endpoint: string): string {
   const parts = endpoint.split('/');
   if (parts[0] === 'ged') return 'tenant.ged.dossiers.delete';
@@ -558,9 +568,23 @@ export function documentCollection(
     transloco?.translate(key, params) ?? key;
   const uploadApi = withDocumentUploadErrors(api, translate);
   const auth = inject(AuthService, { optional: true });
+  const canWrite = () =>
+    hasEffectivePermission(auth?.user()?.permissions ?? [], documentWritePermission(endpoint));
 
   const versions = (document: ConfigurableCrudRecord): ConfigurableCrudConfig => {
     const base = `${endpoint}/${document['RdcUUID']}/versions`;
+    // The edit form reads the record: the suggested type name replaces the stored one.
+    const assistApi = (suggestion: DocumentAssistSuggestion): ApiService => {
+      const recordUrl = `${endpoint}/${encodeURIComponent(String(document['RdcUUID']))}`;
+      const wrapped = Object.create(api) as ApiService;
+      wrapped.get = (async (url: string, options?: never) => {
+        const response = await api.get<{ data: ConfigurableCrudRecord }>(url, options);
+        return url === recordUrl && response?.data
+          ? { ...response, data: documentRecordWithSuggestedType(response.data, suggestion) }
+          : response;
+      }) as ApiService['get'];
+      return wrapped;
+    };
     const openAssistApply = async (suggestion: DocumentAssistSuggestion) => {
       const ref = dialog.open(ConfigurableCrudCollectionDialog, {
         data: {
@@ -576,7 +600,7 @@ export function documentCollection(
             fields: documentFieldsWithSuggestion(documentFields(), suggestion),
             columns: [],
           }),
-          requestApi: api,
+          requestApi: assistApi(suggestion),
           collectionDialog: true,
           formOnly: true,
         },
@@ -590,6 +614,15 @@ export function documentCollection(
         disableClose: true,
       });
       await firstValueFrom(ref.afterClosed());
+      // The save bumps the revision: keep this dialog's document row current for the next action.
+      try {
+        const current = await api.get<{ data: ConfigurableCrudRecord }>(
+          `${endpoint}/${encodeURIComponent(String(document['RdcUUID']))}`,
+        );
+        Object.assign(document, current.data);
+      } catch {
+        // The list refresh on close still reloads the record.
+      }
     };
     const upload = (versionUUID?: string) => {
       let currentVersionUUID = versionUUID;
@@ -726,11 +759,13 @@ export function documentCollection(
                 label: suggestionLabels[key] ?? 'documents.revision',
                 value: (response.data as Record<string, unknown>)[key],
               })),
-              action: {
-                label: 'documents.assistApply',
-                icon: 'edit_note',
-                run: () => openAssistApply(response.data),
-              },
+              action: canWrite()
+                ? {
+                    label: 'documents.assistApply',
+                    icon: 'edit_note',
+                    run: () => openAssistApply(response.data),
+                  }
+                : undefined,
             });
           },
         },
