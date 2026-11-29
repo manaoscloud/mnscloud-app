@@ -195,6 +195,21 @@
         {{ closeLabel() | transloco }}
       </button>
     </div>
-    <div class="primary-actions"></div>
+    <div class="primary-actions">
+      @if (action(); as primary) {
+        <button
+          mat-flat-button
+          color="primary"
+          type="button"
+          mat-dialog-close
+          (click)="runAction()"
+        >
+          @if (primary.icon) {
+            <mat-icon>{{ primary.icon }}</mat-icon>
+          }
+          {{ primary.label | transloco }}
+        </button>
+      }
+    </div>
   </div>
 </div>

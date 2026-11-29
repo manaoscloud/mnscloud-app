@@ -16455,5 +16455,14 @@
   "documents.digitization.place": "Lugar de digitalización",
   "documents.digitization.placeHelp": "Lugar donde se realizó la digitalización.",
   "documents.digitization.by": "Responsable de la digitalización",
-  "documents.digitization.byHelp": "Persona o área que realizó la digitalización."
+  "documents.digitization.byHelp": "Persona o área que realizó la digitalización.",
+  "documents.assistApply": "Aplicar al documento",
+  "ged.aiLimit.month": "IA en el mes (USD)",
+  "ged.aiLimit.none": "sin límite",
+  "ged.aiLimit.action": "Límite de IA",
+  "ged.aiLimit.description": "Defina el costo mensual máximo de IA de esta cuenta. Déjelo vacío para no limitar la cuenta.",
+  "ged.aiLimit.field": "Límite mensual de IA (USD)",
+  "ged.aiLimit.help": "Límite mensual de costo de IA de esta cuenta; los límites del tenant siguen vigentes.",
+  "ged.aiLimit.saved": "Límite de IA guardado.",
+  "ged.aiLimit.error": "Se alcanzó el límite mensual de IA de la cuenta GED."
 }
