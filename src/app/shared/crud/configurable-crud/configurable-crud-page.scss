@@ -314,9 +314,15 @@
 }
 
 /* Global table inside a parent form tab (related collections): same table, no page shell. */
+/* Same room below the tab bar as the form fields of the other tabs (.form-grid padding-top). */
 .embedded-collection {
   display: grid;
   gap: 0.85rem;
+  padding-top: 0.65rem;
+}
+
+.embedded-collection-toolbar {
+  justify-content: flex-end;
 }
 
 .crud-icon-cell {
