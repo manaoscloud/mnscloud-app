@@ -41,6 +41,7 @@ import { hasEffectivePermission } from '../../../core/guards/permission.guard';
 import { AUTOMATION_PERMISSIONS } from '../../automation/automation-adapter';
 import { openRunAutomation } from './run-automation-dialog';
 import { CONVERSATION_QUICK_REPLIES_CONFIG, QuickReply } from '../quick-replies/quick-replies';
+import { MnsComposerInputDirective } from '../../../shared/composer/composer-input.directive';
 
 export interface ConversationItem {
   CnvUUID: string;
@@ -234,6 +235,7 @@ function newConversationConfig() {
   standalone: true,
   imports: [
     CommonModule,
+    MnsComposerInputDirective,
     FormsModule,
     MatButtonModule,
     MatIconModule,
@@ -587,8 +589,9 @@ export class ConversationsInboxPage {
   }
 
   private autoGrow(input: HTMLTextAreaElement): void {
+    // The `.mns-composer` stylesheet caps the height at six lines.
     input.style.height = 'auto';
-    input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
+    input.style.height = `${input.scrollHeight}px`;
   }
 
   async loadQuickReplies(): Promise<void> {

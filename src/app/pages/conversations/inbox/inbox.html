@@ -509,74 +509,79 @@
                   </div>
                 }
 
-                <div class="inbox-composer-tabs">
-                  @if (!isWindowClosed()) {
-                    <button
-                      type="button"
-                      class="inbox-mode"
-                      [attr.aria-pressed]="replyKind() === 'text'"
-                      (click)="setReplyKind('text')"
-                    >
-                      <mat-icon>send</mat-icon>
-                      {{ 'conversations.reply' | transloco }}
-                    </button>
-                  }
-                  <button
-                    type="button"
-                    class="inbox-mode is-note"
-                    [attr.aria-pressed]="replyKind() === 'note'"
-                    (click)="setReplyKind('note')"
-                  >
-                    <mat-icon>lock</mat-icon>
-                    {{ 'conversations.internalNote' | transloco }}
-                  </button>
-                  <span class="inbox-spacer"></span>
-                  <button
-                    type="button"
-                    mat-button
-                    class="inbox-quick-reply-trigger"
-                    [attr.aria-expanded]="quickRepliesOpen()"
-                    (mousedown)="$event.preventDefault()"
-                    (click)="toggleQuickReplies()"
-                    [matTooltip]="('conversations.cannedResponses' | transloco) + ' (/)'"
-                    [attr.aria-label]="'conversations.cannedResponses' | transloco"
-                  >
-                    <mat-icon>bolt</mat-icon>
-                    <span class="inbox-quick-reply-label">{{
-                      'conversations.cannedResponses' | transloco
-                    }}</span>
-                  </button>
-                </div>
-
-                <div class="inbox-input" [class.is-note]="replyKind() === 'note'">
-                  <textarea
-                    #composerInput
-                    rows="1"
-                    [placeholder]="composerPlaceholder() | transloco"
-                    [value]="replyText()"
-                    (input)="onTextInput($event)"
-                    (keydown)="onKeyDown($event)"
-                    (blur)="closeQuickReplies()"
-                    [attr.aria-label]="'conversations.message' | transloco"
-                  ></textarea>
-                  <button
-                    type="button"
-                    class="inbox-send"
-                    [disabled]="!replyText().trim() || sendingMessage()"
-                    (click)="sendMessage()"
-                    [matTooltip]="
-                      (replyKind() === 'note' ? 'conversations.addNote' : 'conversations.send')
-                        | transloco
-                    "
-                    [attr.aria-label]="
-                      (replyKind() === 'note' ? 'conversations.addNote' : 'conversations.send')
-                        | transloco
-                    "
-                  >
-                    <mat-icon [class.inbox-spin]="sendingMessage()">{{
-                      sendingMessage() ? 'sync' : replyKind() === 'note' ? 'note_add' : 'send'
-                    }}</mat-icon>
-                  </button>
+                <div class="mns-composer" [class.is-note]="replyKind() === 'note'">
+                  <div class="mns-composer-box">
+                    <div class="mns-composer-toolbar">
+                      @if (!isWindowClosed()) {
+                        <button
+                          type="button"
+                          class="mns-composer-mode"
+                          [attr.aria-pressed]="replyKind() === 'text'"
+                          (click)="setReplyKind('text')"
+                        >
+                          <mat-icon>send</mat-icon>
+                          {{ 'conversations.reply' | transloco }}
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="mns-composer-mode is-note"
+                        [attr.aria-pressed]="replyKind() === 'note'"
+                        (click)="setReplyKind('note')"
+                      >
+                        <mat-icon>lock</mat-icon>
+                        {{ 'conversations.internalNote' | transloco }}
+                      </button>
+                      <button
+                        type="button"
+                        mat-button
+                        class="inbox-quick-reply-trigger mns-composer-action"
+                        [attr.aria-expanded]="quickRepliesOpen()"
+                        (mousedown)="$event.preventDefault()"
+                        (click)="toggleQuickReplies()"
+                        [matTooltip]="('conversations.cannedResponses' | transloco) + ' (/)'"
+                        [attr.aria-label]="'conversations.cannedResponses' | transloco"
+                      >
+                        <mat-icon>bolt</mat-icon>
+                        <span class="inbox-quick-reply-label">{{
+                          'conversations.cannedResponses' | transloco
+                        }}</span>
+                      </button>
+                    </div>
+                    <div class="mns-composer-row">
+                      <textarea
+                        #composerInput
+                        mnsComposerInput="none"
+                        [placeholder]="composerPlaceholder() | transloco"
+                        [value]="replyText()"
+                        (input)="onTextInput($event)"
+                        (keydown)="onKeyDown($event)"
+                        (blur)="closeQuickReplies()"
+                        [attr.aria-label]="'conversations.message' | transloco"
+                      ></textarea>
+                      <button
+                        type="button"
+                        class="mns-composer-send"
+                        [disabled]="!replyText().trim() || sendingMessage()"
+                        (click)="sendMessage()"
+                        [matTooltip]="
+                          (replyKind() === 'note' ? 'conversations.addNote' : 'conversations.send')
+                            | transloco
+                        "
+                        [attr.aria-label]="
+                          (replyKind() === 'note' ? 'conversations.addNote' : 'conversations.send')
+                            | transloco
+                        "
+                      >
+                        <mat-icon [class.is-sending]="sendingMessage()">{{
+                          sendingMessage() ? 'sync' : replyKind() === 'note' ? 'lock' : 'send'
+                        }}</mat-icon>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="mns-composer-foot">
+                    <span>{{ 'composer.hintQuickReplies' | transloco }}</span>
+                  </div>
                 </div>
               </footer>
             } @else {
