@@ -37,8 +37,19 @@
     </div>
   </div>
 } @else if (config.embedded) {
-  <!-- List actions share the filter action row; the parent window header carries Report problem. -->
+  <!-- List actions sit top right, as in the page header; the parent window header carries Report problem. -->
   <div class="embedded-collection" [class.read-only-table]="config.readOnly">
+    @if (!config.readOnly) {
+      <div class="embedded-collection-toolbar header-actions">
+        <app-refresh-button [loading]="loading()" (refresh)="refreshList()" />
+        @if (canCreate()) {
+          <button mat-stroked-button color="primary" type="button" (click)="startCreate()">
+            <mat-icon>add</mat-icon>
+            {{ config.createLabel ?? 'New' | transloco }}
+          </button>
+        }
+      </div>
+    }
     <ng-container [ngTemplateOutlet]="crudTableBody" />
   </div>
 } @else {
@@ -171,22 +182,12 @@
 
       <div class="filter-actions">
         @if (
-          config.embedded ||
           filterActionMenu() ||
           filterActions().length ||
           listSummary().length ||
           (selectionEnabled() && selectedCount())
         ) {
           <div class="filter-actions-start">
-            @if (config.embedded) {
-              <app-refresh-button [loading]="loading()" (refresh)="refreshList()" />
-              @if (canCreate()) {
-                <button mat-stroked-button color="primary" type="button" (click)="startCreate()">
-                  <mat-icon>add</mat-icon>
-                  {{ config.createLabel ?? 'New' | transloco }}
-                </button>
-              }
-            }
             @if (filterActionMenu(); as actionMenu) {
               <button
                 mat-stroked-button

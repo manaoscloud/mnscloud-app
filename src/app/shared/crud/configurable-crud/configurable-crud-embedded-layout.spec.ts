@@ -39,7 +39,7 @@ class EmbeddedLayoutTestPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
 }
 
 describe('Configurable CRUD embedded collection layout', () => {
-  it('puts Refresh and New in the filter action row, without its own header or report button', async () => {
+  it('puts Refresh and New top right above the filters, without a report button', async () => {
     const api = jasmine.createSpyObj<ApiService>('ApiService', ['get']);
     api.get.and.resolveTo({ data: { items: [{ uuid: 'item-1', name: 'One' }], total: 1 } });
     await TestBed.configureTestingModule(
@@ -58,10 +58,11 @@ describe('Configurable CRUD embedded collection layout', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    const start = element.querySelector('.embedded-collection .filter-actions-start');
-    expect(element.querySelector('.embedded-collection-header')).toBeNull();
-    expect(start?.querySelector('app-refresh-button')).not.toBeNull();
-    expect(start?.textContent).toContain('Add');
+    const toolbar = element.querySelector('.embedded-collection > .embedded-collection-toolbar');
+    expect(toolbar?.nextElementSibling?.classList).toContain('filter-grid');
+    expect(toolbar?.querySelector('app-refresh-button')).not.toBeNull();
+    expect(toolbar?.textContent).toContain('Add');
+    expect(element.querySelector('.filter-actions-start')).toBeNull();
     expect(element.querySelector('.filter-actions-end')?.textContent).toContain('Apply');
     expect(element.querySelector('mns-report-problem-button')).toBeNull();
   });
