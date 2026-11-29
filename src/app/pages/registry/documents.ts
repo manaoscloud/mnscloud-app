@@ -1,3 +1,4 @@
+import { hasEffectivePermission } from '../../core/guards/permission.guard';
 import { revisionDeletePayloads } from '../../shared/crud/configurable-crud/revision-delete';
 import { openDataViewerDialog } from '../../shared/data-viewer-dialog/data-viewer-dialog';
 import { ApiService, FileUploadProgress } from '../../services/api.service';
@@ -26,6 +27,16 @@ import {
   documentUploadObservable,
 } from './document-upload';
 import { canPreviewDocumentVersion, openDocumentViewer } from './document-viewer';
+import {
+  documentDisposalChipClass,
+  documentDisposalText,
+  documentLegalHoldChipClass,
+  documentLegalHoldText,
+  documentOnLegalHold,
+  documentRetentionRowActions,
+  documentRetentionUntilText,
+} from './document-retention';
+import { AuthService } from '../../services/auth.service';
 
 export const DOCUMENT_REVIEW_OPTIONS = [
   { value: 'not-required', label: 'documents.notRequired' },
@@ -529,6 +540,13 @@ const hidden = (key: string, source = key): ConfigurableCrudField => ({
 });
 
 /** One document component for all resource owners; the endpoint enforces the parent's scope. */
+/** Delete permission of the resource that owns a document collection (GED dossiers or a registry parent). */
+export function documentDeletePermission(endpoint: string): string {
+  const parts = endpoint.split('/');
+  if (parts[0] === 'ged') return 'tenant.ged.dossiers.delete';
+  return `tenant.registry.${parts[1] ?? 'documents'}.delete`;
+}
+
 export function documentCollection(
   endpoint: string,
   api: ApiService,
@@ -540,6 +558,7 @@ export function documentCollection(
   const translate = (key: string, params?: Record<string, string | number>) =>
     transloco?.translate(key, params) ?? key;
   const uploadApi = withDocumentUploadErrors(api, translate);
+  const auth = inject(AuthService, { optional: true });
 
   const versions = (document: ConfigurableCrudRecord): ConfigurableCrudConfig => {
     const base = `${endpoint}/${document['RdcUUID']}/versions`;
@@ -714,6 +733,8 @@ export function documentCollection(
     editTitle: 'documents.edit',
     serverSidePagination: true,
     bulkDelete: true,
+    // A document under legal hold cannot be deleted: the delete actions disappear.
+    canDeleteRow: (row) => !documentOnLegalHold(row),
     initialValues: {
       title: '',
       notes: '',
@@ -762,6 +783,28 @@ export function documentCollection(
       { id: 'title', field: 'RdcTitle', label: 'Title', kind: 'identity' },
       { id: 'expiry', field: 'RdcExpiryDate', label: 'documents.expiryDate', kind: 'date' },
       { id: 'review', field: 'RdcReviewState', label: 'documents.review', options: states },
+      {
+        id: 'legalHold',
+        field: 'RdcLegalHold',
+        label: 'documents.retention.legalHold',
+        kind: 'status',
+        value: (row, t) => documentLegalHoldText(row, t),
+        chipClass: (_value, row) => documentLegalHoldChipClass(row),
+      },
+      {
+        id: 'retentionUntil',
+        field: 'RdcRetentionUntil',
+        label: 'documents.retention.until',
+        value: (row, t) => documentRetentionUntilText(row, t),
+      },
+      {
+        id: 'disposal',
+        field: 'RdcDisposalState',
+        label: 'documents.retention.disposal',
+        kind: 'status',
+        value: (row, t) => documentDisposalText(row, t),
+        chipClass: (_value, row) => documentDisposalChipClass(row),
+      },
       { id: 'status', field: 'RdcStatus', label: 'Status', kind: 'status' },
     ],
     rowActions: [
@@ -815,6 +858,14 @@ export function documentCollection(
             columns: [],
           }),
       },
+      ...documentRetentionRowActions({
+        endpoint: () => endpoint,
+        canManage: canReview,
+        canDispose: () =>
+          hasEffectivePermission(auth?.user()?.permissions ?? [], documentDeletePermission(endpoint)),
+        currentUserUuid: () => auth?.user()?.uuid,
+        digitization: true,
+      }),
     ],
   });
 }
