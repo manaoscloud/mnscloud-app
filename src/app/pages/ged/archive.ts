@@ -119,6 +119,8 @@ export class GedArchivePage extends ConfigurableCrudPageBase<ConfigurableCrudRec
         ...documentRetentionRowActions({
           endpoint: (row) => `ged/dossiers/${row['GedDossierGdsUUID']}/documents`,
           canManage: canReview,
+          canDispose: () =>
+            hasEffectivePermission(auth.user()?.permissions ?? [], 'tenant.ged.dossiers.delete'),
           currentUserUuid: () => auth.user()?.uuid,
           digitization: true,
         }),

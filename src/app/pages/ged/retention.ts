@@ -119,6 +119,8 @@ export class GedRetentionPage extends ConfigurableCrudPageBase<ConfigurableCrudR
           ...documentRetentionRowActions({
             endpoint: gedRetentionDocumentsEndpoint,
             canManage: canReview,
+            canDispose: () =>
+              hasEffectivePermission(auth.user()?.permissions ?? [], 'tenant.ged.dossiers.delete'),
             currentUserUuid: () => auth.user()?.uuid,
           }),
         ],

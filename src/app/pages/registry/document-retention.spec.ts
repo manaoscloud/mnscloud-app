@@ -7,6 +7,7 @@ import {
   documentRetentionRowActions,
   documentRetentionUntilText,
   normalizeUuid,
+  isoToLocalDateTime,
 } from './document-retention';
 import { gedRetentionErrorMessage } from '../../shared/ged/ged-retention-error';
 
@@ -70,5 +71,13 @@ describe('document retention helpers', () => {
       'documents.retention.error.legalHold',
     );
     expect(gedRetentionErrorMessage({ error: { code: 'OTHER' } })).toBeNull();
+  });
+  it('reads the stored UTC digitization instant as UTC, so an unchanged save keeps it', () => {
+    const shown = isoToLocalDateTime('2026-11-29 13:20:30');
+    const expected = new Date(Date.UTC(2026, 10, 29, 13, 20, 30));
+    const pad = (n: number) => String(n).padStart(2, '0');
+    expect(shown).toBe(
+      `${expected.getFullYear()}-${pad(expected.getMonth() + 1)}-${pad(expected.getDate())}T${pad(expected.getHours())}:${pad(expected.getMinutes())}`,
+    );
   });
 });

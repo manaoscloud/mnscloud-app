@@ -1,3 +1,4 @@
+import { hasEffectivePermission } from '../../core/guards/permission.guard';
 import { revisionDeletePayloads } from '../../shared/crud/configurable-crud/revision-delete';
 import { openDataViewerDialog } from '../../shared/data-viewer-dialog/data-viewer-dialog';
 import { ApiService, FileUploadProgress } from '../../services/api.service';
@@ -539,6 +540,13 @@ const hidden = (key: string, source = key): ConfigurableCrudField => ({
 });
 
 /** One document component for all resource owners; the endpoint enforces the parent's scope. */
+/** Delete permission of the resource that owns a document collection (GED dossiers or a registry parent). */
+export function documentDeletePermission(endpoint: string): string {
+  const parts = endpoint.split('/');
+  if (parts[0] === 'ged') return 'tenant.ged.dossiers.delete';
+  return `tenant.registry.${parts[1] ?? 'documents'}.delete`;
+}
+
 export function documentCollection(
   endpoint: string,
   api: ApiService,
@@ -853,6 +861,8 @@ export function documentCollection(
       ...documentRetentionRowActions({
         endpoint: () => endpoint,
         canManage: canReview,
+        canDispose: () =>
+          hasEffectivePermission(auth?.user()?.permissions ?? [], documentDeletePermission(endpoint)),
         currentUserUuid: () => auth?.user()?.uuid,
         digitization: true,
       }),

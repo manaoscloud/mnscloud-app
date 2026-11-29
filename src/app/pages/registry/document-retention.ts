@@ -83,7 +83,12 @@ export function documentDisposalChipClass(row: ConfigurableCrudRecord): string {
 
 export function isoToLocalDateTime(value: unknown): string {
   if (typeof value !== 'string' || !value.trim()) return '';
-  const date = new Date(value);
+  // The API stores UTC; a value without a zone (`YYYY-MM-DD HH:MM:SS`) is read as UTC, never local.
+  const trimmed = value.trim();
+  const zoned = /(Z|[+-]\d{2}:?\d{2})$/.test(trimmed)
+    ? trimmed
+    : `${trimmed.split(' ').join('T')}Z`;
+  const date = new Date(zoned);
   if (Number.isNaN(date.getTime())) return value;
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
@@ -108,6 +113,8 @@ export type DocumentRetentionActionOptions = {
   /** Collection endpoint that owns the document (`<endpoint>/<uuid>/...`). */
   endpoint: (row: ConfigurableCrudRecord) => string;
   canManage: () => boolean;
+  /** Disposal also needs the delete permission of the owning resource (defaults to canManage). */
+  canDispose?: () => boolean;
   currentUserUuid: () => string | null | undefined;
   /** Digitization edits the loaded document, so the list pages that cannot load it omit it. */
   digitization?: boolean;
@@ -118,6 +125,7 @@ export function documentRetentionRowActions(
   options: DocumentRetentionActionOptions,
 ): ConfigurableCrudRowAction[] {
   const { endpoint, canManage, currentUserUuid } = options;
+  const canDispose = () => canManage() && (options.canDispose ? options.canDispose() : true);
   const notDisposed = (row: ConfigurableCrudRecord) => documentDisposalState(row) !== 'disposed';
 
   const holdForm = (row: ConfigurableCrudRecord, hold: boolean): ConfigurableCrudConfig =>
@@ -239,7 +247,7 @@ export function documentRetentionRowActions(
       label: 'documents.retention.requestDisposal',
       icon: 'delete_sweep',
       visible: (row) =>
-        canManage() && !documentOnLegalHold(row) && documentDisposalState(row) === '',
+        canDispose() && !documentOnLegalHold(row) && documentDisposalState(row) === '',
       form: (row) =>
         defineCrud({
           endpoint: `${endpoint(row)}/${row['RdcUUID']}/disposal`,
@@ -269,7 +277,7 @@ export function documentRetentionRowActions(
       label: 'documents.retention.decideDisposal',
       icon: 'rule',
       visible: (row) =>
-        canManage() &&
+        canDispose() &&
         documentDisposalState(row) === 'requested' &&
         !documentDisposalRequestedBy(row, currentUserUuid()),
       form: (row) =>
@@ -301,7 +309,7 @@ export function documentRetentionRowActions(
               help: 'documents.retention.decisionHelp',
             },
             // notes-tab-exempt: the decision notes are the only free text of this action dialog.
-            { key: 'notes', label: 'Notes', type: 'textarea', span: 4 },
+            { key: 'notes', label: 'Notes', type: 'textarea', required: true, span: 4 },
           ],
           columns: [],
         }),
