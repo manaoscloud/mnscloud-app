@@ -8,7 +8,7 @@
 //   `DELETE <resource>/bulk`, use `bulkDelete: 'per-row'` (one single delete per selected row).
 // - Every route `breadcrumb` key is translated in the three runtime dictionaries.
 //
-//   node scripts/validate-crud-list-defaults.mjs [root]
+//   node scripts/validate-crud-list-defaults.mjs   (run from the App root)
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,7 +75,7 @@ export function missingBreadcrumbs(routesSource, dictionary) {
 }
 
 function main() {
-  const root = process.argv[2] ?? '.';
+  const root = process.cwd();
   const problems = [];
   for (const file of walk(join(root, 'src/app'))) {
     problems.push(...checkSource(relative(root, file), readFileSync(file, 'utf8')));
