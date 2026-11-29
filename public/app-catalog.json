@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "37c603a9d455",
+  "version": "7817f6bb4ef8",
   "language": "pt-BR",
   "entries": [
     {
@@ -3184,7 +3184,7 @@
       "menuPath": "Gestão de documentos › Acervo e revisão",
       "scope": "tenant",
       "title": "Acervo e revisão",
-      "description": "Pesquise títulos, observações, dossiês e locais físicos. Filtre documentos pendentes de revisão e consulte seus arquivos privados.",
+      "description": "Pesquise títulos, observações, dossiês, locais físicos e o conteúdo extraído dos documentos. Filtre documentos pendentes de revisão e consulte seus arquivos privados.",
       "fields": []
     },
     {
