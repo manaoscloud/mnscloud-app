@@ -333,13 +333,6 @@
   font-size: 20px;
 }
 
-.embedded-collection-header {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
 .crud-file-field {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

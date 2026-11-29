@@ -500,7 +500,9 @@ save, and any new one) uses one global design, based on the topbar Activity Cent
 - Use `variant="footer"`, pass `reportContext()` and the translated `pageTitle` explicitly;
   moving outside the header must not lose the report's title/resource context. Tutorial video
   access, when available, accompanies the report button in the footer.
-- Embedded collections and dialog headers retain the existing icon variant. The topbar keeps
+- Dialog headers retain the existing icon variant. An embedded collection (list inside a form
+  tab) has no header of its own: Refresh and New open its filter action row (Apply/Clear at the
+  end) and Report problem stays in the parent window header, once. The topbar keeps
   its global report action; the profile menu does not duplicate it and retains My tickets.
 
 ### Dialog Report Problem Baseline
