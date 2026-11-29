@@ -11399,7 +11399,7 @@
   "Document classification and extraction": "Classificação e extração de documentos",
   "ged.archive": "Acervo e revisão",
   "nav.ged.archive": "Acervo e revisão",
-  "ged.archiveDescription": "Pesquise títulos, observações, dossiês e locais físicos. Filtre documentos pendentes de revisão e consulte seus arquivos privados.",
+  "ged.archiveDescription": "Pesquise títulos, observações, dossiês, locais físicos e o conteúdo extraído dos documentos. Filtre documentos pendentes de revisão e consulte seus arquivos privados.",
   "documents.cancelUpload": "Cancelar envio pendente",
   "documents.cancelled": "Cancelado",
   "documents.cancelDescription": "Cancelar este envio? O histórico é preservado. Reabra a coleção para enviar uma nova versão.",
@@ -16359,5 +16359,16 @@
   "documents.scan.reason.av": "Ameaça detectada pelo antivírus",
   "documents.scan.reason.unknown": "Violação das regras de segurança",
   "opsApproval.decisionNote": "Observação da decisão",
-  "Approvals": "Aprovações"
+  "Approvals": "Aprovações",
+  "documents.view": "Visualizar",
+  "documents.process.column": "Processamento",
+  "documents.process.pending": "Processando",
+  "documents.process.done": "Texto extraído",
+  "documents.process.ocrNeeded": "Sem texto (OCR pendente)",
+  "documents.process.failed": "Falhou",
+  "documents.viewer.pageIndicator": "Página {{page}} de {{total}}",
+  "documents.viewer.previous": "Anterior",
+  "documents.viewer.next": "Próxima",
+  "documents.viewer.loadFailed": "Não foi possível carregar a visualização desta página.",
+  "ged.archiveSearchHelp": "A pesquisa abrange títulos, observações, dossiês, localização física e o conteúdo extraído dos documentos."
 }

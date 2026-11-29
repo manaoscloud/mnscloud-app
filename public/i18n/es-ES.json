@@ -11398,7 +11398,7 @@
   "Document classification and extraction": "Clasificación y extracción de documentos",
   "ged.archive": "Archivo y revisión",
   "nav.ged.archive": "Archivo y revisión",
-  "ged.archiveDescription": "Busque títulos, notas, expedientes y ubicaciones físicas. Filtre documentos pendientes de revisión y consulte sus archivos privados.",
+  "ged.archiveDescription": "Busque títulos, notas, expedientes, ubicaciones físicas y el contenido extraído de los documentos. Filtre documentos pendientes de revisión y consulte sus archivos privados.",
   "documents.cancelUpload": "Cancelar envío pendiente",
   "documents.cancelled": "Cancelado",
   "documents.cancelDescription": "¿Cancelar este envío? Se conserva el historial. Abra la colección de nuevo para enviar otra versión.",
@@ -16358,5 +16358,16 @@
   "documents.scan.reason.av": "Amenaza detectada por el antivirus",
   "documents.scan.reason.unknown": "Incumplimiento de las reglas de seguridad",
   "opsApproval.decisionNote": "Nota de la decisión",
-  "Approvals": "Aprobaciones"
+  "Approvals": "Aprobaciones",
+  "documents.view": "Visualizar",
+  "documents.process.column": "Procesamiento",
+  "documents.process.pending": "Procesando",
+  "documents.process.done": "Texto extraído",
+  "documents.process.ocrNeeded": "Sin texto (OCR pendiente)",
+  "documents.process.failed": "Falló",
+  "documents.viewer.pageIndicator": "Página {{page}} de {{total}}",
+  "documents.viewer.previous": "Anterior",
+  "documents.viewer.next": "Siguiente",
+  "documents.viewer.loadFailed": "No se pudo cargar la vista previa de esta página.",
+  "ged.archiveSearchHelp": "La búsqueda abarca títulos, notas, expedientes, ubicación física y el contenido extraído de los documentos."
 }

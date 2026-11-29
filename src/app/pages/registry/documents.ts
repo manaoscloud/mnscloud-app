@@ -25,6 +25,7 @@ import {
   DOCUMENT_CAMERA_ACCEPT_ATTRIBUTE,
   documentUploadObservable,
 } from './document-upload';
+import { canPreviewDocumentVersion, openDocumentViewer } from './document-viewer';
 
 export const DOCUMENT_REVIEW_OPTIONS = [
   { value: 'not-required', label: 'documents.notRequired' },
@@ -113,6 +114,43 @@ export function documentVersionVerificationChipClass(row: ConfigurableCrudRecord
     return 'chip-skipped';
   }
   return 'chip-success';
+}
+
+export function documentVersionProcessingText(
+  row: ConfigurableCrudRecord,
+  t: (key: string, params?: Record<string, string | number>) => string,
+): string {
+  const state = typeof row['RdvProcessState'] === 'string' ? row['RdvProcessState'].trim() : '';
+  switch (state) {
+    case 'pending':
+      return t('documents.process.pending');
+    case 'done':
+      return t('documents.process.done');
+    case 'ocr-needed':
+      return t('documents.process.ocrNeeded');
+    case 'failed':
+      return t('documents.process.failed');
+    case 'skipped':
+    default:
+      return '-';
+  }
+}
+
+export function documentVersionProcessingChipClass(row: ConfigurableCrudRecord): string {
+  const state = typeof row['RdvProcessState'] === 'string' ? row['RdvProcessState'].trim() : '';
+  switch (state) {
+    case 'pending':
+      return 'chip-running';
+    case 'done':
+      return 'chip-success';
+    case 'ocr-needed':
+      return 'chip-warning';
+    case 'failed':
+      return 'chip-failed';
+    case 'skipped':
+    default:
+      return 'chip-skipped';
+  }
 }
 
 export function documentUploadErrorMessage(
@@ -569,6 +607,14 @@ export function documentCollection(
             value: (row, t) => documentVersionVerificationText(row, t),
             chipClass: (_value, row) => documentVersionVerificationChipClass(row),
           },
+          {
+            id: 'processing',
+            field: 'RdvProcessState',
+            label: 'documents.process.column',
+            kind: 'status',
+            value: (row, t) => documentVersionProcessingText(row, t),
+            chipClass: (_value, row) => documentVersionProcessingChipClass(row),
+          },
           { id: 'created', field: 'RdvDateCreated', label: 'Date', kind: 'datetime' },
           {
             id: 'checksum',
@@ -583,6 +629,20 @@ export function documentCollection(
     return {
       ...upload(),
       rowActions: [
+        {
+          key: 'view',
+          label: 'documents.view',
+          icon: 'visibility',
+          visible: (row: ConfigurableCrudRecord) => canPreviewDocumentVersion(row),
+          run: (row: ConfigurableCrudRecord) =>
+            openDocumentViewer(dialog, {
+              api,
+              versionEndpoint: `${base}/${row['RdvUUID']}`,
+              fileName: String(row['RdvFilename'] ?? ''),
+              pageCount: Number(row['RdvPageCount'] ?? 0),
+              contentType: String(row['RdvMimeType'] ?? ''),
+            }),
+        },
         {
           key: 'open',
           label: 'Open file',
