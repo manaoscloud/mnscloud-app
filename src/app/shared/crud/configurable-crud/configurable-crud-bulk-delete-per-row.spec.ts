@@ -81,11 +81,10 @@ describe('Configurable CRUD per-row bulk delete', () => {
 
   it('keeps failed rows selected and shows the API message', async () => {
     const { page, api, snackbar } = await render();
-    api.delete.and.callFake((url: string) =>
+    api.delete.and.callFake(((url: string) =>
       url.endsWith('/b')
         ? Promise.reject({ error: { message: 'Record in use.' } })
-        : Promise.resolve({}),
-    );
+        : Promise.resolve({})) as typeof api.delete);
     page.selectedUUIDs.set(new Set(['a', 'b']));
     await page.deleteSelectedItems();
     expect([...page.selectedUUIDs()]).toEqual(['b']);
