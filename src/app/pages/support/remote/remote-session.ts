@@ -139,6 +139,14 @@ export function stateChipClass(state: unknown): string {
   }
 }
 
+/**
+ * The assistant Manual/Copiloto switch is recorded as a 'state' event carrying `mode` (and `from`),
+ * not a session state (`to`): returns that mode, or '' for every other event.
+ */
+export function assistModeOf(event: RemoteEvent): string {
+  return event.SreKind === 'state' ? text(eventData(event)['mode']) : '';
+}
+
 export function eventData(event: RemoteEvent): Record<string, unknown> {
   const raw = event.SreData;
   if (!raw) return {};

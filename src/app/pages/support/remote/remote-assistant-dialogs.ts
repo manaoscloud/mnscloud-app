@@ -35,7 +35,7 @@ const DIALOG_STYLES = `
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     font-size: 0.8125rem;
-    background: var(--mat-sys-surface-container-highest, #333);
+    background: var(--mat-sys-color-surface-container-highest);
   }
   .note {
     display: flex;
@@ -44,15 +44,15 @@ const DIALOG_STYLES = `
     padding: 8px 12px;
     border-radius: 8px;
     font-size: 0.875rem;
-    background: var(--mat-sys-tertiary-container, #ffd8e4);
-    color: var(--mat-sys-on-tertiary-container, #31111d);
+    background: var(--mns-note-container);
+    color: var(--mns-on-note-container);
   }
   h3 {
     margin: 8px 0 4px;
     font-size: 0.9375rem;
   }
   .meta {
-    color: var(--mat-sys-on-surface-variant);
+    color: var(--mat-sys-color-on-surface-variant);
     font-size: 0.8125rem;
   }
 `;

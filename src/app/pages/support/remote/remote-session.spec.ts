@@ -2,6 +2,7 @@ import {
   RemoteEvent,
   RemoteEventFeed,
   SseParser,
+  assistModeOf,
   eventData,
   lastSeq,
   mergeEvents,
@@ -144,5 +145,26 @@ describe('RemoteEventFeed', () => {
     await new Promise((resolve) => setTimeout(resolve, 120));
     feed.stop();
     expect(opens).toBeGreaterThan(1);
+  });
+});
+
+describe('assistModeOf', () => {
+  it('reads the assistant mode switch recorded as a state event', () => {
+    const switched: RemoteEvent = {
+      SreSeq: 7,
+      SreKind: 'state',
+      SreData: JSON.stringify({ mode: 'copilot', from: 'manual' }),
+    };
+    expect(assistModeOf(switched)).toBe('copilot');
+  });
+
+  it('ignores session state changes and other events', () => {
+    const state: RemoteEvent = {
+      SreSeq: 8,
+      SreKind: 'state',
+      SreData: { from: 'open', to: 'waiting_customer' },
+    };
+    expect(assistModeOf(state)).toBe('');
+    expect(assistModeOf({ SreSeq: 9, SreKind: 'note', SreData: { mode: 'copilot' } })).toBe('');
   });
 });

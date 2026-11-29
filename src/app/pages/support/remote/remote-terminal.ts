@@ -38,31 +38,66 @@ export const REATTACH_DELAYS_MS: readonly number[] = [1500, 4000, 10000];
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
+        gap: 8px 12px;
         flex-wrap: wrap;
+        padding: 8px 8px 8px 12px;
+        border-radius: 12px;
+        background: var(--mat-sys-color-surface-container-highest);
       }
       .state {
-        color: var(--mat-sys-on-surface-variant);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
         font-size: 0.875rem;
+        font-weight: 500;
+      }
+      .state-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex: none;
+        background: var(--mns-status-warning);
+      }
+      .state-dot.ready {
+        background: var(--mns-status-success);
+      }
+      .state-dot.down {
+        background: var(--mat-sys-color-error);
+      }
+      .bar-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
       }
       .banner {
         display: flex;
         gap: 8px;
         align-items: flex-start;
         padding: 8px 12px;
-        border-radius: 8px;
+        border-radius: 10px;
         font-size: 0.875rem;
-        background: var(--mat-sys-surface-container-highest, #333);
+        border: 1px solid var(--mat-sys-color-outline-variant);
         overflow-wrap: anywhere;
       }
+      .banner mat-icon {
+        flex: none;
+      }
       .banner.error {
-        color: var(--mat-sys-on-error-container, #410e0b);
-        background: var(--mat-sys-error-container, #f9dedc);
+        border-color: transparent;
+        color: var(--mat-sys-color-on-error-container);
+        background: var(--mat-sys-color-error-container);
       }
       .banner.warning,
       .banner.observer {
-        background: var(--mat-sys-tertiary-container, #ffd8e4);
-        color: var(--mat-sys-on-tertiary-container, #31111d);
+        border-color: transparent;
+        background: var(--mns-note-container);
+        color: var(--mns-on-note-container);
+      }
+      mns-terminal {
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid var(--mat-sys-color-outline-variant);
       }
       .banner code {
         font-family: monospace;
@@ -71,19 +106,26 @@ export const REATTACH_DELAYS_MS: readonly number[] = [1500, 4000, 10000];
   ],
   template: `
     <div class="bar">
-      <span class="state">{{ channel.stateLabel() | transloco }}</span>
-      <span>
+      <span class="state" role="status">
+        <span
+          class="state-dot"
+          [class.ready]="channel.state() === 'ready'"
+          [class.down]="['closed', 'failed', 'disconnected'].includes(channel.state())"
+        ></span>
+        {{ channel.stateLabel() | transloco }}
+      </span>
+      <span class="bar-actions">
         <button
-          mat-icon-button
+          mat-stroked-button
           type="button"
           [disabled]="channel.readOnly()"
           (click)="terminal()?.pasteFromClipboard()"
           [matTooltip]="'Paste (Ctrl+Shift+V)' | transloco"
-          [attr.aria-label]="'Paste (Ctrl+Shift+V)' | transloco"
         >
           <mat-icon>content_paste</mat-icon>
+          {{ 'support.remote.paste' | transloco }}
         </button>
-        <button mat-stroked-button type="button" (click)="reattach()">
+        <button mat-flat-button type="button" (click)="reattach()">
           <mat-icon>refresh</mat-icon>
           {{ 'support.remote.reattach' | transloco }}
         </button>
