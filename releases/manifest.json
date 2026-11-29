@@ -2,15 +2,16 @@
   "product": "mnscloud-app",
   "channels": {
     "stable": {
-      "version": "0.1.474",
-      "ref": "v0.1.474",
-      "releasedAt": "2026-07-19T14:33:54Z",
+      "version": "0.2.486",
+      "ref": "v0.2.486",
+      "releasedAt": "2026-11-29T20:42:03Z",
       "minimumVersion": "0.1.0",
       "autoUpdate": false,
+      "sourceSha": "a009ccdd08966d58187cf752669ab4c7468b0206",
       "artifact": {
-        "name": "mnscloud-app-browser-v0.1.474.tar.gz",
-        "sha256": "abfbcb1ac9a15f93ec211dd9e4e31f4f0d7b0aa84542846c889568b82a83cd86",
-        "sizeBytes": 1572938,
+        "name": "mnscloud-app-browser-v0.2.486.tar.gz",
+        "sha256": "b8de62b441076350590f79403c24bbe4aac46f6d964968d9e20a2e2740aeb52e",
+        "sizeBytes": 11046456,
         "contentType": "application/gzip"
       }
     },
