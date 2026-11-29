@@ -69,6 +69,7 @@ describe('Configurable CRUD per-row bulk delete', () => {
     expect(page.selectionEnabled()).toBeTrue();
     expect(page.pageSize()).toBe(5);
     api.delete.and.resolveTo({});
+    const afterDelete = spyOn(page as unknown as { afterDelete: () => void }, 'afterDelete');
     page.selectedUUIDs.set(new Set(['a', 'b']));
     await page.deleteSelectedItems();
     expect(api.delete.calls.allArgs()).toEqual([
@@ -76,6 +77,7 @@ describe('Configurable CRUD per-row bulk delete', () => {
       ['test/per-row/b', { revision: '7' }],
     ]);
     expect(page.selectedUUIDs().size).toBe(0);
+    expect(afterDelete).toHaveBeenCalledTimes(2);
     expect(snackbar.success).toHaveBeenCalled();
   });
 

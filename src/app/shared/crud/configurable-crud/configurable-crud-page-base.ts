@@ -2380,7 +2380,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
 
   /**
    * `bulkDelete: 'per-row'`: deletes the confirmed rows one after another through the single delete
-   * request. Rows that fail stay selected; the first API message is shown.
+   * request (and `afterDelete` of each deleted row). Rows that fail stay selected; the first API
+   * message is shown.
    */
   private async deleteSelectedRowByRow(rows: T[]): Promise<void> {
     this.mutating.set(true);
@@ -2392,6 +2393,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
         try {
           const response = await this.deleteRowRequest(row);
           if (this.trackOperation(response)) tracked = true;
+          this.afterDelete(row);
         } catch (error) {
           failed.add(String(row[this.config.uuidField]));
           firstError ||= this.errorMessage(error);
