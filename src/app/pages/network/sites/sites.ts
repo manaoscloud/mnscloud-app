@@ -38,9 +38,7 @@ function siteConfig(
     pageTitle: platform ? 'network.platformSites' : 'network.sites',
     pageDescription: platform ? 'network.platformSitesDescription' : 'network.sitesDescription',
     ...crudTexts('Site'),
-    // The API has no bulk endpoint: each deletion carries its own revision and a site with
-    // devices is refused.
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     ...crudRights(can, 'sites', 'NwsRevision'),
     listFilters: [
       {

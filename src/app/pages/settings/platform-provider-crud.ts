@@ -61,7 +61,6 @@ export function providerStatusNameFields(): ConfigurableCrudField[] {
 
 /** Flags of a read-only, server-paginated log page (no create, edit, delete or status filter). */
 export const READ_ONLY_LOG_CRUD = {
-  bulkDelete: false,
   serverSidePagination: true,
   canCreate: false,
   canEdit: false,

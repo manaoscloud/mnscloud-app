@@ -41,7 +41,6 @@ function actionForm(row: ConfigurableCrudRecord, spec: ActionForm): Configurable
     statusFilter: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     columns: [],
     initialValues: spec.initialValues,
     fields: spec.fields,
@@ -205,7 +204,8 @@ export function subscriptionRowActions(canTrustUnlock: () => boolean): Configura
       label: 'Desconectar sessão',
       icon: 'power_settings_new',
       visible: (row) =>
-        ['active', 'suspended'].includes(statusOf(row)) && Boolean(row['AuthenticationAccessAaxUUID']),
+        ['active', 'suspended'].includes(statusOf(row)) &&
+        Boolean(row['AuthenticationAccessAaxUUID']),
       request: {
         method: 'post',
         endpoint: (row) => `isp/subscriptions/${uuidOf(row)}/kick-session`,
@@ -213,7 +213,8 @@ export function subscriptionRowActions(canTrustUnlock: () => boolean): Configura
         successMessage: 'Comando de desconexão (PoD/CoA) enviado ao NAS.',
         confirm: {
           title: 'Desconectar sessão',
-          message: 'Enviar pacote RFC 5176 Disconnect-Request para forçar a reconexão da sessão no NAS?',
+          message:
+            'Enviar pacote RFC 5176 Disconnect-Request para forçar a reconexão da sessão no NAS?',
           confirmLabel: 'Desconectar',
         },
       },

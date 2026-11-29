@@ -77,7 +77,6 @@ const affectedSubscriptions = (row: ConfigurableCrudRecord): ConfigurableCrudCon
     canCreate: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     searchPlaceholder: 'Search subscribers',
     statusFilter: false,
     emptyLabel: 'No affected subscriptions found.',
@@ -138,7 +137,6 @@ const PRICE_ADJUSTMENT_CONFIG: ConfigurableCrudConfig = {
   deleteFailedMessage: 'Failed to cancel price adjustment.',
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   ...ADJUSTMENT_STATUS_OPTIONS,
   initialValues: {
     priceUUID: '',

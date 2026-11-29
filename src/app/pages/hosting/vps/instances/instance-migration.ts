@@ -33,7 +33,6 @@ function instanceMigration(instanceUUID: string): ConfigurableCrudConfig {
     canCreate: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusMode: 'string',
     columns: [
       { id: 'node', label: 'Node', field: 'node' },

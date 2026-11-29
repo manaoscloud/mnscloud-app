@@ -470,7 +470,6 @@ export class HostingDnsDomainsPage extends ConfigurableCrudPageBase<Configurable
           dialogDescription: 'dns.dnssecDescription',
           canEdit: false,
           canDelete: false,
-          bulkDelete: false,
           columns: [],
           initialValues: {
             enabled: dnssecValues['enabled'] ? 1 : 0,
@@ -519,7 +518,6 @@ export class HostingDnsDomainsPage extends ConfigurableCrudPageBase<Configurable
           dialogDescription: 'dns.visibilityDescription',
           canEdit: false,
           canDelete: false,
-          bulkDelete: false,
           columns: [],
           initialValues: { visibility: String(visibilityValues['visibility'] ?? 'public') },
           payload: (values) => ({ visibility: String(values['visibility']) }),

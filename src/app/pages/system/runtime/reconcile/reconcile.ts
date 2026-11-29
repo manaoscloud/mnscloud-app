@@ -85,7 +85,6 @@ const config = defineCrud({
   savedMessage: 'Runtime reconcile job queued.',
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   serverSidePagination: true,
   statusMode: 'string',
   activeValue: 'success',

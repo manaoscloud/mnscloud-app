@@ -25,9 +25,7 @@ const config = defineCrud({
   pageTitle: 'authentication.rate-limits',
   pageDescription: 'authentication.rateLimitsDescription',
   serverSidePagination: true,
-  initialPageSize: 50,
-  // Each deletion carries its own revision and in-use confirmation; no bulk deletion contract.
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deletePayload: (row) => ({ revision: Number(row['ArlRevision']) }),
   initialValues: {
     name: '',

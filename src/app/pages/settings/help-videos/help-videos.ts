@@ -45,7 +45,7 @@ const config = defineCrud({
   savedMessage: 'Tutorial video saved successfully.',
   deletedMessage: 'Tutorial video deleted successfully.',
   deleteFailedMessage: 'Failed to delete tutorial video.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   initialValues: { status: 1, route: '', locale: 'pt-BR', title: '', youtubeUrl: '' },
   rowActions: [

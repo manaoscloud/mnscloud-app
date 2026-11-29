@@ -42,9 +42,7 @@ function members(row: ConfigurableCrudRecord, canManage = true) {
     canDelete: canManage,
     pageDescription: 'voipCluster.membersDescription',
     serverSidePagination: true,
-    initialPageSize: 50,
-    // Revision-checked individual deletion; no bulk endpoint.
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     deletePayload: (member) => ({ revision: Number(member['VcmRevision']) }),
     rowActions:
       canManage && purpose === 'pabx'
@@ -196,9 +194,7 @@ const config = defineCrud({
   pageTitle: 'voipCluster.title',
   pageDescription: 'voipCluster.description',
   serverSidePagination: true,
-  initialPageSize: 50,
-  // Revision-checked individual deletion; no bulk endpoint.
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deletePayload: (row) => ({ revision: Number(row['VclRevision']) }),
   initialValues: {
     name: '',

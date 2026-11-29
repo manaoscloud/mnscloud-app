@@ -30,7 +30,7 @@ const config = defineCrud({
     'Cash registers of the point of sale with their establishment, stock location, price list and payment methods.',
   createTitle: 'New POS terminal',
   editTitle: 'Edit POS terminal',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   initialValues: {
     status: 1,

@@ -39,7 +39,7 @@ const config = defineCrud({
   editTitle: 'Edit approver',
   searchPlaceholder: 'Department or responsible',
   emptyLabel: 'No approvers yet.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusFilter: false,
   serverSidePagination: true,
   initialValues: { departmentUUID: '', responsibleUUID: '', revision: null },

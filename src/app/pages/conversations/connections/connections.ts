@@ -399,7 +399,7 @@ const config = defineCrud({
   savedMessage: 'Channel connection saved.',
   deletedMessage: 'Channel connection removed.',
   deleteFailedMessage: 'Failed to remove the channel connection.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   initialValues: {
     status: 1,

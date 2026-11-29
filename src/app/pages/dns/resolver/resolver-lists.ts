@@ -37,8 +37,7 @@ function clusterList(
     pageDescription: description,
     dialogDescription: description,
     serverSidePagination: true,
-    initialPageSize: 50,
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     deletePayload: (row) => ({ revision: Number(row[`${prefix}Revision`]) }),
     initialValues: { ...initialValues, status: 1, revision: 1, DnsClusterDncUUID: '' },
     payload: (values, editing) => {

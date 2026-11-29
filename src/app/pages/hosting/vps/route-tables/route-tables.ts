@@ -54,9 +54,15 @@ function routesOf(
     savedMessage: 'Route saved.',
     deletedMessage: 'Route deleted.',
     deleteFailedMessage: 'Failed to delete route.',
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     statusFilter: false,
-    initialValues: { destination: '', targetKind: 'internet', publicIpUUID: '', instanceUUID: '', description: '' },
+    initialValues: {
+      destination: '',
+      targetKind: 'internet',
+      publicIpUUID: '',
+      instanceUUID: '',
+      description: '',
+    },
     payload: (values) => ({
       destination: String(values['destination'] ?? '').trim(),
       targetKind: values['targetKind'],
@@ -138,8 +144,12 @@ function routesOf(
         label: 'Target details',
         value: (row) =>
           row['HroTargetKind'] === 'instance'
-            ? (row['InstanceName'] ? `${row['InstanceName']} (${row['InstancePrivateIp'] ?? ''})` : String(row['HostingVpsInstanceHviUUID'] ?? ''))
-            : (row['HpiAddress'] ? String(row['HpiAddress']) : ''),
+            ? row['InstanceName']
+              ? `${row['InstanceName']} (${row['InstancePrivateIp'] ?? ''})`
+              : String(row['HostingVpsInstanceHviUUID'] ?? '')
+            : row['HpiAddress']
+              ? String(row['HpiAddress'])
+              : '',
       },
       { id: 'description', label: 'Description', field: 'HroDescription' },
     ],
@@ -167,9 +177,9 @@ const config = defineCrud({
   savedMessage: 'Route table saved.',
   deletedMessage: 'Route table deleted.',
   deleteFailedMessage: 'Failed to delete route table.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusFilter: false,
-  pageSizeOptions: [10, 25, 100],
+  pageSizeOptions: [5, 10, 25, 100],
   initialValues: { zoneUUID: '', name: '', networkPolicy: 'allow', description: '' },
   fields: [
     {
@@ -320,7 +330,9 @@ export class HostingVpsRouteTablesPage extends ConfigurableCrudPageBase<Configur
         'hosting/vps/public-ips?status=allocated&limit=500',
       ),
       this.api.get<{ data?: { items?: ConfigurableCrudRecord[] } }>('hosting/vps/networks/routers'),
-      this.api.get<{ data?: { items?: ConfigurableCrudRecord[] } }>('hosting/vps/instances?limit=500'),
+      this.api.get<{ data?: { items?: ConfigurableCrudRecord[] } }>(
+        'hosting/vps/instances?limit=500',
+      ),
     ]);
     this.routers.set(routers?.data?.items ?? []);
     this.instances.set(instances?.data?.items ?? []);

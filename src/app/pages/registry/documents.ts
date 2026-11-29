@@ -425,9 +425,7 @@ export class RegistryDocumentVersionsDialog extends ConfigurableCrudCollectionDi
         );
         if (!saveContextIsCurrent()) return;
         uploadedCount += 1;
-        const responseData = (
-          progress.response as { data?: ConfigurableCrudRecord } | null
-        )?.data;
+        const responseData = (progress.response as { data?: ConfigurableCrudRecord } | null)?.data;
         if (responseData && responseData['RdcRevision'] !== undefined) {
           currentRevision = responseData['RdcRevision'];
         }
@@ -556,7 +554,6 @@ export function documentCollection(
         createTitle: 'documents.upload',
         canEdit: false,
         canDelete: false,
-        bulkDelete: false,
         statusFilter: false,
         serverSidePagination: true,
         createUpload: { fileField: 'file', formField: 'file', includeFields: true },

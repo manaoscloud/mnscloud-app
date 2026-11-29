@@ -30,7 +30,7 @@ const RESALE_ACCOUNTS = resaleAccountCrud({
 // InfraGIS adds the asset limit of the account; the API has no bulk delete for accounts.
 export const INFRAGIS_ACCOUNTS_CONFIG = {
   ...RESALE_ACCOUNTS,
-  bulkDelete: false,
+  bulkDelete: 'per-row' as const,
   initialValues: { ...RESALE_ACCOUNTS.initialValues, maxAssets: null },
   fields: RESALE_ACCOUNTS.fields.flatMap((field) =>
     field.key === 'name'

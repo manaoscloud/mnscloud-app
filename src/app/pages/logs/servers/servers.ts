@@ -16,8 +16,7 @@ const config = defineCrud({
   pageDescription: 'logs.serverSetupDescription',
   dialogDescription: 'logs.serverSetupDescription',
   serverSidePagination: true,
-  initialPageSize: 50,
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deletePayload: (row) => ({ revision: Number(row['LgsRevision']) }),
   initialValues: {
     name: '',

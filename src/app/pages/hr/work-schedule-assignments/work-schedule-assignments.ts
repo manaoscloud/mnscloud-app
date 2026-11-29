@@ -35,7 +35,7 @@ const config = defineCrud({
   editTitle: 'Edit schedule assignment',
   searchPlaceholder: 'Employee or schedule',
   emptyLabel: 'No schedule assignments found.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusFilter: false,
   serverSidePagination: true,
   initialValues: {

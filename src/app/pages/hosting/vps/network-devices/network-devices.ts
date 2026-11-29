@@ -148,9 +148,9 @@ const config = defineCrud({
   savedMessage: 'Network device saved successfully.',
   deletedMessage: 'Network device deleted.',
   deleteFailedMessage: 'Failed to delete network device.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   rowActions: [TEST_ACTION],
-  pageSizeOptions: [10, 25, 100],
+  pageSizeOptions: [5, 10, 25, 100],
   initialValues: {
     status: 1,
     name: '',

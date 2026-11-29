@@ -104,7 +104,6 @@ const TOPUPS_CONFIG: ConfigurableCrudConfig = {
   canCreate: true,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: true,
   rowActions: [
     {

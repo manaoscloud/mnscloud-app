@@ -211,14 +211,13 @@ function subscriptionsConfig(canTrustUnlock: () => boolean) {
     uuidField: 'IsbUUID',
     serverSidePagination: true,
     serverSideSorting: true,
-    initialPageSize: 50,
     deletePayload: (row) => ({ revision: Number(row['IsbRevision']) }),
     pageTitle: 'Subscriptions',
     pageDescription:
       'Internet subscriptions of your customers: plan, access, billing contract and the service state applied to the network.',
     createTitle: 'New subscription',
     editTitle: 'Edit subscription',
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     statusFilter: false,
     canDeleteRow: (row) => row['IsbStatus'] !== 'active',
     listFilters: [

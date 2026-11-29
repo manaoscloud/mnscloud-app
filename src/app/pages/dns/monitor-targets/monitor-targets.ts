@@ -17,8 +17,7 @@ const config = defineCrud({
   pageDescription: 'dns.monitorTargetsDescription',
   dialogDescription: 'dns.monitorTargetsDescription',
   serverSidePagination: true,
-  initialPageSize: 50,
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deletePayload: (row) => ({ revision: Number(row['DmtRevision']) }),
   initialValues: {
     name: '',

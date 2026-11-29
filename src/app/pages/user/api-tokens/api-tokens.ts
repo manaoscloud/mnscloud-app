@@ -151,7 +151,7 @@ const API_TOKEN_CONFIG: ConfigurableCrudConfig = {
   inactiveValue: 0,
   statusOptions: STATUS_OPTIONS,
   statusFilter: true,
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   rowActions: [ROTATE_ACTION],
   tabLabels: {
     authentication: 'Permissions',

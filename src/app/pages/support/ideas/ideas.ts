@@ -44,9 +44,7 @@ function config(publicBoard: boolean): ConfigurableCrudConfig {
     canCreate: !publicBoard,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     serverSidePagination: true,
-    initialPageSize: 20,
     filterActions: publicBoard ? [{ key: 'signin', label: 'Sign in to vote', icon: 'login' }] : [],
     listFilters: [
       {

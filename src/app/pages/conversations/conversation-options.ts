@@ -145,9 +145,7 @@ export function messagesCollection(
     savedMessage: 'Message recorded.',
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusFilter: false,
-    initialPageSize: 25,
     rowActions: [viewMessageAction(dialog, conversation)],
     initialValues: { body: '', kind: windowClosed ? 'note' : 'text' },
     fields: [
@@ -220,7 +218,6 @@ export function linkContactForm(conversation: ConfigurableCrudRecord): Configura
     savedMessage: 'Contact linked.',
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     columns: [],
     initialValues: {
       customer: conversation['RegCustomerRcuUUID'] ?? '',

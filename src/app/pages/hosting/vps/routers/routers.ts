@@ -37,10 +37,10 @@ function enableHaAction(): ConfigurableCrudRowAction {
       Number(row['engine']) === 2 && Number(row['ha'] ?? 0) === 0,
     request: {
       method: 'post',
-      endpoint: (row: ConfigurableCrudRecord) =>
-        `hosting/vps/tenant-zones/${row['zoneUUID']}/ha`,
+      endpoint: (row: ConfigurableCrudRecord) => `hosting/vps/tenant-zones/${row['zoneUUID']}/ha`,
       body: () => ({ enabled: true }),
-      successMessage: 'High Availability enabled. Secondary router VM provisioned with VRRP failover.',
+      successMessage:
+        'High Availability enabled. Secondary router VM provisioned with VRRP failover.',
       confirm: {
         title: 'Enable High Availability (VRRP Pair)',
         message:
@@ -60,8 +60,7 @@ function disableHaAction(): ConfigurableCrudRowAction {
       Number(row['engine']) === 2 && Number(row['ha'] ?? 0) === 1,
     request: {
       method: 'post',
-      endpoint: (row: ConfigurableCrudRecord) =>
-        `hosting/vps/tenant-zones/${row['zoneUUID']}/ha`,
+      endpoint: (row: ConfigurableCrudRecord) => `hosting/vps/tenant-zones/${row['zoneUUID']}/ha`,
       body: () => ({ enabled: false }),
       successMessage: 'High Availability disabled. Secondary router VM torn down.',
       confirm: {
@@ -119,7 +118,6 @@ const config = defineCrud({
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   initialValues: {},
   fields: [],

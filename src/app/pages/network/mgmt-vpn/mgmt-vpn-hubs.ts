@@ -60,9 +60,8 @@ const config = defineCrud({
   savedMessage: 'network.mgmtVpn.saved',
   deletedMessage: 'network.mgmtVpn.deleted',
   serverSidePagination: true,
-  initialPageSize: 50,
   // Each deletion carries its own revision; a hub with live addresses is refused by the API.
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deletePayload: (row) => ({ revision: asText(row['NvhRevision']) }),
   statusMode: 'string',
   activeValue: 'active',

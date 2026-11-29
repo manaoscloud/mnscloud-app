@@ -40,6 +40,7 @@ const config: ConfigurableCrudConfig = {
   activeValue: 1,
   inactiveValue: 0,
   statusFilter: false,
+  // crud-bulk-delete-exempt: record deletion runs the page own deleteItem flow.
   bulkDelete: false,
   showAsyncOperationStatus: false,
   canEditRow: (row) => row['editable'] === true,

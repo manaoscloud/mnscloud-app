@@ -30,7 +30,6 @@ const config = defineCrud({
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   serverSidePagination: true,
   listFilters: [
@@ -161,7 +160,6 @@ const config = defineCrud({
           canCreate: false,
           canEdit: false,
           canDelete: false,
-          bulkDelete: false,
           statusFilter: false,
           serverSidePagination: true,
           columns: [

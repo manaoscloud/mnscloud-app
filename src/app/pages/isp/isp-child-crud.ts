@@ -87,7 +87,7 @@ export function ispChildCollection(
         deletePayload: spec.revisionField
           ? (row) => ({ revision: Number(row[spec.revisionField as string]) })
           : undefined,
-        bulkDelete: false,
+        bulkDelete: 'per-row',
         statusFilter: spec.statusFilter ?? false,
         serverSidePagination: true,
         initialValues: spec.initialValues ?? {},

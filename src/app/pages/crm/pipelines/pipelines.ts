@@ -54,7 +54,7 @@ const config = defineCrud({
   ],
   listFilters: [crmWorkspaceFilter],
   serverSidePagination: true,
-  // CRM deletion is individually audited; see app.md, CRM form baseline.
+  // crud-bulk-delete-exempt: CRM deletion keeps per-record confirmation (app.md, CRM form baseline).
   bulkDelete: false,
   quickCreateLabelField: 'CpiName',
   payload: (values, editing) =>

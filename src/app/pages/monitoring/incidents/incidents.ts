@@ -128,7 +128,6 @@ const INCIDENTS_CONFIG: ConfigurableCrudConfig = defineCrud({
   canEdit: false,
   canDelete: false,
   serverSidePagination: true,
-  initialPageSize: 20,
   rowActions: [VIEW_ACTION, ACKNOWLEDGE_ACTION, RESOLVE_ACTION],
   listFilters: [
     {
@@ -232,7 +231,9 @@ export class MonitoringIncidentsPage extends ConfigurableCrudPageBase<Configurab
   private async openIncidentDetails(incidentUUID: string, row: ConfigurableCrudRecord) {
     let incidentData = row;
     try {
-      const res = await this.apiService.get<{ data: ConfigurableCrudRecord }>(`monitoring/incidents/${incidentUUID}`);
+      const res = await this.apiService.get<{ data: ConfigurableCrudRecord }>(
+        `monitoring/incidents/${incidentUUID}`,
+      );
       if (res && res.data) {
         incidentData = res.data;
       }
@@ -262,8 +263,17 @@ export class MonitoringIncidentsPage extends ConfigurableCrudPageBase<Configurab
         { label: 'Acknowledged by', value: String(incidentData['acknowledgedBy'] || '-') },
         { label: 'Resolved at', value: incidentData['resolvedAt'], kind: 'datetime' },
         { label: 'Resolved by', value: String(incidentData['resolvedBy'] || '-') },
-        { label: 'Resolution notes', value: String(incidentData['resolutionNotes'] || '-'), wide: true },
-        { label: 'Fingerprint', value: String(incidentData['fingerprint'] || '-'), monospace: true, wide: true },
+        {
+          label: 'Resolution notes',
+          value: String(incidentData['resolutionNotes'] || '-'),
+          wide: true,
+        },
+        {
+          label: 'Fingerprint',
+          value: String(incidentData['fingerprint'] || '-'),
+          monospace: true,
+          wide: true,
+        },
       ],
       sections: [
         {

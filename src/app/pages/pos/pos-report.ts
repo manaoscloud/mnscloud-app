@@ -3,7 +3,6 @@ export const POS_READ_ONLY = {
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   serverSidePagination: true,
 } as const;

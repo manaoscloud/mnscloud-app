@@ -16,9 +16,8 @@ const config = defineCrud({
   pageTitle: 'logs.accounts',
   pageDescription: 'logs.accountsDescription',
   serverSidePagination: true,
-  initialPageSize: 50,
   // Each deletion carries its own revision; an account with sources cannot be deleted.
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deletePayload: (row) => ({ revision: Number(row['LgaRevision']) }),
   initialValues: {
     name: '',

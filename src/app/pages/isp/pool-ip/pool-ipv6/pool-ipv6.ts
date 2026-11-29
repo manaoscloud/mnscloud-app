@@ -14,7 +14,6 @@ function networks(pool: ConfigurableCrudRecord) {
     uuidField: 'I6nUUID',
     serverSidePagination: true,
     serverSideSorting: true,
-    initialPageSize: 50,
     deletePayload: (row) => ({ revision: Number(row['I6nRevision']) }),
     bulkDeletePayload: (rows) => ({
       revisions: Object.fromEntries(
@@ -23,7 +22,7 @@ function networks(pool: ConfigurableCrudRecord) {
     }),
     pageTitle: 'Networks',
     pageDescription: 'Manage available IPv6 networks for this pool.',
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     initialValues: { status: 1, cidr: '', description: '' },
     columns: [
       { id: 'cidr', label: 'IP/Mask', field: 'I6nCidr', uuidField: 'I6nUUID', kind: 'identity' },
@@ -44,7 +43,6 @@ const config = defineCrud({
   uuidField: 'Ip6UUID',
   serverSidePagination: true,
   serverSideSorting: true,
-  initialPageSize: 50,
   deletePayload: (row) => ({ revision: Number(row['Ip6Revision']) }),
   bulkDeletePayload: (rows) => ({
     revisions: Object.fromEntries(

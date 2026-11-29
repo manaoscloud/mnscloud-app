@@ -15,6 +15,7 @@
     "check:crud:fk": "node scripts/validate-crud-fk-quick-create.mjs",
     "check:crud:fields": "node scripts/validate-crud-fields.mjs",
     "check:crud:inventory": "node scripts/validate-crud-inventory.mjs",
+    "check:crud:list-defaults": "node scripts/validate-crud-list-defaults.mjs",
     "check:field-help": "node scripts/validate-field-help.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",

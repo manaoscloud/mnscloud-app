@@ -25,7 +25,7 @@ const config = defineCrud({
   serverSidePagination: true,
   pageTitle: 'Serialized stock & Comodato',
   endpoint: 'stock/serial-units',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   createTitle: 'New serialized unit',
   uuidField: 'SsuUUID',
   editTitle: 'Edit serialized unit',
@@ -64,7 +64,13 @@ const config = defineCrud({
     },
   ],
   columns: [
-    { id: 'serial', label: 'Serial number', field: 'SsuSerialNumber', uuidField: 'SsuUUID', kind: 'identity' },
+    {
+      id: 'serial',
+      label: 'Serial number',
+      field: 'SsuSerialNumber',
+      uuidField: 'SsuUUID',
+      kind: 'identity',
+    },
     { id: 'mac', label: 'MAC address', field: 'SsuMacAddress' },
     { id: 'gpon', label: 'GPON SN', field: 'SsuGponSn' },
     { id: 'state', label: 'State', field: 'SsuState', options: STOCK_SERIAL_UNIT_STATES },
@@ -76,7 +82,13 @@ const config = defineCrud({
   ],
   fields: [
     { key: 'status', source: 'SsuStatus', label: 'Status', type: 'status', span: 1 },
-    { key: 'serialNumber', source: 'SsuSerialNumber', label: 'Serial number', required: true, span: 1 },
+    {
+      key: 'serialNumber',
+      source: 'SsuSerialNumber',
+      label: 'Serial number',
+      required: true,
+      span: 1,
+    },
     { key: 'macAddress', source: 'SsuMacAddress', label: 'MAC address', span: 1 },
     { key: 'gponSerialNumber', source: 'SsuGponSn', label: 'GPON SN', span: 1 },
     {

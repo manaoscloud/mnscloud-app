@@ -68,9 +68,7 @@ function config(
     activeStatusValues: ACTIVE_TICKET_STATUSES,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     serverSidePagination: true,
-    initialPageSize: 10,
     filterActions: [{ key: 'report', label: 'Report problem', icon: 'bug_report' }],
     listFilters: [
       {

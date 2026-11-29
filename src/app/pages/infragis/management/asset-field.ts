@@ -80,6 +80,7 @@ export function assetAttachmentsCollection(
     emptyLabel: 'No photos or documents.',
     savedMessage: 'File attached.',
     canEdit: false,
+    // crud-bulk-delete-exempt: the API has no DELETE route for asset attachments.
     bulkDelete: false,
     statusFilter: false,
     createUpload: { fileField: 'file', formField: 'file', includeFields: true },
@@ -149,6 +150,7 @@ export function assetHistoryCollection(asset: ConfigurableCrudRecord): Configura
     canCreate: false,
     canEdit: false,
     canDelete: false,
+    // crud-bulk-delete-exempt: the API has no DELETE route for asset attachments.
     bulkDelete: false,
     statusFilter: false,
     initialValues: {},

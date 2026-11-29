@@ -37,7 +37,7 @@ const config: ConfigurableCrudConfig = {
   savedMessage: 'Portability reason saved successfully.',
   deletedMessage: 'Portability reason deleted successfully.',
   deleteFailedMessage: 'Failed to delete portability reason.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusMode: 'number',
   activeValue: 1,
   inactiveValue: 0,

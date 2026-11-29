@@ -832,7 +832,7 @@ export const routes: Routes = [
                 path: 'network/connectors',
                 loadComponent: loadNetworkConnectorPage,
                 title: 'Network',
-                data: { scope: 'tenant', breadcrumb: 'network.connectors' },
+                data: { scope: 'tenant', breadcrumb: 'network.connectors.title' },
               },
               {
                 path: 'website/sites',

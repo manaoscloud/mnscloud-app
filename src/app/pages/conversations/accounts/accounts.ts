@@ -68,7 +68,7 @@ export const CONVERSATIONS_ACCOUNTS_CONFIG = defineCrud({
   createTitle: 'conversations.newAccount',
   editTitle: 'conversations.editAccount',
   serverSidePagination: true,
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   ...revisionDeletePayloads('CvaUUID', 'CvaRevision'),
   initialValues: { name: '', notes: '', RegCustomerRcuUUID: null, status: 1 },
   fields: [

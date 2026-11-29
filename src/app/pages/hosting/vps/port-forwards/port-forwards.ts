@@ -53,9 +53,9 @@ const config = defineCrud({
   savedMessage: 'Port forward saved.',
   deletedMessage: 'Port forward deleted.',
   deleteFailedMessage: 'Failed to delete port forward.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusFilter: false,
-  pageSizeOptions: [10, 25, 100],
+  pageSizeOptions: [5, 10, 25, 100],
   initialValues: {
     publicIpUUID: '',
     protocol: 'tcp',

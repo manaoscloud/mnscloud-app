@@ -104,10 +104,9 @@ function employmentsConfig(canSalary: boolean) {
     editTitle: 'Edit employment',
     searchPlaceholder: 'Employee or registration number',
     emptyLabel: 'No employments found.',
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     statusFilter: false,
     serverSidePagination: true,
-    initialPageSize: 25,
     deletePayload: (row) => ({ Revision: row['Revision'] }),
     initialValues: {
       employeeUUID: '',

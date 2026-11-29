@@ -36,7 +36,6 @@ const CDR_CONFIG: ConfigurableCrudConfig = {
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   rowActions: [
     {
@@ -362,9 +361,14 @@ export class VoipSbcCdrPage extends ConfigurableCrudPageBase<ConfigurableCrudRec
       }),
     );
     const firstText = downloads.find((item) =>
-      ['sip_capture', 'sip_summary', 'diagnostic_json', 'rtp_summary', 'engine_log', 'runtime_snapshot'].includes(
-        String(item['diagnosticType'] ?? ''),
-      ),
+      [
+        'sip_capture',
+        'sip_summary',
+        'diagnostic_json',
+        'rtp_summary',
+        'engine_log',
+        'runtime_snapshot',
+      ].includes(String(item['diagnosticType'] ?? '')),
     );
     const previewUrl = String(firstText?.['downloadUrl'] ?? '');
     const preview = previewUrl ? await this.tryFetchText(previewUrl) : '';

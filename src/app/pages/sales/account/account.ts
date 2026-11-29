@@ -25,7 +25,7 @@ const config = defineCrud({
   createTitle: 'commerceAccount.create',
   editTitle: 'commerceAccount.edit',
   serverSidePagination: true,
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   ...revisionDeletePayloads('CmaUUID', 'CmaRevision'),
   canDeleteRow: (row) => row['CmaKind'] === 'customer',
   initialValues: { workspaceUUID: null, name: '', notes: '', status: 1 },
@@ -100,7 +100,6 @@ function operatorsConfig(row: ConfigurableCrudRecord, canManage: boolean) {
     canCreate: false,
     canDelete: false,
     canEdit: canManage,
-    bulkDelete: false,
     initialValues: { portalUserUUID: null },
     fields: [
       {

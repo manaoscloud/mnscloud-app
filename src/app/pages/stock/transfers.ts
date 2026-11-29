@@ -28,7 +28,7 @@ function items(transfer: ConfigurableCrudRecord) {
     canCreate: draft,
     canEdit: draft,
     canDelete: draft,
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     statusFilter: false,
     initialValues: { productUUID: '', quantity: 1 },
     columns: [
@@ -86,7 +86,6 @@ const config = defineCrud({
   createTitle: 'New stock transfer',
   editTitle: 'Edit stock transfer',
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   serverSidePagination: true,
   canEditRow: isDraft,

@@ -93,7 +93,6 @@ function markFixedForm(desk: SupportDesk, row: ConfigurableCrudRecord): Configur
     savedMessage: 'Ticket marked as fixed.',
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusFilter: false,
     initialValues: { message: FIXED_MESSAGE },
     fields: [
@@ -183,10 +182,9 @@ function config(
     activeStatusValues: ACTIVE_TICKET_STATUSES,
     initialStatus: 'active',
     statusFilterOptions: TICKET_STATUS_FILTER_OPTIONS,
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     canCreate: !platform,
     serverSidePagination: true,
-    initialPageSize: 10,
     tabLabels: { notes: 'Notes', authentication: 'Contact' },
     listFilters: [
       {

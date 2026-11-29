@@ -27,7 +27,7 @@ function config(desk: SupportDesk) {
     savedMessage: 'Ticket type saved successfully.',
     deletedMessage: 'Ticket type deleted successfully.',
     deleteFailedMessage: 'Failed to delete ticket type.',
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     serverSidePagination: true,
     initialValues: { status: 1, name: '', code: '', description: '', sortOrder: 100, isDefault: 0 },
     columns: [

@@ -32,8 +32,7 @@ export function workbenchConfig(
     fields: [],
     serverSidePagination: true,
     serverSideFiltering: true,
-    initialPageSize: 25,
-    pageSizeOptions: [25, 50, 100, 200],
+    pageSizeOptions: [5, 25, 50, 100, 200],
     listQuery: async () => zonedDayBounds(await parameters.resolveDefaultTimezone()),
     listFilters: [
       { ...crmWorkspaceFilter, key: 'workspaceUUID', paramKey: 'workspaceUUID' },

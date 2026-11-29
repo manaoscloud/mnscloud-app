@@ -43,7 +43,6 @@ function settingsForm(
     dialogDescription: description,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     columns: [],
     ...form,
   });
@@ -67,9 +66,7 @@ const config = defineCrud({
   pageTitle: 'dns.clusters',
   pageDescription: 'dns.clustersDescription',
   serverSidePagination: true,
-  initialPageSize: 50,
-  // Each deletion carries its own revision and dependency check; no bulk deletion contract.
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deletePayload: (row) => ({ revision: Number(row['DncRevision']) }),
   initialValues: { name: '', notes: '', status: 1, revision: 1, region: '' },
   payload: (values, editing) => dnsPayload(values, editing),

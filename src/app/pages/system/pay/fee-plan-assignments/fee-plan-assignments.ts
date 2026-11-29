@@ -23,7 +23,7 @@ const config = defineCrud({
   uuidField: 'PfaUUID',
   pageTitle: 'Pay — Fee Plan Assignments',
   pageDescription: 'pay.description.feePlanAssignments',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusOptions: statuses,
   initialValues: { status: 1, billingMode: 'PREPAID', tenantUUID: '', planUUID: '', notes: '' },
   columns: [

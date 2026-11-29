@@ -276,7 +276,6 @@ export function resaleAccountRowActions(
             ? {
                 canCreate: false,
                 canDelete: false,
-                bulkDelete: false,
                 editTitle: operatorsTitle,
                 fields: [
                   {

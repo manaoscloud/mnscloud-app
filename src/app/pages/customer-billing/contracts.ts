@@ -83,7 +83,7 @@ const config = defineCrud({
     'Recurring billing of your customers for any module (ISP, hosting, VoIP, sales or manual items): cycle, items, usage and adjustments become one charge per cycle with its receivable.',
   createTitle: 'New billing contract',
   editTitle: 'Edit billing contract',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusFilter: false,
   serverSidePagination: true,
   canDeleteRow: (row) => row['BctStatus'] === 'draft',
@@ -319,7 +319,11 @@ const config = defineCrud({
           type: 'search-select',
           hiddenWhen: ({ values }) => values['module'] !== 'ged',
           requiredWhen: ({ values }) => values['module'] === 'ged',
-          remoteLookup: { endpoint: 'ged/accounts?status=1', uuidField: 'GacUUID', labelField: 'GacName' },
+          remoteLookup: {
+            endpoint: 'ged/accounts?status=1',
+            uuidField: 'GacUUID',
+            labelField: 'GacName',
+          },
           quickCreate: quickCreateFor('GedAccountGacUUID'),
         },
         {

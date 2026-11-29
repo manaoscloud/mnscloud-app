@@ -71,7 +71,6 @@ export const AUTOMATION_RUNS_CONFIG = defineCrud({
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   serverSidePagination: true,
   rowActions: [DETAILS, CANCEL],

@@ -104,7 +104,7 @@ const PRICE_CONFIG: ConfigurableCrudConfig = {
   savedMessage: 'Billing price saved successfully.',
   deletedMessage: 'Billing price deleted successfully.',
   deleteFailedMessage: 'Failed to delete billing price.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   rowActions: [
     {

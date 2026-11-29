@@ -36,7 +36,7 @@ export const paymentMethodConfig = defineCrud({
   emptyLabel: 'No payment methods found.',
   savedMessage: 'Payment method saved.',
   canDelete: true,
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusOptions,
   initialValues: { status: 1, type: 'card', name: '', code: '', notes: '' },
   fields: [

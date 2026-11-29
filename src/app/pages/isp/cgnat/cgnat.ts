@@ -6,10 +6,7 @@ import {
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
-import {
-  IspCgnatScriptDialogComponent,
-  CgnatScriptDialogData,
-} from './cgnat-script-dialog';
+import { IspCgnatScriptDialogComponent, CgnatScriptDialogData } from './cgnat-script-dialog';
 
 const VENDORS = [
   { value: 'MIKROTIK', label: 'MikroTik RouterOS' },
@@ -23,7 +20,6 @@ export function cgnatConfig(openScript: (row: ConfigurableCrudRecord) => void) {
     uuidField: 'IcpUUID',
     serverSidePagination: true,
     serverSideSorting: true,
-    initialPageSize: 50,
     deletePayload: (row) => ({ revision: Number(row['IcpRevision']) }),
     bulkDeletePayload: (rows) => ({
       revisions: Object.fromEntries(

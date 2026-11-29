@@ -53,7 +53,7 @@ const PRODUCT_CONFIG: ConfigurableCrudConfig = {
   savedMessage: 'Billing product saved successfully.',
   deletedMessage: 'Billing product deleted successfully.',
   deleteFailedMessage: 'Failed to delete billing product.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   ...BILLING_STATUS_OPTIONS,
   initialValues: {

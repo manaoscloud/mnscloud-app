@@ -137,7 +137,7 @@ const MESSAGES_CONFIG: ConfigurableCrudConfig = {
     },
   ],
   serverSidePagination: true,
-  pageSizeOptions: [10, 25, 50, 100],
+  pageSizeOptions: [5, 10, 25, 50, 100],
 };
 
 @Component({
@@ -148,7 +148,6 @@ const MESSAGES_CONFIG: ConfigurableCrudConfig = {
   styleUrls: ['../../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class HostingSmtpMessagesPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
-
   /** /system/hosting/smtp/messages lists platform messages; the tenant route, the tenant's. */
   private readonly platformScope = injectPlatformScope();
 
@@ -200,10 +199,11 @@ export class HostingSmtpMessagesPage extends ConfigurableCrudPageBase<Configurab
     const recipientsList = Array.isArray(row['recipients'])
       ? (row['recipients'] as Record<string, unknown>[])
       : [];
-    const recipientsSummary = recipientsList
-      .map((r) => r['email'] || r['name'])
-      .filter(Boolean)
-      .join(', ') || '-';
+    const recipientsSummary =
+      recipientsList
+        .map((r) => r['email'] || r['name'])
+        .filter(Boolean)
+        .join(', ') || '-';
     return {
       ...row,
       recipientsSummary,
@@ -277,26 +277,30 @@ export class HostingSmtpMessagesPage extends ConfigurableCrudPageBase<Configurab
           },
         },
         ...(item['html']
-          ? [{
-            title: 'Email HTML Content',
-            code: {
-              title: 'HTML',
-              value: String(item['html']),
-              format: 'text' as const,
-              copy: true,
-            },
-          }]
+          ? [
+              {
+                title: 'Email HTML Content',
+                code: {
+                  title: 'HTML',
+                  value: String(item['html']),
+                  format: 'text' as const,
+                  copy: true,
+                },
+              },
+            ]
           : []),
         ...(item['text']
-          ? [{
-            title: 'Email Plain Text Content',
-            code: {
-              title: 'Text',
-              value: String(item['text']),
-              format: 'text' as const,
-              copy: true,
-            },
-          }]
+          ? [
+              {
+                title: 'Email Plain Text Content',
+                code: {
+                  title: 'Text',
+                  value: String(item['text']),
+                  format: 'text' as const,
+                  copy: true,
+                },
+              },
+            ]
           : []),
       ],
     });

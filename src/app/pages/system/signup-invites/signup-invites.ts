@@ -40,7 +40,6 @@ export const SIGNUP_INVITES_CONFIG: ConfigurableCrudConfig = defineCrud({
   savedMessage: 'Signup invite created.',
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   statusOptions: STATUS_OPTIONS,
   tabLabels: { notes: 'Notes' },

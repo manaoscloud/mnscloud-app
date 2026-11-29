@@ -33,7 +33,6 @@ const WALLETS_CONFIG: ConfigurableCrudConfig = {
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   rowActions: [
     { key: 'statement', label: 'Statement', icon: 'receipt_long' },
     {

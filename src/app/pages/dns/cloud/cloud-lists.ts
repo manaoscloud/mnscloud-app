@@ -27,8 +27,7 @@ const sites = defineCrud({
   pageDescription: 'dns.cloudSitesDescription',
   dialogDescription: 'dns.cloudSitesDescription',
   serverSidePagination: true,
-  initialPageSize: 50,
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deletePayload: (row) => ({ revision: Number(row['DcsRevision']) }),
   rowActions: [{ key: 'report', label: 'dns.cloudSiteReport', icon: 'insights' }],
   initialValues: {
@@ -140,8 +139,7 @@ const siteRules = defineCrud({
   pageDescription: 'dns.cloudSiteRulesDescription',
   dialogDescription: 'dns.cloudSiteRulesDescription',
   serverSidePagination: true,
-  initialPageSize: 50,
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deletePayload: (row) => ({ revision: Number(row['DsrRevision']) }),
   initialValues: {
     domain: '',
