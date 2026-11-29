@@ -47,6 +47,7 @@ import {
   RemoteEventFeed,
   RemoteRecord,
   RemoteSessionDetail,
+  assistModeOf,
   deviceName,
   eventData,
   isClosed,
@@ -1312,7 +1313,8 @@ export class SupportRemoteConsolePage {
     }
     const known = (REMOTE_EVENT_KINDS as readonly string[]).includes(event.SreKind);
     // A 'state' event with `mode` is the assistant Manual/Copiloto switch, not a session state.
-    const modeChange = event.SreKind === 'state' && text(data['mode']) !== '';
+    const assistMode = assistModeOf(event);
+    const modeChange = assistMode !== '';
     const kind = modeChange
       ? 'mode'
       : event.SreKind === 'runbook_step' && Number(data['step']) < 0
@@ -1321,7 +1323,7 @@ export class SupportRemoteConsolePage {
           ? event.SreKind
           : 'unknown';
     if (modeChange) {
-      params['mode'] = this.transloco.translate(`support.remote.ai.mode.${text(data['mode'])}`);
+      params['mode'] = this.transloco.translate(`support.remote.ai.mode.${assistMode}`);
     } else if (event.SreKind === 'state') {
       const next = text(data['to'] ?? data['state']);
       params['state'] = next ? this.transloco.translate(`support.remote.state.${next}`) : '';
