@@ -128,7 +128,6 @@ const INCIDENTS_CONFIG: ConfigurableCrudConfig = defineCrud({
   canEdit: false,
   canDelete: false,
   serverSidePagination: true,
-  initialPageSize: 20,
   rowActions: [VIEW_ACTION, ACKNOWLEDGE_ACTION, RESOLVE_ACTION],
   listFilters: [
     {

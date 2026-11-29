@@ -22,7 +22,7 @@ const config = defineCrud({
     'Warehouses, stores, sales routes and POS devices that hold stock of the catalog items.',
   createTitle: 'New stock location',
   editTitle: 'Edit stock location',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   initialValues: {
     status: 1,

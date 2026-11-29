@@ -20,9 +20,7 @@ function accessConfig(api: ApiService) {
     pageDescription: 'authentication.accessesDescription',
     dialogDescription: 'authentication.generatedCredentialHelp',
     serverSidePagination: true,
-    initialPageSize: 50,
-    // Each deletion carries its own revision and dependency confirmation; no bulk deletion contract.
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     deletePayload: (row) => ({ revision: Number(row['AaxRevision']) }),
     initialValues: {
       notes: '',

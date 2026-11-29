@@ -56,10 +56,8 @@ const config = defineCrud({
   emptyLabel: 'No treated marks found.',
   savedMessage: 'Treatment saved.',
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   serverSidePagination: true,
-  initialPageSize: 25,
   canEditRow: (row) => row['Status'] === 'active',
   initialValues: {
     employeeUUID: '',

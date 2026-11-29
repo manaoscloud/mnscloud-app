@@ -21,7 +21,7 @@ export const CONTRACT_PROVIDERS_CONFIG = defineCrud({
   createTitle: 'contracts.newProvider',
   editTitle: 'contracts.editProvider',
   serverSidePagination: true,
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   initialValues: {
     ContractAccountCtaUUID: '',
     provider: 'clicksign',

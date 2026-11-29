@@ -25,7 +25,7 @@ const config = defineCrud({
   serverSidePagination: true,
   pageTitle: 'Serialized stock & Comodato',
   endpoint: 'stock/serial-units',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   createTitle: 'New serialized unit',
   uuidField: 'SsuUUID',
   editTitle: 'Edit serialized unit',

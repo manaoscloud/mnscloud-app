@@ -1134,7 +1134,8 @@ result panel, is rendered by it. Pick the surface by where the rows live:
   - Derived sort examples: provider label, plan label, status label, account/domain label, formatted price, region name, size/bundle display, image display.
   - Shared base internals (never in a page): after `.table-wrapper`, the template renders a real `<mat-paginator class="mobile-paginator"
 [length]="sortedRows().length" [pageIndex]="pageIndex()" [pageSize]="pageSize()"
-[pageSizeOptions]="[5, 10, 25, 100]" (page)="setPage($event)" showFirstLastButtons>`.
+[pageSizeOptions]="pageSizeOptions()" (page)="setPage($event)" showFirstLastButtons>` (default
+    `[5, 10, 25, 50]`).
   - Do not use an empty `.mobile-paginator` placeholder.
   - Sort/filter changes must reset `pageIndex` to `0`.
   - The table header checkbox selects only `visibleRows()` from the current page/filter/sort state.
@@ -1162,8 +1163,26 @@ result panel, is rendered by it. Pick the surface by where the rows live:
 
 ## Bulk Delete Baseline (Current)
 
-- Use bulk delete by default on every CRUD list page.
-- Exception: remove bulk delete only when the resource has a documented explicit reason, and record that exception in the page notes/refactor briefing.
+- Use bulk delete by default on every CRUD list page. Row selection only exists with bulk delete or
+  a `bulkActions` entry, so turning bulk delete off also removes the multi-select column.
+- When the API has no `DELETE <resource>/bulk`, declare `bulkDelete: 'per-row'`: the shared base
+  deletes each confirmed row through the single delete request (`deleteUrlFor` + `deletePayload`,
+  so per-record revisions apply), keeps failed rows selected and shows the first API message. Add a
+  `/bulk` route later only when volume or a transaction needs it.
+- Exception: `bulkDelete: false` only with `// crud-bulk-delete-exempt: <why>` on the line above
+  (for example CRM per-record confirmation, secrets, a page with its own `deleteItem` flow). Read-only
+  configs (`readOnly: true`, `canDelete: false`) need no `bulkDelete` at all.
+- `check:crud:list-defaults` (`scripts/validate-crud-list-defaults.mjs`, in `verify:changed`)
+  enforces this, the 5-row default and the route breadcrumb translations (decision 2026-11-29).
+
+## List defaults
+
+- Every list opens with 5 rows (`ConfigurableCrudPageBase`, `createSignalCrudTable`,
+  `DashboardRecordListComponent`). Do not set `initialPageSize`; a real need says
+  `// crud-page-size-exempt: <why>` on the line above. A `pageSizeOptions` override always offers 5;
+  the shared default is `[5, 10, 25, 50]`.
+- Shared config factories (`network-options.ts`, ISP/HR/DNS helpers) follow the same rule: they
+  never set a page size for the pages they build.
 - Table selection:
   - Add a leading `select` column with `mat-checkbox`.
   - Row checkbox toggles one record by UUID.

@@ -34,7 +34,7 @@ function config(desk: SupportDesk) {
     savedMessage: 'Ticket priority saved successfully.',
     deletedMessage: 'Ticket priority deleted successfully.',
     deleteFailedMessage: 'Failed to delete ticket priority.',
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     serverSidePagination: true,
     initialValues: {
       status: 1,

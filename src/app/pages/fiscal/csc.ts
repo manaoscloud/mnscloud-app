@@ -18,7 +18,7 @@ const config = defineCrud({
     'Taxpayer security codes (CSC) issued by the state for the NFC-e QR Code, per establishment and environment.',
   createTitle: 'New CSC',
   editTitle: 'Edit CSC',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   initialValues: {
     status: 1,
     companyUUID: '',

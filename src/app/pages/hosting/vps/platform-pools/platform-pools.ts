@@ -291,9 +291,9 @@ const config = defineCrud({
   savedMessage: 'Service pool saved successfully.',
   deletedMessage: 'Service pool deleted.',
   deleteFailedMessage: 'Failed to delete service pool.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   rowActions: [MEMBERS_ACTION],
-  pageSizeOptions: [10, 25, 100],
+  pageSizeOptions: [5, 10, 25, 100],
   initialValues: {
     group: '',
     desiredCount: 1,

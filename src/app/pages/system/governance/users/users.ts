@@ -193,7 +193,6 @@ const GOVERNANCE_CONFIG: ConfigurableCrudConfig = {
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   rowActions: [
     VIEW_DETAILS_ACTION,
     SUSPEND_ACTION,

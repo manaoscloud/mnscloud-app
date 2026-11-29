@@ -40,7 +40,7 @@ const config = defineCrud({
   savedMessage: 'Phone user saved successfully.',
   deletedMessage: 'Phone user deleted successfully.',
   deleteFailedMessage: 'Failed to delete phone user.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   listFilters: [
     {
@@ -218,7 +218,9 @@ const config = defineCrud({
         { id: 'status', label: 'Status', field: 'VhlStatus', kind: 'status' },
       ],
       payload: (values) => ({
-        ...(values['revision'] ? { VhlRevision: Number(values['revision']) } : { TargetUUID: values['target'] }),
+        ...(values['revision']
+          ? { VhlRevision: Number(values['revision']) }
+          : { TargetUUID: values['target'] }),
         VhlMode: values['mode'],
         VhlIsPrimary: Number(values['primary']),
         VhlStatus: Number(values['status']),

@@ -51,7 +51,7 @@ const ZONE_CONFIG: ConfigurableCrudConfig = {
   statusMode: 'string',
   activeValue: 'provisioned',
   inactiveValue: 'failed',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deleteSelectedTitle: '',
   deleteSelectedMessage: '',
   canEdit: false,

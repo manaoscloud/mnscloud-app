@@ -16,7 +16,6 @@ const config = defineCrud({
   uuidField: 'VendorModelUUID',
   serverSidePagination: true,
   serverSideSorting: true,
-  initialPageSize: 50,
   deletePayload: (row) => ({ revision: Number(row['IvmRevision']) }),
   bulkDeletePayload: (rows) => ({
     revisions: Object.fromEntries(

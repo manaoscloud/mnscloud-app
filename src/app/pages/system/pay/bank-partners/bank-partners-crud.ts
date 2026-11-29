@@ -337,6 +337,7 @@ export const bankPartnersConfig = defineCrud({
   savedMessage: 'Bank connection saved.',
   // Platform bank connections have no delete contract; deactivate them instead.
   canDelete: false,
+  // crud-bulk-delete-exempt: platform bank connections have no delete contract; deactivate them instead.
   bulkDelete: false,
   statusOptions,
   tabLabels: {

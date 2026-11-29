@@ -152,7 +152,7 @@ const tone = (value: unknown) => {
   }
 };
 
-const readOnly = { canCreate: false, canEdit: false, canDelete: false, bulkDelete: false } as const;
+const readOnly = { canCreate: false, canEdit: false, canDelete: false } as const;
 
 const jobRequest = (
   command: string,
@@ -1188,8 +1188,7 @@ const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
     pageTitle: 'Allowlist / Blocklist',
     pageDescription: 'Explicit allow and block entries for trusted operations.',
     serverSidePagination: true,
-    // No bulk list-entry endpoint exists; individual delete keeps the audited single-entry path.
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     listFilters: [
       { key: 'listType', label: 'List type', type: 'select', span: 1, options: listTypes },
     ],

@@ -335,7 +335,6 @@ function dialPatternExamplesConfig(
     canCreate: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusFilter: false,
     emptyLabel: 'No regex examples found.',
     pageSizeOptions: [5, 10, 25],

@@ -14,10 +14,8 @@ const config = defineCrud({
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   serverSidePagination: true,
-  initialPageSize: 50,
   initialValues: {},
   fields: [],
   columns: [

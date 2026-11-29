@@ -148,8 +148,7 @@ export class CrmRelationshipPage {
       endpoint: `${this.endpoint()}/timeline`,
       uuidField: 'key',
       serverSidePagination: true,
-      initialPageSize: 25,
-      pageSizeOptions: [25, 50, 100, 200],
+      pageSizeOptions: [5, 25, 50, 100, 200],
       columns: [
         {
           id: 'title',

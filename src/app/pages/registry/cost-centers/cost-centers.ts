@@ -23,7 +23,7 @@ const config = defineCrud({
     'Cost centers of your organization, optionally grouped under a parent and linked to a company, shared by the financial titles and the accounting mappings.',
   createTitle: 'New cost center',
   editTitle: 'Edit cost center',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   initialValues: { status: 1, code: '', name: '', parentUUID: '', companyUUID: '', revision: null },
   listFilters: [

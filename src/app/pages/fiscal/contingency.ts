@@ -18,7 +18,6 @@ const config = defineCrud({
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   columns: [
     { id: 'number', label: 'Number', field: 'FdoNumber', uuidField: 'FdoUUID', kind: 'identity' },

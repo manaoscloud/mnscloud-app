@@ -138,7 +138,7 @@ const config = defineCrud({
   savedMessage: 'Lookup provider saved successfully.',
   deletedMessage: 'Lookup provider deleted successfully.',
   deleteFailedMessage: 'Failed to delete lookup provider.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   initialValues: { status: 1, name: '', kind: '', timeoutMs: 4000 },
   rowActions: [

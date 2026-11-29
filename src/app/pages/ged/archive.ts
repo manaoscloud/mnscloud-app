@@ -66,7 +66,6 @@ export class GedArchivePage extends ConfigurableCrudPageBase<ConfigurableCrudRec
       canCreate: false,
       canEdit: false,
       canDelete: false,
-      bulkDelete: false,
       statusFilter: false,
       listFilters: [
         {

@@ -17,7 +17,7 @@ const config = defineCrud({
     'ICP-Brasil A1 certificates that sign the fiscal documents of each establishment, per environment.',
   createTitle: 'New A1 certificate',
   editTitle: 'Edit A1 certificate',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   createUpload: { fileField: 'pfx', formField: 'pfx', includeFields: true },
   initialValues: {
     kind: 'a1_certificate',

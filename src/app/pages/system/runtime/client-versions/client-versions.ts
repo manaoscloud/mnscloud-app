@@ -27,7 +27,6 @@ const config = defineCrud({
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   statusMode: 'string',
   activeValue: 'current',

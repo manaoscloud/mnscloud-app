@@ -30,7 +30,6 @@ export function settlementsCollection(direction: 'receivable' | 'payable', uuidF
       canEdit: false,
       canDelete: false,
       canCreate: open > 0,
-      bulkDelete: false,
       statusFilter: false,
       initialValues: {
         amount: open,

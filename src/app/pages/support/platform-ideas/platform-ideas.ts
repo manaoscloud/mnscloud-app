@@ -41,9 +41,8 @@ const config = defineCrud({
   inactiveValue: 'declined',
   statusOptions: FEATURE_REQUEST_FILTER_OPTIONS,
   canCreate: false,
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
-  initialPageSize: 20,
   listFilters: [
     {
       key: 'sort',

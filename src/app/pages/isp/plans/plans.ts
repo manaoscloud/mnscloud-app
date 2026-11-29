@@ -105,14 +105,13 @@ const config = defineCrud({
   uuidField: 'IpnUUID',
   serverSidePagination: true,
   serverSideSorting: true,
-  initialPageSize: 50,
   deletePayload: (row) => ({ revision: Number(row['IpnRevision']) }),
   pageTitle: 'Plans',
   pageDescription:
     'Internet plans you sell: technology, speed, the network profile applied to the subscriber, prices and fidelity.',
   createTitle: 'New plan',
   editTitle: 'Edit plan',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   listFilters: [
     {
       key: 'technology',

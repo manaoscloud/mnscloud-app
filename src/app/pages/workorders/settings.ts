@@ -29,7 +29,7 @@ export function checklistTemplatesConfig(): ConfigurableCrudConfig {
     editTitle: 'Edit checklist item',
     emptyLabel: 'No checklist items yet.',
     savedMessage: 'Checklist item saved.',
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     statusFilter: false,
     listFilters: [
       {
@@ -92,7 +92,6 @@ export function dueRulesConfig(): ConfigurableCrudConfig {
     savedMessage: 'Due time saved.',
     canCreate: false,
     canDelete: false,
-    bulkDelete: false,
     statusFilter: false,
     initialValues: {},
     fields: [

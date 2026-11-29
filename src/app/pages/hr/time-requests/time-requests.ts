@@ -55,7 +55,6 @@ function conversationConfig(row: ConfigurableCrudRecord): ConfigurableCrudConfig
     canCreate: open,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusFilter: false,
     initialValues: { body: '' },
     fields: [{ key: 'body', label: 'Message', type: 'textarea', span: 4, rows: 4, required: true }],
@@ -115,10 +114,8 @@ const config = defineCrud({
   savedMessage: 'Request decided.',
   canCreate: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   serverSidePagination: true,
-  initialPageSize: 25,
   canEditRow: (row) => row['CanDecide'] === true,
   initialValues: { decision: 'approve', note: '', revision: null },
   listFilters: [

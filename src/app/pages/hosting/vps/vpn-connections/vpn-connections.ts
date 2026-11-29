@@ -94,9 +94,9 @@ const config = defineCrud({
   savedMessage: 'VPN connection saved.',
   deletedMessage: 'VPN connection deleted.',
   deleteFailedMessage: 'Failed to delete VPN connection.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusFilter: false,
-  pageSizeOptions: [10, 25, 100],
+  pageSizeOptions: [5, 10, 25, 100],
   initialValues: {
     zoneUUID: '',
     name: '',

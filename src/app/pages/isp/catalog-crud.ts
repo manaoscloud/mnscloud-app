@@ -11,9 +11,7 @@ export function ispCatalogListOptions(prefix: IspCatalogPrefix) {
   return {
     serverSidePagination: true,
     serverSideSorting: true,
-    initialPageSize: 50,
-    // Each deletion carries its own revision; there is no bulk deletion contract.
-    bulkDelete: false,
+    bulkDelete: 'per-row' as const,
     deletePayload: (row: ConfigurableCrudRecord) => ({
       revision: Number(row[`${prefix}Revision`]),
     }),

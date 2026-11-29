@@ -186,7 +186,6 @@ export function refinementForm(
     savedMessage: 'Refinement saved.',
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusFilter: false,
     columns: [],
     initialValues: {

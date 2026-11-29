@@ -99,10 +99,8 @@ export const REPORT_LIST_SETTINGS = {
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   serverSidePagination: true,
-  initialPageSize: 25,
   initialValues: {},
   fields: [],
 } as const;

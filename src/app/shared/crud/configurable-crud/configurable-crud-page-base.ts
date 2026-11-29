@@ -601,7 +601,7 @@ export type ConfigurableCrudRelatedCollection = {
   emptyLabel: string;
   serverSidePagination?: boolean;
   listFilters?: readonly ConfigurableCrudListFilter[];
-  bulkDelete?: boolean;
+  bulkDelete?: ConfigurableCrudBulkDelete;
   /** Label of the header create button (defaults to `New`). */
   addLabel?: string;
   /** Title of the create dialog (defaults to `addLabel`, then `New`). */
@@ -765,7 +765,12 @@ export type ConfigurableCrudConfig = {
   /** Optional per-record deletion rule for resources with protected lifecycle states. */
   canEditRow?: (row: ConfigurableCrudRecord) => boolean;
   canDeleteRow?: (row: ConfigurableCrudRecord) => boolean;
-  bulkDelete?: boolean;
+  /**
+   * Bulk delete of the selected rows (on by default). `'per-row'` deletes each selected row through
+   * the single delete request (`deleteUrlFor` + `deletePayload`, so per-record revisions apply) when
+   * the API has no `DELETE <resource>/bulk`; `false` needs a `crud-bulk-delete-exempt` reason.
+   */
+  bulkDelete?: ConfigurableCrudBulkDelete;
   /** Actions on the selected records besides delete (see ConfigurableCrudBulkAction). */
   bulkActions?: ConfigurableCrudBulkAction[];
   statusFilter?: boolean;
@@ -822,6 +827,9 @@ export type ConfigurableCrudFilters = {
   status: '' | string | number;
   extra: Record<string, string | number | boolean | null>;
 };
+
+/** `true`/omitted: `DELETE <resource>/bulk`; `'per-row'`: one single delete per row; `false`: off. */
+export type ConfigurableCrudBulkDelete = boolean | 'per-row';
 
 export type ConfigurableCrudListParams = ConfigurableCrudFilters & {
   limit: number;
@@ -1802,10 +1810,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
 
     this.mutating.set(true);
     try {
-      const response = await this.api.delete(
-        this.deleteUrlFor(row),
-        this.config.deletePayload?.(row),
-      );
+      const response = await this.deleteRowRequest(row);
       if (!this.trackOperation(response)) this.snack.success(this.t(this.config.deletedMessage));
       this.itemsResource.reload();
       this.afterDelete(row);
@@ -2340,6 +2345,11 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     const confirmed = await this.confirm(this.config.deleteSelectedTitle, message);
     if (!confirmed) return;
 
+    if (this.config.bulkDelete === 'per-row') {
+      await this.deleteSelectedRowByRow(ids.map((id) => known.get(id)).filter((row) => !!row));
+      return;
+    }
+
     this.mutating.set(true);
     try {
       const response = await this.api.delete<{ data?: { failed?: ConfigurableCrudRecord[] } }>(
@@ -2367,6 +2377,46 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     } finally {
       this.mutating.set(false);
     }
+  }
+
+  /**
+   * `bulkDelete: 'per-row'`: deletes the confirmed rows one after another through the single delete
+   * request (and `afterDelete` of each deleted row). Rows that fail stay selected; the first API
+   * message is shown.
+   */
+  private async deleteSelectedRowByRow(rows: T[]): Promise<void> {
+    this.mutating.set(true);
+    const failed = new Set<string>();
+    let firstError = '';
+    let tracked = false;
+    try {
+      for (const row of rows) {
+        try {
+          const response = await this.deleteRowRequest(row);
+          if (this.trackOperation(response)) tracked = true;
+          this.afterDelete(row);
+        } catch (error) {
+          failed.add(String(row[this.config.uuidField]));
+          firstError ||= this.errorMessage(error);
+        }
+      }
+      this.selectedUUIDs.set(failed);
+      if (failed.size === rows.length) {
+        this.snack.error(this.t(firstError || this.config.deleteFailedMessage));
+      } else if (failed.size) {
+        this.snack.warning(this.t(firstError || this.config.deleteFailedMessage));
+      } else if (!tracked) {
+        this.snack.success(this.t(this.config.deletedMessage));
+      }
+      this.itemsResource.reload();
+    } finally {
+      this.mutating.set(false);
+    }
+  }
+
+  /** The DELETE request of one row (single delete and `bulkDelete: 'per-row'`). */
+  protected deleteRowRequest(row: T): Promise<unknown> {
+    return this.api.delete(this.deleteUrlFor(row), this.config.deletePayload?.(row));
   }
 
   closeDialog(): void {
@@ -4071,9 +4121,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     }
 
     const mappedField = this.config.fields.find(
-      (f) =>
-        filterKeys.includes(f.key) ||
-        (f.payloadKey && filterKeys.includes(f.payloadKey)),
+      (f) => filterKeys.includes(f.key) || (f.payloadKey && filterKeys.includes(f.payloadKey)),
     );
     if (mappedField?.source && matchesValue(row[mappedField.source])) return true;
 

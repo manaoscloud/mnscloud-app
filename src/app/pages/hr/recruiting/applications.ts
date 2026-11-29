@@ -122,7 +122,6 @@ const config = defineCrud({
   bulkDelete: true,
   statusFilter: false,
   serverSidePagination: true,
-  initialPageSize: 25,
   rowActions: [VIEW, CV],
   createUpload: { fileField: 'file', formField: 'file', includeFields: true },
   initialValues: {

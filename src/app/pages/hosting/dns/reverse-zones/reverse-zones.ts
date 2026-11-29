@@ -71,7 +71,7 @@ const configFor = (scope: Scope) =>
     dialogDescription: scope.description,
     columns: reverseZoneColumns(scope.prefix),
     rowActions: [RECORDS_ACTION],
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     initialValues: { status: 1, domainUUID: '', suffix: '', revision: 1 },
     fields: [
       { type: 'status', key: 'status', source: `${scope.prefix}Enabled`, label: 'Status', span: 1 },

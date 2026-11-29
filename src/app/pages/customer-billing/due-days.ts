@@ -24,7 +24,7 @@ const config = defineCrud({
   createTitle: 'New due-day rule',
   editTitle: 'Edit due-day rule',
   searchPlaceholder: 'Search rules',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   canDeleteRow: (row) => Number(row['ContractCount'] ?? 0) === 0,
   initialValues: { status: 1, name: '', dueDay: 10, billingDay: 1, closedMonth: 0 },

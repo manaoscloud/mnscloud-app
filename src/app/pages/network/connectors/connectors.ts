@@ -76,9 +76,8 @@ const config = defineCrud({
   savedMessage: 'network.connectors.saved',
   deletedMessage: 'network.connectors.deleted',
   serverSidePagination: true,
-  initialPageSize: 50,
   // Each deletion carries its own revision; a connector used by devices is refused.
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   deletePayload: (row) => ({ revision: asText(row['AcnRevision']) }),
   statusMode: 'string',
   activeValue: 'active',

@@ -37,7 +37,6 @@ const PABX_CDR_CONFIG: ConfigurableCrudConfig = {
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   statusOptions: [
     { value: 'answered', label: 'Answered' },
     { value: 'missed', label: 'Missed' },

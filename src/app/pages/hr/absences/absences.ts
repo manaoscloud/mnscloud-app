@@ -47,10 +47,9 @@ const config = defineCrud({
   editTitle: 'Edit absence',
   searchPlaceholder: 'Employee or reason',
   emptyLabel: 'No absences found.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusFilter: false,
   serverSidePagination: true,
-  initialPageSize: 25,
   canEditRow: (row) => row['Source'] !== 'request',
   initialValues: {
     employeeUUID: '',

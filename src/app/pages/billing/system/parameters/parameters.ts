@@ -38,7 +38,7 @@ const BILLING_PARAMETER_CONFIG: ConfigurableCrudConfig = {
   savedMessage: 'Billing parameters saved successfully.',
   deletedMessage: 'Tenant exception deleted successfully.',
   deleteFailedMessage: 'Failed to delete tenant exception.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   canDeleteRow: (row) => !isPlatform(row),
   ...BILLING_STATUS_OPTIONS,
   initialValues: {

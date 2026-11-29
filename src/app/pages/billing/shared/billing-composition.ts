@@ -12,7 +12,6 @@ export function billingComposition(endpoint: string, contracted: boolean) {
     canCreate: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     serverSidePagination: true,
     columns: [
       { id: 'product', label: 'Product', field: contracted ? 'ProductName' : 'BprName' },
@@ -40,7 +39,6 @@ export function billingCycles(endpoint: string) {
     canCreate: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     serverSidePagination: true,
     columns: [
       { id: 'number', label: 'Cycle', field: 'BscNumber', kind: 'number' },

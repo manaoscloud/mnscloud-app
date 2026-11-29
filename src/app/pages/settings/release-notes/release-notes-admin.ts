@@ -56,7 +56,6 @@ const config = defineCrud({
   savedMessage: 'releaseNotes.saved',
   canCreate: false,
   canDelete: false,
-  bulkDelete: false,
   statusFilter: false,
   serverSidePagination: true,
   initialValues: {},

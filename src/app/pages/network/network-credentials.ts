@@ -516,8 +516,7 @@ export function credentialCollectionConfig(
     deletedMessage: 'network.credentialDeleted',
     deleteFailedMessage: 'network.credentialDeleteFailed',
     tabLabels: { authentication: 'network.credentialValue' },
-    // Each deletion carries its own revision and operation; there is no bulk endpoint.
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     statusFilter: false,
     canCreate: canWrite,
     canEdit: canWrite,

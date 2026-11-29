@@ -292,7 +292,7 @@ const config = defineCrud({
   savedMessage: 'ERP integration saved.',
   deletedMessage: 'ERP integration removed.',
   deleteFailedMessage: 'Failed to remove the ERP integration.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   serverSidePagination: true,
   tabLabels: { limits: 'Tools' },
   initialValues: {

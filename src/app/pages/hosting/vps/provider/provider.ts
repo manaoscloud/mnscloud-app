@@ -269,7 +269,6 @@ function providerNodeRows(input: {
     canCreate: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusMode: 'string',
     columns: [
       first,
@@ -432,7 +431,6 @@ function providerRouters(providerUUID: string): ConfigurableCrudConfig {
     canCreate: false,
     canEdit: false,
     canDelete: false,
-    bulkDelete: false,
     statusMode: 'string',
     columns: [
       { id: 'zone', label: 'Customer zone', field: 'HtzZone' },

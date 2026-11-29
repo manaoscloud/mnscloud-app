@@ -185,7 +185,6 @@ export function crudTexts(
   | 'deletedMessage'
   | 'deleteFailedMessage'
   | 'serverSidePagination'
-  | 'initialPageSize'
 > {
   const lower = entity.toLowerCase();
   return {
@@ -200,7 +199,6 @@ export function crudTexts(
     deletedMessage: `network.${lower}Deleted`,
     deleteFailedMessage: `network.${lower}DeleteFailed`,
     serverSidePagination: true,
-    initialPageSize: 50,
   };
 }
 

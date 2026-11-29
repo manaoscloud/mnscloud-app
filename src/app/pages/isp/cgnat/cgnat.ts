@@ -23,7 +23,6 @@ export function cgnatConfig(openScript: (row: ConfigurableCrudRecord) => void) {
     uuidField: 'IcpUUID',
     serverSidePagination: true,
     serverSideSorting: true,
-    initialPageSize: 50,
     deletePayload: (row) => ({ revision: Number(row['IcpRevision']) }),
     bulkDeletePayload: (rows) => ({
       revisions: Object.fromEntries(

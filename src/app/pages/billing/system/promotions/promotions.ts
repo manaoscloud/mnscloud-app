@@ -54,7 +54,7 @@ const PROMOTION_CONFIG: ConfigurableCrudConfig = {
   savedMessage: 'Billing promotion saved successfully.',
   deletedMessage: 'Billing promotion deleted successfully.',
   deleteFailedMessage: 'Failed to delete billing promotion.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   ...BILLING_STATUS_OPTIONS,
   initialValues: {
     code: 'promo.',

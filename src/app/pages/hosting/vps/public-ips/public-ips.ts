@@ -87,9 +87,9 @@ const config = defineCrud({
   savedMessage: 'Public IP saved successfully.',
   deletedMessage: 'Public IP removed.',
   deleteFailedMessage: 'Failed to remove public IP.',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusFilter: false,
-  pageSizeOptions: [10, 25, 100],
+  pageSizeOptions: [5, 10, 25, 100],
   rowActions: Object.values(ACTIONS),
   listFilters: [
     {

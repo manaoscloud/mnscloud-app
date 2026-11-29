@@ -116,7 +116,6 @@ const LEDGER_CONFIG: ConfigurableCrudConfig = {
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  bulkDelete: false,
   serverSidePagination: true,
   listFilters: [
     TENANT_FILTER,

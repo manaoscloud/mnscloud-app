@@ -27,7 +27,7 @@ const config = defineCrud({
   uuidField: 'FinPayChargeUUID',
   pageTitle: 'Boletos and Pix',
   pageDescription: 'financial.description.payment-charges',
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusMode: 'string',
   activeValue: 'open',
   inactiveValue: 'canceled',

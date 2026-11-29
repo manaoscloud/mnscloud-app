@@ -55,7 +55,7 @@ export function webhostResaleActions(row: ConfigurableCrudRecord): ConfigurableC
           pageDescription: 'webhostResale.accessDescription',
           serverSidePagination: true,
           // Grants are reviewed individually; each removal requires its current revision.
-          bulkDelete: false,
+          bulkDelete: 'per-row',
           ...revisionDeletePayloads('HwgUUID', 'HwgRevision'),
           initialValues: { portalUserUUID: '', emails: 0, databases: 0, dns: 0, status: 1 },
           fields: [

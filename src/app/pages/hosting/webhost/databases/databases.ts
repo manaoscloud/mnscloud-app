@@ -59,7 +59,7 @@ function configuration(kind: Kind): ConfigurableCrudConfig {
     activeValue: 1,
     inactiveValue: 0,
     statusFilter: true,
-    bulkDelete: false,
+    bulkDelete: 'per-row',
     rowActions: [retry, sync, ...(user ? [reset] : [])],
     initialValues: {
       hostUUID: '',

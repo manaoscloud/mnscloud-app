@@ -127,7 +127,7 @@ const items: ConfigurableCrudRelatedCollection = {
 };
 
 const config = defineCrud({
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   endpoint: 'system/infragis/verticals',
   uuidField: 'IgvUUID',
   pageTitle: 'Vertical packages',
