@@ -16,7 +16,10 @@
             {{ 'New' | transloco }}
           </button>
         }
-        <mns-report-problem-button [context]="reportContext()" />
+        <!-- The list footer carries Report problem; a read-only list has no footer action, so it stays here. -->
+        @if (config.readOnly) {
+          <mns-report-problem-button [context]="reportContext()" />
+        }
       </div>
     </header>
 
@@ -34,9 +37,10 @@
     </div>
   </div>
 } @else if (config.embedded) {
+  <!-- List actions sit top right, as in the page header; the parent window header carries Report problem. -->
   <div class="embedded-collection" [class.read-only-table]="config.readOnly">
     @if (!config.readOnly) {
-      <div class="embedded-collection-header header-actions">
+      <div class="embedded-collection-toolbar header-actions">
         <app-refresh-button [loading]="loading()" (refresh)="refreshList()" />
         @if (canCreate()) {
           <button mat-stroked-button color="primary" type="button" (click)="startCreate()">
@@ -44,7 +48,6 @@
             {{ config.createLabel ?? 'New' | transloco }}
           </button>
         }
-        <mns-report-problem-button [context]="reportContext()" />
       </div>
     }
     <ng-container [ngTemplateOutlet]="crudTableBody" />

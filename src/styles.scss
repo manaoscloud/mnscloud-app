@@ -1179,6 +1179,11 @@ mat-chip.status-pill.is-inactive,
   width: 100%;
 }
 
+/* The paginator's page-size select keeps Material's compact width inside dialogs too. */
+.crud-dialog .mat-mdc-paginator .mat-mdc-paginator-page-size-select {
+  width: 84px;
+}
+
 .form-grid .span-2,
 .span-2 {
   grid-column: span 2;
