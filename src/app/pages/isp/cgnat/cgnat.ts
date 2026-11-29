@@ -6,7 +6,10 @@ import {
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
-import { IspCgnatScriptDialogComponent, CgnatScriptDialogData } from './cgnat-script-dialog';
+import {
+  IspCgnatScriptDialogComponent,
+  CgnatScriptDialogData,
+} from './cgnat-script-dialog';
 
 const VENDORS = [
   { value: 'MIKROTIK', label: 'MikroTik RouterOS' },

@@ -116,18 +116,14 @@ export class SettingsTenantsPage extends ConfigurableCrudPageBase<TenantAccessEn
   private readonly roleOptions = signal<ConfigurableCrudOption[]>([]);
   private readonly loadingRoles = signal(false);
 
-  private readonly canManageTenant = computed(
-    () =>
-      hasEffectivePermission(this.auth.user()?.permissions ?? [], 'tenant.access.manage') ||
-      hasEffectivePermission(this.auth.user()?.permissions ?? [], 'platform.master.access'),
-  );
+  private readonly canManageTenant = computed(() =>
+    hasEffectivePermission(this.auth.user()?.permissions ?? [], 'tenant.access.manage') ||
+    hasEffectivePermission(this.auth.user()?.permissions ?? [], 'platform.master.access'));
 
   override readonly canCreate = computed(() => this.canManageTenant());
-  override readonly canEdit = computed(
-    () =>
-      hasEffectivePermission(this.auth.user()?.permissions ?? [], 'tenant.permissions.manage') ||
-      hasEffectivePermission(this.auth.user()?.permissions ?? [], 'platform.master.access'),
-  );
+  override readonly canEdit = computed(() =>
+    hasEffectivePermission(this.auth.user()?.permissions ?? [], 'tenant.permissions.manage') ||
+    hasEffectivePermission(this.auth.user()?.permissions ?? [], 'platform.master.access'));
   override readonly canDelete = computed(() => this.canManageTenant());
 
   constructor() {

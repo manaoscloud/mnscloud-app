@@ -221,31 +221,19 @@ export class BillingSystemParametersPage extends ConfigurableCrudPageBase<Config
     return {
       ...values,
       IsPlatform: row['IsPlatform'],
-      signupTrialEnabled:
-        row['BptSignupTrialEnabled'] !== null && row['BptSignupTrialEnabled'] !== undefined
-          ? Number(row['BptSignupTrialEnabled']) === 1
-            ? 1
-            : 0
-          : 0,
-      signupTrialAmount:
-        row['BptSignupTrialAmount'] !== null && row['BptSignupTrialAmount'] !== undefined
-          ? Number(row['BptSignupTrialAmount'])
-          : 0,
-      signupTrialCurrency:
-        String(row['BptSignupTrialCurrency'] ?? 'BRL')
-          .trim()
-          .toUpperCase() || 'BRL',
-      signupTrialExpiresDays:
-        row['BptSignupTrialExpiresDays'] !== null && row['BptSignupTrialExpiresDays'] !== undefined
-          ? Number(row['BptSignupTrialExpiresDays'])
-          : 15,
-      signupTrialRequireEmailVerified:
-        row['BptSignupTrialRequireEmailVerified'] !== null &&
-        row['BptSignupTrialRequireEmailVerified'] !== undefined
-          ? Number(row['BptSignupTrialRequireEmailVerified']) === 1
-            ? 1
-            : 0
-          : 1,
+      signupTrialEnabled: row['BptSignupTrialEnabled'] !== null && row['BptSignupTrialEnabled'] !== undefined
+        ? Number(row['BptSignupTrialEnabled']) === 1 ? 1 : 0
+        : 0,
+      signupTrialAmount: row['BptSignupTrialAmount'] !== null && row['BptSignupTrialAmount'] !== undefined
+        ? Number(row['BptSignupTrialAmount'])
+        : 0,
+      signupTrialCurrency: String(row['BptSignupTrialCurrency'] ?? 'BRL').trim().toUpperCase() || 'BRL',
+      signupTrialExpiresDays: row['BptSignupTrialExpiresDays'] !== null && row['BptSignupTrialExpiresDays'] !== undefined
+        ? Number(row['BptSignupTrialExpiresDays'])
+        : 15,
+      signupTrialRequireEmailVerified: row['BptSignupTrialRequireEmailVerified'] !== null && row['BptSignupTrialRequireEmailVerified'] !== undefined
+        ? Number(row['BptSignupTrialRequireEmailVerified']) === 1 ? 1 : 0
+        : 1,
     };
   }
 
@@ -261,15 +249,9 @@ export class BillingSystemParametersPage extends ConfigurableCrudPageBase<Config
     if (isPlatformRow) {
       result['signupTrialEnabled'] = Number(payload['signupTrialEnabled'] ?? 0) === 1;
       result['signupTrialAmount'] = Math.max(Number(payload['signupTrialAmount'] ?? 0), 0);
-      result['signupTrialCurrency'] = (
-        String(payload['signupTrialCurrency'] ?? 'BRL').trim() || 'BRL'
-      ).toUpperCase();
-      result['signupTrialExpiresDays'] = Math.min(
-        Math.max(Number(payload['signupTrialExpiresDays'] ?? 15), 1),
-        365,
-      );
-      result['signupTrialRequireEmailVerified'] =
-        Number(payload['signupTrialRequireEmailVerified'] ?? 1) === 1;
+      result['signupTrialCurrency'] = (String(payload['signupTrialCurrency'] ?? 'BRL').trim() || 'BRL').toUpperCase();
+      result['signupTrialExpiresDays'] = Math.min(Math.max(Number(payload['signupTrialExpiresDays'] ?? 15), 1), 365);
+      result['signupTrialRequireEmailVerified'] = Number(payload['signupTrialRequireEmailVerified'] ?? 1) === 1;
     }
     return result;
   }

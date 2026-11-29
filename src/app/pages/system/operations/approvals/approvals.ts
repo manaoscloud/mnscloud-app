@@ -1,5 +1,11 @@
 import { ClipboardModule } from '@angular/cdk/clipboard';
-import { Component, afterNextRender, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
 
@@ -31,11 +37,7 @@ export const APPROVAL_STATUS_OPTIONS: readonly ConfigurableCrudOption[] = [
 ];
 
 export function approvalStatusChipClass(value: unknown): string {
-  switch (
-    String(value ?? '')
-      .trim()
-      .toLowerCase()
-  ) {
+  switch (String(value ?? '').trim().toLowerCase()) {
     case 'executed':
     case 'approved':
     case 'success':
@@ -53,17 +55,11 @@ export function approvalStatusChipClass(value: unknown): string {
 }
 
 export function isPendingApproval(row: ConfigurableCrudRecord | null | undefined): boolean {
-  return (
-    String(row?.['status'] ?? '')
-      .trim()
-      .toLowerCase() === 'pending'
-  );
+  return String(row?.['status'] ?? '').trim().toLowerCase() === 'pending';
 }
 
 export function formatApprovalTarget(row: ConfigurableCrudRecord | null | undefined): string {
-  const method = String(row?.['method'] ?? '')
-    .trim()
-    .toUpperCase();
+  const method = String(row?.['method'] ?? '').trim().toUpperCase();
   const path = String(row?.['path'] ?? '').trim();
   return [method, path].filter(Boolean).join(' ') || '-';
 }
@@ -105,9 +101,7 @@ export function approvalExpiryOrDecisionAt(row: ConfigurableCrudRecord | null | 
   return '';
 }
 
-export function sortApprovalsNewestFirst<T extends ConfigurableCrudRecord>(
-  rows: readonly T[],
-): T[] {
+export function sortApprovalsNewestFirst<T extends ConfigurableCrudRecord>(rows: readonly T[]): T[] {
   const epochOf = (value: unknown): number => {
     if (value === null || value === undefined || value === '') return 0;
     const ms = new Date(String(value)).getTime();
@@ -388,15 +382,8 @@ export class SystemApprovalDetailDialogComponent {
   readonly reasonText = computed(() => String(this.item()['reason'] ?? '').trim() || '-');
   readonly titleText = computed(() => String(this.item()['title'] ?? '').trim() || '-');
   readonly taskSlugText = computed(() => String(this.item()['taskSlug'] ?? '').trim() || '-');
-  readonly requesterText = computed(
-    () => String(this.item()['requesterLabel'] ?? '').trim() || '-',
-  );
-  readonly methodText = computed(
-    () =>
-      String(this.item()['method'] ?? '')
-        .trim()
-        .toUpperCase() || '-',
-  );
+  readonly requesterText = computed(() => String(this.item()['requesterLabel'] ?? '').trim() || '-');
+  readonly methodText = computed(() => String(this.item()['method'] ?? '').trim().toUpperCase() || '-');
   readonly pathText = computed(() => String(this.item()['path'] ?? '').trim() || '-');
   readonly bodySha256Text = computed(() => String(this.item()['bodySha256'] ?? '').trim() || '-');
   readonly formattedBody = computed(() => formatApprovalJsonBody(this.item()['body']));
@@ -493,7 +480,11 @@ export class SystemApprovalDetailDialogComponent {
     try {
       const actionPath = `system/ops/approvals/${encodeURIComponent(uuid)}/${currentMode}`;
       const payload =
-        currentMode === 'reject' ? { note: trimmedNote } : trimmedNote ? { note: trimmedNote } : {};
+        currentMode === 'reject'
+          ? { note: trimmedNote }
+          : trimmedNote
+            ? { note: trimmedNote }
+            : {};
       const response = await this.api.post<unknown>(actionPath, payload);
       let updated = extractApprovalItem(response, this.item());
       try {

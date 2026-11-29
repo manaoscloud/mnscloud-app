@@ -33,13 +33,19 @@ export const GED_AUDIT_ACTOR_KIND_OPTIONS: readonly ConfigurableCrudOption[] = [
   { value: 'system', label: 'ged.audit.actorKinds.system' },
 ];
 
-export function gedAuditActionLabel(action: unknown, t: (key: string) => string): string {
+export function gedAuditActionLabel(
+  action: unknown,
+  t: (key: string) => string,
+): string {
   const code = typeof action === 'string' ? action.trim() : '';
   const option = GED_AUDIT_ACTION_OPTIONS.find((item) => item.value === code);
   return option ? t(option.label) : code || '-';
 }
 
-export function gedAuditActorKindLabel(kind: unknown, t: (key: string) => string): string {
+export function gedAuditActorKindLabel(
+  kind: unknown,
+  t: (key: string) => string,
+): string {
   const code = typeof kind === 'string' ? kind.trim() : '';
   const option = GED_AUDIT_ACTOR_KIND_OPTIONS.find((item) => item.value === code);
   return option ? t(option.label) : code || '-';

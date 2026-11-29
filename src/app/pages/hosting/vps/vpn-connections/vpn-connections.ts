@@ -262,14 +262,12 @@ const config = defineCrud({
       span: 1,
       help: 'Exchange routes dynamically over the tunnel with BIRD.',
     },
-    ...(
-      [
-        ['bgpLocalAsn', 'HvcBgpLocalAsn', 'Cloud ASN', '65001', 'number'],
-        ['bgpRemoteAsn', 'HvcBgpRemoteAsn', 'Your ASN', '65002', 'number'],
-        ['bgpLocalPeerIp', 'HvcBgpLocalPeerIp', 'Cloud peer IP', '169.254.10.1', 'text'],
-        ['bgpRemotePeerIp', 'HvcBgpRemotePeerIp', 'Your peer IP', '169.254.10.2', 'text'],
-      ] as const
-    ).map(([key, source, label, placeholder, type]): ConfigurableCrudField => ({
+    ...([
+      ['bgpLocalAsn', 'HvcBgpLocalAsn', 'Cloud ASN', '65001', 'number'],
+      ['bgpRemoteAsn', 'HvcBgpRemoteAsn', 'Your ASN', '65002', 'number'],
+      ['bgpLocalPeerIp', 'HvcBgpLocalPeerIp', 'Cloud peer IP', '169.254.10.1', 'text'],
+      ['bgpRemotePeerIp', 'HvcBgpRemotePeerIp', 'Your peer IP', '169.254.10.2', 'text'],
+    ] as const).map(([key, source, label, placeholder, type]): ConfigurableCrudField => ({
       key,
       source,
       payloadKey: key,
@@ -278,8 +276,7 @@ const config = defineCrud({
       type: type === 'number' ? 'number' : undefined,
       span: 1,
       hiddenWhen: ({ values }: { values: ConfigurableCrudRecord }) => values['bgpEnabled'] !== '1',
-      requiredWhen: ({ values }: { values: ConfigurableCrudRecord }) =>
-        values['bgpEnabled'] === '1',
+      requiredWhen: ({ values }: { values: ConfigurableCrudRecord }) => values['bgpEnabled'] === '1',
     })),
     {
       key: 'bgpMaxPrefixes',
@@ -537,9 +534,7 @@ export class HostingVpsVpnConnectionsPage extends ConfigurableCrudPageBase<Confi
       ...values,
       type: String(row['HvcType'] ?? 'ipsec'),
       wireguardPublicKey: String(row['HvcWireguardPublicKey'] ?? ''),
-      wireguardListenPort: row['HvcWireguardListenPort']
-        ? String(row['HvcWireguardListenPort'])
-        : '',
+      wireguardListenPort: row['HvcWireguardListenPort'] ? String(row['HvcWireguardListenPort']) : '',
       bgpEnabled: String(Number(row['HvcBgpEnabled'] ?? 0) === 1 ? '1' : '0'),
       bgpLocalAsn: row['HvcBgpLocalAsn'] ? String(row['HvcBgpLocalAsn']) : '',
       bgpRemoteAsn: row['HvcBgpRemoteAsn'] ? String(row['HvcBgpRemoteAsn']) : '',
@@ -593,15 +588,13 @@ export class HostingVpsVpnConnectionsPage extends ConfigurableCrudPageBase<Confi
       localId: isWg ? null : String(payload['localId'] ?? '').trim() || null,
       profile: isWg ? 'recommended' : payload['profile'] || 'recommended',
       wireguardPublicKey: isWg ? String(payload['wireguardPublicKey'] ?? '').trim() || null : null,
-      wireguardListenPort:
-        isWg && payload['wireguardListenPort'] ? Number(payload['wireguardListenPort']) : null,
+      wireguardListenPort: isWg && payload['wireguardListenPort'] ? Number(payload['wireguardListenPort']) : null,
       bgpEnabled,
       bgpLocalAsn: bgpEnabled && payload['bgpLocalAsn'] ? Number(payload['bgpLocalAsn']) : null,
       bgpRemoteAsn: bgpEnabled && payload['bgpRemoteAsn'] ? Number(payload['bgpRemoteAsn']) : null,
       bgpLocalPeerIp: bgpEnabled ? String(payload['bgpLocalPeerIp'] ?? '').trim() || null : null,
       bgpRemotePeerIp: bgpEnabled ? String(payload['bgpRemotePeerIp'] ?? '').trim() || null : null,
-      bgpMaxPrefixes:
-        bgpEnabled && payload['bgpMaxPrefixes'] ? Number(payload['bgpMaxPrefixes']) : 50,
+      bgpMaxPrefixes: bgpEnabled && payload['bgpMaxPrefixes'] ? Number(payload['bgpMaxPrefixes']) : 50,
       localNetworks: Array.isArray(networks) ? networks : lines(networks),
       remotePrefixes: lines(payload['remotePrefixes']),
       mtu: Number(payload['mtu']) || (isWg ? 1420 : 1400),
@@ -617,8 +610,7 @@ export class HostingVpsVpnConnectionsPage extends ConfigurableCrudPageBase<Confi
         `hosting/vps/router/vpn-connections/${row['HvcUUID']}/peer-config?vendor=${vendor}`,
       );
       const isWg = row['HvcType'] === 'wireguard';
-      const ext =
-        isWg && vendor === 'wireguard' ? 'conf' : isWg && vendor === 'mikrotik7' ? 'rsc' : 'txt';
+      const ext = isWg && vendor === 'wireguard' ? 'conf' : isWg && vendor === 'mikrotik7' ? 'rsc' : 'txt';
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;

@@ -436,7 +436,9 @@ export class RegistryDocumentVersionsDialog extends ConfigurableCrudCollectionDi
         );
         if (!saveContextIsCurrent()) return;
         uploadedCount += 1;
-        const responseData = (progress.response as { data?: ConfigurableCrudRecord } | null)?.data;
+        const responseData = (
+          progress.response as { data?: ConfigurableCrudRecord } | null
+        )?.data;
         if (responseData && responseData['RdcRevision'] !== undefined) {
           currentRevision = responseData['RdcRevision'];
         }

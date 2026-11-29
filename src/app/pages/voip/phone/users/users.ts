@@ -155,8 +155,7 @@ const config = defineCrud({
     {
       key: 'lines',
       label: 'Lines',
-      emptyLabel:
-        'No lines assigned. Without lines, the person can only use pool lines or manual accounts.',
+      emptyLabel: 'No lines assigned. Without lines, the person can only use pool lines or manual accounts.',
       addLabel: 'Assign line',
       createTitle: 'Assign line',
       editTitle: 'Edit line',
@@ -208,21 +207,13 @@ const config = defineCrud({
           id: 'mode',
           label: 'Use',
           value: (row, translate) =>
-            translate(
-              PHONE_LINE_MODES.find((o) => o.value === row['VhlMode'])?.label ??
-                String(row['VhlMode']),
-            ),
+            translate(PHONE_LINE_MODES.find((o) => o.value === row['VhlMode'])?.label ?? String(row['VhlMode'])),
         },
-        {
-          id: 'primary',
-          label: 'Primary line',
-          value: (row, translate) => translate(Number(row['VhlIsPrimary']) === 1 ? 'Yes' : 'No'),
-        },
+        { id: 'primary', label: 'Primary line', value: (row, translate) => translate(Number(row['VhlIsPrimary']) === 1 ? 'Yes' : 'No') },
         {
           id: 'webrtc',
           label: 'WebRTC',
-          value: (row, translate) =>
-            translate(row['WebRtcReady'] === true ? 'Ready' : 'No WebRTC domain'),
+          value: (row, translate) => translate(row['WebRtcReady'] === true ? 'Ready' : 'No WebRTC domain'),
         },
         { id: 'status', label: 'Status', field: 'VhlStatus', kind: 'status' },
       ],

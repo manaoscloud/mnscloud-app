@@ -156,12 +156,7 @@ function rates(plan: ConfigurableCrudRecord): ConfigurableCrudConfig {
         kind: 'currency',
         currencyField: 'PfrCurrency',
       },
-      {
-        id: 'costPercent',
-        label: 'Partner cost (%)',
-        field: 'PfrPartnerCostPercent',
-        kind: 'number',
-      },
+      { id: 'costPercent', label: 'Partner cost (%)', field: 'PfrPartnerCostPercent', kind: 'number' },
     ],
     fields: [
       {
