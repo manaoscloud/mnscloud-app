@@ -2,10 +2,13 @@ import {
   ApplicationRef,
   Component,
   EnvironmentInjector,
+  Injector,
   afterNextRender,
   createComponent,
+  effect,
   inject,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
@@ -34,6 +37,7 @@ export function gedArchiveSnippetText(row: ConfigurableCrudRecord): string {
 export class GedArchivePage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   private readonly appRef = inject(ApplicationRef);
   private readonly environmentInjector = inject(EnvironmentInjector);
+  private readonly injector = inject(Injector);
 
   constructor() {
     const api = inject(ApiService),
@@ -143,9 +147,16 @@ export class GedArchivePage extends ConfigurableCrudPageBase<ConfigurableCrudRec
     this.appRef.attachView(helpRef.hostView);
     suffix.appendChild(helpRef.location.nativeElement);
 
-    const sub = this.transloco.langChanges$.subscribe(() => updateHelp());
+    const lang = toSignal(this.transloco.langChanges$, { injector: this.injector });
+    const helpEffect = effect(
+      () => {
+        lang();
+        updateHelp();
+      },
+      { injector: this.injector },
+    );
     this.destroyRef.onDestroy(() => {
-      sub.unsubscribe();
+      helpEffect.destroy();
       this.appRef.detachView(helpRef.hostView);
       helpRef.destroy();
       if (createdSuffix) suffix?.remove();
