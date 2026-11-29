@@ -35,6 +35,7 @@ import { resolveCrudFieldHelp } from './crud-field-help';
 import { crudFieldSpan, TEXTAREA_ROWS } from './crud-field-layout';
 import { FieldHelpComponent } from '../../forms/field-help';
 import { payErrorMessage } from '../../payment/pay-error';
+import { gedRetentionErrorMessage } from '../../ged/ged-retention-error';
 import { billingErrorText } from '../../billing/billing-error';
 import { CheckboxGroupFieldComponent } from '../../forms/checkbox-group-field';
 import { AsyncOperationsService } from '../../operations/async-operations.service';
@@ -4525,6 +4526,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     if (commerceMessage) return commerceMessage;
     const payMessage = payErrorMessage(error);
     if (payMessage) return payMessage;
+    const retentionMessage = gedRetentionErrorMessage(error);
+    if (retentionMessage) return retentionMessage;
     const billing = billingErrorText(error);
     if (billing) {
       const module = billing.params?.['module'];

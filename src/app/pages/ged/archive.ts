@@ -20,6 +20,7 @@ import {
 } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { FieldHelpComponent } from '../../shared/forms/field-help';
 import { DOCUMENT_REVIEW_OPTIONS, documentCollection } from '../registry/documents';
+import { documentRetentionRowActions } from '../registry/document-retention';
 
 export function gedArchiveSnippetText(row: ConfigurableCrudRecord): string {
   const snippet = row['RvtSnippet'];
@@ -114,6 +115,14 @@ export class GedArchivePage extends ConfigurableCrudPageBase<ConfigurableCrudRec
           visible: canReview,
           form: (row) => owned(row).rowActions!.find((a) => a.key === 'review')!.form!(row),
         },
+        ...documentRetentionRowActions({
+          endpoint: (row) => `ged/dossiers/${row['GedDossierGdsUUID']}/documents`,
+          canManage: canReview,
+          canDispose: () =>
+            hasEffectivePermission(auth.user()?.permissions ?? [], 'tenant.ged.dossiers.delete'),
+          currentUserUuid: () => auth.user()?.uuid,
+          digitization: true,
+        }),
       ],
     });
     afterNextRender(() => this.attachSearchFieldHelp());

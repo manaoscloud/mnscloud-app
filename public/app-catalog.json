@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "7817f6bb4ef8",
+  "version": "c588921c0600",
   "language": "pt-BR",
   "entries": [
     {
@@ -3227,6 +3227,14 @@
           "help": ""
         }
       ]
+    },
+    {
+      "route": "/ged/retention",
+      "menuPath": "Gestão de documentos › Retenção",
+      "scope": "tenant",
+      "title": "Retenção de documentos",
+      "description": "Acompanhe documentos em legal hold, com prazo de retenção vencido ou com descarte solicitado, e conduza o descarte com dupla aprovação.",
+      "fields": []
     },
     {
       "route": "/hosting",
@@ -6925,6 +6933,18 @@
         {
           "label": "Descrição",
           "help": ""
+        },
+        {
+          "label": "Retenção (meses)",
+          "help": "Quantos meses os documentos deste tipo devem ser mantidos, de 1 a 1200. Vazio significa sem prazo definido: o documento nunca vence para descarte."
+        },
+        {
+          "label": "Contar o prazo a partir de",
+          "help": "Data do documento usada para contar o prazo de retenção. Se a data escolhida não estiver preenchida, o documento é mantido até que seja informada."
+        },
+        {
+          "label": "Modo digitalização — Decreto 10.278",
+          "help": "Exige os metadados de digitalização do Anexo II do Decreto 10.278 (autor, assunto, data, local e responsável) antes de aprovar a revisão de um documento deste tipo."
         },
         {
           "label": "Revisão",

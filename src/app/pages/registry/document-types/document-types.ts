@@ -4,8 +4,22 @@ import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
+  ConfigurableCrudSaveContext,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
+import { DOCUMENT_RETENTION_BASIS_OPTIONS } from '../document-retention';
+
+const RETENTION_KEYS = ['retentionMonths', 'retentionBasis', 'digitization'] as const;
+const RETENTION_MAX_MONTHS = 1200;
+
+/** Retention months: empty keeps the type without a term; otherwise a whole number of 1-1200. */
+export function documentTypeRetentionMonths(value: unknown): number | null | undefined {
+  if (value === null || value === undefined || String(value).trim() === '') return null;
+  const months = Number(value);
+  return Number.isInteger(months) && months >= 1 && months <= RETENTION_MAX_MONTHS
+    ? months
+    : undefined;
+}
 
 export const DOCUMENT_TYPES_CONFIG = defineCrud({
   endpoint: 'registry/document-types',
@@ -23,6 +37,9 @@ export const DOCUMENT_TYPES_CONFIG = defineCrud({
     requireIssueDate: 0,
     requireExpiryDate: 0,
     requireReview: 0,
+    retentionMonths: '',
+    retentionBasis: 'created',
+    digitization: 0,
   },
   ...revisionDeletePayloads('RdtUUID', 'RdtRevision'),
   fields: [
@@ -56,6 +73,38 @@ export const DOCUMENT_TYPES_CONFIG = defineCrud({
         { value: 1, label: 'Yes' },
       ],
     })),
+    {
+      key: 'retentionMonths',
+      source: 'RdtRetentionMonths',
+      label: 'documents.retention.months',
+      type: 'number',
+      tab: 'retention',
+      span: 1,
+      help: 'documents.retention.monthsHelp',
+    },
+    {
+      key: 'retentionBasis',
+      source: 'RdtRetentionBasis',
+      label: 'documents.retention.basis',
+      type: 'select',
+      tab: 'retention',
+      span: 1,
+      options: DOCUMENT_RETENTION_BASIS_OPTIONS,
+      help: 'documents.retention.basisHelp',
+    },
+    {
+      key: 'digitization',
+      source: 'RdtDigitization',
+      label: 'documents.retention.digitization',
+      type: 'select',
+      tab: 'retention',
+      span: 1,
+      options: [
+        { value: 0, label: 'No' },
+        { value: 1, label: 'Yes' },
+      ],
+      help: 'documents.retention.digitizationHelp',
+    },
     { key: 'revision', source: 'RdtRevision', label: 'documents.revision', hiddenWhen: () => true },
   ],
   columns: [
@@ -73,7 +122,52 @@ export const DOCUMENT_TYPES_CONFIG = defineCrud({
   styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class RegDocumentTypePage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+  private pendingRetention: ConfigurableCrudRecord | null = null;
+
   constructor() {
     super(DOCUMENT_TYPES_CONFIG);
+  }
+
+  /** Retention settings use their own endpoint: they are sent after the normal save. */
+  protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
+    const rest = { ...payload };
+    this.pendingRetention = {};
+    for (const key of RETENTION_KEYS) {
+      this.pendingRetention[key] = rest[key];
+      delete rest[key];
+    }
+    return super.augmentPayload(rest);
+  }
+
+  protected override confirmBeforeSave(payload: ConfigurableCrudRecord): Promise<boolean> {
+    if (documentTypeRetentionMonths(payload['retentionMonths']) === undefined) {
+      this.snack.error(this.t('documents.retention.monthsInvalid'));
+      return Promise.resolve(false);
+    }
+    return Promise.resolve(true);
+  }
+
+  protected override async afterSave(context: ConfigurableCrudSaveContext<ConfigurableCrudRecord>) {
+    const retention = this.pendingRetention;
+    this.pendingRetention = null;
+    if (!retention) return;
+    const created = (context.response as { data?: ConfigurableCrudRecord } | null)?.data;
+    const uuid = String(context.record?.['RdtUUID'] ?? created?.['RdtUUID'] ?? '');
+    if (!uuid) return;
+    try {
+      // The normal save bumped the revision: read the current one for the retention write.
+      const current = await this.api.get<{ data: ConfigurableCrudRecord }>(
+        `registry/document-types/${uuid}`,
+      );
+      await this.api.put(`registry/document-types/${uuid}/retention`, {
+        revision: current.data['RdtRevision'],
+        retentionMonths: documentTypeRetentionMonths(retention['retentionMonths']) ?? null,
+        retentionBasis: retention['retentionBasis'] || 'created',
+        digitization: Number(retention['digitization'] ?? 0) === 1 ? 1 : 0,
+      });
+      this.refreshList();
+    } catch (error) {
+      this.snack.error(this.t(this.errorMessage(error)));
+    }
   }
 }
