@@ -140,6 +140,20 @@ export function stateChipClass(state: unknown): string {
 }
 
 /**
+ * Device whose terminal the console opens when a session loads: the one remembered in this browser
+ * while it is still in the session, else the first device; '' when nothing may auto-open
+ * (a supervisor, a closed session, no devices).
+ */
+export function initialDevice(
+  devices: readonly string[],
+  remembered: string | undefined,
+  allowed: boolean,
+): string {
+  if (!allowed || !devices.length) return '';
+  return remembered && devices.includes(remembered) ? remembered : devices[0];
+}
+
+/**
  * The assistant Manual/Copiloto switch is recorded as a 'state' event carrying `mode` (and `from`),
  * not a session state (`to`): returns that mode, or '' for every other event.
  */
