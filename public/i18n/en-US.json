@@ -11398,7 +11398,7 @@
   "Document classification and extraction": "Document classification and extraction",
   "ged.archive": "Archive and review",
   "nav.ged.archive": "Archive and review",
-  "ged.archiveDescription": "Search titles, notes, dossiers and physical locations. Filter documents awaiting review and consult their private files.",
+  "ged.archiveDescription": "Search titles, notes, dossiers, physical locations and extracted document content. Filter documents awaiting review and consult their private files.",
   "documents.cancelUpload": "Cancel pending upload",
   "documents.cancelled": "Cancelled",
   "documents.cancelDescription": "Cancel this upload? History is preserved. Reopen the collection to upload a new version.",
@@ -16358,5 +16358,16 @@
   "documents.scan.reason.av": "Threat detected by antivirus",
   "documents.scan.reason.unknown": "Security rule violation",
   "opsApproval.decisionNote": "Decision note",
-  "Approvals": "Approvals"
+  "Approvals": "Approvals",
+  "documents.view": "Preview",
+  "documents.process.column": "Processing",
+  "documents.process.pending": "Processing",
+  "documents.process.done": "Text extracted",
+  "documents.process.ocrNeeded": "No text (OCR pending)",
+  "documents.process.failed": "Failed",
+  "documents.viewer.pageIndicator": "Page {{page}} of {{total}}",
+  "documents.viewer.previous": "Previous",
+  "documents.viewer.next": "Next",
+  "documents.viewer.loadFailed": "Unable to load the preview for this page.",
+  "ged.archiveSearchHelp": "Search covers titles, notes, dossiers, physical location and extracted document content."
 }

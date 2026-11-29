@@ -1,4 +1,11 @@
-import { Component, inject } from '@angular/core';
+import {
+  ApplicationRef,
+  Component,
+  EnvironmentInjector,
+  afterNextRender,
+  createComponent,
+  inject,
+} from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
@@ -8,7 +15,14 @@ import {
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
 } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
+import { FieldHelpComponent } from '../../shared/forms/field-help';
 import { DOCUMENT_REVIEW_OPTIONS, documentCollection } from '../registry/documents';
+
+export function gedArchiveSnippetText(row: ConfigurableCrudRecord): string {
+  const snippet = row['RvtSnippet'];
+  if (typeof snippet !== 'string') return '';
+  return snippet.replace(/\s+/g, ' ').trim();
+}
 
 @Component({
   selector: 'app-ged-archive',
@@ -18,6 +32,9 @@ import { DOCUMENT_REVIEW_OPTIONS, documentCollection } from '../registry/documen
   styleUrls: ['../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class GedArchivePage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+  private readonly appRef = inject(ApplicationRef);
+  private readonly environmentInjector = inject(EnvironmentInjector);
+
   constructor() {
     const api = inject(ApiService),
       dialog = inject(MatDialog),
@@ -39,6 +56,8 @@ export class GedArchivePage extends ConfigurableCrudPageBase<ConfigurableCrudRec
       ...config,
       pageTitle: 'ged.archive',
       pageDescription: 'ged.archiveDescription',
+      searchPlaceholder: 'ged.archiveSearchHelp',
+      serverSideFiltering: true,
       canCreate: false,
       canEdit: false,
       canDelete: false,
@@ -61,7 +80,14 @@ export class GedArchivePage extends ConfigurableCrudPageBase<ConfigurableCrudRec
         },
       ],
       columns: [
-        ...config.columns,
+        ...config.columns.map((column) =>
+          column.id === 'title'
+            ? {
+                ...column,
+                detail: (row: ConfigurableCrudRecord) => gedArchiveSnippetText(row),
+              }
+            : column,
+        ),
         { id: 'account', field: 'GacName', label: 'ged.account' },
         { id: 'dossier', field: 'GdsName', label: 'ged.dossiers' },
         {
@@ -86,6 +112,43 @@ export class GedArchivePage extends ConfigurableCrudPageBase<ConfigurableCrudRec
           form: (row) => owned(row).rowActions!.find((a) => a.key === 'review')!.form!(row),
         },
       ],
+    });
+    afterNextRender(() => this.attachSearchFieldHelp());
+  }
+
+  private attachSearchFieldHelp(): void {
+    const searchField = this.host.nativeElement.querySelector<HTMLElement>(
+      '.filter-grid mat-form-field',
+    );
+    const flex = searchField?.querySelector<HTMLElement>('.mat-mdc-form-field-flex');
+    if (!flex || flex.querySelector('mns-field-help')) return;
+
+    let suffix = flex.querySelector<HTMLElement>('.mat-mdc-form-field-icon-suffix');
+    let createdSuffix = false;
+    if (!suffix) {
+      suffix = document.createElement('div');
+      suffix.className = 'mat-mdc-form-field-icon-suffix';
+      flex.appendChild(suffix);
+      createdSuffix = true;
+    }
+
+    const helpRef = createComponent(FieldHelpComponent, {
+      environmentInjector: this.environmentInjector,
+    });
+    const updateHelp = () => {
+      helpRef.setInput('label', this.t('Search'));
+      helpRef.setInput('text', this.t('ged.archiveSearchHelp'));
+    };
+    updateHelp();
+    this.appRef.attachView(helpRef.hostView);
+    suffix.appendChild(helpRef.location.nativeElement);
+
+    const sub = this.transloco.langChanges$.subscribe(() => updateHelp());
+    this.destroyRef.onDestroy(() => {
+      sub.unsubscribe();
+      this.appRef.detachView(helpRef.hostView);
+      helpRef.destroy();
+      if (createdSuffix) suffix?.remove();
     });
   }
 }
