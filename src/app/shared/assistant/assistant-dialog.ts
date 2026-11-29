@@ -25,6 +25,7 @@ import { firstValueFrom } from 'rxjs';
 import { AppI18nService } from '../../services/app-i18n.service';
 import { openCrudComponentDialog } from '../dialog/crud-dialog.util';
 import { ReportProblemButtonComponent } from '../support-report-dialog/report-problem-button';
+import { MnsComposerInputDirective } from '../composer/composer-input.directive';
 import {
   AssistantService,
   assistantActionKey,
@@ -91,6 +92,7 @@ const ERROR_KEYS: Record<string, string> = {
     MatIconModule,
     MatProgressSpinnerModule,
     MatTooltipModule,
+    MnsComposerInputDirective,
     ReportProblemButtonComponent,
     TranslocoPipe,
   ],

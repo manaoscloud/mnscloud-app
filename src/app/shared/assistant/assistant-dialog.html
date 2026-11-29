@@ -227,23 +227,38 @@
     @if (assistant.available() === false) {
       <p class="assistant-hint">{{ 'assistant.searchOnly' | transloco }}</p>
     }
-    <div class="assistant-input">
-      <textarea
-        #questionInput
-        rows="2"
-        maxlength="2000"
-        [attr.aria-label]="'assistant.inputLabel' | transloco"
-        [placeholder]="'assistant.placeholder' | transloco"
-        [ngModel]="query()"
-        (ngModelChange)="query.set($event)"
-        (keydown)="onKeydown($event)"
-      ></textarea>
-      <button mat-flat-button type="button" [disabled]="!canAsk()" (click)="ask()">
-        <mat-icon>send</mat-icon>
-        {{ 'assistant.ask' | transloco }}
-      </button>
+    <div class="mns-composer">
+      <div class="mns-composer-box">
+        <div class="mns-composer-row">
+          <textarea
+            #questionInput
+            mnsComposerInput="none"
+            maxlength="2000"
+            [attr.aria-label]="'assistant.inputLabel' | transloco"
+            [placeholder]="'assistant.placeholder' | transloco"
+            [ngModel]="query()"
+            (ngModelChange)="query.set($event)"
+            (keydown)="onKeydown($event)"
+          ></textarea>
+          <button
+            class="mns-composer-send"
+            type="button"
+            [disabled]="!canAsk()"
+            (click)="ask()"
+            [matTooltip]="'assistant.ask' | transloco"
+            [attr.aria-label]="'assistant.ask' | transloco"
+          >
+            <mat-icon>send</mat-icon>
+          </button>
+        </div>
+      </div>
+      <div class="mns-composer-foot">
+        <span>{{ 'assistant.keyboardHint' | transloco }}</span>
+        @if (query().length >= 1600) {
+          <span class="mns-composer-count">{{ query().length }} / 2000</span>
+        }
+      </div>
     </div>
-    <p class="assistant-hint">{{ 'assistant.keyboardHint' | transloco }}</p>
   </div>
 
   <mat-dialog-actions class="form-actions">
