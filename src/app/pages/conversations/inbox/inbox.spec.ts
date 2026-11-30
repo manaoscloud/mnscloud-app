@@ -303,6 +303,61 @@ describe('ConversationsInboxPage', () => {
     });
   });
 
+  it('closes the chat when the selected conversation is resolved and leaves the list', async () => {
+    const page = createPage();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await page.selectConversation(page.conversations()[1]); // C2, open
+    expect(page.messages()).toHaveSize(1);
+
+    // The API leaves resolved conversations out of the default list.
+    const stillOpen = sampleConversations.filter((c) => c.CnvUUID !== 'C2' && c.CnvUUID !== 'C4');
+    apiMock.get.and.callFake((endpoint: string) =>
+      Promise.resolve(
+        endpoint.startsWith('conversations?')
+          ? { data: { items: structuredClone(stillOpen), total: stillOpen.length } }
+          : { data: {} },
+      ),
+    );
+
+    await page.resolveConversation(page.selectedConversation()!);
+
+    expect(apiMock.put).toHaveBeenCalledWith('conversations/C2', {
+      CnvRevision: undefined,
+      CnvState: 'resolved',
+    });
+    expect(page.selectedConversation()).toBeNull();
+    expect(page.messages()).toEqual([]);
+    expect(page.mobilePane()).toBe('list');
+  });
+
+  it('the refresh also drops a selection that is no longer listed', async () => {
+    const page = createPage();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await page.selectConversation(page.conversations()[0]); // C1
+    apiMock.get.and.returnValue(Promise.resolve({ data: { items: [], total: 0 } }));
+
+    await page.loadConversations();
+
+    expect(page.selectedConversation()).toBeNull();
+    expect(page.loadingConversations()).toBeFalse();
+  });
+
+  it('asks the API for resolved conversations when the filter shows them', async () => {
+    const page = createPage();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    apiMock.get.calls.reset();
+
+    page.setStateFilter('resolved');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(apiMock.get).toHaveBeenCalledWith('conversations?state=resolved&limit=100');
+
+    apiMock.get.calls.reset();
+    page.setStateFilter('all');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(apiMock.get).toHaveBeenCalledWith('conversations?limit=100');
+    expect(apiMock.get).toHaveBeenCalledWith('conversations?state=resolved&limit=100');
+  });
+
   it('switches between cockpit and kanban views', () => {
     const page = createPage();
     expect(page.viewMode()).toBe('cockpit');
