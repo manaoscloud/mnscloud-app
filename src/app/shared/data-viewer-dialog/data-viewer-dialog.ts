@@ -74,6 +74,8 @@ export type DataViewerDialogData = {
   details?: readonly DataViewerDetail[];
   sections?: readonly DataViewerSection[];
   closeLabel?: string;
+  /** Optional primary action: closes the viewer, then runs `run`. */
+  action?: { label: string; icon?: string; run: () => void | Promise<void> };
 };
 
 @Component({
@@ -103,6 +105,7 @@ export class DataViewerDialogComponent {
   readonly titleText = computed(() => this.viewerData().title);
   readonly descriptionText = computed(() => this.viewerData().description ?? '');
   readonly closeLabel = computed(() => this.viewerData().closeLabel ?? 'Close');
+  readonly action = computed(() => this.viewerData().action ?? null);
   readonly status = computed(() => this.viewerData().status ?? null);
   readonly details = computed(() => this.visibleDetails(this.viewerData().details ?? []));
   readonly sections = computed(() =>
@@ -117,6 +120,10 @@ export class DataViewerDialogComponent {
           section.details.length || section.table || section.code || section.messageBlocks.length,
       ),
   );
+
+  runAction(): void {
+    void this.action()?.run();
+  }
 
   messageBlockItems(block: MessageBlock): string[] {
     return block.kind === 'paragraph' ? block.lines : block.items;

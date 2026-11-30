@@ -26,6 +26,11 @@ import {
   DOCUMENT_CAMERA_ACCEPT_ATTRIBUTE,
   documentUploadObservable,
 } from './document-upload';
+import {
+  DocumentAssistSuggestion,
+  documentFieldsWithSuggestion,
+  documentRecordWithSuggestedType,
+} from './document-ai-apply';
 import { canPreviewDocumentVersion, openDocumentViewer } from './document-viewer';
 import {
   documentDisposalChipClass,
@@ -436,9 +441,7 @@ export class RegistryDocumentVersionsDialog extends ConfigurableCrudCollectionDi
         );
         if (!saveContextIsCurrent()) return;
         uploadedCount += 1;
-        const responseData = (
-          progress.response as { data?: ConfigurableCrudRecord } | null
-        )?.data;
+        const responseData = (progress.response as { data?: ConfigurableCrudRecord } | null)?.data;
         if (responseData && responseData['RdcRevision'] !== undefined) {
           currentRevision = responseData['RdcRevision'];
         }
@@ -541,6 +544,12 @@ const hidden = (key: string, source = key): ConfigurableCrudField => ({
 
 /** One document component for all resource owners; the endpoint enforces the parent's scope. */
 /** Delete permission of the resource that owns a document collection (GED dossiers or a registry parent). */
+export function documentWritePermission(endpoint: string): string {
+  const parts = endpoint.split('/');
+  if (parts[0] === 'ged') return 'tenant.ged.dossiers.write';
+  return `tenant.registry.${parts[1] ?? 'documents'}.write`;
+}
+
 export function documentDeletePermission(endpoint: string): string {
   const parts = endpoint.split('/');
   if (parts[0] === 'ged') return 'tenant.ged.dossiers.delete';
@@ -559,9 +568,62 @@ export function documentCollection(
     transloco?.translate(key, params) ?? key;
   const uploadApi = withDocumentUploadErrors(api, translate);
   const auth = inject(AuthService, { optional: true });
+  const canWrite = () =>
+    hasEffectivePermission(auth?.user()?.permissions ?? [], documentWritePermission(endpoint));
 
   const versions = (document: ConfigurableCrudRecord): ConfigurableCrudConfig => {
     const base = `${endpoint}/${document['RdcUUID']}/versions`;
+    // The edit form reads the record: the suggested type name replaces the stored one.
+    const assistApi = (suggestion: DocumentAssistSuggestion): ApiService => {
+      const recordUrl = `${endpoint}/${encodeURIComponent(String(document['RdcUUID']))}`;
+      const wrapped = Object.create(api) as ApiService;
+      wrapped.get = (async (url: string, options?: never) => {
+        const response = await api.get<{ data: ConfigurableCrudRecord }>(url, options);
+        return url === recordUrl && response?.data
+          ? { ...response, data: documentRecordWithSuggestedType(response.data, suggestion) }
+          : response;
+      }) as ApiService['get'];
+      return wrapped;
+    };
+    const openAssistApply = async (suggestion: DocumentAssistSuggestion) => {
+      const ref = dialog.open(ConfigurableCrudCollectionDialog, {
+        data: {
+          ...defineCrud({
+            endpoint,
+            uuidField: 'RdcUUID',
+            editRecordUUID: String(document['RdcUUID']),
+            pageTitle: 'documents.title',
+            pageDescription: 'documents.description',
+            editTitle: 'documents.assistApply',
+            initialValues: {},
+            ...revisionDeletePayloads('RdcUUID', 'RdcRevision'),
+            fields: documentFieldsWithSuggestion(documentFields(), suggestion),
+            columns: [],
+          }),
+          requestApi: assistApi(suggestion),
+          collectionDialog: true,
+          formOnly: true,
+        },
+        width: '0',
+        maxWidth: '0',
+        height: '0',
+        maxHeight: '0',
+        autoFocus: false,
+        restoreFocus: true,
+        panelClass: 'quick-create-host-dialog',
+        disableClose: true,
+      });
+      await firstValueFrom(ref.afterClosed());
+      // The save bumps the revision: keep this dialog's document row current for the next action.
+      try {
+        const current = await api.get<{ data: ConfigurableCrudRecord }>(
+          `${endpoint}/${encodeURIComponent(String(document['RdcUUID']))}`,
+        );
+        Object.assign(document, current.data);
+      } catch {
+        // The list refresh on close still reloads the record.
+      }
+    };
     const upload = (versionUUID?: string) => {
       let currentVersionUUID = versionUUID;
       const isResume = Boolean(versionUUID);
@@ -679,7 +741,7 @@ export function documentCollection(
           icon: 'auto_awesome',
           visible: (row: ConfigurableCrudRecord) => row['RdvState'] === 'ready' && canAssist(),
           run: async (row: ConfigurableCrudRecord) => {
-            const response = await api.post<{ data: ConfigurableCrudRecord }>(
+            const response = await api.post<{ data: DocumentAssistSuggestion }>(
               `${base}/${row['RdvUUID']}/assist`,
               {},
             );
@@ -695,8 +757,15 @@ export function documentCollection(
                 'warning',
               ].map((key) => ({
                 label: suggestionLabels[key] ?? 'documents.revision',
-                value: response.data[key],
+                value: (response.data as Record<string, unknown>)[key],
               })),
+              action: canWrite()
+                ? {
+                    label: 'documents.assistApply',
+                    icon: 'edit_note',
+                    run: () => openAssistApply(response.data),
+                  }
+                : undefined,
             });
           },
         },
@@ -723,6 +792,41 @@ export function documentCollection(
       ],
     };
   };
+  const documentFields = (): ConfigurableCrudField[] => [
+    { key: 'status', source: 'RdcStatus', label: 'Status', type: 'status', span: 1 },
+    { key: 'title', source: 'RdcTitle', label: 'Title', required: true, span: 1 },
+    {
+      key: 'RegDocumentTypeRdtUUID',
+      source: 'RegDocumentTypeRdtUUID',
+      label: 'documents.type',
+      type: 'search-select',
+      required: true,
+      span: 1,
+      remoteLookup: {
+        endpoint: 'registry/document-types?status=1',
+        uuidField: 'RdtUUID',
+        labelField: 'RdtName',
+        selectedLabelField: 'RdtName',
+      },
+      quickCreate: quickCreateFor('RegDocumentTypeRdtUUID'),
+    },
+    {
+      key: 'issueDate',
+      source: 'RdcIssueDate',
+      label: 'documents.issueDate',
+      type: 'date',
+      span: 1,
+    },
+    {
+      key: 'expiryDate',
+      source: 'RdcExpiryDate',
+      label: 'documents.expiryDate',
+      type: 'date',
+      span: 1,
+    },
+    { key: 'notes', source: 'RdcNotes', label: 'Notes', type: 'textarea', tab: 'notes', span: 4 },
+    hidden('revision', 'RdcRevision'),
+  ];
   return defineCrud({
     endpoint,
     uuidField: 'RdcUUID',
@@ -743,41 +847,7 @@ export function documentCollection(
       status: 1,
     },
     ...revisionDeletePayloads('RdcUUID', 'RdcRevision'),
-    fields: [
-      { key: 'status', source: 'RdcStatus', label: 'Status', type: 'status', span: 1 },
-      { key: 'title', source: 'RdcTitle', label: 'Title', required: true, span: 1 },
-      {
-        key: 'RegDocumentTypeRdtUUID',
-        source: 'RegDocumentTypeRdtUUID',
-        label: 'documents.type',
-        type: 'search-select',
-        required: true,
-        span: 1,
-        remoteLookup: {
-          endpoint: 'registry/document-types?status=1',
-          uuidField: 'RdtUUID',
-          labelField: 'RdtName',
-          selectedLabelField: 'RdtName',
-        },
-        quickCreate: quickCreateFor('RegDocumentTypeRdtUUID'),
-      },
-      {
-        key: 'issueDate',
-        source: 'RdcIssueDate',
-        label: 'documents.issueDate',
-        type: 'date',
-        span: 1,
-      },
-      {
-        key: 'expiryDate',
-        source: 'RdcExpiryDate',
-        label: 'documents.expiryDate',
-        type: 'date',
-        span: 1,
-      },
-      { key: 'notes', source: 'RdcNotes', label: 'Notes', type: 'textarea', tab: 'notes', span: 4 },
-      hidden('revision', 'RdcRevision'),
-    ],
+    fields: documentFields(),
     columns: [
       { id: 'title', field: 'RdcTitle', label: 'Title', kind: 'identity' },
       { id: 'expiry', field: 'RdcExpiryDate', label: 'documents.expiryDate', kind: 'date' },
@@ -861,7 +931,10 @@ export function documentCollection(
         endpoint: () => endpoint,
         canManage: canReview,
         canDispose: () =>
-          hasEffectivePermission(auth?.user()?.permissions ?? [], documentDeletePermission(endpoint)),
+          hasEffectivePermission(
+            auth?.user()?.permissions ?? [],
+            documentDeletePermission(endpoint),
+          ),
         currentUserUuid: () => auth?.user()?.uuid,
         digitization: true,
       }),

@@ -8,6 +8,7 @@ import {
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
+import { gedAccountAiLimitPayload, gedAccountAiMonthText } from './ai-limit';
 import { resaleAccountRowActions } from '../../../shared/crud/configurable-crud/account-resale-actions';
 
 export const GED_ACCOUNTS_CONFIG = defineCrud({
@@ -53,6 +54,12 @@ export const GED_ACCOUNTS_CONFIG = defineCrud({
     { id: 'name', field: 'GacName', label: 'Name', kind: 'identity' },
     { id: 'publication', field: 'GacPortalEnabled', label: 'ged.portalEnabled', kind: 'status' },
     { id: 'customer', field: 'CustomerName', label: 'Customer' },
+    {
+      id: 'aiMonth',
+      field: 'GacAiMonthSpentUsd',
+      label: 'ged.aiLimit.month',
+      value: (row, t) => gedAccountAiMonthText(row, t),
+    },
     { id: 'status', field: 'GacStatus', label: 'Status', kind: 'status' },
   ],
 });
@@ -92,6 +99,43 @@ export class GedAccountsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
           operatorsDescription: 'ged.operatorsDescription',
           canManage,
         }),
+        {
+          key: 'ai-limit',
+          label: 'ged.aiLimit.action',
+          icon: 'savings',
+          visible: () =>
+            canManage() &&
+            hasEffectivePermission(auth.user()?.permissions ?? [], 'tenant.ged.accounts.write'),
+          form: (row) =>
+            defineCrud({
+              endpoint: 'ged/accounts',
+              uuidField: 'GacUUID',
+              editRecordUUID: String(row['GacUUID']),
+              updateEndpoint: (current) => `ged/accounts/${current['GacUUID']}/ai-limit`,
+              pageTitle: 'ged.aiLimit.action',
+              pageDescription: 'ged.aiLimit.description',
+              editTitle: 'ged.aiLimit.action',
+              savedMessage: 'ged.aiLimit.saved',
+              payload: gedAccountAiLimitPayload,
+              fields: [
+                {
+                  key: 'limitUsd',
+                  source: 'GacAiMonthlyLimitUsd',
+                  label: 'ged.aiLimit.field',
+                  type: 'number',
+                  span: 1,
+                  help: 'ged.aiLimit.help',
+                },
+                {
+                  key: 'revision',
+                  source: 'GacRevision',
+                  label: 'documents.revision',
+                  hiddenWhen: () => true,
+                },
+              ],
+              columns: [],
+            }),
+        },
         {
           key: 'usage',
           label: 'ged.usage',
