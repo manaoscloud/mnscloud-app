@@ -26,7 +26,7 @@ describe('document AI apply', () => {
     const fields = documentFieldsWithSuggestion(
       [
         { key: 'title', label: 'Title' },
-        { key: 'expiryDate', label: 'x' },
+        { key: 'expiryDate', label: 'documents.expiryDate' },
       ],
       suggestion,
     );
