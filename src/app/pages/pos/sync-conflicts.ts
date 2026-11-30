@@ -19,10 +19,10 @@ const KINDS = [
   { value: 'TERMINAL_INACTIVE', label: 'Terminal inactive' },
   { value: 'GRANT_EXPIRED', label: 'Outside the offline grant' },
   { value: 'GRANT_LIMIT_EXCEEDED', label: 'Offline limit exceeded' },
-  { value: 'OPERATOR_NOT_IN_GRANT', label: 'Operator outside the grant' },
+  { value: 'SELLER_NOT_IN_GRANT', label: 'Seller outside the grant' },
   { value: 'DEVICE_COUNTER_REPLAY', label: 'Cloned or restored device' },
   { value: 'ACCOUNT_SUSPENDED', label: 'Shop suspended before sync' },
-  { value: 'OPERATOR_NOT_IN_ACCOUNT', label: 'Operator without access to the shop' },
+  { value: 'SELLER_BLOCKED', label: 'Seller blocked' },
 ];
 const POLICIES = [
   { value: 'accept_flag', label: 'Accepted and flagged' },

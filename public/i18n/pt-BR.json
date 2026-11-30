@@ -16860,5 +16860,16 @@
   "mcp.tenant.path": "Caminho",
   "mcp.tenant.status": "Status HTTP",
   "mcp.tenant.outcome": "Resultado",
-  "mcp.tenant.durationMs": "Duração (ms)"
+  "mcp.tenant.durationMs": "Duração (ms)",
+  "Activated POS devices: terminal, platform, status, last contact and offline authorization.": "Dispositivos de PDV ativados: terminal, plataforma, situação, último contato e autorização offline.",
+  "Offline is not available for browser terminals.": "O modo offline não está disponível para terminais no navegador.",
+  "The device stops synchronizing. Activate it again with a new key; pending operations remain on the device.": "O dispositivo deixa de sincronizar. Ative-o novamente com uma nova chave; as operações pendentes permanecem no dispositivo.",
+  "Closed by": "Fechado por",
+  "Terminal activated": "Terminal ativado",
+  "Seller signed in": "Vendedor entrou",
+  "Supervisor authorization issued": "Autorização de supervisor emitida",
+  "Supervisor authorization used": "Autorização de supervisor utilizada",
+  "Authorized by": "Autorizado por",
+  "Seller outside the grant": "Vendedor fora da autorização offline",
+  "Seller blocked": "Vendedor bloqueado"
 }

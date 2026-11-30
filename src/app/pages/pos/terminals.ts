@@ -4,19 +4,15 @@ import { AuthService } from '../../services/auth.service';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudPageBase,
+  ConfigurableCrudFilters,
+  ConfigurableCrudListParams,
   ConfigurableCrudRecord,
 } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../shared/crud/configurable-crud/define-crud';
 import { showHrSecret } from '../hr/hr-crud-shared';
 
-// The page instance opens the POS on a terminal with a single-use sign-in code: the POS starts its
-// own session (independent of the App session) on the same tenant and register.
-let openInPos: ((row: ConfigurableCrudRecord) => Promise<void>) | null = null;
 let canActivateDevice: (() => boolean) | null = null;
 let activateDevice: ((row: ConfigurableCrudRecord) => Promise<void>) | null = null;
-
-/** Web POS path published by the edge (mnscloud-webapps). */
-const POS_PATH = '/pos/';
 
 export const POS_PAYMENT_METHODS = [
   { value: 'cash', label: 'Cash' },
@@ -55,6 +51,10 @@ const config = defineCrud({
     { id: 'company', label: 'Company', field: 'CompanyName' },
     { id: 'location', label: 'Stock location', field: 'StockLocationName' },
     { id: 'priceList', label: 'Price list', field: 'PriceListName' },
+    { id: 'activated', label: 'Activated', field: 'Activated', kind: 'boolean' },
+    { id: 'device', label: 'Device', field: 'DeviceName' },
+    { id: 'platform', label: 'Platform', field: 'DevicePlatform' },
+    { id: 'seen', label: 'Last contact', field: 'DeviceLastSeenAt', kind: 'datetime' },
     { id: 'session', label: 'Open register', field: 'OpenSessionUUID', kind: 'boolean' },
     { id: 'offline', label: 'Offline sales', field: 'PtmOfflineEnabled', kind: 'boolean' },
     {
@@ -170,14 +170,6 @@ const config = defineCrud({
   ],
   rowActions: [
     {
-      key: 'open-pos',
-      label: 'Open in POS',
-      icon: 'point_of_sale',
-      tooltip: 'Opens the web POS on this register with its own session; the App stays signed in.',
-      visible: (row) => Number(row['PtmStatus']) === 1,
-      run: (row) => openInPos?.(row),
-    },
-    {
       key: 'activate-device',
       label: 'Activate device',
       icon: 'qr_code_2',
@@ -277,29 +269,24 @@ export class PosTerminalsPage extends ConfigurableCrudPageBase<ConfigurableCrudR
         );
       }
     };
-    openInPos = async (row) => {
-      // Opened before the request so the browser keeps the click (no pop-up block).
-      const target = window.open('', '_blank');
-      try {
-        const response = await this.api.post<{ data?: { code?: string } }>(
-          'pos/auth/handoffs',
-          { terminalUUID: row['PtmUUID'] },
-          // Every code is single use; it travels only in the URL fragment, never to a server log.
-          { idempotencyKey: crypto.randomUUID(), silent: true },
-        );
-        const code = response?.data?.code;
-        if (!code) throw new Error('POS sign-in code missing');
-        const url = `${POS_PATH}#handoff=${encodeURIComponent(code)}`;
-        if (target) {
-          target.opener = null;
-          target.location.href = url;
-        } else {
-          window.location.assign(url);
-        }
-      } catch {
-        target?.close();
-        this.snack.error(this.t('Could not open the POS. Try again.'));
-      }
-    };
+  }
+
+  protected override async fetchItems(
+    filters: ConfigurableCrudFilters | ConfigurableCrudListParams,
+    abortSignal?: AbortSignal,
+  ): Promise<ConfigurableCrudRecord[]> {
+    const rows = await super.fetchItems(filters, abortSignal);
+    return Promise.all(rows.map(async (row) => {
+      // Suspended devices still occupy the terminal until revoked. Both queries are bounded;
+      // revoked history cannot hide the current device behind a page boundary.
+      const devices = await Promise.all(['active', 'suspect'].map(async (status) => {
+        const params = new URLSearchParams({ terminalUUID: String(row['PtmUUID']), status, limit: '1', offset: '0' });
+        const response = await this.api.get<{ data: { items: ConfigurableCrudRecord[] } }>(`pos/devices?${params}`);
+        return response.data.items[0];
+      }));
+      if (abortSignal?.aborted) throw new DOMException('List request no longer current', 'AbortError');
+      const device = devices.find(Boolean);
+      return { ...row, Activated: Boolean(device), DeviceName: device?.['SdvName'], DevicePlatform: device?.['SdvPlatform'], DeviceLastSeenAt: device?.['SdvLastSeenAt'] };
+    }));
   }
 }

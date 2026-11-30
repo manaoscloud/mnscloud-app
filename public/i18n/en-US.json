@@ -16859,5 +16859,16 @@
   "mcp.tenant.path": "Path",
   "mcp.tenant.status": "HTTP status",
   "mcp.tenant.outcome": "Outcome",
-  "mcp.tenant.durationMs": "Duration (ms)"
+  "mcp.tenant.durationMs": "Duration (ms)",
+  "Activated POS devices: terminal, platform, status, last contact and offline authorization.": "Activated POS devices: terminal, platform, status, last contact and offline authorization.",
+  "Offline is not available for browser terminals.": "Offline is not available for browser terminals.",
+  "The device stops synchronizing. Activate it again with a new key; pending operations remain on the device.": "The device stops synchronizing. Activate it again with a new key; pending operations remain on the device.",
+  "Closed by": "Closed by",
+  "Terminal activated": "Terminal activated",
+  "Seller signed in": "Seller signed in",
+  "Supervisor authorization issued": "Supervisor authorization issued",
+  "Supervisor authorization used": "Supervisor authorization used",
+  "Authorized by": "Authorized by",
+  "Seller outside the grant": "Seller outside the grant",
+  "Seller blocked": "Seller blocked"
 }
