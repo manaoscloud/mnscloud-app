@@ -5,8 +5,8 @@
   [refreshDisabled]="revoking()"
   (refresh)="reload()"
 >
-  @if (canManageTenantTokens()) {
-    <div class="connected-apps-toolbar">
+  <div class="connected-apps-toolbar">
+    @if (canManageTenantTokens()) {
       <mat-slide-toggle
         class="connected-apps-all-toggle"
         [checked]="allTenant()"
@@ -15,8 +15,12 @@
       >
         {{ 'oauth.grants.allTenant' | transloco }}
       </mat-slide-toggle>
-    </div>
-  }
+    }
+    <a mat-stroked-button routerLink="/mcp/proposals" class="connected-apps-pending-actions">
+      <mat-icon>pending_actions</mat-icon>
+      {{ 'mcp.proposals.pendingActionsButton' | transloco }}
+    </a>
+  </div>
 
   <mns-global-table [config]="grantsTable" [rows]="rows()" [loading]="loading()" />
 </mns-page-shell>

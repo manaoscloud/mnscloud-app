@@ -1,0 +1,15 @@
+<mns-page-shell
+  title="mcp.proposals.listTitle"
+  description="mcp.proposals.listDescription"
+  [loading]="loading()"
+  (refresh)="reload()"
+>
+  <div class="mcp-proposals-toolbar">
+    <a mat-stroked-button routerLink="/user/connected-apps" class="mcp-connected-apps-link">
+      <mat-icon>arrow_back</mat-icon>
+      {{ 'oauth.grants.pageTitle' | transloco }}
+    </a>
+  </div>
+
+  <mns-global-table [config]="proposalsTable" [rows]="rows()" [loading]="loading()" />
+</mns-page-shell>

@@ -1,0 +1,278 @@
+<mns-page-shell
+  title="mcp.proposals.confirmTitle"
+  description="mcp.proposals.confirmDescription"
+  [loading]="loading()"
+  [refreshDisabled]="submitting()"
+  (refresh)="reload()"
+>
+  <div class="mcp-proposal-toolbar">
+    <a mat-stroked-button routerLink="/mcp/proposals" class="mcp-back-link">
+      <mat-icon>arrow_back</mat-icon>
+      {{ 'mcp.proposals.pendingActionsButton' | transloco }}
+    </a>
+  </div>
+
+  @if (error(); as err) {
+    <section
+      class="mcp-proposal-error"
+      [attr.data-error-kind]="err.kind"
+      role="alert"
+    >
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <div class="mcp-proposal-banner-text">
+        <p>{{ err.message }}</p>
+      </div>
+    </section>
+  }
+
+  @if (resultBanner(); as banner) {
+    <section
+      class="mcp-proposal-result"
+      [class.is-error]="banner.tone === 'error'"
+      role="status"
+      aria-live="polite"
+    >
+      <mat-icon aria-hidden="true">
+        {{ banner.tone === 'error' ? 'error_outline' : 'check_circle_outline' }}
+      </mat-icon>
+      <div class="mcp-proposal-banner-text">
+        <p>{{ banner.message }}</p>
+      </div>
+    </section>
+  }
+
+  @if (proposal(); as data) {
+    <div class="mcp-proposal-card">
+      <div class="mcp-client-header">
+        <div class="mcp-client-avatar" aria-hidden="true">
+          <mat-icon>
+            {{
+              data.level === 'secret'
+                ? 'key'
+                : data.level === 'sensitive'
+                  ? 'shield'
+                  : 'bolt'
+            }}
+          </mat-icon>
+        </div>
+        <div class="mcp-client-identity">
+          <div class="mcp-client-title-row">
+            <h2 class="mcp-client-name">{{ data.clientName }}</h2>
+            <span
+              class="status-pill status-chip state-chip mcp-level-badge"
+              [ngClass]="levelChipClass()"
+              [attr.data-level]="data.level"
+            >
+              {{ levelBadgeKey() | transloco }}
+            </span>
+            @if (!isProposed()) {
+              <span
+                class="status-pill status-chip state-chip mcp-status-badge"
+                [ngClass]="statusChipClass()"
+                [attr.data-status]="effectiveStatus()"
+              >
+                {{ statusBadgeKey() | transloco }}
+              </span>
+            }
+          </div>
+          <p class="mcp-client-summary">
+            <strong>{{ data.clientName }}</strong>
+            {{ 'mcp.proposals.requestedAction' | transloco }}
+            @if (currentTenantName()) {
+              (<strong>{{ currentTenantName() }}</strong>)
+            }
+          </p>
+        </div>
+      </div>
+
+      <section class="mcp-summary-box" [attr.data-level]="data.level">
+        <mat-icon aria-hidden="true">
+          {{
+            data.level === 'secret'
+              ? 'visibility'
+              : data.level === 'sensitive'
+                ? 'warning_amber'
+                : 'info_outline'
+          }}
+        </mat-icon>
+        <div class="mcp-summary-content">
+          <h3>{{ 'mcp.proposals.whatItWantsToDo' | transloco }}</h3>
+          <p class="mcp-summary-text">{{ data.summary }}</p>
+          @if (data.targetLabel) {
+            <p class="mcp-summary-target">
+              <span>{{ 'mcp.proposals.fields.targetLabel' | transloco }}:</span>
+              <strong>{{ data.targetLabel }}</strong>
+            </p>
+          }
+        </div>
+      </section>
+
+      @if (!isProposed()) {
+        <section
+          class="mcp-status-notice"
+          [attr.data-status]="effectiveStatus()"
+          role="status"
+        >
+          <mat-icon aria-hidden="true">info_outline</mat-icon>
+          <div>
+            <strong>{{ statusBadgeKey() | transloco }}</strong>
+            <p>{{ 'mcp.proposals.notProposedNotice' | transloco }}</p>
+          </div>
+        </section>
+      }
+
+      <dl class="mcp-proposal-details">
+        <div class="mcp-detail-row">
+          <dt>{{ 'oauth.consent.currentTenant' | transloco }}</dt>
+          <dd class="mcp-tenant-row">
+            <span class="mcp-tenant-name">{{ currentTenantName() }}</span>
+            @if (tenants.tenants().length > 1) {
+              <button
+                mat-stroked-button
+                type="button"
+                class="mcp-tenant-switch"
+                [disabled]="submitting()"
+                [matMenuTriggerFor]="tenantMenu"
+              >
+                <mat-icon>swap_horiz</mat-icon>
+                {{ 'oauth.consent.switchTenant' | transloco }}
+              </button>
+              <mat-menu #tenantMenu="matMenu" class="mns-menu mns-menu-fit">
+                <mns-menu-title>{{ 'oauth.consent.currentTenant' | transloco }}</mns-menu-title>
+                @for (env of tenants.tenants(); track env.EnvironmentUUID) {
+                  <button
+                    mat-menu-item
+                    mnsMenuItem
+                    type="button"
+                    selection="radio"
+                    [checked]="env.EnvironmentUUID === activeEnvironmentUUID()"
+                    (click)="switchTenant(env)"
+                  >
+                    <mat-icon>apartment</mat-icon>
+                    <mns-menu-label [description]="env.RoleName ?? null">
+                      {{ env.EnvironmentName }}
+                    </mns-menu-label>
+                  </button>
+                }
+              </mat-menu>
+            }
+          </dd>
+        </div>
+
+        <div class="mcp-detail-row">
+          <dt>{{ 'mcp.proposals.fields.targetLabel' | transloco }}</dt>
+          <dd>{{ data.targetLabel || '-' }}</dd>
+        </div>
+
+        <div class="mcp-detail-row">
+          <dt>{{ 'mcp.proposals.fields.operation' | transloco }}</dt>
+          <dd>
+            <code class="mcp-code-pill">{{ data.operation || '-' }}</code>
+          </dd>
+        </div>
+
+        <div class="mcp-detail-row">
+          <dt>{{ 'mcp.proposals.fields.methodAndPath' | transloco }}</dt>
+          <dd>
+            <code class="mcp-code-pill">{{ data.method }} {{ data.path }}</code>
+          </dd>
+        </div>
+
+        <div class="mcp-detail-row">
+          <dt>{{ 'mcp.proposals.fields.expiresAt' | transloco }}</dt>
+          <dd class="mcp-expiry-cell">
+            @if (isProposed() && countdown().text !== '-') {
+              <span class="mcp-countdown-badge" data-testid="mcp-expiry-countdown">
+                <mat-icon aria-hidden="true">timer</mat-icon>
+                {{ countdown().text }}
+              </span>
+            }
+            <span>{{ formattedExpiresAt() }}</span>
+          </dd>
+        </div>
+      </dl>
+
+      <section class="mcp-body-section">
+        <h3>{{ 'mcp.proposals.fields.body' | transloco }}</h3>
+        @if (bodyEntries().length) {
+          <dl class="mcp-body-list">
+            @for (entry of bodyEntries(); track entry.key) {
+              <div class="mcp-body-row">
+                <dt>{{ entry.key }}</dt>
+                <dd>
+                  <code class="mcp-body-value">{{ entry.value }}</code>
+                </dd>
+              </div>
+            }
+          </dl>
+        } @else {
+          <p class="mcp-empty-body">{{ 'mcp.proposals.emptyBody' | transloco }}</p>
+        }
+      </section>
+
+      @if (revealedSecret() !== null) {
+        <section class="mcp-secret-panel" role="region" [attr.aria-label]="'mcp.proposals.reveal.panelTitle' | transloco">
+          <div class="mcp-secret-header">
+            <div>
+              <h3>{{ 'mcp.proposals.reveal.panelTitle' | transloco }}</h3>
+              <p class="mcp-secret-note">
+                {{ 'mcp.proposals.reveal.oneTimeNote' | transloco }}
+              </p>
+            </div>
+            <button
+              mat-stroked-button
+              color="primary"
+              type="button"
+              [cdkCopyToClipboard]="revealedSecret() || ''"
+              (cdkCopyToClipboardCopied)="notifySecretCopied($event)"
+            >
+              <mat-icon>content_copy</mat-icon>
+              {{ 'Copy' | transloco }}
+            </button>
+          </div>
+          <pre class="mcp-secret-value" data-report-mask><code>{{ revealedSecret() }}</code></pre>
+        </section>
+      }
+
+      @if (isProposed()) {
+        <div class="mcp-proposal-actions">
+          <button
+            mat-stroked-button
+            type="button"
+            class="mcp-reject-button"
+            [disabled]="submitting()"
+            (click)="reject()"
+          >
+            {{ 'mcp.proposals.actions.reject' | transloco }}
+          </button>
+
+          @if (data.level === 'secret') {
+            <button
+              mat-flat-button
+              color="primary"
+              type="button"
+              class="mcp-reveal-button"
+              [disabled]="submitting()"
+              (click)="revealSecret()"
+            >
+              <mat-icon>visibility</mat-icon>
+              {{ 'mcp.proposals.actions.reveal' | transloco }}
+            </button>
+          } @else {
+            <button
+              mat-flat-button
+              color="primary"
+              type="button"
+              class="mcp-confirm-button"
+              [disabled]="submitting()"
+              (click)="confirmWrite()"
+            >
+              <mat-icon>{{ data.level === 'sensitive' ? 'lock' : 'check' }}</mat-icon>
+              {{ 'mcp.proposals.actions.confirm' | transloco }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+</mns-page-shell>
