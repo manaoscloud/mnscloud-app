@@ -28,9 +28,10 @@ function scopeFromPermissionValues(value: unknown): 'platform' | 'tenant' {
 
 const ACCESS_PROFILE_CONFIG: ConfigurableCrudConfig = {
   endpoint: 'user/permissions/roles',
-  createEndpoint: 'user/permissions/roles',
-  updateEndpoint: 'user/permissions/roles',
-  deleteEndpoint: 'user/permissions/roles',
+  // The profile catalog is shared by every environment: only platform master users write it.
+  createEndpoint: 'user/permissions/platform/roles',
+  updateEndpoint: 'user/permissions/platform/roles',
+  deleteEndpoint: 'user/permissions/platform/roles',
   uuidField: 'uuid',
   pageTitle: 'Access profiles',
   pageDescription: 'Group permissions once and assign them to many users.',
@@ -181,15 +182,15 @@ export class UserAccessProfilesPage extends ConfigurableCrudPageBase<Configurabl
   }
 
   protected override createEndpoint(): string {
-    return this.isMaster() ? 'user/permissions/platform/roles' : 'user/permissions/roles';
+    return 'user/permissions/platform/roles';
   }
 
   protected override updateEndpoint(): string {
-    return this.isMaster() ? 'user/permissions/platform/roles' : 'user/permissions/roles';
+    return 'user/permissions/platform/roles';
   }
 
   protected override deleteEndpointFor(_row: ConfigurableCrudRecord): string {
-    return this.isMaster() ? 'user/permissions/platform/roles' : 'user/permissions/roles';
+    return 'user/permissions/platform/roles';
   }
 
   protected override lookupOptions(key: string): readonly ConfigurableCrudOption[] {
@@ -258,8 +259,7 @@ export class UserAccessProfilesPage extends ConfigurableCrudPageBase<Configurabl
       permissionCode: String(permissionCode),
       effect: 'allow',
     }));
-    const roleBase = this.isMaster() ? 'user/permissions/platform/roles' : 'user/permissions/roles';
-    await this.api.put(`${roleBase}/${roleUUID}/permissions`, { permissions });
+    await this.api.put(`user/permissions/platform/roles/${roleUUID}/permissions`, { permissions });
     this.refreshList();
   }
 

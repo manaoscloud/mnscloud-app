@@ -171,6 +171,7 @@ export const REQUEST_TYPES: readonly ConfigurableCrudOption[] = [
   { value: 'missing_punch', label: 'Missing mark' },
   { value: 'punch_contest', label: 'Punch contest' },
   { value: 'absence', label: 'Absence' },
+  { value: 'shift_swap', label: 'Shift swap' },
 ];
 
 export const REQUEST_STATUSES: readonly ConfigurableCrudOption[] = [
