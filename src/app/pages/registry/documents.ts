@@ -300,12 +300,12 @@ export class RegistryDocumentVersionsDialog extends ConfigurableCrudCollectionDi
   }
 
   /** A 200 answer for a failed or cancelled request is a conflict, never a success. */
-  protected override afterSave(context: ConfigurableCrudSaveContext<ConfigurableCrudRecord>): void {
+  protected override async afterSave(context: ConfigurableCrudSaveContext<ConfigurableCrudRecord>): Promise<void> {
     if (this.isSignatureSend() && gedSignatureAnswerFailed(context.response)) {
       this.snack.error(this.t('ged.signature.error.stateConflict'));
       return;
     }
-    super.afterSave(context);
+    await super.afterSave(context);
   }
 
   private isSignatureSend(): boolean {
