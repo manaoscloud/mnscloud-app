@@ -144,6 +144,7 @@ const SCOPED_PAGES = [
   ['sale/category', 'nav.sale.category', 'sell', 'tenant.sale.categories.read'],
   ['sale/brand', 'nav.sale.brand', 'branding_watermark', 'tenant.sale.brands.read'],
   ['sale/unit', 'nav.sale.unit', 'straighten', 'tenant.sale.units.read'],
+  ['sale/seller', 'nav.sale.seller', 'badge', 'tenant.sale.sellers.read'],
   ['stock/locations', 'nav.stock.locations', 'warehouse', 'tenant.stock.locations.read'],
   ['stock/movements', 'nav.stock.movements', 'swap_vert', 'tenant.stock.movements.read'],
   [

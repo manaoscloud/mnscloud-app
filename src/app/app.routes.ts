@@ -1739,6 +1739,12 @@ export const routes: Routes = [
                 title: 'Sale • Price Lists | mnscloud',
               },
               {
+                path: 'sale/seller',
+                loadComponent: () =>
+                  import('./pages/sales/seller/seller').then((m) => m.SaleSellerPage),
+                title: 'Sale • Sellers | mnscloud',
+              },
+              {
                 path: 'sale/accounts',
                 loadComponent: () =>
                   import('./pages/sales/account/account').then((m) => m.SaleAccountPage),

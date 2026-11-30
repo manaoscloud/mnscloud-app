@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "c588921c0600",
+  "version": "8b8a11da4383",
   "language": "pt-BR",
   "entries": [
     {
@@ -7594,6 +7594,47 @@
         },
         {
           "label": "Descrição",
+          "help": ""
+        },
+        {
+          "label": "Anotações",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/sale/seller",
+      "menuPath": "Vendas › Vendedores",
+      "scope": "tenant",
+      "title": "Vendedores",
+      "description": "Vendedores, operadores de caixa e supervisores que entram no PDV com código e PIN.",
+      "fields": [
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Colaborador",
+          "help": ""
+        },
+        {
+          "label": "Código",
+          "help": "Código digitado na entrada do PDV; vazio gera um automaticamente."
+        },
+        {
+          "label": "Perfil",
+          "help": ""
+        },
+        {
+          "label": "Desconto máximo (%)",
+          "help": "Desconto por linha que o vendedor pode dar sem autorização; o servidor confere."
+        },
+        {
+          "label": "Comissão padrão (%)",
+          "help": ""
+        },
+        {
+          "label": "Revisão",
           "help": ""
         },
         {

@@ -218,6 +218,14 @@ export const NAV_ITEMS: NavItem[] = [
         route: '/sale/price-list',
       },
       {
+        id: 'sale/seller',
+        label: 'nav.sale.seller',
+        icon: 'badge',
+        category: 'registry',
+        route: '/sale/seller',
+        permissions: ['tenant.sale.sellers.read'],
+      },
+      {
         id: 'sale/accounts',
         label: 'nav.sale.accounts',
         icon: 'storefront',
