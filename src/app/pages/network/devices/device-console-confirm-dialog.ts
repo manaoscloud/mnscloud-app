@@ -13,8 +13,9 @@ export type DeviceConsoleConfirmData = { verdict: DeviceConsoleVerdict; deviceNa
 export const FINAL_CONFIRM_DELAY_MS = 1500;
 
 /**
- * Asks before a write command runs on the device: shows the line exactly as the gateway
- * reconstructed it (redacted), its class and, for a destructive command, a second explicit step.
+ * Asks before a write command runs on the device: shows the line as the device drew it on screen
+ * (what will run, redacted), the typed keys when they differ (Tab, history), its class and, for a
+ * destructive command, a second explicit step.
  * Closes with true (run), false (refuse) or nothing (the gateway resolved or expired it).
  */
 @Component({
