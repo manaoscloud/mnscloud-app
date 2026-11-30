@@ -9,8 +9,9 @@ let token = '';
 export function captureGedSigningToken(): void {
   if (captured) return;
   captured = true;
-  if (!/^\/sign\/ged\/?$/.test(window.location.pathname)) return;
-  const raw = window.location.hash.replace(/^#\/?/, '');
+  const { pathname, search, hash } = window.location;
+  if (!/^\/sign\/ged\/?$/.test(pathname)) return;
+  const raw = hash.replace(/^#\/?/, '');
   if (!raw) return;
   try {
     token = decodeURIComponent(raw).trim();
@@ -20,7 +21,7 @@ export function captureGedSigningToken(): void {
   window.history.replaceState(
     window.history.state,
     '',
-    window.location.pathname + window.location.search,
+    `${pathname}${search}`,
   );
 }
 
