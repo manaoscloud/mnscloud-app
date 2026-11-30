@@ -1,5 +1,5 @@
 import { REMOTE_CONTEXT } from './remote-context';
-import { Component, DestroyRef, inject, input, output, viewChild } from '@angular/core';
+import { Component, DestroyRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -10,10 +10,18 @@ import { ApiService } from '../../../services/api.service';
 import { TerminalComponent, TerminalNotice } from '../../../shared/terminal/terminal';
 import { TerminalSize } from '../../../shared/terminal/terminal-protocol';
 import { DeviceConsoleChannel } from '../../network/devices/device-console-channel';
+import { deviceConsoleCloseMessage } from '../../network/devices/device-console-session';
 import { RemoteTerminalOpened, unwrap } from './remote-session';
 
-/** Pauses (ms) before each automatic reattach after the network dropped the socket. */
-export const REATTACH_DELAYS_MS: readonly number[] = [1500, 4000, 10000];
+/** Pauses (ms) before each automatic reattach (about one minute in all, then "Retomar aqui"). */
+export const REATTACH_DELAYS_MS: readonly number[] = [1500, 4000, 8000, 15000, 30000];
+
+/**
+ * Closes that reattach by themselves: the browser lost the socket (1006), the device stopped
+ * answering (4504) or the gateway failed (4500). Host key, credential, idle, output limit, a newer
+ * operator (4410) and a normal close wait for the user.
+ */
+export const REATTACH_CODES: ReadonlySet<number> = new Set([1006, 4500, 4504]);
 
 /**
  * One device terminal of a support session. Opening always goes through
@@ -131,6 +139,17 @@ export const REATTACH_DELAYS_MS: readonly number[] = [1500, 4000, 10000];
         </button>
       </span>
     </div>
+    @if (reattaching(); as retry) {
+      <div class="banner warning" role="status">
+        <mat-icon>sync</mat-icon>
+        <span
+          >{{ retry.reason | transloco }}
+          {{
+            'support.remote.reattaching' | transloco: { attempt: retry.attempt, total: retry.total }
+          }}</span
+        >
+      </div>
+    }
     @if (channel.readOnly()) {
       <div class="banner observer" role="status">
         <mat-icon>visibility</mat-icon>
@@ -181,6 +200,8 @@ export class SupportRemoteTerminalComponent {
   readonly terminal = viewChild(TerminalComponent);
   private attempts = 0;
   private retry: ReturnType<typeof setTimeout> | undefined;
+  /** The automatic reattach in progress: why the console dropped and which attempt this is. */
+  readonly reattaching = signal<{ reason: string; attempt: number; total: number } | null>(null);
   private destroyed = false;
 
   readonly channel: DeviceConsoleChannel = new DeviceConsoleChannel({
@@ -202,6 +223,7 @@ export class SupportRemoteTerminalComponent {
     // A successful attach restores the full set of automatic retries for the next drop.
     onReady: () => {
       this.attempts = 0;
+      this.reattaching.set(null);
     },
   });
 
@@ -225,15 +247,34 @@ export class SupportRemoteTerminalComponent {
   async reattach() {
     clearTimeout(this.retry);
     this.attempts = 0;
+    this.reattaching.set(null);
     await this.channel.reconnect();
   }
 
-  /** A dropped network (1006) reattaches by itself a few times; other closes wait for the user. */
+  /** The technician works in the assistant of this session: the terminal does not close as idle. */
+  activity() {
+    this.channel.activity();
+  }
+
+  /** A dropped socket or device reattaches by itself a few times; other closes wait for the user. */
   private scheduleReattach(code: number) {
-    if (this.destroyed || code !== 1006) return;
+    if (this.destroyed || !REATTACH_CODES.has(code)) {
+      this.reattaching.set(null);
+      return;
+    }
     const delay = REATTACH_DELAYS_MS[this.attempts];
-    if (delay === undefined) return;
+    if (delay === undefined) {
+      // Out of automatic attempts: the close banner stays and "Retomar aqui" is the way back.
+      this.reattaching.set(null);
+      this.channel.addBanner({ tone: 'error', message: 'support.remote.reattachGaveUp' });
+      return;
+    }
     this.attempts += 1;
+    this.reattaching.set({
+      reason: code === 1006 ? 'support.remote.reattachNetwork' : deviceConsoleCloseMessage(code),
+      attempt: this.attempts,
+      total: REATTACH_DELAYS_MS.length,
+    });
     this.retry = setTimeout(() => void this.channel.reconnect(), delay);
   }
 }

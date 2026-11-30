@@ -3,6 +3,7 @@ import {
   encodeTerminalInput,
   encodeTerminalResize,
   GatewayFrameReader,
+  TERMINAL_ACTIVITY,
   TERMINAL_PING,
   TerminalSize,
 } from '../../../shared/terminal/terminal-protocol';
@@ -136,6 +137,11 @@ export class DeviceConsoleSession {
     if (!this.ended) this.send(TERMINAL_PING);
   }
 
+  /** The operator is working elsewhere in the same support session: restarts the idle time. */
+  activity() {
+    if (!this.ended) this.send(TERMINAL_ACTIVITY);
+  }
+
   /** The socket closed: open questions are dismissed. */
   end() {
     this.ended = true;
@@ -239,6 +245,8 @@ export function deviceConsoleCloseMessage(code: number): string {
       return 'network.console.close4409';
     case 4413:
       return 'network.console.close4413';
+    case 4504:
+      return 'network.console.close4504';
     default:
       return 'network.console.close4500';
   }
