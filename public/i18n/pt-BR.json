@@ -16457,6 +16457,7 @@
   "Clicksign": "Clicksign",
   "D4Sign": "D4Sign",
   "ged.signature.provider": "Provedor",
+  "ged.signature.provider.mnscloud": "MNSCloud (nativa)",
   "ged.signature.environment": "Ambiente",
   "ged.signature.environment.sandbox": "Sandbox",
   "ged.signature.environment.production": "Produção",

@@ -15,7 +15,7 @@ export const GED_SIGNATURE_STATE_OPTIONS: readonly ConfigurableCrudOption[] = [
 export const GED_SIGNATURE_PROVIDER_OPTIONS: readonly ConfigurableCrudOption[] = [
   { value: 'clicksign', label: 'Clicksign' },
   { value: 'd4sign', label: 'D4Sign' },
-  { value: 'mnscloud', label: 'MNSCloud (nativa)' },
+  { value: 'mnscloud', label: 'ged.signature.provider.mnscloud' },
 ];
 
 export const GED_SIGNATURE_ENVIRONMENT_OPTIONS: readonly ConfigurableCrudOption[] = [

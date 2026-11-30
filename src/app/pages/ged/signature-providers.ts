@@ -88,7 +88,6 @@ export const GED_SIGNATURE_PROVIDERS_CONFIG: ConfigurableCrudConfig = defineCrud
       required: true,
       span: 1,
       options: GED_SIGNATURE_PROVIDER_OPTIONS,
-      translateOptions: false,
       disabledWhen: ({ editing }) => editing,
     },
     {
