@@ -280,6 +280,8 @@ export function gedPublicSignatureErrorKey(error: unknown): string {
   const failure = error as { status?: number; error?: { code?: unknown } } | null;
   const code = failure?.error?.code;
   if (code === 'GED_SIGNATURE_DOCUMENT_CHANGED') return 'ged.public.sign.error.changed';
+  if (code === 'GED_SIGNATURE_DOCUMENT_NOT_OPENED') return 'ged.public.sign.error.notOpened';
+  if (code === 'GED_SIGNATURE_DOCUMENT_UNSUPPORTED') return 'ged.public.sign.error.unsupported';
   if (failure?.status === 404 || code === 'GED_SIGNATURE_LINK_INVALID') {
     return 'ged.public.sign.error.invalid';
   }
@@ -287,7 +289,7 @@ export function gedPublicSignatureErrorKey(error: unknown): string {
   return 'ged.public.sign.error.generic';
 }
 
-/** Body of `POST public/ged/signatures/sign/:token/action`. */
+/** Body of `POST public/ged/signatures/session/action`. */
 export function gedPublicSignatureActionBody(
   action: 'sign' | 'decline',
   seenSha256: string,

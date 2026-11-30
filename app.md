@@ -2573,7 +2573,7 @@ Provider `mnscloud` ("MNSCloud (nativa)") has no credentials, environment, safe 
 the provider form hides them and the payload omits them. Signatures of that provider list their
 signers (`GsrSignerStatus`) in a dialog (`signature-signers-dialog.ts`) with "Reenviar e-mail" per
 pending signer; a send answer with `emailFailures` > 0 raises a warning toast. The public pages
-`/sign/ged/:token` (sign or decline; `seenSha256` is the hash the API returned, never computed in the
+`/sign/ged#<token>` (the token is in the URL fragment, read once and removed from the address bar, sent as `X-GED-Signature-Token`; sign or decline; `seenSha256` is the hash the API returned, never computed in the
 browser) and `/verify/ged/:code` need no sign-in. The PDF is fetched as a blob and shown in an
 `<iframe>` with an object URL, so the edge CSP carries `frame-src 'self' blob:`.
 

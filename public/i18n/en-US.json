@@ -16575,6 +16575,8 @@
   "ged.public.sign.error.changed": "The document changed. Read the current version and sign again.",
   "ged.public.sign.error.conflict": "This request was already answered or closed.",
   "ged.public.sign.error.generic": "It could not be completed now. Try again.",
+  "ged.public.sign.error.unsupported": "The PDF cannot be signed: over 30 MB, password protected or unreadable.",
+  "ged.public.sign.error.notOpened": "Open the document before signing.",
   "ged.public.verify.title": "Signature verification",
   "ged.public.verify.notFound": "Code not found",
   "ged.public.verify.originalSha": "Original document SHA-256",

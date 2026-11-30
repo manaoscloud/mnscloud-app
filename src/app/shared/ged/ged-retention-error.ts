@@ -21,6 +21,8 @@ const messages: Record<string, string> = {
   GED_SIGNATURE_NATIVE_ICP: 'ged.signature.error.nativeIcp',
   GED_SIGNATURE_ACTION_INVALID: 'ged.signature.error.actionInvalid',
   GED_SIGNATURE_DOCUMENT_UNAVAILABLE: 'ged.signature.error.documentUnavailable',
+  GED_SIGNATURE_DOCUMENT_NOT_OPENED: 'ged.public.sign.error.notOpened',
+  GED_SIGNATURE_DOCUMENT_UNSUPPORTED: 'ged.public.sign.error.unsupported',
   GED_SIGNATURE_BUSY: 'ged.signature.error.busy',
 };
 

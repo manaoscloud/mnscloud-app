@@ -219,6 +219,12 @@ describe('GED signature helpers', () => {
         gedPublicSignatureErrorKey({ status: 409, error: { code: 'GED_SIGNATURE_DOCUMENT_CHANGED' } }),
       ).toBe('ged.public.sign.error.changed');
       expect(gedPublicSignatureErrorKey({ status: 409 })).toBe('ged.public.sign.error.conflict');
+      expect(
+        gedPublicSignatureErrorKey({ status: 409, error: { code: 'GED_SIGNATURE_DOCUMENT_NOT_OPENED' } }),
+      ).toBe('ged.public.sign.error.notOpened');
+      expect(
+        gedPublicSignatureErrorKey({ status: 422, error: { code: 'GED_SIGNATURE_DOCUMENT_UNSUPPORTED' } }),
+      ).toBe('ged.public.sign.error.unsupported');
       expect(gedPublicSignatureErrorKey({ status: 500 })).toBe('ged.public.sign.error.generic');
       expect(gedPublicSignatureActionBody('sign', 'abc', 'ignored')).toEqual({
         action: 'sign',

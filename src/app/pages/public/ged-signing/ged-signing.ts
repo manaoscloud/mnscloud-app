@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Component, DestroyRef, effect, inject, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -7,7 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { resolveApiUrl } from '../../../shared/runtime/app-runtime-config';
@@ -35,7 +35,20 @@ export interface GedSigningView {
   document: { sha256: string; pageCount: number | null; sizeBytes: number | null };
 }
 
-/** Public signing page of the native GED signature (`/sign/ged/:token`, no sign-in). */
+const TOKEN_HEADER = 'X-GED-Signature-Token';
+
+function tokenHeaders(token: string): HttpHeaders {
+  return new HttpHeaders({ [TOKEN_HEADER]: token });
+}
+
+/** Reads the token from the URL fragment and strips it from the address bar. */
+export function takeGedSigningToken(): string {
+  const token = decodeURIComponent(window.location.hash.replace(/^#\/?/, '')).trim();
+  if (token) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+  return token;
+}
+
+/** Public signing page of the native GED signature (`/sign/ged#<token>`, no sign-in). */
 @Component({
   selector: 'app-ged-signing',
   standalone: true,
@@ -238,7 +251,7 @@ export interface GedSigningView {
                         mat-flat-button
                         color="primary"
                         type="button"
-                        [disabled]="!agreed() || submitting()"
+                        [disabled]="!agreed() || submitting() || !documentUrl()"
                         (click)="act('sign', data)"
                       >
                         {{ 'ged.public.sign.sign' | transloco }}
@@ -258,9 +271,12 @@ export class GedSigningPage {
   private readonly http = inject(HttpClient);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly route = inject(ActivatedRoute);
 
-  readonly token = signal(this.route.snapshot.paramMap.get('token') ?? '');
+  /**
+   * The link is `/sign/ged#<token>`: the fragment never reaches server or edge logs. It is read once,
+   * removed from the address bar and kept in memory only.
+   */
+  readonly token = signal(takeGedSigningToken());
   readonly agreed = signal(false);
   readonly declining = signal(false);
   readonly reason = signal('');
@@ -274,10 +290,11 @@ export class GedSigningPage {
   readonly view = resource({
     params: () => ({ token: this.token() }),
     loader: async ({ params }) => {
+      if (!params.token) throw { status: 404 };
       const response = await firstValueFrom(
-        this.http.get<{ data: GedSigningView }>(
-          resolveApiUrl(`public/ged/signatures/sign/${params.token}`),
-        ),
+        this.http.get<{ data: GedSigningView }>(resolveApiUrl('public/ged/signatures/session'), {
+          headers: tokenHeaders(params.token),
+        }),
       );
       return response.data;
     },
@@ -288,7 +305,8 @@ export class GedSigningPage {
     params: () => (this.view.value() ? { token: this.token(), sha: this.view.value()?.document.sha256 } : undefined),
     loader: async ({ params }) =>
       firstValueFrom(
-        this.http.get(resolveApiUrl(`public/ged/signatures/sign/${params.token}/document`), {
+        this.http.get(resolveApiUrl('public/ged/signatures/session/document'), {
+          headers: tokenHeaders(params.token),
           responseType: 'blob',
         }),
       ),
@@ -326,15 +344,16 @@ export class GedSigningPage {
   }
 
   async act(action: 'sign' | 'decline', data: GedSigningView): Promise<void> {
-    if (this.submitting() || (action === 'sign' && !this.agreed())) return;
+    if (this.submitting() || (action === 'sign' && (!this.agreed() || !this.documentUrl()))) return;
     this.submitting.set(true);
     this.errorKey.set(null);
     try {
       const body = gedPublicSignatureActionBody(action, data.document.sha256, this.reason());
       const response = await firstValueFrom(
         this.http.post<{ data: GedSigningView }>(
-          resolveApiUrl(`public/ged/signatures/sign/${this.token()}/action`),
+          resolveApiUrl('public/ged/signatures/session/action'),
           body,
+          { headers: tokenHeaders(this.token()) },
         ),
       );
       this.done.set(response.data);

@@ -177,7 +177,7 @@ export const routes: Routes = [
   },
   // Public native GED signature (no sign-in) and its verification
   {
-    path: 'sign/ged/:token',
+    path: 'sign/ged',
     loadComponent: () => import('./pages/public/ged-signing/ged-signing').then((m) => m.GedSigningPage),
     title: 'Assinatura de Documento | mnscloud',
   },

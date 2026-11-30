@@ -16575,6 +16575,8 @@
   "ged.public.sign.error.changed": "El documento cambió. Lea la versión actual y firme de nuevo.",
   "ged.public.sign.error.conflict": "Esta solicitud ya fue respondida o cerrada.",
   "ged.public.sign.error.generic": "No se pudo completar ahora. Inténtelo de nuevo.",
+  "ged.public.sign.error.unsupported": "El PDF no se puede firmar: supera 30 MB, tiene contraseña o es ilegible.",
+  "ged.public.sign.error.notOpened": "Abra el documento antes de firmar.",
   "ged.public.verify.title": "Verificación de firma",
   "ged.public.verify.notFound": "Código no encontrado",
   "ged.public.verify.originalSha": "SHA-256 del documento original",
