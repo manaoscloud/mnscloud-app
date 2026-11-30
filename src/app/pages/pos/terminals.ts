@@ -1,14 +1,19 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { hasEffectivePermission } from '../../core/guards/permission.guard';
+import { AuthService } from '../../services/auth.service';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
 } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../shared/crud/configurable-crud/define-crud';
+import { showHrSecret } from '../hr/hr-crud-shared';
 
 // The page instance opens the POS on a terminal with a single-use sign-in code: the POS starts its
 // own session (independent of the App session) on the same tenant and register.
 let openInPos: ((row: ConfigurableCrudRecord) => Promise<void>) | null = null;
+let canActivateDevice: (() => boolean) | null = null;
+let activateDevice: ((row: ConfigurableCrudRecord) => Promise<void>) | null = null;
 
 /** Web POS path published by the edge (mnscloud-webapps). */
 const POS_PATH = '/pos/';
@@ -173,6 +178,14 @@ const config = defineCrud({
       run: (row) => openInPos?.(row),
     },
     {
+      key: 'activate-device',
+      label: 'Activate device',
+      icon: 'qr_code_2',
+      tooltip: 'Generates a one-time code that links a device to this terminal.',
+      visible: (row) => Number(row['PtmStatus']) === 1 && (canActivateDevice?.() ?? false),
+      run: (row) => activateDevice?.(row),
+    },
+    {
       key: 'fiscal-offline-on',
       label: 'Enable offline NFC-e',
       icon: 'receipt_long',
@@ -232,6 +245,38 @@ const config = defineCrud({
 export class PosTerminalsPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   constructor() {
     super(config);
+    const auth = inject(AuthService);
+    canActivateDevice = () =>
+      hasEffectivePermission(
+        auth.user()?.permissions ?? [],
+        'tenant.pos.terminals.activation.write',
+      );
+    activateDevice = async (row) => {
+      try {
+        const response = await this.api.post<{
+          data?: { ActivationCode?: string; ExpiresAt?: string };
+        }>(`pos/terminals/${row['PtmUUID']}/activation`, {});
+        const item = response?.data ?? {};
+        showHrSecret(
+          this.dialog,
+          'Activation code',
+          'Type this code in the POS of the device within 15 minutes. It works once; a new code replaces it.',
+          [
+            {
+              label: 'Terminal',
+              value: typeof row['PtmName'] === 'string' ? row['PtmName'] : '',
+              translate: false,
+            },
+            { label: 'Expires at', value: item.ExpiresAt ?? '', kind: 'datetime' },
+          ],
+          item.ActivationCode ?? '',
+        );
+      } catch (error) {
+        this.snack.error(
+          this.t(this.errorMessage(error) || 'Failed to create the activation code.'),
+        );
+      }
+    };
     openInPos = async (row) => {
       // Opened before the request so the browser keeps the click (no pop-up block).
       const target = window.open('', '_blank');
