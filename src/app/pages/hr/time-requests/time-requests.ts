@@ -90,6 +90,10 @@ function requestDetail(row: ConfigurableCrudRecord, translate: (key: string) => 
   if (type === 'missing_punch') {
     return `${translate(optionLabel(PUNCH_TYPES, row['PunchType']))} ${formatInstant(row['OccurredAt'])}`;
   }
+  if (type === 'shift_swap') {
+    const peer = String(row['PeerEmployeeName'] ?? '').trim();
+    return `${formatDay(row['Date'])} ⇄ ${formatDay(row['SwapDate'])}${peer ? ` · ${peer}` : ''}`;
+  }
   if (type === 'punch_contest') {
     return `${translate(optionLabel(PUNCH_TYPES, row['ContestedPunchType']))} ${formatInstant(row['ContestedOccurredAt'])}`;
   }
