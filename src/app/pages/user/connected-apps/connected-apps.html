@@ -1,0 +1,22 @@
+<mns-page-shell
+  title="oauth.grants.pageTitle"
+  description="oauth.grants.pageDescription"
+  [loading]="loading()"
+  [refreshDisabled]="revoking()"
+  (refresh)="reload()"
+>
+  @if (canManageTenantTokens()) {
+    <div class="connected-apps-toolbar">
+      <mat-slide-toggle
+        class="connected-apps-all-toggle"
+        [checked]="allTenant()"
+        [disabled]="loading()"
+        (change)="setAllTenant($event.checked)"
+      >
+        {{ 'oauth.grants.allTenant' | transloco }}
+      </mat-slide-toggle>
+    </div>
+  }
+
+  <mns-global-table [config]="grantsTable" [rows]="rows()" [loading]="loading()" />
+</mns-page-shell>

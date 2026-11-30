@@ -1,0 +1,153 @@
+<mns-page-shell
+  title="oauth.consent.pageTitle"
+  description="oauth.consent.pageDescription"
+  [loading]="loading()"
+  [refreshDisabled]="submitting()"
+  (refresh)="reload()"
+>
+  @if (error(); as err) {
+    <section
+      class="oauth-consent-error"
+      [attr.data-error-kind]="err.kind"
+      role="alert"
+    >
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <div class="oauth-consent-error-text">
+        <p>{{ err.message }}</p>
+      </div>
+    </section>
+  }
+
+  @if (consent(); as data) {
+    <div class="oauth-consent-card">
+      <div class="oauth-client-header">
+        @if (data.logoUri) {
+          <img
+            class="oauth-client-logo"
+            [src]="data.logoUri"
+            [alt]="data.clientName"
+            loading="lazy"
+          />
+        } @else {
+          <div class="oauth-client-avatar" aria-hidden="true">
+            <mat-icon>extension</mat-icon>
+          </div>
+        }
+        <div class="oauth-client-identity">
+          <h2 class="oauth-client-name">{{ data.clientName }}</h2>
+          <p class="oauth-client-summary">
+            <strong>{{ data.clientName }}</strong>
+            {{ 'oauth.consent.wantsAccess' | transloco }}
+            @if (currentTenantName()) {
+              (<strong>{{ currentTenantName() }}</strong>)
+            }
+          </p>
+          @if (data.clientUri) {
+            <span class="oauth-client-uri">{{ data.clientUri }}</span>
+          }
+        </div>
+      </div>
+
+      <dl class="oauth-consent-details">
+        <div class="oauth-detail-row">
+          <dt>{{ 'oauth.consent.currentTenant' | transloco }}</dt>
+          <dd class="oauth-tenant-row">
+            <span class="oauth-tenant-name">{{ currentTenantName() }}</span>
+            @if (tenants.tenants().length > 1) {
+              <button
+                mat-stroked-button
+                type="button"
+                class="oauth-tenant-switch"
+                [disabled]="submitting()"
+                [matMenuTriggerFor]="tenantMenu"
+              >
+                <mat-icon>swap_horiz</mat-icon>
+                {{ 'oauth.consent.switchTenant' | transloco }}
+              </button>
+              <mat-menu #tenantMenu="matMenu" class="mns-menu mns-menu-fit">
+                <mns-menu-title>{{ 'oauth.consent.currentTenant' | transloco }}</mns-menu-title>
+                @for (env of tenants.tenants(); track env.EnvironmentUUID) {
+                  <button
+                    mat-menu-item
+                    mnsMenuItem
+                    type="button"
+                    selection="radio"
+                    [checked]="env.EnvironmentUUID === activeEnvironmentUUID()"
+                    (click)="switchTenant(env)"
+                  >
+                    <mat-icon>apartment</mat-icon>
+                    <mns-menu-label [description]="env.RoleName ?? null">
+                      {{ env.EnvironmentName }}
+                    </mns-menu-label>
+                  </button>
+                }
+              </mat-menu>
+            }
+          </dd>
+        </div>
+
+        <div class="oauth-detail-row">
+          <dt>{{ 'oauth.consent.redirectHost' | transloco }}</dt>
+          <dd>
+            <code class="oauth-redirect-host">{{ data.redirectHost }}</code>
+          </dd>
+        </div>
+
+        @if (data.scopes.length) {
+          <div class="oauth-detail-row">
+            <dt>{{ 'oauth.consent.requestedScopes' | transloco }}</dt>
+            <dd>
+              <mat-chip-set aria-label="Scopes">
+                @for (scope of data.scopes; track scope) {
+                  <mat-chip>{{ scope }}</mat-chip>
+                }
+              </mat-chip-set>
+            </dd>
+          </div>
+        }
+      </dl>
+
+      <section class="oauth-access-section">
+        <div class="oauth-access-info">
+          <mat-icon aria-hidden="true">visibility</mat-icon>
+          <div>
+            <h3>{{ 'oauth.consent.readAccessTitle' | transloco }}</h3>
+            <p>{{ 'oauth.consent.readAccessDescription' | transloco }}</p>
+          </div>
+        </div>
+
+        <div class="oauth-write-consent">
+          <mat-checkbox
+            [checked]="allowWrite()"
+            [disabled]="submitting()"
+            (change)="setAllowWrite($event.checked)"
+          >
+            {{ 'oauth.consent.allowWrite' | transloco }}
+          </mat-checkbox>
+        </div>
+      </section>
+
+      <div class="oauth-consent-actions">
+        <button
+          mat-stroked-button
+          type="button"
+          class="oauth-deny-button"
+          [disabled]="submitting()"
+          (click)="decide(false)"
+        >
+          {{ 'oauth.consent.deny' | transloco }}
+        </button>
+        <button
+          mat-flat-button
+          color="primary"
+          type="button"
+          class="oauth-allow-button"
+          [disabled]="submitting()"
+          (click)="decide(true)"
+        >
+          {{ 'oauth.consent.allow' | transloco }}
+        </button>
+      </div>
+    </div>
+  }
+</mns-page-shell>

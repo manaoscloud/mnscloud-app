@@ -3842,6 +3842,15 @@ export const NAV_ITEMS: NavItem[] = [
         requiresEnvironment: true,
       },
       {
+        id: 'user/connected-apps',
+        label: 'nav.user.connected-apps',
+        icon: 'apps',
+        category: 'access',
+        route: '/user/connected-apps',
+        scope: 'tenant',
+        requiresEnvironment: true,
+      },
+      {
         id: 'user/governance',
         label: 'nav.user.governance',
         icon: 'manage_accounts',

@@ -509,11 +509,27 @@ export const routes: Routes = [
             canActivateChild: [environmentGuard],
             children: [
               {
+                path: 'oauth/consent',
+                loadComponent: () =>
+                  import('./pages/oauth/consent/oauth-consent').then((m) => m.OauthConsentPage),
+                title: 'Authorize application | mnscloud',
+                data: { scope: 'tenant', breadcrumb: 'oauth.consent.pageTitle' },
+              },
+              {
                 path: 'user/api-tokens',
                 loadComponent: () =>
                   import('./pages/user/api-tokens/api-tokens').then((m) => m.UserApiTokensPage),
                 title: 'API Tokens | mnscloud',
                 data: { scope: 'tenant' },
+              },
+              {
+                path: 'user/connected-apps',
+                loadComponent: () =>
+                  import('./pages/user/connected-apps/connected-apps').then(
+                    (m) => m.UserConnectedAppsPage,
+                  ),
+                title: 'Connected applications | mnscloud',
+                data: { scope: 'tenant', breadcrumb: 'oauth.grants.pageTitle' },
               },
               // Tenants (tenant)
               {
