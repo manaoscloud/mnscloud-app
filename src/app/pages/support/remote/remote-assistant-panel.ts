@@ -70,6 +70,7 @@ import {
   stepStatusKey,
 } from './remote-runbook';
 import { RemoteEvent, RemoteRecord, text } from './remote-session';
+import { MnsComposerInputDirective } from '../../../shared/composer/composer-input.directive';
 
 /** What the "Rodar" shortcut of a copilot suggestion asks the console to open. */
 export type RunbookRequest = {
@@ -94,6 +95,7 @@ export type RunbookRequest = {
     MatButtonToggleModule,
     MatIconModule,
     MatTooltipModule,
+    MnsComposerInputDirective,
     MnsDateTimePipe,
     TranslocoPipe,
   ],
@@ -345,43 +347,6 @@ export type RunbookRequest = {
         gap: 6px;
         justify-content: flex-end;
         flex-wrap: wrap;
-      }
-      .composer {
-        display: flex;
-        gap: 8px;
-        align-items: flex-end;
-      }
-      .composer label {
-        flex: 1 1 auto;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        font-size: 0.75rem;
-        color: var(--mat-sys-color-on-surface-variant);
-      }
-      .composer textarea {
-        min-height: 44px;
-        resize: vertical;
-        border-radius: 12px;
-        padding: 10px 12px;
-        font: inherit;
-        font-size: 0.875rem;
-        color: var(--mat-sys-color-on-surface);
-        background: var(--mat-sys-color-surface-container-lowest);
-        border: 1px solid var(--mat-sys-color-outline, var(--mat-sys-color-on-surface-variant));
-      }
-      .composer textarea:focus-visible {
-        outline: 2px solid var(--mat-sys-color-primary);
-        outline-offset: -1px;
-      }
-      .composer .send {
-        flex: none;
-        margin-bottom: 20px;
-        background: var(--mat-sys-color-primary);
-        color: var(--mat-sys-color-on-primary);
-      }
-      .composer .send:disabled {
-        opacity: 0.55;
       }
       ol.steps {
         margin: 0;
@@ -847,31 +812,40 @@ export type RunbookRequest = {
       </div>
     </div>
     @if (canAssist() && !closed()) {
-      <div class="composer">
-        <label>
-          {{ 'support.remote.ai.question' | transloco }}
-          <textarea
-            #question
-            rows="2"
-            maxlength="4000"
-            [placeholder]="'support.remote.ai.questionPlaceholder' | transloco"
-            [ngModel]="message()"
-            (ngModelChange)="message.set($event)"
-            (keydown.control.enter)="send()"
-          ></textarea>
-          <span>{{ 'support.remote.composer.hint' | transloco }}</span>
-        </label>
-        <button
-          mat-icon-button
-          class="send"
-          type="button"
-          [disabled]="!message().trim() || sending()"
-          (click)="send()"
-          [attr.aria-label]="'support.remote.ai.send' | transloco"
-          [matTooltip]="'support.remote.ai.send' | transloco"
-        >
-          <mat-icon>send</mat-icon>
-        </button>
+      <div class="mns-composer">
+        <label class="mns-composer-label" [for]="'remote-ai-' + sessionUUID()">{{
+          'support.remote.ai.question' | transloco
+        }}</label>
+        <div class="mns-composer-box">
+          <div class="mns-composer-row">
+            <textarea
+              #question
+              mnsComposerInput
+              [id]="'remote-ai-' + sessionUUID()"
+              maxlength="4000"
+              [placeholder]="'support.remote.ai.questionPlaceholder' | transloco"
+              [ngModel]="message()"
+              (ngModelChange)="message.set($event)"
+              (composerSend)="send()"
+            ></textarea>
+            <button
+              class="mns-composer-send"
+              type="button"
+              [disabled]="!message().trim() || sending()"
+              (click)="send()"
+              [attr.aria-label]="'support.remote.ai.send' | transloco"
+              [matTooltip]="'support.remote.ai.send' | transloco"
+            >
+              <mat-icon [class.is-sending]="sending()">{{ sending() ? 'sync' : 'send' }}</mat-icon>
+            </button>
+          </div>
+        </div>
+        <div class="mns-composer-foot">
+          <span>{{ 'composer.hint' | transloco }}</span>
+          @if (message().length >= 3200) {
+            <span class="mns-composer-count">{{ message().length }} / 4000</span>
+          }
+        </div>
       </div>
     } @else if (!closed()) {
       <div class="meta">{{ 'support.remote.ai.readOnly' | transloco }}</div>

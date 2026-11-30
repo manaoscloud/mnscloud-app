@@ -1,0 +1,228 @@
+/*
+ * mns-composer: the one look of every "write and send" field (Conversas reply, Console remoto note
+ * and Assistente question, App AI assistant). Markup:
+ *
+ *   <div class="mns-composer" [class.is-note] [class.is-error]>
+ *     <span class="mns-composer-label">…</span>                    optional
+ *     <div class="mns-composer-box">
+ *       <div class="mns-composer-toolbar">…modes and actions…</div> optional
+ *       <div class="mns-composer-row">
+ *         <textarea mnsComposerInput (composerSend)="send()"></textarea>
+ *         <button class="mns-composer-send">…</button>
+ *       </div>
+ *     </div>
+ *     <div class="mns-composer-foot"><span>hint</span><span>count</span></div>
+ *   </div>
+ *
+ * The textarea grows from one to six lines (MnsComposerInputDirective) and then scrolls inside.
+ */
+
+.mns-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mns-composer-label {
+  font-size: 0.75rem;
+  color: var(--mat-sys-color-on-surface-variant);
+}
+
+.mns-composer-box {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--mat-sys-color-outline, var(--mat-sys-color-outline-variant));
+  border-radius: 16px;
+  background: var(--mat-sys-color-surface-container-lowest);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+
+  &:focus-within {
+    border-color: var(--mat-sys-color-primary);
+    box-shadow: 0 0 0 1px var(--mat-sys-color-primary);
+  }
+}
+
+.mns-composer-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--mat-sys-color-outline-variant);
+}
+
+/* Mode pills of the toolbar (Resposta / Nota interna). */
+.mns-composer-mode {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--mat-sys-color-outline-variant);
+  border-radius: 15px;
+  background: transparent;
+  color: var(--mat-sys-color-on-surface);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-color-primary);
+    outline-offset: 2px;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: transparent;
+    background: var(--mat-sys-color-primary-container);
+    color: var(--mat-sys-color-on-primary-container);
+  }
+
+  &.is-note[aria-pressed='true'] {
+    background: var(--mns-note-container);
+    color: var(--mns-on-note-container);
+  }
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}
+
+.mns-composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 6px 6px 14px;
+
+  textarea {
+    flex: 1 1 auto;
+    min-width: 0;
+    box-sizing: border-box;
+    height: 40px;
+    /* Six lines of 1.45 plus the vertical padding; beyond that it scrolls inside. */
+    max-height: calc(1.45em * 6 + 18px);
+    padding: 9px 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--mat-sys-color-on-surface);
+    font: inherit;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    resize: none;
+    overflow-y: auto;
+
+    &::placeholder {
+      color: var(--mat-sys-color-on-surface-variant);
+    }
+
+    &:disabled {
+      color: var(--mat-sys-color-on-surface-variant);
+    }
+  }
+}
+
+.mns-composer-send {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mat-sys-color-primary);
+  color: var(--mat-sys-color-on-primary);
+  cursor: pointer;
+
+  &:disabled {
+    background: var(--mat-sys-color-surface-container-highest);
+    color: var(--mat-sys-color-on-surface-variant);
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-color-primary);
+    outline-offset: 2px;
+  }
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+
+  .is-sending {
+    animation: mns-composer-spin 1s linear infinite;
+  }
+}
+
+@keyframes mns-composer-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mns-composer-send .is-sending {
+    animation: none;
+  }
+}
+
+.mns-composer-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.75rem;
+  color: var(--mat-sys-color-on-surface-variant);
+
+  .mns-composer-count {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+}
+
+/* Internal note: the whole box in the note colors. */
+.mns-composer.is-note .mns-composer-box {
+  border-color: var(--mns-note-outline);
+  background: var(--mns-note-container);
+
+  &:focus-within {
+    box-shadow: 0 0 0 1px var(--mns-note-outline);
+  }
+
+  textarea {
+    color: var(--mns-on-note-container);
+  }
+
+  .mns-composer-toolbar {
+    border-bottom-color: var(--mns-note-outline);
+  }
+}
+
+.mns-composer.is-error {
+  .mns-composer-box {
+    border-color: var(--mat-sys-color-error);
+  }
+
+  .mns-composer-foot {
+    color: var(--mat-sys-color-error);
+  }
+}
+
+/* A trailing toolbar action (Respostas rápidas, attach) sits at the end of the row. */
+.mns-composer-action {
+  margin-left: auto;
+}

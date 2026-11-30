@@ -41,6 +41,7 @@ import { hasEffectivePermission } from '../../../core/guards/permission.guard';
 import { AUTOMATION_PERMISSIONS } from '../../automation/automation-adapter';
 import { openRunAutomation } from './run-automation-dialog';
 import { CONVERSATION_QUICK_REPLIES_CONFIG, QuickReply } from '../quick-replies/quick-replies';
+import { MnsComposerInputDirective } from '../../../shared/composer/composer-input.directive';
 
 export interface ConversationItem {
   CnvUUID: string;
@@ -234,6 +235,7 @@ function newConversationConfig() {
   standalone: true,
   imports: [
     CommonModule,
+    MnsComposerInputDirective,
     FormsModule,
     MatButtonModule,
     MatIconModule,
@@ -450,7 +452,9 @@ export class ConversationsInboxPage {
   }
 
   setStateFilter(val: string): void {
+    if (val === this.stateFilter()) return;
     this.stateFilter.set(val);
+    void this.loadConversations();
   }
 
   setAssigneeFilter(val: string): void {
@@ -587,8 +591,9 @@ export class ConversationsInboxPage {
   }
 
   private autoGrow(input: HTMLTextAreaElement): void {
+    // The `.mns-composer` stylesheet caps the height at six lines.
     input.style.height = 'auto';
-    input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
+    input.style.height = `${input.scrollHeight}px`;
   }
 
   async loadQuickReplies(): Promise<void> {
@@ -631,13 +636,40 @@ export class ConversationsInboxPage {
     return this.transloco.translate(key);
   }
 
+  /** Sequence of list requests: only the newest response may replace the list. */
+  private conversationsRequest = 0;
+
+  /**
+   * List endpoints for the state filter. The API leaves resolved conversations out unless asked
+   * for them, so "resolved" asks by state and "all" joins the default list with the resolved one.
+   */
+  private conversationQueries(): string[] {
+    const st = this.stateFilter();
+    if (st === 'all') return ['conversations?limit=100', 'conversations?state=resolved&limit=100'];
+    if (st === 'active') return ['conversations?limit=100'];
+    return [`conversations?state=${encodeURIComponent(st)}&limit=100`];
+  }
+
   async loadConversations(silent = false): Promise<void> {
+    const request = ++this.conversationsRequest;
     if (!silent) this.loadingConversations.set(true);
     try {
-      const resp = await this.api.get<{
-        data: { items: ConversationItem[]; total: number };
-      }>('conversations?limit=100');
-      const items = resp.data?.items ?? [];
+      const queries = this.conversationQueries();
+      const responses = await Promise.all(
+        queries.map((query) =>
+          this.api.get<{ data: { items: ConversationItem[]; total: number } }>(query),
+        ),
+      );
+      if (request !== this.conversationsRequest) return;
+      const seen = new Set<string>();
+      const items = responses
+        .flatMap((resp) => resp.data?.items ?? [])
+        .filter((c) => !seen.has(c.CnvUUID) && Boolean(seen.add(c.CnvUUID)));
+      if (queries.length > 1) {
+        items.sort((a, b) =>
+          String(b.CnvLastMessageAt || '').localeCompare(String(a.CnvLastMessageAt || '')),
+        );
+      }
       this.conversations.set(items);
 
       const sel = this.selectedConversation();
@@ -645,17 +677,31 @@ export class ConversationsInboxPage {
         const updated = items.find((c) => c.CnvUUID === sel.CnvUUID);
         if (updated) {
           this.selectedConversation.set(updated);
+        } else {
+          // Resolved (here, by another agent or by an automation) or out of the filter: the
+          // chat must not keep showing a stale copy of a conversation that left the list.
+          this.clearSelection();
         }
       }
     } catch {
-      if (!silent) {
+      if (!silent && request === this.conversationsRequest) {
         this.snackBar.open(this.t('conversations.loadConversationsFailed'), 'OK', {
           duration: 3000,
         });
       }
     } finally {
-      if (!silent) this.loadingConversations.set(false);
+      // The newest request clears the spinner, also when it superseded a visible load.
+      if (request === this.conversationsRequest) this.loadingConversations.set(false);
     }
+  }
+
+  /** Closes the open conversation and returns to the empty chat state. */
+  private clearSelection(): void {
+    this.selectedConversation.set(null);
+    this.messages.set([]);
+    this.replyText.set('');
+    this.closeQuickReplies();
+    this.backToList();
   }
 
   async selectConversation(conv: ConversationItem): Promise<void> {

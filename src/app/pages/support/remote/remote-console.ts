@@ -61,6 +61,7 @@ import {
   unwrap,
 } from './remote-session';
 import { SupportRemoteTerminalComponent } from './remote-terminal';
+import { MnsComposerInputDirective } from '../../../shared/composer/composer-input.directive';
 import { RunbookRequest, SupportRemoteAssistantComponent } from './remote-assistant-panel';
 import {
   RotateData,
@@ -185,6 +186,7 @@ const EVENT_ICONS: Record<string, string> = {
     ReportProblemButtonComponent,
     SupportRemoteAssistantComponent,
     SupportRemoteTerminalComponent,
+    MnsComposerInputDirective,
     TranslocoPipe,
   ],
   styles: [
@@ -565,43 +567,6 @@ const EVENT_ICONS: Record<string, string> = {
         background: var(--mns-note-container);
         color: var(--mns-on-note-container);
       }
-      .composer {
-        display: flex;
-        gap: 8px;
-        align-items: flex-end;
-      }
-      .composer label {
-        flex: 1 1 auto;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        font-size: 0.75rem;
-        color: var(--mat-sys-color-on-surface-variant);
-      }
-      .composer textarea {
-        min-height: 44px;
-        resize: vertical;
-        border-radius: 12px;
-        padding: 10px 12px;
-        font: inherit;
-        font-size: 0.875rem;
-        color: var(--mat-sys-color-on-surface);
-        background: var(--mat-sys-color-surface-container-lowest);
-        border: 1px solid var(--mat-sys-color-outline, var(--mat-sys-color-on-surface-variant));
-      }
-      .composer textarea:focus-visible {
-        outline: 2px solid var(--mat-sys-color-primary);
-        outline-offset: -1px;
-      }
-      .composer .send {
-        flex: none;
-        margin-bottom: 20px;
-        background: var(--mat-sys-color-primary);
-        color: var(--mat-sys-color-on-primary);
-      }
-      .composer .send:disabled {
-        opacity: 0.55;
-      }
       /* Device tabs of the session; the remove control sits inside the selected pill. */
       .chips {
         display: flex;
@@ -854,30 +819,39 @@ const EVENT_ICONS: Record<string, string> = {
             }
           </ul>
           @if (!closed() && canWrite()) {
-            <div class="composer">
-              <label>
-                {{ 'support.remote.note.label' | transloco }}
-                <textarea
-                  rows="2"
-                  maxlength="4000"
-                  [placeholder]="'support.remote.note.placeholderShort' | transloco"
-                  [ngModel]="note()"
-                  (ngModelChange)="note.set($event)"
-                  (keydown.control.enter)="sendNote()"
-                ></textarea>
-                <span>{{ 'support.remote.composer.hint' | transloco }}</span>
-              </label>
-              <button
-                mat-icon-button
-                class="send"
-                type="button"
-                [disabled]="!note().trim()"
-                (click)="sendNote()"
-                [matTooltip]="'support.remote.note.send' | transloco"
-                [attr.aria-label]="'support.remote.note.send' | transloco"
-              >
-                <mat-icon>send</mat-icon>
-              </button>
+            <div class="mns-composer">
+              <label class="mns-composer-label" [for]="'remote-note-' + text(current['SrsUUID'])">{{
+                'support.remote.note.label' | transloco
+              }}</label>
+              <div class="mns-composer-box">
+                <div class="mns-composer-row">
+                  <textarea
+                    mnsComposerInput
+                    [id]="'remote-note-' + text(current['SrsUUID'])"
+                    maxlength="4000"
+                    [placeholder]="'support.remote.note.placeholderShort' | transloco"
+                    [ngModel]="note()"
+                    (ngModelChange)="note.set($event)"
+                    (composerSend)="sendNote()"
+                  ></textarea>
+                  <button
+                    class="mns-composer-send"
+                    type="button"
+                    [disabled]="!note().trim()"
+                    (click)="sendNote()"
+                    [matTooltip]="'support.remote.note.send' | transloco"
+                    [attr.aria-label]="'support.remote.note.send' | transloco"
+                  >
+                    <mat-icon>send</mat-icon>
+                  </button>
+                </div>
+              </div>
+              <div class="mns-composer-foot">
+                <span>{{ 'composer.hint' | transloco }}</span>
+                @if (note().length >= 3200) {
+                  <span class="mns-composer-count">{{ note().length }} / 4000</span>
+                }
+              </div>
             </div>
           }
         </section>
