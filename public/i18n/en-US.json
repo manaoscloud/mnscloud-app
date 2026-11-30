@@ -16442,6 +16442,8 @@
   "ged.signature.providers.saved": "Signature provider saved.",
   "ged.signature.providers.deleted": "Signature provider removed.",
   "ged.signature.credentials": "Credentials",
+  "Clicksign": "Clicksign",
+  "D4Sign": "D4Sign",
   "ged.signature.provider": "Provider",
   "ged.signature.environment": "Environment",
   "ged.signature.environment.sandbox": "Sandbox",

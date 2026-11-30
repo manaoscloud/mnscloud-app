@@ -16443,6 +16443,8 @@
   "ged.signature.providers.saved": "Provedor de assinatura salvo.",
   "ged.signature.providers.deleted": "Provedor de assinatura removido.",
   "ged.signature.credentials": "Credenciais",
+  "Clicksign": "Clicksign",
+  "D4Sign": "D4Sign",
   "ged.signature.provider": "Provedor",
   "ged.signature.environment": "Ambiente",
   "ged.signature.environment.sandbox": "Sandbox",
