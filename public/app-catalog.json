@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "20c056ef9e13",
+  "version": "b2b89f16ad81",
   "language": "pt-BR",
   "entries": [
     {
@@ -3224,6 +3224,35 @@
         },
         {
           "label": "Revisão",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/ged/requests",
+      "menuPath": "Gestão de documentos › Pedidos",
+      "scope": "tenant",
+      "title": "Pedidos de documentos",
+      "description": "Peça documentos ao cliente pelo portal e acompanhe o que foi enviado, aprovado ou cancelado.",
+      "fields": [
+        {
+          "label": "Conta do GED",
+          "help": ""
+        },
+        {
+          "label": "Tipo de documento",
+          "help": ""
+        },
+        {
+          "label": "Título",
+          "help": ""
+        },
+        {
+          "label": "Prazo",
+          "help": ""
+        },
+        {
+          "label": "Anotações",
           "help": ""
         }
       ]

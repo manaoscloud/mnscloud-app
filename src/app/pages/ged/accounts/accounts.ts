@@ -8,6 +8,11 @@ import {
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
+import {
+  gedAccountPortalUploadPayload,
+  gedAccountPortalUploadText,
+  gedAccountPortalUploadValue,
+} from './portal-upload';
 import { gedAccountAiLimitPayload, gedAccountAiMonthText } from './ai-limit';
 import { resaleAccountRowActions } from '../../../shared/crud/configurable-crud/account-resale-actions';
 
@@ -53,6 +58,12 @@ export const GED_ACCOUNTS_CONFIG = defineCrud({
   columns: [
     { id: 'name', field: 'GacName', label: 'Name', kind: 'identity' },
     { id: 'publication', field: 'GacPortalEnabled', label: 'ged.portalEnabled', kind: 'status' },
+    {
+      id: 'portalUpload',
+      field: 'GacPortalUploadEnabled',
+      label: 'ged.portalUpload.column',
+      value: (row, t) => gedAccountPortalUploadText(row, t),
+    },
     { id: 'customer', field: 'CustomerName', label: 'Customer' },
     {
       id: 'aiMonth',
@@ -125,6 +136,67 @@ export class GedAccountsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
                   type: 'number',
                   span: 1,
                   help: 'ged.aiLimit.help',
+                },
+                {
+                  key: 'revision',
+                  source: 'GacRevision',
+                  label: 'documents.revision',
+                  hiddenWhen: () => true,
+                },
+              ],
+              columns: [],
+            }),
+        },
+        {
+          key: 'portal-upload',
+          label: 'ged.portalUpload.action',
+          icon: 'upload_file',
+          visible: () =>
+            canManage() &&
+            hasEffectivePermission(auth.user()?.permissions ?? [], 'tenant.ged.accounts.write'),
+          form: (row) =>
+            defineCrud({
+              endpoint: 'ged/accounts',
+              uuidField: 'GacUUID',
+              editRecordUUID: String(row['GacUUID']),
+              updateEndpoint: (current) => `ged/accounts/${current['GacUUID']}/portal-upload`,
+              pageTitle: 'ged.portalUpload.action',
+              pageDescription: 'ged.portalUpload.description',
+              editTitle: 'ged.portalUpload.action',
+              savedMessage: 'ged.portalUpload.saved',
+              payload: gedAccountPortalUploadPayload,
+              fields: [
+                {
+                  key: 'enabled',
+                  source: 'GacPortalUploadEnabled',
+                  label: 'ged.portalUpload.enabled',
+                  type: 'select',
+                  span: 1,
+                  fromRecord: gedAccountPortalUploadValue,
+                  options: [
+                    { value: 0, label: 'No' },
+                    { value: 1, label: 'Yes' },
+                  ],
+                  help: 'ged.portalUpload.enabledHelp',
+                },
+                {
+                  key: 'inboxDossierUUID',
+                  source: 'GacPortalInboxDossierGdsUUID',
+                  label: 'ged.portalUpload.inbox',
+                  type: 'search-select',
+                  span: 1,
+                  requiredWhen: ({ values }) => Number(values['enabled']) === 1,
+                  disabledWhen: ({ values }) => Number(values['enabled']) !== 1,
+                  help: 'ged.portalUpload.inboxHelp',
+                  quickCreate: false,
+                  quickCreateExemptReason:
+                    'The inbox folder is chosen among the account folders, created in GED > Dossiers.',
+                  remoteLookup: {
+                    endpoint: `ged/dossiers?GedAccountGacUUID=${row['GacUUID']}&status=1`,
+                    uuidField: 'GdsUUID',
+                    labelField: 'GdsName',
+                    selectedLabelField: 'GacPortalInboxDossierName',
+                  },
                 },
                 {
                   key: 'revision',
