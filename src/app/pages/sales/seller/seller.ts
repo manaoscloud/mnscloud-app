@@ -38,7 +38,7 @@ const config = defineCrud({
   editTitle: 'Edit seller',
   searchPlaceholder: 'Code or employee',
   emptyLabel: 'No sellers found.',
-  bulkDelete: 'per-row',
+  bulkDelete: true,
   serverSidePagination: true,
   initialValues: {
     status: 1,
