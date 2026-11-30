@@ -13589,6 +13589,8 @@
   "network.console.doubleConfirmFirst": "This command can erase data or configuration. After this confirmation a second one is asked.",
   "network.console.destructiveWarning": "Last confirmation: the command runs on the device and may not be undone.",
   "network.console.unknownLine": "The gateway could not rebuild the line with certainty (arrows, Tab or history): it is treated as risky.",
+  "network.console.screenLine": "Line on the device screen (will run)",
+  "network.console.typedKeys": "Typed keys",
   "network.console.commandClass": "Class",
   "network.console.expiresIn": "expires in {{seconds}} s",
   "network.console.confirm": "Run",

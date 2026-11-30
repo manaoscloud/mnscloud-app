@@ -22,6 +22,7 @@ export type DeviceConsoleState =
 export type DeviceConsoleVerdict = {
   id: string;
   line: string;
+  typed?: string;
   commandClass: string;
   unknown: boolean;
   requires: 'confirm' | 'double_confirm';
@@ -32,6 +33,7 @@ export type DeviceConsoleVerdict = {
 export type DeviceConsoleBlocked = {
   id: string;
   line: string;
+  typed?: string;
   commandClass: string;
   unknown: boolean;
   hint: string;
@@ -76,6 +78,7 @@ export function parseVerdict(message: Record<string, unknown>): DeviceConsoleVer
   return {
     id,
     line: text(message['line']),
+    typed: text(message['typed']) || undefined,
     commandClass: text(message['class']) || 'unknown',
     unknown: message['unknown'] === true,
     requires: message['requires'] === 'double_confirm' ? 'double_confirm' : 'confirm',
@@ -175,6 +178,7 @@ export class DeviceConsoleSession {
         this.view.blocked({
           id: text(message['id']),
           line: text(message['line']),
+          typed: text(message['typed']) || undefined,
           commandClass: text(message['class']) || 'unknown',
           unknown: message['unknown'] === true,
           hint: text(message['hint']),

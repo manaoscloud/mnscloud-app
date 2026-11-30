@@ -13590,6 +13590,8 @@
   "network.console.doubleConfirmFirst": "Este comando pode apagar dados ou configuração. Depois desta confirmação, uma segunda será pedida.",
   "network.console.destructiveWarning": "Última confirmação: o comando será executado no equipamento e pode não ter volta.",
   "network.console.unknownLine": "O gateway não conseguiu reconstruir a linha com certeza (setas, Tab ou histórico): ela é tratada como arriscada.",
+  "network.console.screenLine": "Linha na tela do equipamento (será executada)",
+  "network.console.typedKeys": "Teclas digitadas",
   "network.console.commandClass": "Classe",
   "network.console.expiresIn": "expira em {{seconds}} s",
   "network.console.confirm": "Executar",

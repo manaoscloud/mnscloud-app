@@ -13589,6 +13589,8 @@
   "network.console.doubleConfirmFirst": "Este comando puede borrar datos o configuración. Después de esta confirmación se pedirá una segunda.",
   "network.console.destructiveWarning": "Última confirmación: el comando se ejecutará en el equipo y puede no tener vuelta atrás.",
   "network.console.unknownLine": "El gateway no pudo reconstruir la línea con certeza (flechas, Tab o historial): se trata como riesgosa.",
+  "network.console.screenLine": "Línea en la pantalla del equipo (se ejecutará)",
+  "network.console.typedKeys": "Teclas escritas",
   "network.console.commandClass": "Clase",
   "network.console.expiresIn": "expira en {{seconds}} s",
   "network.console.confirm": "Ejecutar",

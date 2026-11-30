@@ -53,19 +53,23 @@ export const FINAL_CONFIRM_DELAY_MS = 1500;
         margin: 0;
         padding: 12px;
         border-radius: 8px;
-        background: #000;
-        color: #e6e6e6;
+        background: var(--mat-sys-inverse-surface);
+        color: var(--mat-sys-inverse-on-surface);
         font-family: monospace;
         white-space: pre-wrap;
         word-break: break-all;
         max-height: 40vh;
         overflow: auto;
       }
+      .command-secondary {
+        background: var(--mat-sys-surface-container);
+        color: var(--mat-sys-on-surface-variant);
+      }
       .warning {
         display: flex;
         gap: 8px;
         align-items: flex-start;
-        color: var(--mat-sys-error, #b3261e);
+        color: var(--mat-sys-error);
       }
       .meta {
         color: var(--mat-sys-on-surface-variant);
@@ -84,7 +88,16 @@ export const FINAL_CONFIRM_DELAY_MS = 1500;
       </header>
       <div class="dialog-content">
         <div class="dialog-scroll">
+          @if (data.verdict.typed) {
+            <p class="meta">{{ 'network.console.screenLine' | transloco }}</p>
+          }
           <pre class="command" data-report-mask>{{ data.verdict.line }}</pre>
+          @if (data.verdict.typed) {
+            <section class="meta">
+              <p>{{ 'network.console.typedKeys' | transloco }}</p>
+              <pre class="command command-secondary" data-report-mask>{{ data.verdict.typed }}</pre>
+            </section>
+          }
           <p class="meta">
             {{ 'network.console.commandClass' | transloco }}:
             <strong>{{ classLabel | transloco }}</strong>
