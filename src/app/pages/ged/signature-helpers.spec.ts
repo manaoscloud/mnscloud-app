@@ -1,4 +1,12 @@
 import {
+  gedPublicSignatureActionBody,
+  gedPublicSignatureErrorKey,
+  gedSignatureEmailFailures,
+  gedSignatureNative,
+  gedSignatureProviderLabel,
+  gedSignerResendable,
+  gedSignerStateKey,
+  gedSignerStatuses,
   gedSignatureAnswerFailed,
   gedAccountSignaturePayload,
   gedSignatureCancellable,
@@ -155,5 +163,72 @@ describe('GED signature helpers', () => {
     expect(gedSignatureAnswerFailed({ data: { GsrState: 'cancelled' } })).toBeTrue();
     expect(gedSignatureAnswerFailed({ data: { GsrState: 'sent' } })).toBeFalse();
     expect(gedSignatureAnswerFailed(null)).toBeFalse();
+  });
+
+  describe('native (MNSCloud) signature', () => {
+    it('labels the providers and detects the native one', () => {
+      expect(gedSignatureProviderLabel('mnscloud')).toBe('MNSCloud');
+      expect(gedSignatureProviderLabel('D4SIGN')).toBe('D4Sign');
+      expect(gedSignatureProviderLabel('other')).toBe('Clicksign');
+      expect(gedSignatureNative({ GsrProvider: 'mnscloud' })).toBeTrue();
+      expect(gedSignatureNative({ GsrProvider: 'd4sign' })).toBeFalse();
+    });
+
+    it('sends a native provider without credentials or webhook secret', () => {
+      const body = gedSignatureProviderPayload(
+        { provider: 'mnscloud', name: 'Native', apiKey: 'x', webhookSecret: 'y', externalAccountId: 'z' },
+        false,
+      );
+      expect(body['apiKey']).toBeUndefined();
+      expect(body['webhookSecret']).toBeUndefined();
+      expect(body['externalAccountId']).toBeUndefined();
+      expect(body['provider']).toBe('mnscloud');
+    });
+
+    it('normalizes signer statuses from an array or JSON text', () => {
+      const raw = [{ GsgUUID: 'u1', GsgName: 'Ana', GsgEmail: 'a@x.com', GsgState: 'PENDING' }];
+      expect(gedSignerStatuses(raw)[0]).toEqual(
+        jasmine.objectContaining({ uuid: 'u1', name: 'Ana', state: 'pending', signedAt: null }),
+      );
+      expect(gedSignerStatuses(JSON.stringify(raw)).length).toBe(1);
+      expect(gedSignerStatuses('not json')).toEqual([]);
+      expect(gedSignerStatuses(null)).toEqual([]);
+    });
+
+    it('maps signer states and allows resend only for pending signers of a sent request', () => {
+      expect(gedSignerStateKey('signed')).toBe('ged.signature.signerState.signed');
+      expect(gedSignerStateKey('whatever')).toBe('ged.signature.signerState.pending');
+      const [pending, signed] = gedSignerStatuses([
+        { GsgUUID: 'a', GsgState: 'pending' },
+        { GsgUUID: 'b', GsgState: 'signed' },
+      ]);
+      expect(gedSignerResendable('sent', pending)).toBeTrue();
+      expect(gedSignerResendable('sent', signed)).toBeFalse();
+      expect(gedSignerResendable('cancelled', pending)).toBeFalse();
+    });
+
+    it('reads the e-mail failures of a send answer', () => {
+      expect(gedSignatureEmailFailures({ data: { emailFailures: 2 } })).toBe(2);
+      expect(gedSignatureEmailFailures({ data: {} })).toBe(0);
+      expect(gedSignatureEmailFailures(null)).toBe(0);
+    });
+
+    it('maps public link errors and builds the action body', () => {
+      expect(gedPublicSignatureErrorKey({ status: 404 })).toBe('ged.public.sign.error.invalid');
+      expect(
+        gedPublicSignatureErrorKey({ status: 409, error: { code: 'GED_SIGNATURE_DOCUMENT_CHANGED' } }),
+      ).toBe('ged.public.sign.error.changed');
+      expect(gedPublicSignatureErrorKey({ status: 409 })).toBe('ged.public.sign.error.conflict');
+      expect(gedPublicSignatureErrorKey({ status: 500 })).toBe('ged.public.sign.error.generic');
+      expect(gedPublicSignatureActionBody('sign', 'abc', 'ignored')).toEqual({
+        action: 'sign',
+        seenSha256: 'abc',
+      });
+      expect(gedPublicSignatureActionBody('decline', 'abc', '  no  ')).toEqual({
+        action: 'decline',
+        reason: 'no',
+      });
+      expect(gedPublicSignatureActionBody('decline', 'abc', ' ')).toEqual({ action: 'decline' });
+    });
   });
 });

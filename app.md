@@ -2567,6 +2567,16 @@ shown in the shared data viewer for human verification; they never fill, approve
 automatically. The manual workflow remains available without a provider. Every new owning resource
 must add explicit server-side authorization and its own FK before reusing this collection.
 
+### GED native signature (MNSCloud)
+
+Provider `mnscloud` ("MNSCloud (nativa)") has no credentials, environment, safe UUID or webhook:
+the provider form hides them and the payload omits them. Signatures of that provider list their
+signers (`GsrSignerStatus`) in a dialog (`signature-signers-dialog.ts`) with "Reenviar e-mail" per
+pending signer; a send answer with `emailFailures` > 0 raises a warning toast. The public pages
+`/sign/ged/:token` (sign or decline; `seenSha256` is the hash the API returned, never computed in the
+browser) and `/verify/ged/:code` need no sign-in. The PDF is fetched as a blob and shown in an
+`<iframe>` with an object URL, so the edge CSP carries `frame-src 'self' blob:`.
+
 ## Shared economic classification
 
 Cadastros owns the canonical `/registry/economic-sectors` and `/registry/industries`

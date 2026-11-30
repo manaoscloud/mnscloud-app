@@ -175,6 +175,17 @@ export const routes: Routes = [
     title: 'Ideas board | mnscloud',
     data: { publicBoard: true },
   },
+  // Public native GED signature (no sign-in) and its verification
+  {
+    path: 'sign/ged/:token',
+    loadComponent: () => import('./pages/public/ged-signing/ged-signing').then((m) => m.GedSigningPage),
+    title: 'Assinatura de Documento | mnscloud',
+  },
+  {
+    path: 'verify/ged/:code',
+    loadComponent: () => import('./pages/public/ged-verify/ged-verify').then((m) => m.GedVerifyPage),
+    title: 'Verificação de Assinatura | mnscloud',
+  },
   // Public electronic signature ceremony
   {
     path: 'sign/:token',

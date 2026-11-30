@@ -15,6 +15,12 @@ const messages: Record<string, string> = {
   GED_SIGNATURE_ICP_UNSUPPORTED: 'ged.signature.error.icpUnsupported',
   GED_SIGNATURE_DISPATCH_IN_PROGRESS: 'ged.signature.error.dispatchInProgress',
   GED_SIGNATURE_DUE_DATE_INVALID: 'ged.signature.error.dueDateInvalid',
+  GED_SIGNATURE_LINK_INVALID: 'ged.signature.error.linkInvalid',
+  GED_SIGNATURE_DOCUMENT_CHANGED: 'ged.signature.error.documentChanged',
+  GED_SIGNATURE_RESEND_WAIT: 'ged.signature.error.resendWait',
+  GED_SIGNATURE_NATIVE_ICP: 'ged.signature.error.nativeIcp',
+  GED_SIGNATURE_ACTION_INVALID: 'ged.signature.error.actionInvalid',
+  GED_SIGNATURE_DOCUMENT_UNAVAILABLE: 'ged.signature.error.documentUnavailable',
   GED_SIGNATURE_BUSY: 'ged.signature.error.busy',
 };
 

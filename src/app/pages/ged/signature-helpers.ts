@@ -15,6 +15,7 @@ export const GED_SIGNATURE_STATE_OPTIONS: readonly ConfigurableCrudOption[] = [
 export const GED_SIGNATURE_PROVIDER_OPTIONS: readonly ConfigurableCrudOption[] = [
   { value: 'clicksign', label: 'Clicksign' },
   { value: 'd4sign', label: 'D4Sign' },
+  { value: 'mnscloud', label: 'MNSCloud (nativa)' },
 ];
 
 export const GED_SIGNATURE_ENVIRONMENT_OPTIONS: readonly ConfigurableCrudOption[] = [
@@ -142,9 +143,25 @@ export function gedSignatureSendPayload(values: ConfigurableCrudRecord): Configu
   return body;
 }
 
-/** Provider kind of a binding row (D4Sign needs the secret and the safe). */
-export function gedSignatureProviderOf(value: unknown): 'clicksign' | 'd4sign' {
-  return String(value ?? '').toLowerCase() === 'd4sign' ? 'd4sign' : 'clicksign';
+export type GedSignatureProviderKind = 'clicksign' | 'd4sign' | 'mnscloud';
+
+/** Provider kind of a binding row (D4Sign needs the secret and the safe; MNSCloud needs nothing). */
+export function gedSignatureProviderOf(value: unknown): GedSignatureProviderKind {
+  const provider = String(value ?? '').toLowerCase();
+  if (provider === 'd4sign' || provider === 'mnscloud') return provider;
+  return 'clicksign';
+}
+
+/** Display name of a provider code (also used by the public verification page). */
+export function gedSignatureProviderLabel(value: unknown): string {
+  switch (gedSignatureProviderOf(value)) {
+    case 'd4sign':
+      return 'D4Sign';
+    case 'mnscloud':
+      return 'MNSCloud';
+    default:
+      return 'Clicksign';
+  }
 }
 
 /** Body of `POST/PUT ged/signature-providers`; an empty secret is omitted so the stored one stays. */
@@ -155,7 +172,7 @@ export function gedSignatureProviderPayload(
   const provider = gedSignatureProviderOf(values['provider']);
   const body: ConfigurableCrudRecord = {
     provider,
-    environment: String(values['environment'] ?? 'sandbox'),
+    environment: provider === 'mnscloud' ? 'production' : String(values['environment'] ?? 'sandbox'),
     name: String(values['name'] ?? '').trim(),
     isActive: Number(values['status'] ?? 1) === 1,
     gedDefault: Number(values['gedDefault']) === 1,
@@ -164,8 +181,10 @@ export function gedSignatureProviderPayload(
     const text = String(value ?? '').trim();
     if (text) body[key] = text;
   };
-  optional('apiKey', values['apiKey']);
-  optional('webhookSecret', values['webhookSecret']);
+  if (provider !== 'mnscloud') {
+    optional('apiKey', values['apiKey']);
+    optional('webhookSecret', values['webhookSecret']);
+  }
   if (provider === 'd4sign') {
     optional('apiSecret', values['apiSecret']);
     optional('externalAccountId', values['externalAccountId']);
@@ -185,4 +204,96 @@ export function gedSignatureAnswerFailed(response: unknown): boolean {
   const body = response as { data?: Record<string, unknown> } | null;
   const state = String(body?.data?.['GsrState'] ?? '').toLowerCase();
   return state === 'failed' || state === 'cancelled';
+}
+
+/** Signers of a request that the native flow tracks one by one (`GsrSignerStatus`). */
+export interface GedSignerStatus {
+  uuid: string;
+  name: string;
+  email: string;
+  state: string;
+  viewedAt: string | null;
+  signedAt: string | null;
+  declinedAt: string | null;
+  declineReason: string | null;
+  method: string | null;
+}
+
+const textOrNull = (value: unknown): string | null => {
+  const text = String(value ?? '').trim();
+  return text ? text : null;
+};
+
+/** Normalizes `GsrSignerStatus` (array or JSON text) of the request detail. */
+export function gedSignerStatuses(value: unknown): GedSignerStatus[] {
+  let list: unknown = value;
+  if (typeof list === 'string') {
+    try {
+      list = JSON.parse(list);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(list)) return [];
+  return list.map((entry) => {
+    const item = (entry ?? {}) as Record<string, unknown>;
+    return {
+      uuid: String(item['GsgUUID'] ?? ''),
+      name: String(item['GsgName'] ?? ''),
+      email: String(item['GsgEmail'] ?? ''),
+      state: String(item['GsgState'] ?? 'pending').toLowerCase(),
+      viewedAt: textOrNull(item['GsgViewedAt']),
+      signedAt: textOrNull(item['GsgSignedAt']),
+      declinedAt: textOrNull(item['GsgDeclinedAt']),
+      declineReason: textOrNull(item['GsgDeclineReason']),
+      method: textOrNull(item['GsgMethod']),
+    };
+  });
+}
+
+/** Translation key of a signer state (pending, signed or declined). */
+export function gedSignerStateKey(state: string): string {
+  return state === 'signed' || state === 'declined'
+    ? `ged.signature.signerState.${state}`
+    : 'ged.signature.signerState.pending';
+}
+
+/** Only a pending signer of an open request can get a new e-mail. */
+export function gedSignerResendable(requestState: string, signer: GedSignerStatus): boolean {
+  return signer.state === 'pending' && requestState === 'sent' && signer.uuid !== '';
+}
+
+/** The MNSCloud (native) requests are the ones with per signer statuses. */
+export function gedSignatureNative(row: ConfigurableCrudRecord): boolean {
+  return gedSignatureProviderOf(row['GsrProvider']) === 'mnscloud';
+}
+
+/** `emailFailures` of a send answer (MNSCloud only); 0 when absent. */
+export function gedSignatureEmailFailures(response: unknown): number {
+  const body = response as { data?: Record<string, unknown> } | null;
+  const count = Number(body?.data?.['emailFailures'] ?? 0);
+  return Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+}
+
+/** Translation key of the public signing/verification error for an HTTP status and API code. */
+export function gedPublicSignatureErrorKey(error: unknown): string {
+  const failure = error as { status?: number; error?: { code?: unknown } } | null;
+  const code = failure?.error?.code;
+  if (code === 'GED_SIGNATURE_DOCUMENT_CHANGED') return 'ged.public.sign.error.changed';
+  if (failure?.status === 404 || code === 'GED_SIGNATURE_LINK_INVALID') {
+    return 'ged.public.sign.error.invalid';
+  }
+  if (failure?.status === 409) return 'ged.public.sign.error.conflict';
+  return 'ged.public.sign.error.generic';
+}
+
+/** Body of `POST public/ged/signatures/sign/:token/action`. */
+export function gedPublicSignatureActionBody(
+  action: 'sign' | 'decline',
+  seenSha256: string,
+  reason: string,
+): Record<string, unknown> {
+  if (action === 'sign') return { action, seenSha256 };
+  const text = reason.trim().slice(0, 500);
+  return text ? { action, reason: text } : { action };
 }
