@@ -53,9 +53,7 @@ describe('Cyber Security server filters', () => {
     expected.forEach((choices, index) => {
       expect(filters[index].type).toBe('select');
       expect(filters[index].translateOptions).toBeTrue();
-      expect(filters[index].options).toEqual(
-        choices.map(([value, label]) => ({ value, label })),
-      );
+      expect(filters[index].options).toEqual(choices.map(([value, label]) => ({ value, label })));
     });
   });
 
