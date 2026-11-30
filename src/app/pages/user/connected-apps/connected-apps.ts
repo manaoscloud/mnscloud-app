@@ -1,6 +1,9 @@
 import { Component, computed, inject, resource, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
@@ -53,7 +56,15 @@ export function formatGrantOwner(row: ConfigurableCrudRecord): string {
 @Component({
   selector: 'app-user-connected-apps',
   standalone: true,
-  imports: [PageShellComponent, GlobalTableComponent, MatSlideToggleModule, TranslocoPipe],
+  imports: [
+    PageShellComponent,
+    GlobalTableComponent,
+    MatButtonModule,
+    MatIconModule,
+    MatSlideToggleModule,
+    RouterLink,
+    TranslocoPipe,
+  ],
   templateUrl: './connected-apps.html',
   styleUrl: './connected-apps.scss',
 })

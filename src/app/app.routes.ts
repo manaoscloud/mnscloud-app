@@ -516,6 +516,22 @@ export const routes: Routes = [
                 data: { scope: 'tenant', breadcrumb: 'oauth.consent.pageTitle' },
               },
               {
+                path: 'mcp/proposals',
+                loadComponent: () =>
+                  import('./pages/mcp/proposals/mcp-proposals').then((m) => m.McpProposalsPage),
+                title: 'Pending actions | mnscloud',
+                data: { scope: 'tenant', breadcrumb: 'mcp.proposals.listTitle' },
+              },
+              {
+                path: 'mcp/proposals/:uuid',
+                loadComponent: () =>
+                  import('./pages/mcp/proposal-confirm/mcp-proposal-confirm').then(
+                    (m) => m.McpProposalConfirmPage,
+                  ),
+                title: 'Confirm action | mnscloud',
+                data: { scope: 'tenant', breadcrumb: 'mcp.proposals.confirmTitle' },
+              },
+              {
                 path: 'user/api-tokens',
                 loadComponent: () =>
                   import('./pages/user/api-tokens/api-tokens').then((m) => m.UserApiTokensPage),
