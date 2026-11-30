@@ -53,8 +53,8 @@ export const FINAL_CONFIRM_DELAY_MS = 1500;
         margin: 0;
         padding: 12px;
         border-radius: 8px;
-        background: var(--mat-sys-inverse-surface);
-        color: var(--mat-sys-inverse-on-surface);
+        background: #000;
+        color: #e6e6e6;
         font-family: monospace;
         white-space: pre-wrap;
         word-break: break-all;
@@ -69,7 +69,7 @@ export const FINAL_CONFIRM_DELAY_MS = 1500;
         display: flex;
         gap: 8px;
         align-items: flex-start;
-        color: var(--mat-sys-error);
+        color: var(--mat-sys-error, #b3261e);
       }
       .meta {
         color: var(--mat-sys-on-surface-variant);
