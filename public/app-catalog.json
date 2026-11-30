@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "b2b89f16ad81",
+  "version": "7e17190d3f9d",
   "language": "pt-BR",
   "entries": [
     {
@@ -3263,6 +3263,67 @@
       "scope": "tenant",
       "title": "Retenção de documentos",
       "description": "Acompanhe documentos em legal hold, com prazo de retenção vencido ou com descarte solicitado, e conduza o descarte com dupla aprovação.",
+      "fields": []
+    },
+    {
+      "route": "/ged/signature-providers",
+      "menuPath": "Gestão de documentos › Provedores",
+      "scope": "tenant",
+      "title": "Provedores de assinatura",
+      "description": "Cadastre Clicksign ou D4Sign para enviar documentos do GED para assinatura eletrônica. As chaves ficam guardadas e nunca são exibidas de novo.",
+      "fields": [
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Provedor",
+          "help": ""
+        },
+        {
+          "label": "Ambiente",
+          "help": ""
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Padrão do GED",
+          "help": "O provedor padrão é usado pelas contas do GED que não escolheram um provedor próprio."
+        },
+        {
+          "label": "UUID do cofre D4Sign",
+          "help": "Cofre da D4Sign onde os documentos são criados. Obrigatório para a D4Sign."
+        },
+        {
+          "label": "Endereço do webhook",
+          "help": "Cadastre este endereço nas configurações de webhook do provedor para receber os avisos de assinatura. Na D4Sign a API o registra por documento; ele é exibido só para consulta."
+        },
+        {
+          "label": "Token da API",
+          "help": ""
+        },
+        {
+          "label": "Chave secreta da API",
+          "help": ""
+        },
+        {
+          "label": "Segredo do webhook",
+          "help": ""
+        },
+        {
+          "label": "Revisão",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/ged/signatures",
+      "menuPath": "Gestão de documentos › Assinaturas",
+      "scope": "tenant",
+      "title": "Assinaturas",
+      "description": "Acompanhe os documentos enviados para assinatura eletrônica, o código de verificação e a situação de cada signatário.",
       "fields": []
     },
     {

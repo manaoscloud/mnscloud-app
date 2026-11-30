@@ -1134,6 +1134,20 @@ export const routes: Routes = [
                 title: 'GED • Requests | mnscloud',
               },
               {
+                path: 'ged/signatures',
+                loadComponent: () =>
+                  import('./pages/ged/signatures').then((m) => m.GedSignaturesPage),
+                title: 'GED • Signatures | mnscloud',
+              },
+              {
+                path: 'ged/signature-providers',
+                loadComponent: () =>
+                  import('./pages/ged/signature-providers').then(
+                    (m) => m.GedSignatureProvidersPage,
+                  ),
+                title: 'GED • Signature providers | mnscloud',
+              },
+              {
                 path: 'ged/dossiers',
                 loadComponent: () => import('./pages/ged/dossiers').then((m) => m.GedDossiersPage),
                 title: 'GED • Dossiers | mnscloud',
