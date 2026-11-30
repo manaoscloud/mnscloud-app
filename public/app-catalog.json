@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "dbe9850d3639",
+  "version": "20c056ef9e13",
   "language": "pt-BR",
   "entries": [
     {
@@ -2360,7 +2360,7 @@
         },
         {
           "label": "Redes confiáveis",
-          "help": "Aplicar o perfil também aplica no servidor as listas de permissão e bloqueio (IP e CIDR) e as redes confiáveis."
+          "help": "Lista opcional de endereços IP ou redes CIDR, como 203.0.113.0/24. Deixe [] quando não houver: as redes dos nós confiáveis são incluídas automaticamente. Aplicar o perfil também aplica no servidor as listas de permissão e bloqueio (IP e CIDR) e as redes confiáveis."
         },
         {
           "label": "Regras",
@@ -9612,7 +9612,7 @@
         },
         {
           "label": "Redes confiáveis",
-          "help": "Aplicar o perfil também aplica no servidor as listas de permissão e bloqueio (IP e CIDR) e as redes confiáveis."
+          "help": "Lista opcional de endereços IP ou redes CIDR, como 203.0.113.0/24. Deixe [] quando não houver: as redes dos nós confiáveis são incluídas automaticamente. Aplicar o perfil também aplica no servidor as listas de permissão e bloqueio (IP e CIDR) e as redes confiáveis."
         },
         {
           "label": "Regras",

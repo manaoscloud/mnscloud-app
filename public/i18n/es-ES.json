@@ -12241,7 +12241,7 @@
   "notifications.websiteOrderPlanChangeDropped": "Pedido {{id}} del sitio: el cliente deshizo el cambio de plan",
   "notifications.websiteOrderPlanChangeFailed": "Pedido {{id}} del sitio: el cambio de plan falló",
   "Basic protects the operating system and SSH only; Balanced adds the services of this profile; Strict also adds the MNSCloud SIP and PBX scenarios.": "Básico protege solo el sistema operativo y SSH; Equilibrado añade los servicios de este perfil; Estricto añade también los escenarios MNSCloud de SIP y PBX.",
-  "Applying the profile also enforces the allow and block lists (IP and CIDR) and the trusted networks on the server.": "Aplicar el perfil también aplica en el servidor las listas de permiso y bloqueo (IP y CIDR) y las redes de confianza.",
+  "Optional list of IP addresses or CIDR networks, such as 203.0.113.0/24. Leave [] when there is none: trusted node networks are added automatically. Applying the profile also enforces the allow and block lists (IP and CIDR) and the trusted networks on the server.": "Lista opcional de direcciones IP o redes CIDR, como 203.0.113.0/24. Deje [] cuando no haya ninguna: las redes de los nodos de confianza se agregan automáticamente. Aplicar el perfil también aplica en el servidor las listas de permiso y bloqueo (IP y CIDR) y las redes de confianza.",
   "Console password": "Contraseña de la consola",
   "Copy password": "Copiar contraseña",
   "Type password in the console": "Escribir la contraseña en la consola",
