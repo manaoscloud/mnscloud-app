@@ -14,6 +14,8 @@ import {
 } from '@angular/core';
 import { ComponentType } from '@angular/cdk/portal';
 import { Observable, firstValueFrom } from 'rxjs';
+import { NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleGroup, MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -23,6 +25,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { SnackbarService } from '../../../services/snackbar.service';
+import { AuthService } from '../../../services/auth.service';
 import { SlowConfirmDialogComponent } from '../../../shared/slow-confirm-dialog/slow-confirm-dialog';
 import { MnsDateTimePipe } from '../../../shared/date-time/date-time.pipe';
 import { openCrudComponentDialog } from '../../../shared/dialog/crud-dialog.util';
@@ -71,6 +74,12 @@ import {
 } from './remote-runbook';
 import { RemoteEvent, RemoteRecord, text } from './remote-session';
 import { MnsComposerInputDirective } from '../../../shared/composer/composer-input.directive';
+import {
+  InlineSpan,
+  MessageBlock,
+  inlineSpans,
+  messageBlocks,
+} from '../../../shared/message-layout/message-layout';
 
 /** What the "Rodar" shortcut of a copilot suggestion asks the console to open. */
 export type RunbookRequest = {
@@ -83,7 +92,8 @@ export type RunbookRequest = {
  * Assistant side panel of one support session (ST-F): the AI copilot chat, the change proposals the
  * technician approves or rejects, and the Manual/Copiloto switch. It reads the session timeline the
  * console already streams (no stream of its own); only the proposals list is fetched, again after
- * every proposal_* / change_* event. Every AI text is shown as plain text (never as markup).
+ * every proposal_* / change_* event. AI text is never rendered as HTML: replies keep their
+ * paragraphs, lists, **bold** and `code` as template elements (shared message layout).
  */
 @Component({
   selector: 'mns-support-remote-assistant',
@@ -97,6 +107,8 @@ export type RunbookRequest = {
     MatTooltipModule,
     MnsComposerInputDirective,
     MnsDateTimePipe,
+    NgTemplateOutlet,
+    RouterLink,
     TranslocoPipe,
   ],
   styles: [
@@ -108,6 +120,11 @@ export type RunbookRequest = {
         min-height: 0;
         min-width: 0;
         height: 100%;
+      }
+      /* Only the chat scrolls: the head, the mode switch and the composer keep their size while the
+         conversation grows (a flex column shrinks every child by default). */
+      :host > :not(.scroll) {
+        flex-shrink: 0;
       }
       .head {
         display: flex;
@@ -248,12 +265,40 @@ export type RunbookRequest = {
       .bubble.assistant {
         align-self: flex-start;
         background: var(--mat-sys-color-surface-container-highest);
+        white-space: normal;
+      }
+      .bubble.assistant p,
+      .bubble.assistant ol,
+      .bubble.assistant ul {
+        margin: 0 0 8px;
+      }
+      .bubble.assistant ol,
+      .bubble.assistant ul {
+        padding-left: 20px;
+      }
+      .bubble.assistant li + li {
+        margin-top: 4px;
+      }
+      .bubble.assistant code {
+        font-family: monospace;
+        font-size: 0.8125rem;
+        padding: 0 4px;
+        border-radius: 4px;
+        background: var(--mat-sys-color-surface-container-low);
       }
       .when {
         display: block;
         margin-top: 4px;
         color: var(--mat-sys-color-on-surface-variant);
         font-size: 0.6875rem;
+      }
+      .notice-hint {
+        display: block;
+        margin-top: 4px;
+      }
+      .notice a {
+        color: inherit;
+        font-weight: 500;
       }
       .notice {
         display: flex;
@@ -711,7 +756,40 @@ export type RunbookRequest = {
             </div>
           } @else if (entry.type === 'reply') {
             <div class="bubble assistant" data-report-mask>
-              {{ entry.text }}
+              @for (block of replyBlocks(entry.text); track $index) {
+                @if (block.kind === 'paragraph') {
+                  <p>
+                    @for (line of block.lines; track $index) {
+                      @if (!$first) {
+                        <br />
+                      }
+                      <ng-container
+                        *ngTemplateOutlet="inline; context: { $implicit: line }"
+                      ></ng-container>
+                    }
+                  </p>
+                } @else if (block.kind === 'ordered') {
+                  <ol>
+                    @for (item of block.items; track $index) {
+                      <li>
+                        <ng-container
+                          *ngTemplateOutlet="inline; context: { $implicit: item }"
+                        ></ng-container>
+                      </li>
+                    }
+                  </ol>
+                } @else {
+                  <ul>
+                    @for (item of block.items; track $index) {
+                      <li>
+                        <ng-container
+                          *ngTemplateOutlet="inline; context: { $implicit: item }"
+                        ></ng-container>
+                      </li>
+                    }
+                  </ul>
+                }
+              }
               <span class="when">{{ entry.date | mnsDateTime: 'short' : 'short' }}</span>
             </div>
           } @else if (entry.type === 'error') {
@@ -720,6 +798,18 @@ export type RunbookRequest = {
               <span>
                 {{ errorKey(entry.code) | transloco }}
                 {{ 'support.remote.ai.manualStillAvailable' | transloco }}
+                @if (entry.code === 'AI_NOT_CONFIGURED') {
+                  <span class="notice-hint">
+                    @if (canManageAi()) {
+                      {{ 'support.remote.ai.notConfigured.master' | transloco }}
+                      <a routerLink="/settings/ai/features">{{
+                        'support.remote.ai.notConfigured.open' | transloco
+                      }}</a>
+                    } @else {
+                      {{ 'support.remote.ai.notConfigured.tenant' | transloco }}
+                    }
+                  </span>
+                }
               </span>
             </div>
           } @else if (entry.type === 'suggest') {
@@ -850,6 +940,17 @@ export type RunbookRequest = {
     } @else if (!closed()) {
       <div class="meta">{{ 'support.remote.ai.readOnly' | transloco }}</div>
     }
+    <ng-template #inline let-line
+      >@for (span of spans(line); track $index) {
+        @if (span.kind === 'strong') {
+          <strong>{{ span.text }}</strong>
+        } @else if (span.kind === 'code') {
+          <code>{{ span.text }}</code>
+        } @else {
+          {{ span.text }}
+        }
+      }</ng-template
+    >
   `,
 })
 export class SupportRemoteAssistantComponent {
@@ -876,10 +977,33 @@ export class SupportRemoteAssistantComponent {
   private readonly service = inject(RemoteAssistService);
   private readonly runbooks = inject(RemoteRunbookService);
   private readonly snack = inject(SnackbarService);
+  private readonly auth = inject(AuthService);
+  /** Who can bind the copilot feature to a provider (Settings › AI › Features, platform scope). */
+  readonly canManageAi = computed(() => {
+    const permissions = this.auth.user()?.permissions ?? [];
+    return permissions.includes('platform.ai.manage') || permissions.includes('platform.master.access');
+  });
   private readonly dialog = inject(MatDialog);
   private readonly transloco = inject(TranslocoService);
 
   readonly message = signal('');
+
+  /** Paragraphs and lists of an AI reply (cached per text: change detection runs often). */
+  private readonly blockCache = new Map<string, MessageBlock[]>();
+  replyBlocks(value: string): MessageBlock[] {
+    let blocks = this.blockCache.get(value);
+    if (!blocks) {
+      blocks = messageBlocks(value);
+      if (this.blockCache.size > 200) this.blockCache.clear();
+      this.blockCache.set(value, blocks);
+    }
+    return blocks;
+  }
+
+  /** Plain, bold and code runs of one reply line (rendered as elements, never as HTML). */
+  spans(line: string): InlineSpan[] {
+    return inlineSpans(line);
+  }
   readonly sending = signal(false);
   readonly modeBusy = signal(false);
   readonly busyProposal = signal('');

@@ -81,3 +81,27 @@ export function messageBlocks(value: unknown): MessageBlock[] {
   }
   return blocks.filter((block) => block.kind !== 'paragraph' || block.lines.length);
 }
+
+/** One run of a line: plain text, `**bold**` or `` `code` `` (the only inline markup kept). */
+export type InlineSpan = { kind: 'text' | 'strong' | 'code'; text: string };
+
+const INLINE_MARKUP = /`([^`\n]+)`|\*\*([^*\n]+?)\*\*/g;
+
+/**
+ * Inline runs of one line for templates (never HTML): AI answers write `**bold**` and `` `code` ``;
+ * the markers are dropped and the runs are rendered as elements, so nothing is interpreted as markup.
+ * Backticks inside a bold run are dropped too (`` **`x`** `` shows x in bold).
+ */
+export function inlineSpans(value: unknown): InlineSpan[] {
+  const line = String(value ?? '');
+  const spans: InlineSpan[] = [];
+  let at = 0;
+  for (const match of line.matchAll(INLINE_MARKUP)) {
+    if (match.index > at) spans.push({ kind: 'text', text: line.slice(at, match.index) });
+    if (match[1] !== undefined) spans.push({ kind: 'code', text: match[1] });
+    else spans.push({ kind: 'strong', text: match[2].replace(/`/g, '') });
+    at = match.index + match[0].length;
+  }
+  if (at < line.length) spans.push({ kind: 'text', text: line.slice(at) });
+  return spans;
+}
