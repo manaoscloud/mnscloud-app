@@ -13,6 +13,7 @@ import {
   ConfigurableCrudField,
   ConfigurableCrudRecord,
   ConfigurableCrudRelatedCollection,
+  ConfigurableCrudSaveContext,
   ConfigurableCrudRowAction,
 } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { openPrivateFile } from '../../shared/file-preview-dialog/private-file';
@@ -34,6 +35,7 @@ import {
 import { canPreviewDocumentVersion, openDocumentViewer } from './document-viewer';
 import {
   GED_SIGNATURE_MAX_SIGNERS,
+  gedSignatureAnswerFailed,
   gedSignatureSendPayload,
   gedSignerRowFilled,
   gedSignerRowVisible,
@@ -281,6 +283,33 @@ export class RegistryDocumentVersionsDialog extends ConfigurableCrudCollectionDi
     this.batchVersionUUIDs.clear();
     super.startCreate();
     afterNextRender(() => this.enhanceUploadDialog());
+  }
+
+  /**
+   * A failed signature send gets a new client uuid so the retry is a new request; only a busy
+   * system or a send still in flight keeps it (the API answers the same request idempotently).
+   */
+  protected override errorMessage(error: unknown): string {
+    if (this.isSignatureSend()) {
+      const code = (error as { error?: { code?: unknown } } | null)?.error?.code;
+      if (code !== 'GED_SIGNATURE_BUSY' && code !== 'GED_SIGNATURE_DISPATCH_IN_PROGRESS') {
+        this.setFieldValue('uuid', crypto.randomUUID());
+      }
+    }
+    return super.errorMessage(error);
+  }
+
+  /** A 200 answer for a failed or cancelled request is a conflict, never a success. */
+  protected override afterSave(context: ConfigurableCrudSaveContext<ConfigurableCrudRecord>): void {
+    if (this.isSignatureSend() && gedSignatureAnswerFailed(context.response)) {
+      this.snack.error(this.t('ged.signature.error.stateConflict'));
+      return;
+    }
+    super.afterSave(context);
+  }
+
+  private isSignatureSend(): boolean {
+    return Boolean(this.config.formOnly && /\/signature$/.test(this.config.endpoint));
   }
 
   override closeDialog(): void {
@@ -685,7 +714,13 @@ export function documentCollection(
             ],
             help: 'ged.signature.icpHelp',
           },
-          { key: 'dueDate', label: 'ged.requests.dueDate', type: 'date', span: 1 },
+          {
+            key: 'dueDate',
+            label: 'ged.requests.dueDate',
+            type: 'date',
+            span: 1,
+            minToday: true,
+          },
           // notes-tab-exempt: the message to the signers is an input of this action dialog.
           { key: 'message', label: 'ged.signature.message', type: 'textarea', span: 4 },
           hidden('uuid'),

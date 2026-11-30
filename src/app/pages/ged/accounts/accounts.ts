@@ -240,6 +240,7 @@ export class GedAccountsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
                     'Signature providers are registered in GED > Provedores.',
                   remoteLookup: {
                     endpoint: 'ged/signature-providers',
+                    searchEnabled: false,
                     uuidField: 'CtbUUID',
                     labelField: 'CtbName',
                     accept: (item) => Number(item['CtbIsActive']) === 1,

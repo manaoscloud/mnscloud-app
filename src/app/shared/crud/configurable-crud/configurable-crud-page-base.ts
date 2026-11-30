@@ -264,6 +264,8 @@ export type ConfigurableCrudField = {
      */
     fill?: Readonly<Record<string, string>>;
     searchParam?: string;
+    /** `false` when the endpoint ignores `search`: the lookup filters the loaded options locally. */
+    searchEnabled?: boolean;
     /** Option values never offered (for example the record the action starts from). */
     exclude?: readonly string[];
     /** Awaited before every page is requested (for example to load what `accept` needs). */
@@ -379,6 +381,8 @@ export type ConfigurableCrudField = {
   hiddenWhen?: (context: ConfigurableCrudFieldContext) => boolean;
   requiredWhen?: (context: ConfigurableCrudFieldContext) => boolean;
   disabledWhen?: (context: ConfigurableCrudFieldContext) => boolean;
+  /** Date field only: earlier dates are not selectable (the API still validates). */
+  minToday?: boolean;
   /** Optional supplementary guidance; translated and rendered by the shared help control. */
   help?: string;
   helpWhen?: (context: ConfigurableCrudFieldContext) => string;
@@ -2457,6 +2461,18 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
    * `data-report-mask` value for a form control: passwords stay hidden in the report print even
    * while revealed, and so do fields named like credentials (UUID references are not secrets).
    */
+  /** Whether the select of a remote-lookup field searches on the server. */
+  remoteSearchOn(field: ConfigurableCrudField): boolean {
+    return !!field.remoteLookup && field.remoteLookup.searchEnabled !== false;
+  }
+
+  /** Earliest selectable date of a date field (today when `minToday`). */
+  fieldMinDate(field: ConfigurableCrudField): Date | null {
+    if (!field.minToday) return null;
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+
   reportMask(field: { key: string; type?: string; reportMask?: boolean }): '' | null {
     return crudReportMask(field);
   }
@@ -3005,7 +3021,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   ): string {
     const lookup = field.remoteLookup!;
     const separator = lookup.endpoint.includes('?') ? '&' : '?';
-    return `${lookup.endpoint}${separator}limit=${limit}&offset=${offset}&${lookup.searchParam ?? 'search'}=${encodeURIComponent(search)}${boundQuery ? `&${boundQuery}` : ''}`;
+    return `${lookup.endpoint}${separator}limit=${limit}&offset=${offset}${lookup.searchEnabled === false ? '' : `&${lookup.searchParam ?? 'search'}=${encodeURIComponent(search)}`}${boundQuery ? `&${boundQuery}` : ''}`;
   }
 
   private remoteLookupItems(

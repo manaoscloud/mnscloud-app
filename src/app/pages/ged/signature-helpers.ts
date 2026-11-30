@@ -179,3 +179,10 @@ export function gedAccountSignaturePayload(values: ConfigurableCrudRecord): Conf
   const binding = String(values['bindingUUID'] ?? '').trim();
   return { bindingUUID: binding || null, revision: values['revision'] };
 }
+
+/** A create answer that already reports a failed or cancelled request (defensive; the API answers 409). */
+export function gedSignatureAnswerFailed(response: unknown): boolean {
+  const body = response as { data?: Record<string, unknown> } | null;
+  const state = String(body?.data?.['GsrState'] ?? '').toLowerCase();
+  return state === 'failed' || state === 'cancelled';
+}

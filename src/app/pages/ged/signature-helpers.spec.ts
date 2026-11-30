@@ -1,4 +1,5 @@
 import {
+  gedSignatureAnswerFailed,
   gedAccountSignaturePayload,
   gedSignatureCancellable,
   gedSignatureFetchable,
@@ -147,5 +148,12 @@ describe('GED signature helpers', () => {
       bindingUUID: 'b1',
       revision: 2,
     });
+  });
+
+  it('treats a failed or cancelled answer as an error', () => {
+    expect(gedSignatureAnswerFailed({ data: { GsrState: 'failed' } })).toBeTrue();
+    expect(gedSignatureAnswerFailed({ data: { GsrState: 'cancelled' } })).toBeTrue();
+    expect(gedSignatureAnswerFailed({ data: { GsrState: 'sent' } })).toBeFalse();
+    expect(gedSignatureAnswerFailed(null)).toBeFalse();
   });
 });

@@ -41,6 +41,7 @@ export class GedSignaturesPage extends ConfigurableCrudPageBase<ConfigurableCrud
         canDelete: false,
         statusFilter: false,
         serverSidePagination: true,
+        searchEnabled: false,
         fields: [],
         columns: [
           { id: 'document', field: 'RdcTitle', label: 'ged.signature.document', kind: 'identity' },

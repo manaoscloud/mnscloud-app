@@ -14,6 +14,7 @@ const messages: Record<string, string> = {
   GED_SIGNATURE_SIGNERS_INVALID: 'ged.signature.error.signersInvalid',
   GED_SIGNATURE_ICP_UNSUPPORTED: 'ged.signature.error.icpUnsupported',
   GED_SIGNATURE_DISPATCH_IN_PROGRESS: 'ged.signature.error.dispatchInProgress',
+  GED_SIGNATURE_DUE_DATE_INVALID: 'ged.signature.error.dueDateInvalid',
   GED_SIGNATURE_BUSY: 'ged.signature.error.busy',
 };
 

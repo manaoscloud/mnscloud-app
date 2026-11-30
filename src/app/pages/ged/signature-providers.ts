@@ -57,6 +57,7 @@ export const GED_SIGNATURE_PROVIDERS_CONFIG: ConfigurableCrudConfig = defineCrud
   savedMessage: 'ged.signature.providers.saved',
   deletedMessage: 'ged.signature.providers.deleted',
   serverSidePagination: true,
+  searchEnabled: false,
   bulkDelete: 'per-row',
   statusFilter: false,
   tabLabels: { authentication: 'ged.signature.credentials' },
@@ -106,6 +107,7 @@ export const GED_SIGNATURE_PROVIDERS_CONFIG: ConfigurableCrudConfig = defineCrud
       help: 'ged.signature.defaultHelp',
     },
     secretField('apiKey', 'ged.signature.apiKey', 'HasApiKey', {
+      requiredWhen: ({ editing }) => !editing,
       helpWhen: ({ editing, values }) =>
         editing && Number(values['HasApiKey']) === 1
           ? 'ged.signature.secretKept'
@@ -115,8 +117,10 @@ export const GED_SIGNATURE_PROVIDERS_CONFIG: ConfigurableCrudConfig = defineCrud
     }),
     secretField('apiSecret', 'ged.signature.apiSecret', 'HasApiSecret', {
       hiddenWhen: (context) => !isD4Sign(context),
+      requiredWhen: (context) => !context.editing && isD4Sign(context),
     }),
     secretField('webhookSecret', 'ged.signature.webhookSecret', 'HasWebhookSecret', {
+      requiredWhen: ({ editing }) => !editing,
       helpWhen: ({ editing, values }) =>
         editing && Number(values['HasWebhookSecret']) === 1
           ? 'ged.signature.secretKept'
@@ -150,8 +154,12 @@ export const GED_SIGNATURE_PROVIDERS_CONFIG: ConfigurableCrudConfig = defineCrud
           onClick: async ({ values }, host) => {
             const url = String(values['webhookUrl'] ?? '');
             if (!url) return;
-            await navigator.clipboard.writeText(url);
-            host.snack.success('ged.signature.webhookCopied');
+            try {
+              await navigator.clipboard.writeText(url);
+              host.snack.success('ged.signature.webhookCopied');
+            } catch {
+              host.snack.error('ged.signature.webhookCopyFailed');
+            }
           },
         },
       ],
