@@ -1264,6 +1264,15 @@ export const NAV_ITEMS: NavItem[] = [
         requiresEnvironment: true,
       },
       {
+        id: 'ged/requests',
+        label: 'nav.ged.requests',
+        icon: 'assignment_late',
+        route: '/ged/requests',
+        entitlementCode: 'module.ged.*',
+        permissions: ['tenant.ged.dossiers.read'],
+        requiresEnvironment: true,
+      },
+      {
         id: 'ged/audit',
         label: 'nav.ged.audit',
         icon: 'policy',
