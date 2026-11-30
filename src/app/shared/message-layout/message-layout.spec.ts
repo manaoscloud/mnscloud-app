@@ -1,4 +1,4 @@
-import { layoutMessageText, messageBlocks } from './message-layout';
+import { inlineSpans, layoutMessageText, messageBlocks } from './message-layout';
 
 describe('message layout', () => {
   it('puts inline numbered questions on their own lines', () => {
@@ -19,6 +19,25 @@ describe('message layout', () => {
     expect(messageBlocks('a\nb\n\n- x\n- y')).toEqual([
       { kind: 'paragraph', lines: ['a', 'b'] },
       { kind: 'bullets', items: ['x', 'y'] },
+    ]);
+  });
+
+  it('splits bold and code runs without interpreting markup', () => {
+    expect(inlineSpans('falhou com **`failed auth_failed`** no `display version` <b>x</b>')).toEqual([
+      { kind: 'text', text: 'falhou com ' },
+      { kind: 'strong', text: 'failed auth_failed' },
+      { kind: 'text', text: ' no ' },
+      { kind: 'code', text: 'display version' },
+      { kind: 'text', text: ' <b>x</b>' },
+    ]);
+    expect(inlineSpans('sem marcação * solta')).toEqual([{ kind: 'text', text: 'sem marcação * solta' }]);
+    expect(inlineSpans('')).toEqual([]);
+  });
+
+  it('keeps bold item text of an AI numbered list', () => {
+    expect(messageBlocks('Sugestões:\n\n1. **Confirme** a credencial.\n2. **Teste** o acesso.')).toEqual([
+      { kind: 'paragraph', lines: ['Sugestões:'] },
+      { kind: 'ordered', items: ['**Confirme** a credencial.', '**Teste** o acesso.'] },
     ]);
   });
 });
