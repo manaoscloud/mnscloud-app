@@ -42,8 +42,19 @@ const config = defineCrud({
     { id: 'occurred', label: 'When', field: 'PaeOccurredAt', kind: 'datetime' },
     { id: 'terminal', label: 'Terminal', field: 'TerminalName' },
     { id: 'action', label: 'Action', field: 'PaeAction', options: POS_AUDIT_ACTIONS },
-    { id: 'actor', label: 'Actor', field: 'ActorName', value: (row) => [row['ActorName'], row['ActorSellerCode']].filter(Boolean).join(' · ') },
-    { id: 'authorizedBy', label: 'Authorized by', field: 'AuthorizedByName', value: (row) => [row['AuthorizedByName'], row['AuthorizedByCode']].filter(Boolean).join(' · ') },
+    {
+      id: 'actor',
+      label: 'Actor',
+      field: 'ActorName',
+      value: (row) => [row['ActorName'], row['ActorSellerCode']].filter(Boolean).join(' · '),
+    },
+    {
+      id: 'authorizedBy',
+      label: 'Authorized by',
+      field: 'AuthorizedByName',
+      value: (row) =>
+        [row['AuthorizedByName'], row['AuthorizedByCode']].filter(Boolean).join(' · '),
+    },
     { id: 'origin', label: 'Origin', field: 'PaeOrigin', options: ORIGINS },
     { id: 'details', label: 'Details', field: 'PaeDetails', optional: true },
   ],

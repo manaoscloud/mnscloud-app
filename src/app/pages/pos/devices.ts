@@ -70,7 +70,9 @@ const config = defineCrud({
       disabledReason: (row) =>
         row['SdvPlatform'] === 'web'
           ? 'Offline is not available for browser terminals.'
-          : row['SdvStatus'] === 'active' ? null : 'Only an active device receives a grant.',
+          : row['SdvStatus'] === 'active'
+            ? null
+            : 'Only an active device receives a grant.',
       form: (row) =>
         defineCrud({
           endpoint: `pos/devices/${row['SdvUUID']}/grants`,

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "e6519afbb0c7",
+  "version": "4577fe5c76fb",
   "language": "pt-BR",
   "entries": [
     {
@@ -6374,7 +6374,7 @@
       "description": "Quem pode vender offline neste aparelho, os limites e até quando. Substitui a autorização vigente.",
       "fields": [
         {
-          "label": "Operadores",
+          "label": "Vendedores",
           "help": ""
         },
         {

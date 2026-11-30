@@ -276,17 +276,35 @@ export class PosTerminalsPage extends ConfigurableCrudPageBase<ConfigurableCrudR
     abortSignal?: AbortSignal,
   ): Promise<ConfigurableCrudRecord[]> {
     const rows = await super.fetchItems(filters, abortSignal);
-    return Promise.all(rows.map(async (row) => {
-      // Suspended devices still occupy the terminal until revoked. Both queries are bounded;
-      // revoked history cannot hide the current device behind a page boundary.
-      const devices = await Promise.all(['active', 'suspect'].map(async (status) => {
-        const params = new URLSearchParams({ terminalUUID: String(row['PtmUUID']), status, limit: '1', offset: '0' });
-        const response = await this.api.get<{ data: { items: ConfigurableCrudRecord[] } }>(`pos/devices?${params}`);
-        return response.data.items[0];
-      }));
-      if (abortSignal?.aborted) throw new DOMException('List request no longer current', 'AbortError');
-      const device = devices.find(Boolean);
-      return { ...row, Activated: Boolean(device), DeviceName: device?.['SdvName'], DevicePlatform: device?.['SdvPlatform'], DeviceLastSeenAt: device?.['SdvLastSeenAt'] };
-    }));
+    return Promise.all(
+      rows.map(async (row) => {
+        // Suspended devices still occupy the terminal until revoked. Both queries are bounded;
+        // revoked history cannot hide the current device behind a page boundary.
+        const devices = await Promise.all(
+          ['active', 'suspect'].map(async (status) => {
+            const params = new URLSearchParams({
+              terminalUUID: String(row['PtmUUID']),
+              status,
+              limit: '1',
+              offset: '0',
+            });
+            const response = await this.api.get<{ data: { items: ConfigurableCrudRecord[] } }>(
+              `pos/devices?${params}`,
+            );
+            return response.data.items[0];
+          }),
+        );
+        if (abortSignal?.aborted)
+          throw new DOMException('List request no longer current', 'AbortError');
+        const device = devices.find(Boolean);
+        return {
+          ...row,
+          Activated: Boolean(device),
+          DeviceName: device?.['SdvName'],
+          DevicePlatform: device?.['SdvPlatform'],
+          DeviceLastSeenAt: device?.['SdvLastSeenAt'],
+        };
+      }),
+    );
   }
 }
