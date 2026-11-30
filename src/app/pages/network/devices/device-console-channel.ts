@@ -102,6 +102,11 @@ export class DeviceConsoleChannel {
     if (!this.readOnly()) this.session?.input(data);
   }
 
+  /** Keeps the terminal from closing as idle while the operator works in the assistant. */
+  activity() {
+    if (!this.readOnly() && this.state() === 'ready') this.session?.activity();
+  }
+
   resize(size: { cols: number; rows: number }) {
     if (!this.readOnly()) this.session?.resize(size);
   }
