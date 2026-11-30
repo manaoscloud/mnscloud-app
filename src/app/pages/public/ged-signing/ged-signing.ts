@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Component, DestroyRef, effect, inject, resource, signal } from '@angular/core';
+import { Component, DestroyRef, inject, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
@@ -11,7 +11,14 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { resolveApiUrl } from '../../../shared/runtime/app-runtime-config';
-import { gedPublicSignatureActionBody, gedPublicSignatureErrorKey } from '../../ged/signature-helpers';
+import { silentErrorsContext } from '../../../core/interceptors/silent-errors';
+import { gedSigningToken } from '../../../shared/ged/signing-token';
+import {
+  gedPublicSignatureActionBody,
+  gedPublicSignatureErrorKey,
+  gedSha256Hex,
+  gedSignerStateKey,
+} from '../../ged/signature-helpers';
 
 export interface GedSigningView {
   request: string;
@@ -39,13 +46,6 @@ const TOKEN_HEADER = 'X-GED-Signature-Token';
 
 function tokenHeaders(token: string): HttpHeaders {
   return new HttpHeaders({ [TOKEN_HEADER]: token });
-}
-
-/** Reads the token from the URL fragment and strips it from the address bar. */
-export function takeGedSigningToken(): string {
-  const token = decodeURIComponent(window.location.hash.replace(/^#\/?/, '')).trim();
-  if (token) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
-  return token;
 }
 
 /** Public signing page of the native GED signature (`/sign/ged#<token>`, no sign-in). */
@@ -109,7 +109,7 @@ export function takeGedSigningToken(): string {
                 {{ 'ged.public.sign.verifyLink' | transloco }}
               </a>
             </div>
-          } @else if (view.value(); as data) {
+          } @else if (view.hasValue() && view.value(); as data) {
             <div class="space-y-6">
               <div class="border-b border-slate-200 pb-4">
                 <p class="text-sm text-slate-600">
@@ -142,20 +142,40 @@ export function takeGedSigningToken(): string {
                 }
               </div>
 
-              @if (documentUrl(); as url) {
-                <iframe
-                  class="w-full border border-slate-200 rounded-md"
-                  style="height: 70vh"
-                  [src]="url"
-                  [title]="data.title"
-                ></iframe>
-              } @else if (documentFailed()) {
-                <p class="text-sm text-red-700" role="alert">
-                  {{ 'ged.public.sign.documentFailed' | transloco }}
-                </p>
-              } @else {
-                <mat-spinner diameter="32"></mat-spinner>
-              }
+              <div class="space-y-2">
+                <div class="flex flex-wrap items-center gap-3">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="opening()"
+                    (click)="openDocument(data)"
+                  >
+                    <mat-icon>description</mat-icon>
+                    {{ 'ged.public.sign.open' | transloco }}
+                  </button>
+                  @if (opened(); as doc) {
+                    <a
+                      class="text-sm underline"
+                      [href]="doc.url"
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      {{ 'ged.public.sign.openAgain' | transloco }}
+                    </a>
+                  }
+                  @if (data.document.pageCount) {
+                    <span class="text-xs text-slate-500">
+                      {{ 'ged.public.sign.pages' | transloco }}: {{ data.document.pageCount }}
+                    </span>
+                  }
+                </div>
+                @if (!opened() && !documentErrorKey()) {
+                  <p class="text-xs text-slate-600">{{ 'ged.public.sign.openFirst' | transloco }}</p>
+                }
+                @if (documentErrorKey(); as key) {
+                  <p class="text-sm text-red-700" role="alert">{{ key | transloco }}</p>
+                }
+              </div>
 
               <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
                 <h3 class="text-sm font-semibold text-slate-700 uppercase tracking-wider mb-2">
@@ -251,7 +271,7 @@ export function takeGedSigningToken(): string {
                         mat-flat-button
                         color="primary"
                         type="button"
-                        [disabled]="!agreed() || submitting() || !documentUrl()"
+                        [disabled]="!agreed() || submitting() || !opened()"
                         (click)="act('sign', data)"
                       >
                         {{ 'ged.public.sign.sign' | transloco }}
@@ -272,19 +292,18 @@ export class GedSigningPage {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
 
-  /**
-   * The link is `/sign/ged#<token>`: the fragment never reaches server or edge logs. It is read once,
-   * removed from the address bar and kept in memory only.
-   */
-  readonly token = signal(takeGedSigningToken());
+  /** Captured from the URL fragment before the app started (`main.ts`); memory only. */
+  readonly token = signal(gedSigningToken());
   readonly agreed = signal(false);
   readonly declining = signal(false);
   readonly reason = signal('');
   readonly submitting = signal(false);
+  readonly opening = signal(false);
   readonly errorKey = signal<string | null>(null);
+  readonly documentErrorKey = signal<string | null>(null);
   readonly done = signal<GedSigningView | null>(null);
-  readonly documentUrl = signal<SafeResourceUrl | null>(null);
-  readonly documentFailed = signal(false);
+  /** The PDF the browser received: object URL to open again and the SHA-256 of its bytes. */
+  readonly opened = signal<{ url: SafeUrl; sha256: string } | null>(null);
   private objectUrl: string | null = null;
 
   readonly view = resource({
@@ -294,36 +313,14 @@ export class GedSigningPage {
       const response = await firstValueFrom(
         this.http.get<{ data: GedSigningView }>(resolveApiUrl('public/ged/signatures/session'), {
           headers: tokenHeaders(params.token),
+          context: silentErrorsContext(),
         }),
       );
       return response.data;
     },
   });
 
-  /** The PDF is fetched as a blob: the edge CSP lets the page frame only itself and `blob:`. */
-  private readonly documentBlob = resource({
-    params: () => (this.view.value() ? { token: this.token(), sha: this.view.value()?.document.sha256 } : undefined),
-    loader: async ({ params }) =>
-      firstValueFrom(
-        this.http.get(resolveApiUrl('public/ged/signatures/session/document'), {
-          headers: tokenHeaders(params.token),
-          responseType: 'blob',
-        }),
-      ),
-  });
-
   constructor() {
-    effect(() => {
-      this.revoke();
-      const blob = this.documentBlob.value();
-      this.documentFailed.set(Boolean(this.documentBlob.error()));
-      if (!blob) {
-        this.documentUrl.set(null);
-        return;
-      }
-      this.objectUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
-      this.documentUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.objectUrl));
-    });
     this.destroyRef.onDestroy(() => this.revoke());
   }
 
@@ -332,9 +329,7 @@ export class GedSigningPage {
   }
 
   signerStateKey(state: string): string {
-    return state === 'signed' || state === 'declined'
-      ? `ged.signature.signerState.${state}`
-      : 'ged.signature.signerState.pending';
+    return gedSignerStateKey(state);
   }
 
   closedKey(data: GedSigningView): string {
@@ -343,33 +338,90 @@ export class GedSigningPage {
     return 'ged.public.sign.closed';
   }
 
+  /**
+   * Downloads the PDF (the API records the opening), hashes the bytes received and offers them
+   * for download/open. Assinar needs this hash: it is the `seenSha256` sent back.
+   */
+  async openDocument(data: GedSigningView): Promise<void> {
+    if (this.opening()) return;
+    this.opening.set(true);
+    this.documentErrorKey.set(null);
+    try {
+      const blob = await firstValueFrom(
+        this.http.get(resolveApiUrl('public/ged/signatures/session/document'), {
+          headers: tokenHeaders(this.token()),
+          context: silentErrorsContext(),
+          responseType: 'blob',
+        }),
+      );
+      const sha256 = await gedSha256Hex(blob);
+      this.revoke();
+      this.objectUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+      this.opened.set({ url: this.sanitizer.bypassSecurityTrustUrl(this.objectUrl), sha256 });
+      this.download(this.objectUrl, data.title);
+    } catch (error) {
+      this.opened.set(null);
+      this.documentErrorKey.set(await documentErrorKeyOf(error));
+    } finally {
+      this.opening.set(false);
+    }
+  }
+
   async act(action: 'sign' | 'decline', data: GedSigningView): Promise<void> {
-    if (this.submitting() || (action === 'sign' && (!this.agreed() || !this.documentUrl()))) return;
+    const seen = this.opened()?.sha256 ?? '';
+    if (this.submitting() || (action === 'sign' && (!this.agreed() || !seen))) return;
     this.submitting.set(true);
     this.errorKey.set(null);
     try {
-      const body = gedPublicSignatureActionBody(action, data.document.sha256, this.reason());
+      const body = gedPublicSignatureActionBody(action, seen, this.reason());
       const response = await firstValueFrom(
         this.http.post<{ data: GedSigningView }>(
           resolveApiUrl('public/ged/signatures/session/action'),
           body,
-          { headers: tokenHeaders(this.token()) },
+          { headers: tokenHeaders(this.token()), context: silentErrorsContext() },
         ),
       );
       this.done.set(response.data);
     } catch (error) {
       this.errorKey.set(gedPublicSignatureErrorKey(error));
       if ((error as { status?: number })?.status === 409) {
+        // The document changed or the request closed: read the current file again before signing.
         this.agreed.set(false);
-        this.view.reload();
+        this.revoke();
+        this.opened.set(null);
       }
     } finally {
       this.submitting.set(false);
     }
   }
 
+  private download(url: string, title: string): void {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${title.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 100) || 'document'}.pdf`;
+    link.rel = 'noopener';
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
   private revoke(): void {
     if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
     this.objectUrl = null;
   }
+}
+
+/** A failed blob download carries its JSON problem as a Blob: read the API code from it. */
+async function documentErrorKeyOf(error: unknown): Promise<string> {
+  const failure = error as { status?: number; error?: unknown } | null;
+  if (failure?.error instanceof Blob) {
+    try {
+      const body = JSON.parse(await failure.error.text()) as { code?: unknown };
+      return gedPublicSignatureErrorKey({ status: failure.status, error: { code: body.code } });
+    } catch {
+      /* not a problem document */
+    }
+  }
+  return failure?.status === 404 ? 'ged.public.sign.error.invalid' : 'ged.public.sign.documentFailed';
 }

@@ -13,6 +13,7 @@ import { gedRetentionErrorMessage } from '../../shared/ged/ged-retention-error';
 import { ReportProblemButtonComponent } from '../../shared/support-report-dialog/report-problem-button';
 import {
   gedSignatureStateText,
+  gedSignerMethodKey,
   gedSignerResendable,
   gedSignerStateKey,
   gedSignerStatuses,
@@ -85,7 +86,7 @@ export type GedSignatureSignersDialogData = {
                     }
                     @if (signer.method) {
                       <dt>{{ 'ged.signature.signerMethod' | transloco }}</dt>
-                      <dd>{{ signer.method }}</dd>
+                      <dd>{{ methodKey(signer) | transloco }}</dd>
                     }
                   </dl>
                   @if (data.canResend && resendable(view.state, signer)) {
@@ -169,6 +170,10 @@ export class GedSignatureSignersDialogComponent {
 
   stateKey(signer: GedSignerStatus): string {
     return gedSignerStateKey(signer.state);
+  }
+
+  methodKey(signer: GedSignerStatus): string {
+    return gedSignerMethodKey(signer.method);
   }
 
   stateText(state: string): string {

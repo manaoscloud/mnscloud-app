@@ -6,6 +6,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ActivatedRoute } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
+import { silentErrorsContext } from '../../../core/interceptors/silent-errors';
 import { resolveApiUrl } from '../../../shared/runtime/app-runtime-config';
 import {
   gedSignatureLevelKey,
@@ -49,7 +50,7 @@ export interface GedVerificationData {
                 {{ 'ged.public.verify.notFound' | transloco }}
               </h3>
             </div>
-          } @else if (verification.value(); as data) {
+          } @else if (verification.hasValue() && verification.value(); as data) {
             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div>
                 <dt class="font-semibold">{{ 'Status' | transloco }}</dt>
@@ -116,6 +117,7 @@ export class GedVerifyPage {
       const response = await firstValueFrom(
         this.http.get<{ data: GedVerificationData }>(
           resolveApiUrl(`public/ged/signatures/verify/${encodeURIComponent(params.code)}`),
+          { context: silentErrorsContext() },
         ),
       );
       return response.data;

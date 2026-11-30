@@ -277,11 +277,17 @@ export function gedSignatureEmailFailures(response: unknown): number {
 
 /** Translation key of the public signing/verification error for an HTTP status and API code. */
 export function gedPublicSignatureErrorKey(error: unknown): string {
-  const failure = error as { status?: number; error?: { code?: unknown } } | null;
+  // A resource wraps a thrown non-Error (an HttpErrorResponse) and keeps it as `cause`.
+  const wrapped = error as { cause?: unknown } | null;
+  const failure = (wrapped?.cause ?? error) as {
+    status?: number;
+    error?: { code?: unknown };
+  } | null;
   const code = failure?.error?.code;
   if (code === 'GED_SIGNATURE_DOCUMENT_CHANGED') return 'ged.public.sign.error.changed';
   if (code === 'GED_SIGNATURE_DOCUMENT_NOT_OPENED') return 'ged.public.sign.error.notOpened';
   if (code === 'GED_SIGNATURE_DOCUMENT_UNSUPPORTED') return 'ged.public.sign.error.unsupported';
+  if (code === 'GED_SIGNATURE_DOCUMENT_UNAVAILABLE') return 'ged.public.sign.error.unavailable';
   if (failure?.status === 404 || code === 'GED_SIGNATURE_LINK_INVALID') {
     return 'ged.public.sign.error.invalid';
   }
@@ -298,4 +304,17 @@ export function gedPublicSignatureActionBody(
   if (action === 'sign') return { action, seenSha256 };
   const text = reason.trim().slice(0, 500);
   return text ? { action, reason: text } : { action };
+}
+
+/** Translation key of a signer method (`email-link` or `portal`). */
+export function gedSignerMethodKey(method: string | null): string {
+  return method === 'portal'
+    ? 'ged.signature.signerMethod.portal'
+    : 'ged.signature.signerMethod.email-link';
+}
+
+/** Lowercase hex SHA-256 of the bytes the browser received. */
+export async function gedSha256Hex(blob: Blob): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
