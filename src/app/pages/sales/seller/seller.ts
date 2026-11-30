@@ -7,7 +7,12 @@ import {
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
-import { confirmedPost, HrPageOps, showHrSecret } from '../../hr/hr-crud-shared';
+import { showHrSecret } from '../../hr/hr-crud-shared';
+
+/** Text of a scalar form or row value (objects and empty values become ''). */
+function textOf(value: unknown): string {
+  return typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
+}
 
 const ENDPOINT = 'sale/sellers';
 
@@ -141,12 +146,12 @@ const config = defineCrud({
   payload: (values, editing) => ({
     ...(editing ? { revision: Number(values['revision']) } : {}),
     employeeUUID: values['employeeUUID'],
-    ...(String(values['code'] ?? '').trim() ? { code: String(values['code']).trim() } : {}),
+    ...(textOf(values['code']) ? { code: textOf(values['code']) } : {}),
     profile: values['profile'],
     maxDiscountPercent: Number(values['maxDiscountPercent'] ?? 0),
     commissionPercent: Number(values['commissionPercent'] ?? 0),
     status: Number(values['status'] ?? 1),
-    notes: String(values['notes'] ?? '').trim() || null,
+    notes: textOf(values['notes']) || null,
   }),
 });
 
@@ -158,14 +163,6 @@ const config = defineCrud({
   styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class SaleSellerPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
-  private readonly ops: HrPageOps = {
-    confirm: (title, message, label) => this.confirmAction(title, message, label),
-    post: (path, body) => this.api.post(path, body),
-    success: (message) => this.snack.success(this.t(message)),
-    failure: (error, fallback) => this.snack.error(this.t(this.errorMessage(error) || fallback)),
-    refresh: () => this.refreshList(),
-  };
-
   constructor() {
     super(config);
   }
@@ -177,15 +174,7 @@ export class SaleSellerPage extends ConfigurableCrudPageBase<ConfigurableCrudRec
     const uuid = this.recordUUID(row);
     if (!uuid) return;
     if (action.key === 'endSessions') {
-      await confirmedPost(
-        this.ops,
-        'End sessions',
-        'Sign the seller out of the POS on every device? They must sign in again with the PIN.',
-        `${ENDPOINT}/${uuid}/sessions/revoke`,
-        {},
-        'Seller sessions ended.',
-        'Failed to end the sessions.',
-      );
+      await this.endSessions(uuid);
       return;
     }
     if (action.key !== 'generatePin') return;
@@ -203,14 +192,30 @@ export class SaleSellerPage extends ConfigurableCrudPageBase<ConfigurableCrudRec
         'Seller PIN',
         'Give this PIN to the seller securely. It is used with the seller code at the POS and is not shown again; the seller changes it at the first sign-in.',
         [
-          { label: 'Seller', value: String(row['EmployeeName'] ?? ''), translate: false },
-          { label: 'Code', value: String(row['Code'] ?? ''), monospace: true, translate: false },
+          { label: 'Seller', value: textOf(row['EmployeeName']), translate: false },
+          { label: 'Code', value: textOf(row['Code']), monospace: true, translate: false },
         ],
         response?.data?.Pin ?? '',
         'PIN',
       );
     } catch (error) {
       this.snack.error(this.t(this.errorMessage(error) || 'Failed to generate the PIN.'));
+    }
+  }
+
+  private async endSessions(uuid: string): Promise<void> {
+    const confirmed = await this.confirmAction(
+      'End sessions',
+      'Sign the seller out of the POS on every device? They must sign in again with the PIN.',
+      'End sessions',
+    );
+    if (!confirmed) return;
+    try {
+      await this.api.post(`${ENDPOINT}/${uuid}/sessions/revoke`, {});
+      this.snack.success(this.t('Seller sessions ended.'));
+      this.refreshList();
+    } catch (error) {
+      this.snack.error(this.t(this.errorMessage(error) || 'Failed to end the sessions.'));
     }
   }
 }

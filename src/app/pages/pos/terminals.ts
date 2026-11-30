@@ -262,7 +262,11 @@ export class PosTerminalsPage extends ConfigurableCrudPageBase<ConfigurableCrudR
           'Activation code',
           'Type this code in the POS of the device within 15 minutes. It works once; a new code replaces it.',
           [
-            { label: 'Terminal', value: String(row['PtmName'] ?? ''), translate: false },
+            {
+              label: 'Terminal',
+              value: typeof row['PtmName'] === 'string' ? row['PtmName'] : '',
+              translate: false,
+            },
             { label: 'Expires at', value: item.ExpiresAt ?? '', kind: 'datetime' },
           ],
           item.ActivationCode ?? '',
