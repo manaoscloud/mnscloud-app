@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "8b8a11da4383",
+  "version": "dbe9850d3639",
   "language": "pt-BR",
   "entries": [
     {
@@ -13598,6 +13598,14 @@
           "help": ""
         }
       ]
+    },
+    {
+      "route": "/user/connected-apps",
+      "menuPath": "Usuário › Aplicativos",
+      "scope": "tenant",
+      "title": "Aplicativos",
+      "description": "Consulte e revogue os aplicativos externos autorizados a acessar a MNSCloud via OAuth.",
+      "fields": []
     },
     {
       "route": "/user/notifications",
