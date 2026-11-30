@@ -36,6 +36,7 @@ import {
   RemoteProposal,
   aiErrorKey,
   assistEntries,
+  groupExecEntries,
   assistRequestErrorKey,
   assistThinking,
   canApprove,
@@ -123,7 +124,7 @@ export type RunbookRequest = {
       }
       /* Only the chat scrolls: the head, the mode switch and the composer keep their size while the
          conversation grows (a flex column shrinks every child by default). */
-      :host > :not(.scroll) {
+      :host > :not(.scroll-wrap) {
         flex-shrink: 0;
       }
       .head {
@@ -233,18 +234,44 @@ export type RunbookRequest = {
         gap: 10px;
         padding-top: 6px;
       }
+      /* The chat never shrinks below its content: only .scroll clips and scrolls it. */
       .chat {
+        flex: none;
         display: flex;
         flex-direction: column;
         gap: 10px;
       }
+      /* Own scroll layer with layout and paint containment: new stream events repaint only this
+         box, and the browser never reuses a stale paint of the list (overlapping replies). */
       .scroll {
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;
+        overflow-anchor: none;
+        contain: content;
+        isolation: isolate;
         display: flex;
         flex-direction: column;
         gap: 10px;
+      }
+      .scroll-wrap {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .jump {
+        position: absolute;
+        right: 12px;
+        bottom: 8px;
+        z-index: 1;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      }
+      @media (max-width: 1280px) {
+        .focus-toggle {
+          display: none;
+        }
       }
       h3 {
         margin: 4px 0 0;
@@ -326,6 +353,13 @@ export type RunbookRequest = {
         display: flex;
         flex-direction: column;
         gap: 6px;
+      }
+      /* A <details> card is a block (a flex <details> can lose its content height in Chromium). */
+      details.card {
+        display: block;
+      }
+      details.card > * + * {
+        margin-top: 6px;
       }
       .card summary {
         cursor: pointer;
@@ -429,6 +463,21 @@ export type RunbookRequest = {
             'support.remote.ai.mode.' + mode() | transloco
           }}</span>
         }
+        <button
+          mat-icon-button
+          type="button"
+          class="focus-toggle"
+          (click)="focusToggled.emit()"
+          [attr.aria-pressed]="focusMode()"
+          [matTooltip]="
+            (focusMode() ? 'support.remote.ai.focusOff' : 'support.remote.ai.focusOn') | transloco
+          "
+          [attr.aria-label]="
+            (focusMode() ? 'support.remote.ai.focusOff' : 'support.remote.ai.focusOn') | transloco
+          "
+        >
+          <mat-icon>{{ focusMode() ? 'close_fullscreen' : 'open_in_full' }}</mat-icon>
+        </button>
         <button
           mat-icon-button
           type="button"
@@ -728,178 +777,163 @@ export type RunbookRequest = {
         </div>
       </details>
     }
-    <div class="scroll" #scroll (scroll)="onScroll()">
-      <div class="chat" aria-live="polite">
-        @if (!entries().length && !thinking()) {
-          <div class="start">
-            <span class="start-icon"><mat-icon>smart_toy</mat-icon></span>
-            <span>{{
-              (canAssist() ? 'support.remote.ai.empty' : 'support.remote.ai.emptyReadOnly')
-                | transloco
-            }}</span>
-            @if (canAssist() && !closed()) {
-              <div class="suggestions">
-                @for (key of suggestions; track key) {
-                  <button type="button" class="suggestion" (click)="suggest(key)">
-                    {{ key | transloco }}
-                  </button>
-                }
-              </div>
-            }
-          </div>
-        }
-        @for (entry of entries(); track entry.seq) {
-          @if (entry.type === 'request') {
-            <div class="bubble user" data-report-mask>
-              {{ entry.text }}
-              <span class="when">{{ entry.date | mnsDateTime: 'short' : 'short' }}</span>
-            </div>
-          } @else if (entry.type === 'reply') {
-            <div class="bubble assistant" data-report-mask>
-              @for (block of replyBlocks(entry.text); track $index) {
-                @if (block.kind === 'paragraph') {
-                  <p>
-                    @for (line of block.lines; track $index) {
-                      @if (!$first) {
-                        <br />
-                      }
-                      <ng-container
-                        *ngTemplateOutlet="inline; context: { $implicit: line }"
-                      ></ng-container>
-                    }
-                  </p>
-                } @else if (block.kind === 'ordered') {
-                  <ol>
-                    @for (item of block.items; track $index) {
-                      <li>
-                        <ng-container
-                          *ngTemplateOutlet="inline; context: { $implicit: item }"
-                        ></ng-container>
-                      </li>
-                    }
-                  </ol>
-                } @else {
-                  <ul>
-                    @for (item of block.items; track $index) {
-                      <li>
-                        <ng-container
-                          *ngTemplateOutlet="inline; context: { $implicit: item }"
-                        ></ng-container>
-                      </li>
-                    }
-                  </ul>
-                }
-              }
-              <span class="when">{{ entry.date | mnsDateTime: 'short' : 'short' }}</span>
-            </div>
-          } @else if (entry.type === 'error') {
-            <div class="notice" role="alert">
-              <mat-icon>error</mat-icon>
-              <span>
-                {{ errorKey(entry.code) | transloco }}
-                {{ 'support.remote.ai.manualStillAvailable' | transloco }}
-                @if (entry.code === 'AI_NOT_CONFIGURED') {
-                  <span class="notice-hint">
-                    @if (canManageAi()) {
-                      {{ 'support.remote.ai.notConfigured.master' | transloco }}
-                      <a routerLink="/settings/ai/features">{{
-                        'support.remote.ai.notConfigured.open' | transloco
-                      }}</a>
-                    } @else {
-                      {{ 'support.remote.ai.notConfigured.tenant' | transloco }}
-                    }
-                  </span>
-                }
-              </span>
-            </div>
-          } @else if (entry.type === 'suggest') {
-            <div class="card">
-              <div class="card-head">
-                <strong
-                  ><mat-icon>checklist</mat-icon>
-                  {{ 'support.remote.runbooks.suggest.title' | transloco }}</strong
-                >
-              </div>
-              <div data-report-mask>{{ entry.name }} · {{ entry.device }}</div>
-              @for (param of paramList(entry.params); track param[0]) {
-                <div class="cmd" data-report-mask>{{ param[0] }} = {{ param[1] }}</div>
-              }
-              <div class="meta">{{ 'support.remote.runbooks.suggest.help' | transloco }}</div>
-              @if (technician() && !closed() && canRun() && entry.deviceUUID) {
-                <div class="actions">
-                  <button
-                    mat-flat-button
-                    type="button"
-                    (click)="
-                      runbookRequested.emit({
-                        runbookUUID: entry.runbookUUID,
-                        params: entry.params,
-                        deviceUUID: entry.deviceUUID,
-                      })
-                    "
-                  >
-                    {{ 'support.remote.runbooks.suggest.run' | transloco }}
-                  </button>
+    <div class="scroll-wrap">
+      <div class="scroll" #scroll (scroll)="onScroll()">
+        <div class="chat" aria-live="polite">
+          @if (!entries().length && !thinking()) {
+            <div class="start">
+              <span class="start-icon"><mat-icon>smart_toy</mat-icon></span>
+              <span>{{
+                (canAssist() ? 'support.remote.ai.empty' : 'support.remote.ai.emptyReadOnly')
+                  | transloco
+              }}</span>
+              @if (canAssist() && !closed()) {
+                <div class="suggestions">
+                  @for (key of suggestions; track key) {
+                    <button type="button" class="suggestion" (click)="suggest(key)">
+                      {{ key | transloco }}
+                    </button>
+                  }
                 </div>
               }
             </div>
-          } @else if (entry.type === 'exec') {
-            <details class="card">
-              <summary>
-                <mat-icon>terminal</mat-icon>
-                <strong>{{ entry.device }}</strong>
-                <span
-                  class="status-pill status-chip"
-                  [class]="'status-pill status-chip ' + execChip(entry.status)"
-                  >{{ execStatusKey(entry.status) | transloco }}</span
-                >
-                <span class="meta">
-                  {{
-                    'support.remote.ai.exec.commands' | transloco: { count: entry.commands.length }
-                  }}
-                </span>
-              </summary>
-              @for (command of entry.commands; track $index) {
-                <div class="cmd" data-report-mask>
-                  $ {{ command.command }}
-                  <span class="meta"
-                    >[{{ command.class }}
-                    @if (command.exitCode !== null) {
-                      · {{ 'support.remote.ai.exec.exit' | transloco: { code: command.exitCode } }}
-                    }
-                    @if (command.verdict === 'blocked') {
-                      · {{ 'support.remote.ai.exec.blocked' | transloco }}
-                    }
-                    ]</span
-                  >
-                </div>
-                @if (command.hidden) {
-                  <div class="meta">{{ 'support.remote.ai.exec.hidden' | transloco }}</div>
-                } @else if (command.output) {
-                  <pre data-report-mask>{{ command.output }}</pre>
-                }
-                @if (command.truncated) {
-                  <div class="meta">{{ 'support.remote.ai.exec.truncated' | transloco }}</div>
-                }
-              }
-              @if (entry.omitted) {
-                <div class="meta">
-                  {{ 'support.remote.ai.exec.omitted' | transloco: { count: entry.omitted } }}
-                </div>
-              }
-              @if (entry.error) {
-                <div class="meta" data-report-mask>{{ entry.error }}</div>
-              }
-            </details>
           }
-        }
-        @if (thinking()) {
-          <div class="thinking" role="status">
-            <mat-icon>hourglass_top</mat-icon>
-            {{ 'support.remote.ai.thinking' | transloco }}
-          </div>
-        }
+          @for (entry of chatItems(); track entry.seq) {
+            @if (entry.type === 'execs') {
+              <details class="card">
+                <summary>
+                  <mat-icon>terminal</mat-icon>
+                  <strong>{{
+                    'support.remote.ai.exec.group' | transloco: { count: entry.items.length }
+                  }}</strong>
+                  @for (count of entry.counts; track count.status) {
+                    <span
+                      class="status-pill status-chip"
+                      [class]="'status-pill status-chip ' + execChip(count.status)"
+                      >{{ count.total }} · {{ execStatusKey(count.status) | transloco }}</span
+                    >
+                  }
+                </summary>
+                @for (item of entry.items; track item.seq) {
+                  <ng-container
+                    *ngTemplateOutlet="execCard; context: { $implicit: item }"
+                  ></ng-container>
+                }
+              </details>
+            } @else if (entry.type === 'request') {
+              <div class="bubble user" data-report-mask>
+                {{ entry.text }}
+                <span class="when">{{ entry.date | mnsDateTime: 'short' : 'short' }}</span>
+              </div>
+            } @else if (entry.type === 'reply') {
+              <div class="bubble assistant" data-report-mask>
+                @for (block of replyBlocks(entry.text); track $index) {
+                  @if (block.kind === 'paragraph') {
+                    <p>
+                      @for (line of block.lines; track $index) {
+                        @if (!$first) {
+                          <br />
+                        }
+                        <ng-container
+                          *ngTemplateOutlet="inline; context: { $implicit: line }"
+                        ></ng-container>
+                      }
+                    </p>
+                  } @else if (block.kind === 'ordered') {
+                    <ol>
+                      @for (item of block.items; track $index) {
+                        <li>
+                          <ng-container
+                            *ngTemplateOutlet="inline; context: { $implicit: item }"
+                          ></ng-container>
+                        </li>
+                      }
+                    </ol>
+                  } @else {
+                    <ul>
+                      @for (item of block.items; track $index) {
+                        <li>
+                          <ng-container
+                            *ngTemplateOutlet="inline; context: { $implicit: item }"
+                          ></ng-container>
+                        </li>
+                      }
+                    </ul>
+                  }
+                }
+                <span class="when">{{ entry.date | mnsDateTime: 'short' : 'short' }}</span>
+              </div>
+            } @else if (entry.type === 'error') {
+              <div class="notice" role="alert">
+                <mat-icon>error</mat-icon>
+                <span>
+                  {{ errorKey(entry.code) | transloco }}
+                  {{ 'support.remote.ai.manualStillAvailable' | transloco }}
+                  @if (entry.code === 'AI_NOT_CONFIGURED') {
+                    <span class="notice-hint">
+                      @if (canManageAi()) {
+                        {{ 'support.remote.ai.notConfigured.master' | transloco }}
+                        <a routerLink="/settings/ai/features">{{
+                          'support.remote.ai.notConfigured.open' | transloco
+                        }}</a>
+                      } @else {
+                        {{ 'support.remote.ai.notConfigured.tenant' | transloco }}
+                      }
+                    </span>
+                  }
+                </span>
+              </div>
+            } @else if (entry.type === 'suggest') {
+              <div class="card">
+                <div class="card-head">
+                  <strong
+                    ><mat-icon>checklist</mat-icon>
+                    {{ 'support.remote.runbooks.suggest.title' | transloco }}</strong
+                  >
+                </div>
+                <div data-report-mask>{{ entry.name }} · {{ entry.device }}</div>
+                @for (param of paramList(entry.params); track param[0]) {
+                  <div class="cmd" data-report-mask>{{ param[0] }} = {{ param[1] }}</div>
+                }
+                <div class="meta">{{ 'support.remote.runbooks.suggest.help' | transloco }}</div>
+                @if (technician() && !closed() && canRun() && entry.deviceUUID) {
+                  <div class="actions">
+                    <button
+                      mat-flat-button
+                      type="button"
+                      (click)="
+                        runbookRequested.emit({
+                          runbookUUID: entry.runbookUUID,
+                          params: entry.params,
+                          deviceUUID: entry.deviceUUID,
+                        })
+                      "
+                    >
+                      {{ 'support.remote.runbooks.suggest.run' | transloco }}
+                    </button>
+                  </div>
+                }
+              </div>
+            } @else if (entry.type === 'exec') {
+              <ng-container
+                *ngTemplateOutlet="execCard; context: { $implicit: entry }"
+              ></ng-container>
+            }
+          }
+          @if (thinking()) {
+            <div class="thinking" role="status">
+              <mat-icon>hourglass_top</mat-icon>
+              {{ 'support.remote.ai.thinking' | transloco }}
+            </div>
+          }
+        </div>
       </div>
+      @if (showJump()) {
+        <button mat-flat-button type="button" class="jump" (click)="scrollToEnd()">
+          <mat-icon>arrow_downward</mat-icon>
+          {{ 'support.remote.ai.newReply' | transloco }}
+        </button>
+      }
     </div>
     @if (canAssist() && !closed()) {
       <div class="mns-composer">
@@ -940,8 +974,55 @@ export type RunbookRequest = {
     } @else if (!closed()) {
       <div class="meta">{{ 'support.remote.ai.readOnly' | transloco }}</div>
     }
-    <ng-template #inline let-line
-      >@for (span of spans(line); track $index) {
+    <ng-template #execCard let-entry>
+      <details class="card">
+        <summary>
+          <mat-icon>terminal</mat-icon>
+          <strong>{{ entry.device }}</strong>
+          <span
+            class="status-pill status-chip"
+            [class]="'status-pill status-chip ' + execChip(entry.status)"
+            >{{ execStatusKey(entry.status) | transloco }}</span
+          >
+          <span class="meta">
+            {{ 'support.remote.ai.exec.commands' | transloco: { count: entry.commands.length } }}
+          </span>
+        </summary>
+        @for (command of entry.commands; track $index) {
+          <div class="cmd" data-report-mask>
+            $ {{ command.command }}
+            <span class="meta"
+              >[{{ command.class }}
+              @if (command.exitCode !== null) {
+                · {{ 'support.remote.ai.exec.exit' | transloco: { code: command.exitCode } }}
+              }
+              @if (command.verdict === 'blocked') {
+                · {{ 'support.remote.ai.exec.blocked' | transloco }}
+              }
+              ]</span
+            >
+          </div>
+          @if (command.hidden) {
+            <div class="meta">{{ 'support.remote.ai.exec.hidden' | transloco }}</div>
+          } @else if (command.output) {
+            <pre data-report-mask>{{ command.output }}</pre>
+          }
+          @if (command.truncated) {
+            <div class="meta">{{ 'support.remote.ai.exec.truncated' | transloco }}</div>
+          }
+        }
+        @if (entry.omitted) {
+          <div class="meta">
+            {{ 'support.remote.ai.exec.omitted' | transloco: { count: entry.omitted } }}
+          </div>
+        }
+        @if (entry.error) {
+          <div class="meta" data-report-mask>{{ entry.error }}</div>
+        }
+      </details>
+    </ng-template>
+    <ng-template #inline let-line>
+      @for (span of spans(line); track $index) {
         @if (span.kind === 'strong') {
           <strong>{{ span.text }}</strong>
         } @else if (span.kind === 'code') {
@@ -949,8 +1030,8 @@ export type RunbookRequest = {
         } @else {
           {{ span.text }}
         }
-      }</ng-template
-    >
+      }
+    </ng-template>
   `,
 })
 export class SupportRemoteAssistantComponent {
@@ -971,6 +1052,9 @@ export class SupportRemoteAssistantComponent {
   readonly sessionChanged = output<void>();
   /** The user closed the panel (bottom sheet on narrow screens). */
   readonly closeRequested = output<void>();
+  /** The assistant takes the wide column and the terminal a compact one (wide screens). */
+  readonly focusMode = input(false);
+  readonly focusToggled = output<void>();
   /** "Rodar" on a copilot runbook suggestion: the console opens the run dialog. */
   readonly runbookRequested = output<RunbookRequest>();
 
@@ -981,7 +1065,9 @@ export class SupportRemoteAssistantComponent {
   /** Who can bind the copilot feature to a provider (Settings › AI › Features, platform scope). */
   readonly canManageAi = computed(() => {
     const permissions = this.auth.user()?.permissions ?? [];
-    return permissions.includes('platform.ai.manage') || permissions.includes('platform.master.access');
+    return (
+      permissions.includes('platform.ai.manage') || permissions.includes('platform.master.access')
+    );
   });
   private readonly dialog = inject(MatDialog);
   private readonly transloco = inject(TranslocoService);
@@ -1020,6 +1106,10 @@ export class SupportRemoteAssistantComponent {
 
   readonly mode = computed<AssistMode | 'runbook'>(() => sessionMode(this.session()));
   readonly entries = computed(() => assistEntries(this.events()));
+  /** Chat rows: consecutive device queries of the assistant collapse into one group. */
+  readonly chatItems = computed(() => groupExecEntries(this.entries()));
+  /** "Nova resposta": something arrived while the technician reads further up. */
+  readonly showJump = signal(false);
   readonly thinking = computed(() => assistThinking(this.session(), this.events()));
   readonly hasOpenProposals = computed(() =>
     this.proposals().some((p) => ['proposed', 'approved', 'applying'].includes(p.SrpStatus)),
@@ -1087,15 +1177,19 @@ export class SupportRemoteAssistantComponent {
       this.runbookEventKey();
       untracked(() => void this.loadRunbookState(uuid));
     });
-    // Follow the newest entry or the "thinking" indicator while the user is near the bottom.
+    // Follow the newest entry or the "thinking" indicator while the user is near the bottom; scroll
+    // after the browser laid the new rows out (next frame), never in the middle of a render.
     effect(() => {
       this.entries();
       this.thinking();
       untracked(() =>
-        setTimeout(() => {
+        requestAnimationFrame(() => {
+          if (this.destroyed) return;
           const el = this.scroller()?.nativeElement;
-          if (el && this.nearBottom) el.scrollTop = el.scrollHeight;
-        }, 0),
+          if (!el) return;
+          if (this.nearBottom) el.scrollTop = el.scrollHeight;
+          else this.showJump.set(true);
+        }),
       );
     });
   }
@@ -1119,6 +1213,14 @@ export class SupportRemoteAssistantComponent {
   onScroll() {
     const el = this.scroller()?.nativeElement;
     if (el) this.nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    if (this.nearBottom) this.showJump.set(false);
+  }
+
+  scrollToEnd() {
+    const el = this.scroller()?.nativeElement;
+    this.nearBottom = true;
+    this.showJump.set(false);
+    if (el) el.scrollTop = el.scrollHeight;
   }
   canRejectIt = canReject;
 

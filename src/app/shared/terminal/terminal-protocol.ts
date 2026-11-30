@@ -17,6 +17,12 @@ export type TerminalSize = { cols: number; rows: number };
 /** Ping frame (keeps idle proxies from closing the socket). */
 export const TERMINAL_PING = '2';
 
+/**
+ * Activity frame of the remote support console: the operator works in the same support session
+ * (AI assistant), so the gateway restarts the terminal idle time. Older gateways drop it.
+ */
+export const TERMINAL_ACTIVITY = '5';
+
 /** Seconds between pings. */
 export const TERMINAL_PING_SECONDS = 30;
 

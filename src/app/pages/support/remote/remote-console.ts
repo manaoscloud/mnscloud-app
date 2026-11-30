@@ -7,7 +7,16 @@ import {
   RemoteLaunch,
   canRemote,
 } from './remote-context';
-import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ComponentType } from '@angular/cdk/portal';
 import { Observable, firstValueFrom } from 'rxjs';
@@ -97,7 +106,34 @@ type UiState = {
   extra: string[];
   /** Assistant panel open (per browser, all sessions). */
   assistant?: boolean;
+  /** Assistant column width in px (wide screens) and bottom sheet height in vh (narrow screens). */
+  assistantWidth?: number;
+  assistantHeight?: number;
+  /** The assistant takes the wide column and the terminal a compact one. */
+  assistantFocus?: boolean;
 };
+
+/** Limits of the assistant resize handle. */
+export const ASSISTANT_WIDTH = { min: 300, max: 720, default: 400 } as const;
+export const ASSISTANT_HEIGHT = { min: 40, max: 90, default: 70 } as const;
+
+/** Event kinds that mean the technician is working with the assistant (keeps the terminal alive). */
+const ASSIST_ACTIVITY_KINDS = new Set(['ai_request', 'ai_reply', 'ai_exec', 'ai_error']);
+export function assistActivityMark(events: readonly { SreKind?: unknown; SreSeq?: unknown }[]) {
+  let mark = 0;
+  for (const event of events) {
+    if (ASSIST_ACTIVITY_KINDS.has(String(event.SreKind)))
+      mark = Math.max(mark, Number(event.SreSeq) || 0);
+  }
+  return mark;
+}
+
+export function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0
+    ? Math.min(max, Math.max(min, Math.round(number)))
+    : fallback;
+}
 
 type TimelineItem = {
   seq: number;
@@ -318,13 +354,69 @@ const EVENT_ICONS: Record<string, string> = {
         flex: 1 1 auto;
         min-height: 0;
       }
+      /* The assistant width comes from the resize handle; the terminal keeps at least 280px. */
       .workspace.with-assistant {
-        grid-template-columns: minmax(260px, 340px) minmax(0, 1fr) minmax(300px, 380px);
+        grid-template-columns:
+          minmax(260px, 340px) minmax(280px, 1fr)
+          clamp(300px, var(--assistant-width, 400px), max(300px, calc(100% - 640px)));
+      }
+      .workspace.with-assistant.assistant-focus {
+        grid-template-columns: minmax(260px, 340px) minmax(280px, 360px) minmax(0, 1fr);
+      }
+      .panel.assistant {
+        position: relative;
+      }
+      /* Drag handle on the left edge of the assistant (top edge on the bottom sheet). */
+      .resize {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -14px;
+        width: 12px;
+        cursor: col-resize;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        touch-action: none;
+        z-index: 2;
+        border-radius: 6px;
+      }
+      .resize::before {
+        content: '';
+        width: 4px;
+        height: 48px;
+        border-radius: 2px;
+        background: var(--mat-sys-color-outline-variant);
+      }
+      .resize:hover::before,
+      .resize:focus-visible::before,
+      .resize.dragging::before {
+        background: var(--mat-sys-color-primary);
+      }
+      .resize:focus-visible {
+        outline: 2px solid var(--mat-sys-color-primary);
+      }
+      .workspace.assistant-focus .resize {
+        display: none;
       }
       /* Narrow screens: the assistant is a bottom sheet over the page instead of a third column. */
       @media (max-width: 1280px) {
-        .workspace.with-assistant {
+        .workspace.with-assistant,
+        .workspace.with-assistant.assistant-focus {
           grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+        }
+        .resize {
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: auto;
+          width: auto;
+          height: 14px;
+          cursor: row-resize;
+        }
+        .resize::before {
+          width: 48px;
+          height: 4px;
         }
         .workspace.with-assistant > .assistant {
           position: fixed;
@@ -332,7 +424,7 @@ const EVENT_ICONS: Record<string, string> = {
           right: 0;
           bottom: 0;
           z-index: 20;
-          height: min(70vh, 640px);
+          height: var(--assistant-height, min(70vh, 640px));
           border-radius: 16px 16px 0 0;
           box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.35);
         }
@@ -352,6 +444,9 @@ const EVENT_ICONS: Record<string, string> = {
         }
         .panel {
           min-height: auto;
+        }
+        .resize {
+          display: none;
         }
       }
       /* Each column is a platform card (same surface, radius and border as .app-card). */
@@ -695,7 +790,13 @@ const EVENT_ICONS: Record<string, string> = {
       </div>
     }
     @if (session(); as current) {
-      <div class="workspace" [class.with-assistant]="assistantOpen()">
+      <div
+        class="workspace"
+        [class.with-assistant]="assistantOpen()"
+        [class.assistant-focus]="assistantOpen() && assistantFocus()"
+        [style.--assistant-width]="assistantWidth() + 'px'"
+        [style.--assistant-height]="assistantHeight() + 'vh'"
+      >
         <section class="panel" [attr.aria-label]="'support.remote.timeline' | transloco">
           <div class="session-head">
             <div class="title-row">
@@ -935,7 +1036,24 @@ const EVENT_ICONS: Record<string, string> = {
             class="panel assistant"
             [attr.aria-label]="'support.remote.ai.title' | transloco"
           >
+            <div
+              class="resize"
+              role="separator"
+              tabindex="0"
+              [attr.aria-orientation]="narrow() ? 'horizontal' : 'vertical'"
+              [attr.aria-label]="'support.remote.ai.resize' | transloco"
+              [attr.aria-valuemin]="narrow() ? ASSISTANT_HEIGHT.min : ASSISTANT_WIDTH.min"
+              [attr.aria-valuemax]="narrow() ? ASSISTANT_HEIGHT.max : ASSISTANT_WIDTH.max"
+              [attr.aria-valuenow]="narrow() ? assistantHeight() : assistantWidth()"
+              [matTooltip]="'support.remote.ai.resizeHelp' | transloco"
+              [class.dragging]="resizing()"
+              (pointerdown)="startResize($event)"
+              (dblclick)="resetAssistantSize()"
+              (keydown)="resizeByKey($event)"
+            ></div>
             <mns-support-remote-assistant
+              [focusMode]="assistantFocus()"
+              (focusToggled)="toggleAssistantFocus()"
               [sessionUUID]="text(current['SrsUUID'])"
               [session]="current"
               [events]="events()"
@@ -982,6 +1100,17 @@ export class SupportRemoteConsolePage {
   readonly activeDevice = signal('');
   readonly note = signal('');
   readonly assistantOpen = signal(false);
+  readonly ASSISTANT_WIDTH = ASSISTANT_WIDTH;
+  readonly ASSISTANT_HEIGHT = ASSISTANT_HEIGHT;
+  readonly assistantWidth = signal<number>(ASSISTANT_WIDTH.default);
+  readonly assistantHeight = signal<number>(ASSISTANT_HEIGHT.default);
+  readonly assistantFocus = signal(false);
+  readonly resizing = signal(false);
+  /** Narrow screens: the assistant is a bottom sheet resized by height. */
+  readonly narrow = signal(false);
+  private readonly terminalRef = viewChild(SupportRemoteTerminalComponent);
+  /** Last assistant event seen per session: a newer one keeps the device terminal from idling. */
+  private assistMark = { session: '', seq: 0 };
 
   readonly session = computed(() => this.detail()?.session ?? null);
   readonly devices = computed(() => this.detail()?.devices ?? []);
@@ -1060,7 +1189,43 @@ export class SupportRemoteConsolePage {
       const uuid = this.selected();
       untracked(() => void this.openSession(uuid));
     });
-    this.assistantOpen.set(this.ui().assistant === true);
+    const saved = this.ui();
+    this.assistantOpen.set(saved.assistant === true);
+    this.assistantWidth.set(
+      clampNumber(
+        saved.assistantWidth,
+        ASSISTANT_WIDTH.min,
+        ASSISTANT_WIDTH.max,
+        ASSISTANT_WIDTH.default,
+      ),
+    );
+    this.assistantHeight.set(
+      clampNumber(
+        saved.assistantHeight,
+        ASSISTANT_HEIGHT.min,
+        ASSISTANT_HEIGHT.max,
+        ASSISTANT_HEIGHT.default,
+      ),
+    );
+    this.assistantFocus.set(saved.assistantFocus === true);
+    const media = typeof matchMedia === 'function' ? matchMedia('(max-width: 1280px)') : null;
+    if (media) {
+      this.narrow.set(media.matches);
+      const onMedia = (event: MediaQueryListEvent) => this.narrow.set(event.matches);
+      media.addEventListener('change', onMedia);
+      inject(DestroyRef).onDestroy(() => media.removeEventListener('change', onMedia));
+    }
+    // Work in the assistant (questions, device queries, replies) counts as terminal activity, so the
+    // console of the open device does not close as idle while the technician reads and asks.
+    effect(() => {
+      const session = this.selected();
+      const mark = assistActivityMark(this.events());
+      untracked(() => {
+        const previous = this.assistMark;
+        this.assistMark = { session, seq: mark };
+        if (previous.session === session && mark > previous.seq) this.terminalRef()?.activity();
+      });
+    });
     void this.init();
   }
 
@@ -1099,6 +1264,9 @@ export class SupportRemoteConsolePage {
         devices: raw.devices && typeof raw.devices === 'object' ? raw.devices : {},
         extra: Array.isArray(raw.extra) ? raw.extra.map(text) : [],
         assistant: raw.assistant === true,
+        assistantWidth: Number(raw.assistantWidth) || undefined,
+        assistantHeight: Number(raw.assistantHeight) || undefined,
+        assistantFocus: raw.assistantFocus === true,
       };
     } catch {
       return { selected: '', devices: {}, extra: [] };
@@ -1332,6 +1500,88 @@ export class SupportRemoteConsolePage {
     ) {
       this.selected.set(this.tabs()[0] ? text(this.tabs()[0]['SrsUUID']) : '');
     }
+  }
+
+  toggleAssistantFocus() {
+    const focus = !this.assistantFocus();
+    this.assistantFocus.set(focus);
+    this.saveUi({ assistantFocus: focus });
+  }
+
+  resetAssistantSize() {
+    if (this.narrow()) {
+      this.assistantHeight.set(ASSISTANT_HEIGHT.default);
+      this.saveUi({ assistantHeight: ASSISTANT_HEIGHT.default });
+    } else {
+      this.assistantWidth.set(ASSISTANT_WIDTH.default);
+      this.saveUi({ assistantWidth: ASSISTANT_WIDTH.default });
+    }
+  }
+
+  /** Arrow keys move the handle 20px (2vh on the bottom sheet). */
+  resizeByKey(event: KeyboardEvent) {
+    const narrow = this.narrow();
+    const keys: Record<string, number> = narrow
+      ? { ArrowUp: 2, ArrowDown: -2 }
+      : { ArrowLeft: 20, ArrowRight: -20 };
+    const step = keys[event.key];
+    if (step === undefined) return;
+    event.preventDefault();
+    if (narrow) this.setAssistantHeight(this.assistantHeight() + step, true);
+    else this.setAssistantWidth(this.assistantWidth() + step, true);
+  }
+
+  startResize(event: PointerEvent) {
+    if (event.button !== 0 || this.assistantFocus()) return;
+    const handle = event.currentTarget as HTMLElement;
+    const narrow = this.narrow();
+    const start = narrow ? event.clientY : event.clientX;
+    const startSize = narrow ? this.assistantHeight() : this.assistantWidth();
+    const viewport = window.innerHeight || 1;
+    handle.setPointerCapture?.(event.pointerId);
+    this.resizing.set(true);
+    event.preventDefault();
+    const move = (ev: PointerEvent) => {
+      if (narrow)
+        this.setAssistantHeight(startSize + ((start - ev.clientY) / viewport) * 100, false);
+      else this.setAssistantWidth(startSize + (start - ev.clientX), false);
+    };
+    const end = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', end);
+      handle.removeEventListener('pointercancel', end);
+      this.resizing.set(false);
+      this.saveUi(
+        narrow
+          ? { assistantHeight: this.assistantHeight() }
+          : { assistantWidth: this.assistantWidth() },
+      );
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+  }
+
+  private setAssistantWidth(value: number, save: boolean) {
+    const width = clampNumber(
+      value,
+      ASSISTANT_WIDTH.min,
+      ASSISTANT_WIDTH.max,
+      ASSISTANT_WIDTH.default,
+    );
+    this.assistantWidth.set(width);
+    if (save) this.saveUi({ assistantWidth: width });
+  }
+
+  private setAssistantHeight(value: number, save: boolean) {
+    const height = clampNumber(
+      value,
+      ASSISTANT_HEIGHT.min,
+      ASSISTANT_HEIGHT.max,
+      ASSISTANT_HEIGHT.default,
+    );
+    this.assistantHeight.set(height);
+    if (save) this.saveUi({ assistantHeight: height });
   }
 
   toggleAssistant() {

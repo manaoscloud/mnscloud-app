@@ -279,6 +279,50 @@ export type AssistEntry =
       params: Record<string, string>;
     };
 
+export type ExecEntry = Extract<AssistEntry, { type: 'exec' }>;
+/** Two or more device queries in a row, shown as one collapsed group with a count per status. */
+export type ExecGroup = {
+  type: 'execs';
+  seq: number;
+  items: ExecEntry[];
+  counts: { status: string; total: number }[];
+};
+export type ChatItem = AssistEntry | ExecGroup;
+
+/** Collapses each run of consecutive `exec` entries (two or more) into one group. */
+export function groupExecEntries(entries: readonly AssistEntry[]): ChatItem[] {
+  const items: ChatItem[] = [];
+  let run: ExecEntry[] = [];
+  const flush = () => {
+    if (run.length === 1) items.push(run[0]);
+    else if (run.length > 1) {
+      const totals = new Map<string, number>();
+      for (const entry of run) {
+        const status = ['ok', 'blocked', 'timeout'].includes(entry.status)
+          ? entry.status
+          : 'failed';
+        totals.set(status, (totals.get(status) ?? 0) + 1);
+      }
+      items.push({
+        type: 'execs',
+        seq: run[0].seq,
+        items: run,
+        counts: [...totals].map(([status, total]) => ({ status, total })),
+      });
+    }
+    run = [];
+  };
+  for (const entry of entries) {
+    if (entry.type === 'exec') run.push(entry);
+    else {
+      flush();
+      items.push(entry);
+    }
+  }
+  flush();
+  return items;
+}
+
 function execCommands(raw: unknown): ExecCommand[] {
   if (!Array.isArray(raw)) return [];
   return raw.map((item) => {
