@@ -589,7 +589,7 @@ function showRemediation(finding: ConfigurableCrudRecord) {
   remediationDialog?.(finding);
 }
 
-const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
+export const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
   vulnerabilities: defineCrud({
     ...readOnly,
     endpoint: 'cyber-security/vulnerabilities',
@@ -1013,8 +1013,69 @@ const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
     pageDescription: 'Agents, protection state, CrowdSec and bouncer health.',
     serverSidePagination: true,
     statusFilter: false,
+    listFilters: [
+      {
+        key: 'protectionStatus',
+        label: 'Protection',
+        type: 'select',
+        span: 1,
+        translateOptions: true,
+        options: [
+          { value: 'none', label: 'cyberSecurity.serverFilter.unprotected' },
+          ...options(['pending', 'protected', 'partial', 'error']),
+        ],
+      },
+      {
+        key: 'health',
+        label: 'Health',
+        type: 'select',
+        span: 1,
+        translateOptions: true,
+        options: [
+          { value: 'issue', label: 'cyberSecurity.serverFilter.issue' },
+          { value: 'ok', label: 'OK' },
+        ],
+      },
+      {
+        key: 'jobStatus',
+        label: 'Last job',
+        type: 'select',
+        span: 1,
+        translateOptions: true,
+        options: [
+          { value: 'none', label: 'cyberSecurity.serverFilter.noJob' },
+          ...options(['pending', 'leased', 'running', 'success', 'failed', 'cancelled']),
+        ],
+      },
+      {
+        key: 'connection',
+        label: 'cyberSecurity.serverConnection',
+        type: 'select',
+        span: 1,
+        translateOptions: true,
+        options: options(['online', 'offline']),
+      },
+      {
+        key: 'profileUUID',
+        label: 'Profile',
+        type: 'search-select',
+        span: 1,
+        remoteLookup: {
+          endpoint: 'cyber-security/profiles',
+          uuidField: 'uuid',
+          labelField: 'name',
+        },
+      },
+    ],
     columns: [
       { id: 'agent', label: 'Agent', field: 'agentName', uuidField: 'agentUUID', kind: 'identity' },
+      {
+        id: 'connection',
+        label: 'cyberSecurity.serverConnection',
+        field: 'agentConnectionStatus',
+        kind: 'status',
+        chipClass: tone,
+      },
       { id: 'profile', label: 'Profile', field: 'profileName' },
       {
         id: 'protection',

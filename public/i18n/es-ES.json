@@ -16553,5 +16553,10 @@
   "oauth.grants.revokeTitle": "Revocar aplicación conectada",
   "oauth.grants.revokeMessage": "¿Está seguro de que desea revocar el acceso de esta aplicación? Perderá el acceso de inmediato.",
   "oauth.grants.revokedSuccess": "Acceso de la aplicación revocado con éxito.",
-  "oauth.grants.revokeFailed": "No se pudo revocar el acceso de la aplicación."
+  "oauth.grants.revokeFailed": "No se pudo revocar el acceso de la aplicación.",
+  "cyberSecurity.serverConnection": "Conexión",
+  "cyberSecurity.serverFilter.unprotected": "Sin protección",
+  "cyberSecurity.serverFilter.issue": "Con problema",
+  "cyberSecurity.serverFilter.noJob": "Sin trabajo",
+  "Protected": "Protegido"
 }

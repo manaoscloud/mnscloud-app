@@ -16553,5 +16553,10 @@
   "oauth.grants.revokeTitle": "Revoke connected application",
   "oauth.grants.revokeMessage": "Are you sure you want to revoke this application's access? It will lose access immediately.",
   "oauth.grants.revokedSuccess": "Application access revoked successfully.",
-  "oauth.grants.revokeFailed": "Failed to revoke application access."
+  "oauth.grants.revokeFailed": "Failed to revoke application access.",
+  "cyberSecurity.serverConnection": "Connection",
+  "cyberSecurity.serverFilter.unprotected": "Unprotected",
+  "cyberSecurity.serverFilter.issue": "With issue",
+  "cyberSecurity.serverFilter.noJob": "No job",
+  "Protected": "Protected"
 }
