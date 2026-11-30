@@ -12,6 +12,9 @@ const messages: Record<string, string> = {
   GED_SIGNATURE_ALREADY_OPEN: 'ged.signature.error.alreadyOpen',
   GED_SIGNATURE_STATE_CONFLICT: 'ged.signature.error.stateConflict',
   GED_SIGNATURE_SIGNERS_INVALID: 'ged.signature.error.signersInvalid',
+  GED_SIGNATURE_ICP_UNSUPPORTED: 'ged.signature.error.icpUnsupported',
+  GED_SIGNATURE_DISPATCH_IN_PROGRESS: 'ged.signature.error.dispatchInProgress',
+  GED_SIGNATURE_BUSY: 'ged.signature.error.busy',
 };
 
 /** Stable API codes select the translated retention, legal hold and disposal errors. */
