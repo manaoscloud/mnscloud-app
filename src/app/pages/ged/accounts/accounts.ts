@@ -13,6 +13,7 @@ import {
   gedAccountPortalUploadText,
   gedAccountPortalUploadValue,
 } from './portal-upload';
+import { gedAccountSignaturePayload } from '../signature-helpers';
 import { gedAccountAiLimitPayload, gedAccountAiMonthText } from './ai-limit';
 import { resaleAccountRowActions } from '../../../shared/crud/configurable-crud/account-resale-actions';
 
@@ -196,6 +197,53 @@ export class GedAccountsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
                     uuidField: 'GdsUUID',
                     labelField: 'GdsName',
                     selectedLabelField: 'GacPortalInboxDossierName',
+                  },
+                },
+                {
+                  key: 'revision',
+                  source: 'GacRevision',
+                  label: 'documents.revision',
+                  hiddenWhen: () => true,
+                },
+              ],
+              columns: [],
+            }),
+        },
+        {
+          key: 'signature-provider',
+          label: 'ged.signature.accountAction',
+          icon: 'draw',
+          visible: () =>
+            canManage() &&
+            hasEffectivePermission(auth.user()?.permissions ?? [], 'tenant.ged.accounts.write'),
+          form: (row) =>
+            defineCrud({
+              endpoint: 'ged/accounts',
+              uuidField: 'GacUUID',
+              editRecordUUID: String(row['GacUUID']),
+              updateEndpoint: (current) => `ged/accounts/${current['GacUUID']}/signature`,
+              pageTitle: 'ged.signature.accountAction',
+              pageDescription: 'ged.signature.accountDescription',
+              editTitle: 'ged.signature.accountAction',
+              savedMessage: 'ged.signature.accountSaved',
+              payload: gedAccountSignaturePayload,
+              fields: [
+                {
+                  key: 'bindingUUID',
+                  source: 'GacSignatureBindingCtbUUID',
+                  label: 'ged.signature.accountProvider',
+                  type: 'search-select',
+                  span: 1,
+                  help: 'ged.signature.accountProviderHelp',
+                  quickCreate: false,
+                  quickCreateExemptReason:
+                    'Signature providers are registered in GED > Provedores.',
+                  remoteLookup: {
+                    endpoint: 'ged/signature-providers',
+                    searchEnabled: false,
+                    uuidField: 'CtbUUID',
+                    labelField: 'CtbName',
+                    accept: (item) => Number(item['CtbIsActive']) === 1,
                   },
                 },
                 {

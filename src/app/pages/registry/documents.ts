@@ -13,6 +13,7 @@ import {
   ConfigurableCrudField,
   ConfigurableCrudRecord,
   ConfigurableCrudRelatedCollection,
+  ConfigurableCrudSaveContext,
   ConfigurableCrudRowAction,
 } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { openPrivateFile } from '../../shared/file-preview-dialog/private-file';
@@ -32,6 +33,16 @@ import {
   documentRecordWithSuggestedType,
 } from './document-ai-apply';
 import { canPreviewDocumentVersion, openDocumentViewer } from './document-viewer';
+import {
+  GED_SIGNATURE_MAX_SIGNERS,
+  gedSignatureAnswerFailed,
+  gedSignatureSendPayload,
+  gedSignerRowFilled,
+  gedSignerRowVisible,
+  gedVersionSignable,
+  gedVersionSignatureChipClass,
+  gedVersionSignatureText,
+} from '../ged/signature-helpers';
 import {
   documentDisposalChipClass,
   documentDisposalText,
@@ -272,6 +283,33 @@ export class RegistryDocumentVersionsDialog extends ConfigurableCrudCollectionDi
     this.batchVersionUUIDs.clear();
     super.startCreate();
     afterNextRender(() => this.enhanceUploadDialog());
+  }
+
+  /**
+   * A failed signature send gets a new client uuid so the retry is a new request; only a busy
+   * system or a send still in flight keeps it (the API answers the same request idempotently).
+   */
+  protected override errorMessage(error: unknown): string {
+    if (this.isSignatureSend()) {
+      const code = (error as { error?: { code?: unknown } } | null)?.error?.code;
+      if (code !== 'GED_SIGNATURE_BUSY' && code !== 'GED_SIGNATURE_DISPATCH_IN_PROGRESS') {
+        this.setFieldValue('uuid', crypto.randomUUID());
+      }
+    }
+    return super.errorMessage(error);
+  }
+
+  /** A 200 answer for a failed or cancelled request is a conflict, never a success. */
+  protected override async afterSave(context: ConfigurableCrudSaveContext<ConfigurableCrudRecord>): Promise<void> {
+    if (this.isSignatureSend() && gedSignatureAnswerFailed(context.response)) {
+      this.snack.error(this.t('ged.signature.error.stateConflict'));
+      return;
+    }
+    await super.afterSave(context);
+  }
+
+  private isSignatureSend(): boolean {
+    return Boolean(this.config.formOnly && /\/signature$/.test(this.config.endpoint));
   }
 
   override closeDialog(): void {
@@ -571,6 +609,9 @@ export function documentCollection(
   const canWrite = () =>
     hasEffectivePermission(auth?.user()?.permissions ?? [], documentWritePermission(endpoint));
 
+  // Versions of a GED dossier document can be sent for external signature.
+  const gedDossierDocuments = /^ged\/dossiers\/[^/]+\/documents$/.test(endpoint);
+
   const versions = (document: ConfigurableCrudRecord): ConfigurableCrudConfig => {
     const base = `${endpoint}/${document['RdcUUID']}/versions`;
     // The edit form reads the record: the suggested type name replaces the stored one.
@@ -623,6 +664,69 @@ export function documentCollection(
       } catch {
         // The list refresh on close still reloads the record.
       }
+    };
+    // A new client uuid per dialog open; a retry inside the same dialog reuses it (idempotent).
+    const sendSignatureForm = (versionBase: string): ConfigurableCrudConfig => {
+      const signerFields: ConfigurableCrudField[] = [];
+      for (let index = 1; index <= GED_SIGNATURE_MAX_SIGNERS; index += 1) {
+        const required = ({ values }: { values: ConfigurableCrudRecord }) =>
+          index === 1 || gedSignerRowFilled(values, index);
+        const visible = ({ values }: { values: ConfigurableCrudRecord }) =>
+          !gedSignerRowVisible(values, index);
+        signerFields.push(
+          {
+            key: `signer${index}Name`,
+            label: 'ged.signature.signerName',
+            span: 1,
+            requiredWhen: required,
+            hiddenWhen: visible,
+          },
+          {
+            key: `signer${index}Email`,
+            label: 'ged.signature.signerEmail',
+            type: 'email',
+            span: 1,
+            requiredWhen: required,
+            hiddenWhen: visible,
+            ...(index === 1 ? { help: 'ged.signature.signersHelp' } : {}),
+          },
+        );
+      }
+      return defineCrud({
+        endpoint: `${versionBase}/signature`,
+        uuidField: 'GsrUUID',
+        pageTitle: 'ged.signature.send',
+        pageDescription: 'ged.signature.sendDescription',
+        createTitle: 'ged.signature.send',
+        savedMessage: 'ged.signature.sent',
+        initialValues: { uuid: crypto.randomUUID(), icp: 0, message: '', dueDate: '' },
+        payload: gedSignatureSendPayload,
+        fields: [
+          ...signerFields,
+          {
+            key: 'icp',
+            label: 'ged.signature.icp',
+            type: 'select',
+            span: 1,
+            options: [
+              { value: 0, label: 'No' },
+              { value: 1, label: 'Yes' },
+            ],
+            help: 'ged.signature.icpHelp',
+          },
+          {
+            key: 'dueDate',
+            label: 'ged.requests.dueDate',
+            type: 'date',
+            span: 1,
+            minToday: true,
+          },
+          // notes-tab-exempt: the message to the signers is an input of this action dialog.
+          { key: 'message', label: 'ged.signature.message', type: 'textarea', span: 4 },
+          hidden('uuid'),
+        ],
+        columns: [],
+      });
     };
     const upload = (versionUUID?: string) => {
       let currentVersionUUID = versionUUID;
@@ -695,6 +799,20 @@ export function documentCollection(
             value: (row, t) => documentVersionProcessingText(row, t),
             chipClass: (_value, row) => documentVersionProcessingChipClass(row),
           },
+          ...(gedDossierDocuments
+            ? [
+                {
+                  id: 'signature',
+                  field: 'RdvSignatureLevel',
+                  label: 'ged.signature.column',
+                  kind: 'status' as const,
+                  value: (row: ConfigurableCrudRecord, t: (key: string) => string) =>
+                    gedVersionSignatureText(row, t),
+                  chipClass: (_value: unknown, row: ConfigurableCrudRecord) =>
+                    gedVersionSignatureChipClass(row),
+                },
+              ]
+            : []),
           { id: 'created', field: 'RdvDateCreated', label: 'Date', kind: 'datetime' },
           {
             id: 'checksum',
@@ -768,6 +886,14 @@ export function documentCollection(
                 : undefined,
             });
           },
+        },
+        {
+          key: 'send-signature',
+          label: 'ged.signature.send',
+          icon: 'draw',
+          visible: (row: ConfigurableCrudRecord) =>
+            gedDossierDocuments && canWrite() && gedVersionSignable(row),
+          form: (row: ConfigurableCrudRecord) => sendSignatureForm(`${base}/${row['RdvUUID']}`),
         },
         {
           key: 'cancel',

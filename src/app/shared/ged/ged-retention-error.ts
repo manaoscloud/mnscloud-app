@@ -4,6 +4,18 @@ const messages: Record<string, string> = {
   DOCUMENT_DISPOSAL_SECOND_REVIEWER: 'documents.retention.error.secondReviewer',
   DOCUMENT_DIGITIZATION_REQUIRED: 'documents.retention.error.digitizationRequired',
   GED_ACCOUNT_AI_LIMIT: 'ged.aiLimit.error',
+  GED_SIGNATURE_PROVIDER_ERROR: 'ged.signature.error.providerError',
+  GED_SIGNATURE_PROVIDER_NOT_CONFIGURED: 'ged.signature.error.notConfigured',
+  GED_SIGNATURE_PROVIDER_INACTIVE: 'ged.signature.error.inactive',
+  GED_SIGNATURE_PROVIDER_IN_USE: 'ged.signature.error.inUse',
+  GED_SIGNATURE_PROVIDER_INVALID: 'ged.signature.error.invalid',
+  GED_SIGNATURE_ALREADY_OPEN: 'ged.signature.error.alreadyOpen',
+  GED_SIGNATURE_STATE_CONFLICT: 'ged.signature.error.stateConflict',
+  GED_SIGNATURE_SIGNERS_INVALID: 'ged.signature.error.signersInvalid',
+  GED_SIGNATURE_ICP_UNSUPPORTED: 'ged.signature.error.icpUnsupported',
+  GED_SIGNATURE_DISPATCH_IN_PROGRESS: 'ged.signature.error.dispatchInProgress',
+  GED_SIGNATURE_DUE_DATE_INVALID: 'ged.signature.error.dueDateInvalid',
+  GED_SIGNATURE_BUSY: 'ged.signature.error.busy',
 };
 
 /** Stable API codes select the translated retention, legal hold and disposal errors. */
