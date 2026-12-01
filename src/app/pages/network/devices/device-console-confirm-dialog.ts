@@ -13,8 +13,9 @@ export type DeviceConsoleConfirmData = { verdict: DeviceConsoleVerdict; deviceNa
 export const FINAL_CONFIRM_DELAY_MS = 1500;
 
 /**
- * Asks before a write command runs on the device: shows the line exactly as the gateway
- * reconstructed it (redacted), its class and, for a destructive command, a second explicit step.
+ * Asks before a write command runs on the device: shows the line as the device drew it on screen
+ * (what will run, redacted), the typed keys when they differ (Tab, history), its class and, for a
+ * destructive command, a second explicit step.
  * Closes with true (run), false (refuse) or nothing (the gateway resolved or expired it).
  */
 @Component({
@@ -61,6 +62,10 @@ export const FINAL_CONFIRM_DELAY_MS = 1500;
         max-height: 40vh;
         overflow: auto;
       }
+      .command-secondary {
+        background: var(--mat-sys-surface-container);
+        color: var(--mat-sys-on-surface-variant);
+      }
       .warning {
         display: flex;
         gap: 8px;
@@ -84,7 +89,16 @@ export const FINAL_CONFIRM_DELAY_MS = 1500;
       </header>
       <div class="dialog-content">
         <div class="dialog-scroll">
+          @if (data.verdict.typed) {
+            <p class="meta">{{ 'network.console.screenLine' | transloco }}</p>
+          }
           <pre class="command" data-report-mask>{{ data.verdict.line }}</pre>
+          @if (data.verdict.typed) {
+            <section class="meta">
+              <p>{{ 'network.console.typedKeys' | transloco }}</p>
+              <pre class="command command-secondary" data-report-mask>{{ data.verdict.typed }}</pre>
+            </section>
+          }
           <p class="meta">
             {{ 'network.console.commandClass' | transloco }}:
             <strong>{{ classLabel | transloco }}</strong>
