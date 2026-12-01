@@ -37,7 +37,6 @@ export function planHardwareSummary(
   const memoryMb = positive(config.memoryMb);
   const diskGb = positive(config.diskGb);
   const diskType = String(config.diskType ?? '').trim();
-  const diskLimits = planDiskLimitsSummary(config.diskLimits, t);
   return [
     cpu
       ? t(config.dedicatedCpu ? 'hostingPlanSpecs.dedicatedCpu' : 'hostingPlanSpecs.cpu', {
@@ -53,7 +52,6 @@ export function planHardwareSummary(
           })
         : t('hostingPlanSpecs.disk', { amount: formatStorageGb(diskGb) })
       : null,
-    diskLimits ? t('hostingPlanSpecs.diskLimits', { summary: diskLimits }) : null,
   ]
     .filter(Boolean)
     .join(' · ');

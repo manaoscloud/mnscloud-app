@@ -259,12 +259,15 @@ describe('VPS plans C4 and I3 helpers', () => {
       );
       expect(planDiskLimitsSummary(null, t)).toBe('');
 
-      expect(
-        planHardwareSummary(
-          { cpu: 2, memoryMb: 4096, diskGb: 80, diskType: 'ssd', diskLimits: VALID_LIMITS },
-          t,
-        ),
-      ).toContain('hostingPlanSpecs.diskLimits(summary=');
+      const hardwareSummary = planHardwareSummary(
+        { cpu: 2, memoryMb: 4096, diskGb: 80, diskType: 'ssd', diskLimits: VALID_LIMITS },
+        t,
+      );
+      expect(hardwareSummary).not.toContain('hostingPlanSpecs.diskLimits');
+      expect(hardwareSummary).toBe(
+        'hostingPlanSpecs.cpu(count=2) · hostingPlanSpecs.memory(amount=4 GB) · ' +
+          'hostingPlanSpecs.diskTyped(amount=80 GB,type=SSD)',
+      );
 
       expect(planDiskLimitsDetail(VALID_LIMITS, t)).toBe(
         'hostingPlanSpecs.diskLimitsIops(read=2000,write=1000) · ' +
