@@ -40,5 +40,7 @@ const config = defineCrud({
   styleUrls: ['../../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class McpCallsPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
-  constructor() { super(config); }
+  constructor() {
+    super(config);
+  }
 }

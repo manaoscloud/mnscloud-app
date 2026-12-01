@@ -14,8 +14,16 @@ import { McpPolicyComponent } from './mcp-policy';
 @Component({
   selector: 'app-user-mcp',
   standalone: true,
-  imports: [PageShellComponent, MatTabsModule, MatProgressBarModule, TranslocoPipe,
-    RouterLink, TrendChartComponent, McpCallsPage, McpPolicyComponent],
+  imports: [
+    PageShellComponent,
+    MatTabsModule,
+    MatProgressBarModule,
+    TranslocoPipe,
+    RouterLink,
+    TrendChartComponent,
+    McpCallsPage,
+    McpPolicyComponent,
+  ],
   templateUrl: './mcp.html',
 })
 export class UserMcpPage {
@@ -26,13 +34,17 @@ export class UserMcpPage {
     params: () => this.context.context(),
     loader: () => this.service.usage(),
   });
-  readonly snapshot = computed(() => this.usage.hasValue() ? this.usage.value() : null);
-  readonly points = computed(() => (this.snapshot()?.items ?? []).map((item) => ({
-    day: item.day, values: { calls: item.calls, denied: item.denied },
-  })));
+  readonly snapshot = computed(() => (this.usage.hasValue() ? this.usage.value() : null));
+  readonly points = computed(() =>
+    (this.snapshot()?.items ?? []).map((item) => ({
+      day: item.day,
+      values: { calls: item.calls, denied: item.denied },
+    })),
+  );
   readonly series = [
     { key: 'calls', label: 'mcp.tenant.calls' },
     { key: 'denied', label: 'mcp.tenant.denied' },
   ];
-  readonly formatNumber = (value: number) => new Intl.NumberFormat(this.i18n.language()).format(value);
+  readonly formatNumber = (value: number) =>
+    new Intl.NumberFormat(this.i18n.language()).format(value);
 }

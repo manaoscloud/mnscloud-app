@@ -21,7 +21,7 @@ export class McpTenantService {
   }
 
   async policy(): Promise<McpPolicy> {
-    const response = await this.api.get<{ data: McpPolicy }>('mcp/policy');
+    const response = await this.api.get<{ data: McpPolicy }>('mcp/policy', { timeout: 30000 });
     return response.data;
   }
 

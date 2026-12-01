@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, computed, effect, inject, resource, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, resource, signal } from '@angular/core';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { apiErrorFields } from '../../../services/api-error-fields';
@@ -7,7 +7,8 @@ import { McpPolicy, McpTenantService } from '../../../services/mcp/mcp-tenant.se
 import { SystemParameterService } from '../../../services/system-parameter.service';
 import { SettingsPageComponent } from '../../../shared/pages/settings-page';
 import { settingsErrorMessage } from '../../../shared/pages/settings-form';
-import { focusFirstInvalidField } from '../../../shared/forms/field-validation';
+import { injectRevealInvalidFields } from '../../../shared/forms/reveal-invalid-fields';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MnsSearchSelectFieldComponent } from '../../../shared/forms/mns-search-select-field/mns-search-select-field';
 import { BillingService } from '../../billing/shared/billing.service';
 
@@ -16,7 +17,13 @@ const emptyPolicy = (): McpPolicy => ({ enabled: false, allowWrite: false, modul
 @Component({
   selector: 'app-mcp-policy',
   standalone: true,
-  imports: [SettingsPageComponent, MatSlideToggleModule, TranslocoPipe, MnsSearchSelectFieldComponent],
+  imports: [
+    SettingsPageComponent,
+    MatSlideToggleModule,
+    TranslocoPipe,
+    MnsSearchSelectFieldComponent,
+    MatFormFieldModule,
+  ],
   templateUrl: './mcp-policy.html',
 })
 export class McpPolicyComponent {
@@ -24,7 +31,7 @@ export class McpPolicyComponent {
   private readonly billing = inject(BillingService);
   private readonly context = inject(SystemParameterService);
   private readonly destroy = inject(DestroyRef);
-  private readonly element = inject(ElementRef<HTMLElement>);
+  private readonly revealInvalid = injectRevealInvalidFields();
   private readonly i18n = inject(AppI18nService);
   private baseline: McpPolicy | null = null;
   private baselineContext = '';
@@ -42,11 +49,17 @@ export class McpPolicyComponent {
     loader: () => this.billing.listEntitlementGrants(),
   });
   readonly ready = computed(() => this.policy.hasValue() && !this.policy.isLoading());
-  readonly dirty = computed(() => this.ready() && JSON.stringify(this.form()) !== JSON.stringify(this.policy.value()));
+  readonly dirty = computed(
+    () => this.ready() && JSON.stringify(this.form()) !== JSON.stringify(this.policy.value()),
+  );
   readonly moduleOptions = computed(() => {
     const grants = this.grants.hasValue() ? this.grants.value() : [];
-    const modules = grants.map((grant) => grant.module).filter((value): value is string => Boolean(value));
-    return [...new Set([...modules, ...this.form().modules])].sort().map((value) => ({ value, label: value }));
+    const modules = grants
+      .map((grant) => grant.module)
+      .filter((value): value is string => Boolean(value));
+    return [...new Set([...modules, ...this.form().modules])]
+      .sort()
+      .map((value) => ({ value, label: value }));
   });
 
   constructor() {
@@ -69,7 +82,11 @@ export class McpPolicyComponent {
   }
 
   setModules(value: unknown): void {
-    this.update({ modules: Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [] });
+    this.update({
+      modules: Array.isArray(value)
+        ? value.filter((item): item is string => typeof item === 'string')
+        : [],
+    });
   }
 
   cancel(): void {
@@ -107,10 +124,12 @@ export class McpPolicyComponent {
       this.success.set('mcp.tenant.saved');
     } catch (error) {
       if (!current()) return;
-      const fields = apiErrorFields(error).map((field) => field.split('.')[0]).filter((field) => ['enabled', 'allowWrite', 'modules'].includes(field));
+      const fields = apiErrorFields(error)
+        .map((field) => field.split('.')[0])
+        .filter((field) => ['enabled', 'allowWrite', 'modules'].includes(field));
       this.invalidFields.set(new Set(fields));
       this.error.set(settingsErrorMessage(error, this.i18n.t('mcp.tenant.saveError')));
-      focusFirstInvalidField(() => [this.element.nativeElement], fields);
+      if (fields.length) this.revealInvalid();
     } finally {
       if (!this.destroy.destroyed) this.saving.set(false);
     }

@@ -1,10 +1,15 @@
-<mns-page-shell title="mcp.tenant.title" description="mcp.tenant.description"
-  [loading]="usage.isLoading()" (refresh)="usage.reload()">
-  <p>{{ 'mcp.tenant.help' | transloco }}
+<mns-page-shell
+  title="mcp.tenant.title"
+  description="mcp.tenant.description"
+  [loading]="usage.isLoading()"
+  (refresh)="usage.reload()"
+>
+  <p>
+    {{ 'mcp.tenant.help' | transloco }}
     <a routerLink="/user/connected-apps">{{ 'mcp.tenant.connections' | transloco }}</a> ·
     <a routerLink="/mcp/proposals">{{ 'mcp.tenant.pending' | transloco }}</a>
   </p>
-  <mat-tab-group>
+  <mat-tab-group [preserveContent]="true">
     <mat-tab [label]="'mcp.tenant.usage' | transloco">
       @if (usage.error()) {
         <p role="alert">{{ 'mcp.tenant.loadError' | transloco }}</p>
@@ -12,15 +17,30 @@
       @if (snapshot(); as data) {
         <section class="content-section">
           <h2>{{ 'mcp.tenant.month' | transloco }}: {{ data.summary.month }}</h2>
-          <p>{{ formatNumber(data.summary.calls) }} / {{ data.summary.quota === 0 ?
-            ('mcp.tenant.unlimited' | transloco) : formatNumber(data.summary.quota) }}
-            {{ 'mcp.tenant.calls' | transloco }}</p>
+          <p>
+            {{ formatNumber(data.summary.calls) }} /
+            {{
+              data.summary.quota === 0
+                ? ('mcp.tenant.unlimited' | transloco)
+                : formatNumber(data.summary.quota)
+            }}
+            {{ 'mcp.tenant.calls' | transloco }}
+          </p>
           @if (data.summary.quota > 0) {
-            <mat-progress-bar [value]="data.summary.percent" [attr.aria-label]="'mcp.tenant.quota' | transloco" />
+            <mat-progress-bar
+              [value]="data.summary.percent"
+              [attr.aria-label]="'mcp.tenant.quota' | transloco"
+            />
             <p>{{ formatNumber(data.summary.percent) }}%</p>
           }
-          <mns-trend-chart title="mcp.tenant.daily" kind="bars" [series]="series"
-            [points]="points()" [format]="formatNumber" [language]="i18n.language()" />
+          <mns-trend-chart
+            title="mcp.tenant.daily"
+            kind="bars"
+            [series]="series"
+            [points]="points()"
+            [format]="formatNumber"
+            [language]="i18n.language()"
+          />
         </section>
       }
     </mat-tab>

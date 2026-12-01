@@ -563,7 +563,11 @@ export const routes: Routes = [
                 loadComponent: () => import('./pages/user/mcp/mcp').then((m) => m.UserMcpPage),
                 canActivate: [permissionGuard],
                 title: 'MCP | mnscloud',
-                data: { scope: 'tenant', breadcrumb: 'mcp.tenant.title', permission: 'tenant.security.api-tokens.manage' },
+                data: {
+                  scope: 'tenant',
+                  breadcrumb: 'mcp.tenant.title',
+                  permission: 'tenant.security.api-tokens.manage',
+                },
               },
               // Tenants (tenant)
               {
