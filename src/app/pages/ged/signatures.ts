@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../../services/auth.service';
 import { hasEffectivePermission } from '../../core/guards/permission.guard';
 import {
@@ -7,11 +8,14 @@ import {
   ConfigurableCrudRecord,
 } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../shared/crud/configurable-crud/define-crud';
+import { openGedSignatureSigners } from './signature-signers-dialog';
 import {
   GED_SIGNATURE_STATE_OPTIONS,
   gedSignatureCancellable,
   gedSignatureFetchable,
   gedSignatureLevelText,
+  gedSignatureNative,
+  gedSignatureProviderLabel,
   gedSignatureSignersText,
   gedSignatureStateChipClass,
   gedSignatureStateText,
@@ -27,6 +31,7 @@ import {
 export class GedSignaturesPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   constructor() {
     const auth = inject(AuthService);
+    const dialog = inject(MatDialog);
     const canWrite = () =>
       hasEffectivePermission(auth.user()?.permissions ?? [], 'tenant.ged.dossiers.write');
     super(
@@ -57,7 +62,7 @@ export class GedSignaturesPage extends ConfigurableCrudPageBase<ConfigurableCrud
             id: 'provider',
             field: 'GsrProvider',
             label: 'ged.signature.provider',
-            value: (row) => (row['GsrProvider'] === 'd4sign' ? 'D4Sign' : 'Clicksign'),
+            value: (row) => gedSignatureProviderLabel(row['GsrProvider']),
           },
           {
             id: 'level',
@@ -108,6 +113,18 @@ export class GedSignaturesPage extends ConfigurableCrudPageBase<ConfigurableCrud
           },
         ],
         rowActions: [
+          {
+            key: 'signers',
+            label: 'ged.signature.signersDialog.open',
+            icon: 'groups',
+            visible: (row) => gedSignatureNative(row),
+            run: (row) =>
+              openGedSignatureSigners(dialog, {
+                uuid: String(row['GsrUUID']),
+                title: String(row['RdcTitle'] ?? ''),
+                canResend: canWrite(),
+              }),
+          },
           {
             key: 'cancel',
             label: 'ged.signature.cancel',

@@ -36,6 +36,7 @@ import { canPreviewDocumentVersion, openDocumentViewer } from './document-viewer
 import {
   GED_SIGNATURE_MAX_SIGNERS,
   gedSignatureAnswerFailed,
+  gedSignatureEmailFailures,
   gedSignatureSendPayload,
   gedSignerRowFilled,
   gedSignerRowVisible,
@@ -306,6 +307,10 @@ export class RegistryDocumentVersionsDialog extends ConfigurableCrudCollectionDi
       return;
     }
     await super.afterSave(context);
+    const failures = this.isSignatureSend() ? gedSignatureEmailFailures(context.response) : 0;
+    if (failures > 0) {
+      this.snack.warning('ged.signature.emailFailures', 8000, { count: failures });
+    }
   }
 
   private isSignatureSend(): boolean {

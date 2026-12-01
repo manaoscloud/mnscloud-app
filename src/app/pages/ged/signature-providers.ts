@@ -13,6 +13,7 @@ import { revisionDeletePayloads } from '../../shared/crud/configurable-crud/revi
 import {
   GED_SIGNATURE_ENVIRONMENT_OPTIONS,
   GED_SIGNATURE_PROVIDER_OPTIONS,
+  gedSignatureProviderLabel,
   gedSignatureProviderOf,
   gedSignatureProviderPayload,
 } from './signature-helpers';
@@ -21,6 +22,9 @@ const YES_NO = [
   { value: 0, label: 'No' },
   { value: 1, label: 'Yes' },
 ] as const;
+
+const isNative = ({ values }: { values: ConfigurableCrudRecord }) =>
+  gedSignatureProviderOf(values['provider']) === 'mnscloud';
 
 const isD4Sign = ({ values }: { values: ConfigurableCrudRecord }) =>
   gedSignatureProviderOf(values['provider']) === 'd4sign';
@@ -84,7 +88,6 @@ export const GED_SIGNATURE_PROVIDERS_CONFIG: ConfigurableCrudConfig = defineCrud
       required: true,
       span: 1,
       options: GED_SIGNATURE_PROVIDER_OPTIONS,
-      translateOptions: false,
       disabledWhen: ({ editing }) => editing,
     },
     {
@@ -95,6 +98,7 @@ export const GED_SIGNATURE_PROVIDERS_CONFIG: ConfigurableCrudConfig = defineCrud
       required: true,
       span: 1,
       options: GED_SIGNATURE_ENVIRONMENT_OPTIONS,
+      hiddenWhen: (context) => isNative(context),
     },
     { key: 'name', source: 'CtbName', label: 'Name', required: true, span: 1 },
     {
@@ -107,7 +111,8 @@ export const GED_SIGNATURE_PROVIDERS_CONFIG: ConfigurableCrudConfig = defineCrud
       help: 'ged.signature.defaultHelp',
     },
     secretField('apiKey', 'ged.signature.apiKey', 'HasApiKey', {
-      requiredWhen: ({ editing }) => !editing,
+      hiddenWhen: (context) => isNative(context),
+      requiredWhen: (context) => !context.editing && !isNative(context),
       helpWhen: ({ editing, values }) =>
         editing && Number(values['HasApiKey']) === 1
           ? 'ged.signature.secretKept'
@@ -120,7 +125,8 @@ export const GED_SIGNATURE_PROVIDERS_CONFIG: ConfigurableCrudConfig = defineCrud
       requiredWhen: (context) => !context.editing && isD4Sign(context),
     }),
     secretField('webhookSecret', 'ged.signature.webhookSecret', 'HasWebhookSecret', {
-      requiredWhen: ({ editing }) => !editing,
+      hiddenWhen: (context) => isNative(context),
+      requiredWhen: (context) => !context.editing && !isNative(context),
       helpWhen: ({ editing, values }) =>
         editing && Number(values['HasWebhookSecret']) === 1
           ? 'ged.signature.secretKept'
@@ -145,7 +151,7 @@ export const GED_SIGNATURE_PROVIDERS_CONFIG: ConfigurableCrudConfig = defineCrud
       tab: 'authentication',
       span: 1,
       help: 'ged.signature.webhookUrlHelp',
-      hiddenWhen: ({ editing }) => !editing,
+      hiddenWhen: (context) => !context.editing || isNative(context),
       disabledWhen: () => true,
       suffixButtons: [
         {
@@ -191,8 +197,7 @@ export const GED_SIGNATURE_PROVIDERS_CONFIG: ConfigurableCrudConfig = defineCrud
       id: 'provider',
       field: 'CtbProvider',
       label: 'ged.signature.provider',
-      value: (row) =>
-        gedSignatureProviderOf(row['CtbProvider']) === 'd4sign' ? 'D4Sign' : 'Clicksign',
+      value: (row) => gedSignatureProviderLabel(row['CtbProvider']),
     },
     {
       id: 'environment',

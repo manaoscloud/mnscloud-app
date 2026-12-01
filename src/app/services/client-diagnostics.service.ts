@@ -25,6 +25,7 @@ const MAX_REQUESTS = 20;
 const MAX_NAVIGATION = 10;
 
 const SECRET_PATTERNS: Array<[RegExp, string]> = [
+  [/(\/sign\/ged)#[^\s"')]*/g, '$1#[redacted]'],
   [/\bBearer\s+[A-Za-z0-9\-._~+/]+=*/gi, 'Bearer [redacted]'],
   [/\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}/g, '[redacted-jwt]'],
   [

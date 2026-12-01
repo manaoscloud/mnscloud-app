@@ -6,6 +6,7 @@ const MAX_REPORTS_PER_MINUTE = 10;
 function sanitize(val?: string | null): string {
   if (!val) return '';
   return val
+    .replace(/(\/sign\/ged)#[^\s"')]*/g, '$1#[REDACTED]')
     .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]')
     .replace(/(password|secret|token|apiKey)=[^&\s]+/gi, '$1=[REDACTED]')
     .replace(/-----BEGIN[ A-Z_-]+KEY-----[^-]+-----END[ A-Z_-]+KEY-----/gi, '[REDACTED KEY]')
