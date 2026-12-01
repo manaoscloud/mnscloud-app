@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudPageBase,
@@ -8,6 +8,9 @@ import {
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
 import { showHrSecret } from '../../hr/hr-crud-shared';
+import { AuthService } from '../../../services/auth.service';
+import { hasEffectivePermission } from '../../../core/guards/permission.guard';
+import { showSellerPersonalAccess, SellerPersonalAccess } from './seller-personal-access';
 
 /** Text of a scalar form or row value (objects and empty values become ''). */
 function textOf(value: unknown): string {
@@ -30,6 +33,14 @@ export function sellerPinState(row: Record<string, unknown>): string {
   if (Number(row['HasPin'] ?? 0) !== 1) return 'No PIN';
   if (Number(row['PinMustChange'] ?? 0) === 1) return 'Change pending';
   return 'PIN set';
+}
+
+export function sellerPersonalAccessState(row: Record<string, unknown>): string {
+  if (row['PersonalStatus'] === 'blocked') return 'seller.personalAccess.blocked';
+  if (row['PersonalStatus'] !== 'active') return 'seller.personalAccess.none';
+  return Number(row['PasswordMustChange']) === 1
+    ? 'seller.personalAccess.changePending'
+    : 'seller.personalAccess.active';
 }
 
 // Sellers sign in to the POS with their code and a PIN generated here; the PIN is shown once and
@@ -70,6 +81,12 @@ const config = defineCrud({
       label: 'PIN',
       field: 'HasPin',
       value: (row, t) => t(sellerPinState(row)),
+    },
+    {
+      id: 'personalAccess',
+      label: 'seller.personalAccess.title',
+      field: 'PersonalStatus',
+      value: (row, t) => t(sellerPersonalAccessState(row)),
     },
     { id: 'lastSignIn', label: 'Last sign-in', field: 'LastSignInAt', kind: 'datetime' },
   ],
@@ -134,6 +151,13 @@ const config = defineCrud({
     },
   ],
   rowActions: [
+    { key: 'personalAccess', label: 'seller.personalAccess.create', icon: 'key' },
+    {
+      key: 'revokePersonalAccess',
+      label: 'seller.personalAccess.revoke',
+      icon: 'key_off',
+      visible: (row) => ['active', 'blocked'].includes(String(row['PersonalStatus'])),
+    },
     { key: 'generatePin', label: 'Generate PIN', icon: 'pin', tooltip: 'Generate PIN' },
     {
       key: 'endSessions',
@@ -163,8 +187,25 @@ const config = defineCrud({
   styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class SaleSellerPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+  private readonly auth = inject(AuthService);
+  private personalAccessBusy = false;
+
   constructor() {
     super(config);
+  }
+
+  private canManagePersonalAccess(): boolean {
+    return hasEffectivePermission(this.auth.user()?.permissions ?? [], 'tenant.sale.sellers.write');
+  }
+
+  override rowActions(row: ConfigurableCrudRecord): readonly ConfigurableCrudRowAction[] {
+    return super
+      .rowActions(row)
+      .filter(
+        (action) =>
+          !['personalAccess', 'revokePersonalAccess'].includes(action.key) ||
+          this.canManagePersonalAccess(),
+      );
   }
 
   override async handleRowAction(
@@ -173,6 +214,10 @@ export class SaleSellerPage extends ConfigurableCrudPageBase<ConfigurableCrudRec
   ): Promise<void> {
     const uuid = this.recordUUID(row);
     if (!uuid) return;
+    if (action.key === 'personalAccess' || action.key === 'revokePersonalAccess') {
+      await this.managePersonalAccess(uuid, action.key === 'revokePersonalAccess');
+      return;
+    }
     if (action.key === 'endSessions') {
       await this.endSessions(uuid);
       return;
@@ -203,10 +248,44 @@ export class SaleSellerPage extends ConfigurableCrudPageBase<ConfigurableCrudRec
     }
   }
 
+  private async managePersonalAccess(uuid: string, revoke: boolean): Promise<void> {
+    if (this.personalAccessBusy || !this.canManagePersonalAccess()) return;
+    this.personalAccessBusy = true;
+    const action = revoke ? 'seller.personalAccess.revoke' : 'seller.personalAccess.create';
+    try {
+      if (
+        !(await this.confirmAction(
+          action,
+          revoke ? 'seller.personalAccess.revokeConfirm' : 'seller.personalAccess.createConfirm',
+          action,
+        ))
+      )
+        return;
+      const endpoint = `${ENDPOINT}/${uuid}/personal-access`;
+      if (revoke) {
+        await this.api.delete(endpoint);
+        this.snack.success(this.t('seller.personalAccess.revoked'));
+      } else {
+        const response = await this.api.post<{ data?: SellerPersonalAccess }>(endpoint, {});
+        showSellerPersonalAccess(this.dialog, response?.data ?? {});
+      }
+      this.refreshList();
+    } catch (error) {
+      this.snack.error(
+        this.t(
+          this.errorMessage(error) ||
+            (revoke ? 'seller.personalAccess.revokeFailed' : 'seller.personalAccess.createFailed'),
+        ),
+      );
+    } finally {
+      this.personalAccessBusy = false;
+    }
+  }
+
   private async endSessions(uuid: string): Promise<void> {
     const confirmed = await this.confirmAction(
       'End sessions',
-      'Sign the seller out of the POS on every device? They must sign in again with the PIN.',
+      'seller.personalAccess.endSessionsConfirm',
       'End sessions',
     );
     if (!confirmed) return;
