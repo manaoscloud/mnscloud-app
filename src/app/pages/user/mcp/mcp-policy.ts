@@ -58,7 +58,7 @@ export class McpPolicyComponent {
       .map((grant) => grant.module)
       .filter((value): value is string => Boolean(value));
     return [...new Set([...modules, ...this.form().modules])]
-      .sort()
+      .sort((a, b) => a.localeCompare(b))
       .map((value) => ({ value, label: value }));
   });
 
