@@ -235,6 +235,14 @@ export const NAV_ITEMS: NavItem[] = [
         route: '/sale/accounts',
         permissions: ['tenant.commerce.accounts.read'],
       },
+      {
+        id: 'sale/seller-report',
+        label: 'nav.sale.seller-report',
+        icon: 'leaderboard',
+        category: 'reports',
+        route: '/sale/seller-report',
+        permissions: ['tenant.sale.sellers.report.read'],
+      },
     ],
   },
   {

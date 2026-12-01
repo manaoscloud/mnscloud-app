@@ -42,7 +42,20 @@ const config = defineCrud({
   canDelete: false,
   statusFilter: false,
   serverSidePagination: true,
+  serverSideFiltering: true,
   listFilters: [
+    ...(['sellerUUID', 'operatorUUID'] as const).map((key) => ({
+      key,
+      paramKey: key,
+      label: key === 'sellerUUID' ? 'Seller' : 'Operator',
+      type: 'search-select' as const,
+      span: 1 as const,
+      remoteLookup: {
+        endpoint: 'sale/sellers',
+        uuidField: 'SaleSellerUUID',
+        labelField: 'EmployeeName',
+      },
+    })),
     {
       key: 'terminalUUID',
       label: 'Terminal',
@@ -56,6 +69,22 @@ const config = defineCrud({
     { id: 'id', label: 'Sale', field: 'PsaID', uuidField: 'PsaUUID', kind: 'identity' },
     { id: 'occurred', label: 'Occurred at', field: 'PsaOccurredAt', kind: 'datetime' },
     { id: 'terminal', label: 'Terminal', field: 'TerminalName' },
+    {
+      id: 'operator',
+      label: 'Operator',
+      field: 'OperatorName',
+      kind: 'related',
+      uuidField: 'OperatorUUID',
+      detail: (row) => String(row['OperatorCode'] ?? ''),
+    },
+    {
+      id: 'seller',
+      label: 'Seller',
+      field: 'SellerName',
+      kind: 'related',
+      uuidField: 'SellerUUID',
+      detail: (row) => String(row['SellerCode'] ?? ''),
+    },
     { id: 'customer', label: 'Customer', field: 'CustomerName' },
     { id: 'total', label: 'Total', field: 'PsaTotal', kind: 'currency' },
     { id: 'commercial', label: 'Sale', field: 'PsaCommercialState', options: COMMERCIAL },

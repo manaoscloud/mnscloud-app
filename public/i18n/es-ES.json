@@ -16870,5 +16870,21 @@
   "Supervisor authorization used": "Autorización de supervisor utilizada",
   "Authorized by": "Autorizado por",
   "Seller outside the grant": "Vendedor fuera de la autorización sin conexión",
-  "Seller blocked": "Vendedor bloqueado"
+  "Seller blocked": "Vendedor bloqueado",
+  "nav.sale.seller-report": "Rendimiento",
+  "Seller performance": "Rendimiento de vendedores",
+  "Sales and quotations by seller for an inclusive period, including sellers without activity.": "Ventas y cotizaciones por vendedor en un período inclusivo, incluidos vendedores sin actividad.",
+  "Sales count": "Cantidad de ventas",
+  "Gross sales": "Ventas brutas",
+  "Sales discounts": "Descuentos en ventas",
+  "Net sales": "Ventas netas",
+  "Canceled sales": "Ventas canceladas",
+  "Quotations count": "Cantidad de cotizaciones",
+  "Approved quotations": "Cotizaciones aprobadas",
+  "Approved quotations total": "Total de cotizaciones aprobadas",
+  "From day": "Día inicial",
+  "Until day": "Día final",
+  "YYYY-MM-DD": "AAAA-MM-DD",
+  "Enter a valid inclusive period in YYYY-MM-DD format.": "Ingrese un período inclusivo válido en formato AAAA-MM-DD.",
+  "Totals for the selected period and seller": "Totales para el período y vendedor seleccionados"
 }
