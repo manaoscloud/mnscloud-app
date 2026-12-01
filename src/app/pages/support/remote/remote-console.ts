@@ -1008,7 +1008,6 @@ const EVENT_ICONS: Record<string, string> = {
                 </button>
               }
               @if (
-                this.levelCredentialAvailable() &&
                 can('tenant.network.devices.credentials.rotate') &&
                 can('tenant.network.devices.console')
               ) {
@@ -1016,10 +1015,12 @@ const EVENT_ICONS: Record<string, string> = {
                   <mat-icon>key</mat-icon>
                   {{ 'support.remote.runbooks.action.rotate' | transloco }}
                 </button>
-                <button mat-stroked-button type="button" (click)="rotatePassword(true)">
-                  <mat-icon>person_add</mat-icon>
-                  {{ 'support.remote.runbooks.provision.title' | transloco }}
-                </button>
+                @if (this.levelCredentialAvailable()) {
+                  <button mat-stroked-button type="button" (click)="rotatePassword(true)">
+                    <mat-icon>person_add</mat-icon>
+                    {{ 'support.remote.runbooks.provision.title' | transloco }}
+                  </button>
+                }
               }
             </div>
           }
@@ -1872,7 +1873,7 @@ export class SupportRemoteConsolePage {
   async rotatePassword(provision = false) {
     const deviceUUID = this.activeDevice();
     const device = this.devices().find((d) => text(d['NetworkDeviceNwdUUID']) === deviceUUID);
-    if (!device || this.closed() || !this.levelCredentialAvailable()) return;
+    if (!device || this.closed() || (provision && !this.levelCredentialAvailable())) return;
     const result = await this.ask<boolean>(
       provision ? SupportRemoteProvisionDialogComponent : SupportRemoteRotateDialogComponent,
       {
