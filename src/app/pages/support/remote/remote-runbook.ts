@@ -596,6 +596,10 @@ export function runCard(run: RunbookRun, events: readonly RemoteEvent[]): RunCar
 }
 
 export type CredentialRotation = {
+  mode?: string;
+  level?: string | null;
+  ScrMode?: string;
+  ScrLevel?: string | null;
   ScrUUID: string;
   NetworkDeviceNwdUUID?: string | null;
   DeviceName?: string | null;
@@ -606,6 +610,13 @@ export type CredentialRotation = {
   ScrRevision?: number;
   [key: string]: unknown;
 };
+
+export function rotationModeKey(rotation: CredentialRotation): string {
+  if ((rotation.mode ?? rotation.ScrMode) !== 'provision')
+    return 'support.remote.runbooks.rotation.mode.rotate';
+  const level = rotation.level ?? rotation.ScrLevel;
+  return `support.remote.runbooks.rotation.mode.${level === 'n1' || level === 'n2' ? level : 'provision'}`;
+}
 
 export type RotationActive = 'current' | 'new';
 
@@ -636,7 +647,9 @@ export function rotationChipClass(state: unknown): string {
 }
 
 /** Translation key explaining the state of a rotation to the technician. */
-export function rotationStateKey(rotation: Pick<CredentialRotation, 'ScrState' | 'ScrErrorCode'>) {
+export function rotationStateKey(
+  rotation: Pick<CredentialRotation, 'ScrState' | 'ScrErrorCode' | 'mode' | 'ScrMode'>,
+) {
   const state = text(rotation.ScrState);
   const known = [
     'staging',
@@ -647,6 +660,9 @@ export function rotationStateKey(rotation: Pick<CredentialRotation, 'ScrState' |
     'rolled_back',
     'needs_attention',
   ];
+  if ((rotation.mode ?? rotation.ScrMode) === 'provision') {
+    return `support.remote.runbooks.provision.help.${known.includes(state) ? state : 'unknown'}`;
+  }
   return known.includes(state)
     ? `support.remote.runbooks.rotation.help.${state}`
     : 'support.remote.runbooks.rotation.help.unknown';
@@ -729,6 +745,8 @@ export function runbookRequestErrorKey(error: unknown): string {
       return 'support.remote.runbooks.error.runNotFound';
     case 'SUPPORT_REMOTE_RUN_FINISHED':
       return 'support.remote.runbooks.error.runFinished';
+    case 'SUPPORT_REMOTE_LEVEL_CREDENTIAL_EXISTS':
+      return 'support.remote.runbooks.provision.exists';
     case 'SUPPORT_REMOTE_ROTATION_LEVEL':
       return 'support.remote.runbooks.error.rotationLevel';
     case 'SUPPORT_REMOTE_ROTATION_UNSUPPORTED':
@@ -829,6 +847,14 @@ export class RemoteRunbookService {
     await this.api.post(
       `${this.context.base}/sessions/${sessionUUID}/devices/${deviceUUID}/credential-rotation`,
       credentialUUID ? { credentialUUID } : {},
+      { silent: true },
+    );
+  }
+
+  async provisionLevel(sessionUUID: string, deviceUUID: string, level: 'n1' | 'n2'): Promise<void> {
+    await this.api.post(
+      `${this.context.base}/sessions/${sessionUUID}/devices/${deviceUUID}/level-credentials`,
+      { level },
       { silent: true },
     );
   }
