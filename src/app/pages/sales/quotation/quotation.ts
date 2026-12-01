@@ -2,6 +2,8 @@ import { Component } from '@angular/core';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudPageBase,
+  ConfigurableCrudFilters,
+  ConfigurableCrudListParams,
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
@@ -18,7 +20,7 @@ const statuses = [
 // Quotation items are a full child CRUD; the database recalculates the quotation totals
 // whenever an item is created, updated or deleted.
 function items(quotation: ConfigurableCrudRecord) {
-  const quotationUUID = String(quotation['SqtUUID']);
+  const quotationUUID = String(quotation['SaleQuotationUUID']);
   return defineCrud({
     endpoint: `sale/quotations/${quotationUUID}/items`,
     uuidField: 'SqiUUID',
@@ -85,11 +87,27 @@ function items(quotation: ConfigurableCrudRecord) {
 
 const config = defineCrud({
   endpoint: 'sale/quotations',
-  uuidField: 'SqtUUID',
+  uuidField: 'SaleQuotationUUID',
   pageTitle: 'Quotation',
   pageDescription: 'Prepare quotations with customer and line items.',
   dialogDescription: 'Fill out the quotation data before adding items.',
   bulkDelete: true,
+  serverSideFiltering: true,
+  serverSidePagination: true,
+  listFilters: [
+    {
+      key: 'sellerUUID',
+      paramKey: 'sellerUUID',
+      label: 'Seller',
+      type: 'search-select',
+      span: 1,
+      remoteLookup: {
+        endpoint: 'sale/sellers',
+        uuidField: 'SaleSellerUUID',
+        labelField: 'EmployeeName',
+      },
+    },
+  ],
   statusMode: 'string',
   activeValue: 'approved',
   inactiveValue: 'canceled',
@@ -99,6 +117,7 @@ const config = defineCrud({
   initialValues: {
     status: 'draft',
     customerUUID: '',
+    sellerUUID: '',
     number: '',
     title: '',
     currency: '',
@@ -107,23 +126,37 @@ const config = defineCrud({
     notes: '',
   },
   columns: [
-    { id: 'title', label: 'Title', field: 'SqtTitle', uuidField: 'SqtUUID', kind: 'identity' },
-    { id: 'number', label: 'Number', field: 'SqtNumber' },
+    {
+      id: 'title',
+      label: 'Title',
+      field: 'Title',
+      uuidField: 'SaleQuotationUUID',
+      kind: 'identity',
+    },
+    { id: 'number', label: 'Number', field: 'Number' },
+    {
+      id: 'seller',
+      label: 'Seller',
+      field: 'SellerName',
+      kind: 'related',
+      uuidField: 'SellerUUID',
+      detail: (row) => String(row['SellerCode'] ?? ''),
+    },
     { id: 'customer', label: 'Customer', field: 'CustomerName' },
-    { id: 'validUntil', label: 'Valid Until', field: 'SqtValidUntil', kind: 'date' },
+    { id: 'validUntil', label: 'Valid Until', field: 'ValidUntil', kind: 'date' },
     {
       id: 'total',
       label: 'Total',
-      field: 'SqtTotal',
+      field: 'Total',
       kind: 'currency',
-      currencyField: 'SqtCurrency',
+      currencyField: 'Currency',
     },
-    { id: 'status', label: 'Status', field: 'SqtStatus', kind: 'status' },
+    { id: 'status', label: 'Status', field: 'Status', kind: 'status' },
   ],
   fields: [
     {
       key: 'status',
-      source: 'SqtStatus',
+      source: 'Status',
       label: 'Status',
       type: 'status',
       options: statuses,
@@ -131,7 +164,7 @@ const config = defineCrud({
     },
     {
       key: 'customerUUID',
-      source: 'RegCustomerRcuUUID',
+      source: 'CustomerUUID',
       label: 'Customer',
       type: 'search-select',
       required: true,
@@ -145,22 +178,36 @@ const config = defineCrud({
       quickCreate: quickCreateFor('RegCustomerRcuUUID'),
       span: 1,
     },
-    { key: 'title', source: 'SqtTitle', label: 'Title', required: true, span: 1 },
+    {
+      key: 'sellerUUID',
+      source: 'SellerUUID',
+      label: 'Seller',
+      type: 'search-select',
+      span: 1,
+      remoteLookup: {
+        endpoint: 'sale/sellers?status=1',
+        uuidField: 'SaleSellerUUID',
+        labelField: 'EmployeeName',
+        selectedLabelField: 'SellerName',
+      },
+      quickCreate: quickCreateFor('SaleSellerSslUUID'),
+    },
+    { key: 'title', source: 'Title', label: 'Title', required: true, span: 1 },
     // The database numbers each quotation with its QUO- public protocol; it is shown, never typed.
     {
       key: 'number',
-      source: 'SqtNumber',
+      source: 'Number',
       label: 'Number',
       span: 1,
       hiddenWhen: ({ editing }) => !editing,
       disabledWhen: () => true,
     },
-    { key: 'currency', source: 'SqtCurrency', label: 'Currency', required: true, span: 1 },
-    { key: 'validUntil', source: 'SqtValidUntil', label: 'Valid Until', type: 'date', span: 1 },
-    { key: 'description', source: 'SqtDescription', label: 'Description', span: 1 },
+    { key: 'currency', source: 'Currency', label: 'Currency', required: true, span: 1 },
+    { key: 'validUntil', source: 'ValidUntil', label: 'Valid Until', type: 'date', span: 1 },
+    { key: 'description', source: 'Description', label: 'Description', span: 1 },
     {
       key: 'notes',
-      source: 'SqtNotes',
+      source: 'Notes',
       label: 'Notes',
       type: 'textarea',
       tab: 'notes',
@@ -183,6 +230,52 @@ export class SaleQuotationPage extends ConfigurableCrudPageBase<ConfigurableCrud
     super(config);
   }
 
+  // The unfiltered API total is only the returned page size. Count successive pages before
+  // slicing that result; seller-filtered requests use the authoritative server total directly.
+  protected override async fetchItems(
+    filters: ConfigurableCrudFilters | ConfigurableCrudListParams,
+    abortSignal?: AbortSignal,
+  ): Promise<ConfigurableCrudRecord[]> {
+    const context = this.parameters.contextKey();
+    const rows: ConfigurableCrudRecord[] = [];
+    const paging = filters as ConfigurableCrudListParams;
+    const query = new URLSearchParams({ limit: '200', q: filters.search });
+    if (filters.status !== '') query.set('status', String(filters.status));
+    const seller = String(filters.extra['sellerUUID'] ?? '');
+    if (seller) {
+      query.set('sellerUUID', seller);
+      query.set('limit', String(paging.limit));
+    }
+    for (let offset = 0; ; offset += 200) {
+      if (
+        abortSignal?.aborted ||
+        this.destroyRef.destroyed ||
+        context !== this.parameters.contextKey()
+      )
+        throw new DOMException('Aborted', 'AbortError');
+      query.set('offset', String(seller ? paging.offset : offset));
+      const response = await this.api.get<{
+        data?: { items?: ConfigurableCrudRecord[]; total?: number };
+      }>(`sale/quotations?${query}`);
+      if (
+        abortSignal?.aborted ||
+        this.destroyRef.destroyed ||
+        context !== this.parameters.contextKey()
+      )
+        throw new DOMException('Aborted', 'AbortError');
+      const page = response.data?.items ?? [];
+      if (seller) {
+        this.serverTotal.set(Number(response.data?.total ?? 0));
+        return page;
+      }
+      rows.push(...page);
+      if (page.length < 200) {
+        this.serverTotal.set(rows.length);
+        return rows.slice(paging.offset, paging.offset + paging.limit);
+      }
+    }
+  }
+
   // ProcSaleQuotationUpdate stores the totals it receives; resend the item-derived totals
   // computed by the database so editing the header never resets them.
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
@@ -190,15 +283,16 @@ export class SaleQuotationPage extends ConfigurableCrudPageBase<ConfigurableCrud
     const optional = (key: string) => String(payload[key] ?? '').trim() || null;
     return {
       ...payload,
+      sellerUUID: optional('sellerUUID'),
       number: optional('number'),
       description: optional('description'),
       notes: optional('notes'),
       currency: String(payload['currency'] ?? '')
         .trim()
         .toUpperCase(),
-      subtotal: Number(current?.['SqtSubtotal'] ?? 0),
-      discount: Number(current?.['SqtDiscount'] ?? 0),
-      total: Number(current?.['SqtTotal'] ?? 0),
+      subtotal: Number(current?.['Subtotal'] ?? 0),
+      discount: Number(current?.['Discount'] ?? 0),
+      total: Number(current?.['Total'] ?? 0),
     };
   }
 }

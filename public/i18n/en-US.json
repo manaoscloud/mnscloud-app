@@ -16870,5 +16870,21 @@
   "Supervisor authorization used": "Supervisor authorization used",
   "Authorized by": "Authorized by",
   "Seller outside the grant": "Seller outside the grant",
-  "Seller blocked": "Seller blocked"
+  "Seller blocked": "Seller blocked",
+  "nav.sale.seller-report": "Performance",
+  "Seller performance": "Seller performance",
+  "Sales and quotations by seller for an inclusive period, including sellers without activity.": "Sales and quotations by seller for an inclusive period, including sellers without activity.",
+  "Sales count": "Sales count",
+  "Gross sales": "Gross sales",
+  "Sales discounts": "Sales discounts",
+  "Net sales": "Net sales",
+  "Canceled sales": "Canceled sales",
+  "Quotations count": "Quotations count",
+  "Approved quotations": "Approved quotations",
+  "Approved quotations total": "Approved quotations total",
+  "From day": "From day",
+  "Until day": "Until day",
+  "YYYY-MM-DD": "YYYY-MM-DD",
+  "Enter a valid inclusive period in YYYY-MM-DD format.": "Enter a valid inclusive period in YYYY-MM-DD format.",
+  "Totals for the selected period and seller": "Totals for the selected period and seller"
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "4577fe5c76fb",
+  "version": "cf4e63325036",
   "language": "pt-BR",
   "entries": [
     {
@@ -7667,6 +7667,10 @@
           "help": ""
         },
         {
+          "label": "Vendedor",
+          "help": ""
+        },
+        {
           "label": "Título",
           "help": ""
         },
@@ -7732,6 +7736,14 @@
           "help": ""
         }
       ]
+    },
+    {
+      "route": "/sale/seller-report",
+      "menuPath": "Vendas › Desempenho",
+      "scope": "tenant",
+      "title": "Desempenho dos vendedores",
+      "description": "Vendas e orçamentos por vendedor em um período inclusivo, incluindo vendedores sem atividade.",
+      "fields": []
     },
     {
       "route": "/sale/unit",

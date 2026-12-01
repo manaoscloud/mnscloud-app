@@ -178,12 +178,14 @@ export const routes: Routes = [
   // Public native GED signature (no sign-in) and its verification
   {
     path: 'sign/ged',
-    loadComponent: () => import('./pages/public/ged-signing/ged-signing').then((m) => m.GedSigningPage),
+    loadComponent: () =>
+      import('./pages/public/ged-signing/ged-signing').then((m) => m.GedSigningPage),
     title: 'Assinatura de Documento | mnscloud',
   },
   {
     path: 'verify/ged/:code',
-    loadComponent: () => import('./pages/public/ged-verify/ged-verify').then((m) => m.GedVerifyPage),
+    loadComponent: () =>
+      import('./pages/public/ged-verify/ged-verify').then((m) => m.GedVerifyPage),
     title: 'Verificação de Assinatura | mnscloud',
   },
   // Public electronic signature ceremony
@@ -1810,6 +1812,16 @@ export const routes: Routes = [
                 loadComponent: () =>
                   import('./pages/sales/price-list/price-list').then((m) => m.SalePriceListPage),
                 title: 'Sale • Price Lists | mnscloud',
+              },
+              {
+                path: 'sale/seller-report',
+                loadComponent: () =>
+                  import('./pages/sales/seller-report/seller-report').then(
+                    (m) => m.SaleSellerReportPage,
+                  ),
+                title: 'Sale • Seller performance | mnscloud',
+                canActivate: [permissionGuard],
+                data: { permission: 'tenant.sale.sellers.report.read' },
               },
               {
                 path: 'sale/seller',
