@@ -1400,8 +1400,7 @@ export class HostingVpsInstancesPage extends ConfigurableCrudPageBase<Configurab
     await executeApplyInstanceDiskLimits(row, {
       instanceUUID: this.recordUUID(row),
       api: this.api,
-      confirm: (titleKey, message, confirmKey) =>
-        this.confirmAction(titleKey, message, confirmKey),
+      confirm: (titleKey, message, confirmKey) => this.confirmAction(titleKey, message, confirmKey),
       setMutating: (value) => this.mutating.set(value),
       notifySuccess: (message) => this.snack.success(message),
       notifyError: (message) => this.snack.error(message),
@@ -2196,9 +2195,7 @@ export async function executeApplyInstanceDiskLimits(
     }>(`system/hosting/vps/plans/${encodeURIComponent(planUUID)}`);
     loadedPlan = planResponse?.data?.item ?? null;
   } catch (error) {
-    deps.notifyError(
-      deps.errorMessage(error) || deps.t('hostingVps.applyDiskLimitsPlanLoadError'),
-    );
+    deps.notifyError(deps.errorMessage(error) || deps.t('hostingVps.applyDiskLimitsPlanLoadError'));
     return;
   } finally {
     deps.setMutating(false);

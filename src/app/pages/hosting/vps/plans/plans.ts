@@ -916,7 +916,9 @@ export class HostingVpsPlansPage extends ConfigurableCrudPageBase<ConfigurableCr
       const resolvedUUID = this.resolveProviderUUIDForProvider(itemProvider)
         .replace(/-/g, '')
         .toLowerCase();
-      return itemProviderUUID === targetClean || (resolvedUUID ? resolvedUUID === targetClean : false);
+      return (
+        itemProviderUUID === targetClean || (resolvedUUID ? resolvedUUID === targetClean : false)
+      );
     });
   }
 
@@ -1495,7 +1497,8 @@ export function buildVpsPlanConfigPayload(input: {
   notes: string | null;
 }): HostingVpsPlanConfig {
   const isProxmox = input.provider === 'proxmox';
-  const lightsailAz = input.provider === 'lightsail' ? lightsailAvailabilityZone(input.region) : null;
+  const lightsailAz =
+    input.provider === 'lightsail' ? lightsailAvailabilityZone(input.region) : null;
   const lightsailAwsRegion =
     input.provider === 'lightsail' ? lightsailParentRegion(input.region) || input.region : null;
   const diskIops = isProxmox ? null : optionalNumber(input.payload['diskIops']);

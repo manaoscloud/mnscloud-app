@@ -70,12 +70,8 @@ export function planDiskLimitsSummary(
   const mbpsRd = positive(limits.mbpsRd);
   const mbpsWr = positive(limits.mbpsWr);
   return [
-    iopsRd && iopsWr
-      ? t('hostingPlanSpecs.diskLimitsIops', { read: iopsRd, write: iopsWr })
-      : null,
-    mbpsRd && mbpsWr
-      ? t('hostingPlanSpecs.diskLimitsMbps', { read: mbpsRd, write: mbpsWr })
-      : null,
+    iopsRd && iopsWr ? t('hostingPlanSpecs.diskLimitsIops', { read: iopsRd, write: iopsWr }) : null,
+    mbpsRd && mbpsWr ? t('hostingPlanSpecs.diskLimitsMbps', { read: mbpsRd, write: mbpsWr }) : null,
   ]
     .filter(Boolean)
     .join(' · ');

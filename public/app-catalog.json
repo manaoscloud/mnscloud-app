@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "cf4e63325036",
+  "version": "cdc3366e1260",
   "language": "pt-BR",
   "entries": [
     {
@@ -13386,6 +13386,42 @@
         {
           "label": "CPU dedicada",
           "help": ""
+        },
+        {
+          "label": "IOPS leitura",
+          "help": "Tetos de QoS do disco raiz no Proxmox (não são garantia de SLA de I/O). Deixe todos os campos de limites vazios para não enviar limites; editar o plano não altera VMs existentes."
+        },
+        {
+          "label": "IOPS escrita",
+          "help": ""
+        },
+        {
+          "label": "Burst IOPS leitura",
+          "help": ""
+        },
+        {
+          "label": "Burst IOPS escrita",
+          "help": ""
+        },
+        {
+          "label": "MB/s leitura",
+          "help": ""
+        },
+        {
+          "label": "MB/s escrita",
+          "help": ""
+        },
+        {
+          "label": "Burst MB/s leitura",
+          "help": ""
+        },
+        {
+          "label": "Burst MB/s escrita",
+          "help": ""
+        },
+        {
+          "label": "Duração do burst (s)",
+          "help": "Duração em segundos aplicada aos bursts de IOPS e MB/s (1 a 3600)."
         },
         {
           "label": "Anotações",

@@ -143,7 +143,10 @@ describe('VPS instance disk limits action and runtime display', () => {
       'apply:app-01:2000/1000 IOPS · 100/50 MB/s',
       'hostingVps.applyDiskLimitsConfirmButton',
     );
-    expect(post).toHaveBeenCalledOnceWith('system/hosting/vps/instances/INST-1/disk-limits/apply', {});
+    expect(post).toHaveBeenCalledOnceWith(
+      'system/hosting/vps/instances/INST-1/disk-limits/apply',
+      {},
+    );
     expect(notifySuccess).toHaveBeenCalledOnceWith('ok:2000/1000 IOPS · 100/50 MB/s');
     expect(notifyError).not.toHaveBeenCalled();
     expect(refreshList).toHaveBeenCalledTimes(1);
@@ -185,7 +188,10 @@ describe('VPS instance disk limits action and runtime display', () => {
       'clear:app-01',
       'hostingVps.applyDiskLimitsConfirmButton',
     );
-    expect(post).toHaveBeenCalledOnceWith('system/hosting/vps/instances/INST-1/disk-limits/apply', {});
+    expect(post).toHaveBeenCalledOnceWith(
+      'system/hosting/vps/instances/INST-1/disk-limits/apply',
+      {},
+    );
     expect(notifySuccess).toHaveBeenCalledOnceWith('hostingVps.applyDiskLimitsCleared');
     expect(notifyError).not.toHaveBeenCalled();
     expect(refreshList).toHaveBeenCalledTimes(1);
