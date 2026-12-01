@@ -2,7 +2,6 @@ import { DatePipe } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Component, DestroyRef, inject, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
@@ -289,7 +288,6 @@ function tokenHeaders(token: string): HttpHeaders {
 })
 export class GedSigningPage {
   private readonly http = inject(HttpClient);
-  private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
 
   /** Captured from the URL fragment before the app started (`main.ts`); memory only. */
@@ -303,13 +301,13 @@ export class GedSigningPage {
   readonly documentErrorKey = signal<string | null>(null);
   readonly done = signal<GedSigningView | null>(null);
   /** The PDF the browser received: object URL to open again and the SHA-256 of its bytes. */
-  readonly opened = signal<{ url: SafeUrl; sha256: string } | null>(null);
+  readonly opened = signal<{ url: string; sha256: string } | null>(null);
   private objectUrl: string | null = null;
 
   readonly view = resource({
     params: () => ({ token: this.token() }),
     loader: async ({ params }) => {
-      if (!params.token) throw { status: 404 };
+      if (!params.token) throw Object.assign(new Error('GED signature link is missing'), { status: 404 });
       const response = await firstValueFrom(
         this.http.get<{ data: GedSigningView }>(resolveApiUrl('public/ged/signatures/session'), {
           headers: tokenHeaders(params.token),
@@ -357,7 +355,7 @@ export class GedSigningPage {
       const sha256 = await gedSha256Hex(blob);
       this.revoke();
       this.objectUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
-      this.opened.set({ url: this.sanitizer.bypassSecurityTrustUrl(this.objectUrl), sha256 });
+      this.opened.set({ url: this.objectUrl, sha256 });
       this.download(this.objectUrl, data.title);
     } catch (error) {
       this.opened.set(null);
