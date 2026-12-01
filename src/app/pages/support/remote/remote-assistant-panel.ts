@@ -66,6 +66,7 @@ import {
   rotationChipClass,
   rotationErrorKey,
   rotationStateKey,
+  rotationModeKey,
   runCard,
   runChipClass,
   runbookMark,
@@ -734,6 +735,7 @@ export type RunbookRequest = {
             <article class="card">
               <div class="card-head">
                 <strong data-report-mask>{{ rotation.DeviceName }}</strong>
+                <span>{{ rotationMode(rotation) | transloco }}</span>
                 <span
                   class="status-pill status-chip"
                   [class]="'status-pill status-chip ' + rotationChip(rotation.ScrState)"
@@ -1140,6 +1142,7 @@ export class SupportRemoteAssistantComponent {
   readonly stepKey = stepStatusKey;
   readonly rotationChip = rotationChipClass;
   readonly rotationHelp = rotationStateKey;
+  readonly rotationMode = rotationModeKey;
   readonly canResolve = canResolveRotation;
   readonly busyRotation = signal('');
   readonly rotationError = rotationErrorKey;

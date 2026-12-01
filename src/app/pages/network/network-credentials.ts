@@ -120,6 +120,11 @@ function accessText(row: ConfigurableCrudRecord, translate: (key: string) => str
   return port ? `${label} :${port}` : label;
 }
 
+export function credentialSupportLevelKey(row: ConfigurableCrudRecord): string {
+  const level = row['supportLevel'] ?? row['NwcSupportLevel'] ?? 'n3';
+  return `network.credentialSupportLevel.${['n1', 'n2', 'n3'].includes(String(level)) ? level : 'unknown'}`;
+}
+
 export const CREDENTIAL_COLUMNS: ConfigurableCrudColumn[] = [
   {
     id: 'kind',
@@ -133,6 +138,14 @@ export const CREDENTIAL_COLUMNS: ConfigurableCrudColumn[] = [
       Number(row['NwcIsPrimary']) === 1 ? translate('network.primary') : '',
   },
   { id: 'username', label: 'Username', field: 'NwcUsername' },
+  {
+    id: 'supportLevel',
+    label: 'network.credentialSupportLevel',
+    field: 'supportLevel',
+    kind: 'status',
+    chipClass: () => 'chip-skipped',
+    value: (row, translate) => translate(credentialSupportLevelKey(row)),
+  },
   {
     id: 'access',
     label: 'network.accessMethod',

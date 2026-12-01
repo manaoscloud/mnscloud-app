@@ -1,3 +1,4 @@
+import { NetworkDeviceType, shellDialectFor } from '../../network/network-options';
 import {
   REMOTE_CONTEXT,
   REMOTE_PAGE_CONTEXT,
@@ -74,11 +75,12 @@ import { MnsComposerInputDirective } from '../../../shared/composer/composer-inp
 import { RunbookRequest, SupportRemoteAssistantComponent } from './remote-assistant-panel';
 import {
   RotateData,
+  SupportRemoteProvisionDialogComponent,
   RunRunbookData,
   SupportRemoteRotateDialogComponent,
   SupportRemoteRunDialogComponent,
 } from './remote-runbook-dialogs';
-import { sessionLevelAllowsRotation, stepStatusKey } from './remote-runbook';
+import { RemoteRunbookService, sessionLevelAllowsRotation, stepStatusKey } from './remote-runbook';
 import { RemoteAssistService, sessionMode } from './remote-assistant';
 import { DateTimeFormatService } from '../../../services/date-time-format.service';
 
@@ -208,7 +210,7 @@ const EVENT_ICONS: Record<string, string> = {
  */
 @Component({
   selector: 'app-support-remote-console',
-  providers: [REMOTE_PAGE_CONTEXT, RemoteAssistService],
+  providers: [REMOTE_PAGE_CONTEXT, RemoteAssistService, RemoteRunbookService],
   standalone: true,
   imports: [
     FormsModule,
@@ -1013,6 +1015,12 @@ const EVENT_ICONS: Record<string, string> = {
                   <mat-icon>key</mat-icon>
                   {{ 'support.remote.runbooks.action.rotate' | transloco }}
                 </button>
+                @if (this.levelCredentialAvailable()) {
+                  <button mat-stroked-button type="button" (click)="rotatePassword(true)">
+                    <mat-icon>person_add</mat-icon>
+                    {{ 'support.remote.runbooks.provision.title' | transloco }}
+                  </button>
+                }
               }
             </div>
           }
@@ -1175,7 +1183,27 @@ export class SupportRemoteConsolePage {
     return this.destroyed || ticket !== this.loadSequence;
   }
 
+  private readonly runbooks = inject(RemoteRunbookService);
+  readonly deviceTypes = signal<NetworkDeviceType[]>([]);
+  readonly levelCredentialAvailable = computed(() => {
+    const device = this.devices().find(
+      (d) => text(d['NetworkDeviceNwdUUID']) === this.activeDevice(),
+    );
+    if (!device || !sessionLevelAllowsRotation(this.session())) return false;
+    const dialect = shellDialectFor(
+      this.deviceTypes().find(
+        (t) => t.code === pick(device, 'NwdVendorType', 'NetworkDeviceVendorType'),
+      ),
+      pick(device, 'NwdOsVersion', 'NetworkDeviceOsVersion'),
+    );
+    return dialect === 'routeros' || dialect === 'vrp';
+  });
+
   constructor() {
+    void this.runbooks
+      .deviceTypes()
+      .then((types) => this.deviceTypes.set(types))
+      .catch(() => {});
     const clock = setInterval(() => this.now.set(Date.now()), 60000);
     this.destroyRef.onDestroy(() => {
       clearInterval(clock);
@@ -1842,16 +1870,19 @@ export class SupportRemoteConsolePage {
   }
 
   /** "Gerar nova senha": rotation of the device password credential (needs session level N3). */
-  async rotatePassword() {
+  async rotatePassword(provision = false) {
     const deviceUUID = this.activeDevice();
     const device = this.devices().find((d) => text(d['NetworkDeviceNwdUUID']) === deviceUUID);
-    if (!device || this.closed()) return;
-    const result = await this.ask<boolean>(SupportRemoteRotateDialogComponent, {
-      sessionUUID: this.selected(),
-      deviceUUID,
-      deviceName: deviceName(device),
-      levelOk: sessionLevelAllowsRotation(this.session()),
-    } satisfies RotateData);
+    if (!device || this.closed() || (provision && !this.levelCredentialAvailable())) return;
+    const result = await this.ask<boolean>(
+      provision ? SupportRemoteProvisionDialogComponent : SupportRemoteRotateDialogComponent,
+      {
+        sessionUUID: this.selected(),
+        deviceUUID,
+        deviceName: deviceName(device),
+        levelOk: sessionLevelAllowsRotation(this.session()),
+      } satisfies RotateData,
+    );
     if (result) {
       if (!this.assistantOpen()) this.toggleAssistant();
       this.scheduleDetail(this.selected());

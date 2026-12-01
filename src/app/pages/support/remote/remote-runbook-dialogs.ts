@@ -1074,3 +1074,106 @@ export class SupportRemoteRotateDialogComponent {
     }
   }
 }
+
+@Component({
+  selector: 'mns-support-remote-provision-dialog',
+  standalone: true,
+  providers: [REMOTE_DIALOG_CONTEXT, RemoteRunbookService],
+  imports: [
+    MatButtonModule,
+    MatCheckboxModule,
+    MatDialogModule,
+    ReportProblemButtonComponent,
+    TranslocoPipe,
+  ],
+  template: `
+    <div class="crud-dialog">
+      <header class="dialog-header">
+        <div>
+          <h2>{{ 'support.remote.runbooks.provision.title' | transloco }}</h2>
+          <p data-report-mask>{{ data.deviceName }}</p>
+        </div>
+        <mns-report-problem-button />
+      </header>
+      <div class="dialog-content">
+        <div class="dialog-scroll">
+          <p>{{ 'support.remote.runbooks.provision.explain' | transloco }}</p>
+          @for (level of levels; track level) {
+            <mat-checkbox
+              [checked]="selected[level]"
+              [disabled]="busy() || completed.has(level)"
+              (change)="selected[level] = $event.checked"
+            >
+              {{ 'network.credentialSupportLevel.' + level | transloco }}
+            </mat-checkbox>
+          }
+          @if (error()) {
+            <p role="alert">{{ error() | transloco }}</p>
+          }
+        </div>
+      </div>
+      <mat-dialog-actions class="form-actions">
+        <div class="secondary-actions">
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="busy()"
+            (click)="ref.close(completed.size > 0)"
+          >
+            {{ 'Cancel' | transloco }}
+          </button>
+        </div>
+        <div class="primary-actions">
+          <!-- required-feedback-exempt: selected levels and an active request control this operation -->
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="busy() || !hasSelection() || !data.levelOk"
+            (click)="start()"
+          >
+            {{ 'support.remote.runbooks.provision.confirm' | transloco }}
+          </button>
+        </div>
+      </mat-dialog-actions>
+    </div>
+  `,
+})
+export class SupportRemoteProvisionDialogComponent {
+  readonly data = inject<RotateData>(MAT_DIALOG_DATA);
+  readonly ref = inject<MatDialogRef<SupportRemoteProvisionDialogComponent, boolean>>(MatDialogRef);
+  private readonly service = inject(RemoteRunbookService);
+  readonly levels = ['n1', 'n2'] as const;
+  readonly selected = { n1: true, n2: true };
+  readonly completed = new Set<string>();
+  readonly busy = signal(false);
+  readonly error = signal('');
+
+  hasSelection() {
+    return this.levels.some((level) => this.selected[level] && !this.completed.has(level));
+  }
+
+  async start() {
+    if (this.busy() || !this.data.levelOk || !this.hasSelection()) return;
+    this.busy.set(true);
+    this.error.set('');
+    const levels = this.levels.filter(
+      (level) => this.selected[level] && !this.completed.has(level),
+    );
+    try {
+      for (const level of levels) {
+        try {
+          await this.service.provisionLevel(this.data.sessionUUID, this.data.deviceUUID, level);
+          this.completed.add(level);
+          this.selected[level] = false;
+        } catch (error) {
+          this.error.set(
+            runbookRequestErrorKey(error) || 'support.remote.runbooks.provision.failed',
+          );
+        }
+      }
+      if (!this.error()) this.ref.close(true);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

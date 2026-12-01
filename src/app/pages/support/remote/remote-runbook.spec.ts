@@ -1,6 +1,10 @@
+import { Injector, runInInjectionContext } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { SupportRemoteProvisionDialogComponent } from './remote-runbook-dialogs';
 import { assistEntries } from './remote-assistant';
 import {
   RunbookDefinition,
+  RemoteRunbookService,
   RUNBOOK_DIALECTS,
   runbookChangeAllowed,
   runbookDialectKnown,
@@ -18,6 +22,7 @@ import {
   rollbackAllowed,
   canResolveRotation,
   rotationErrorKey,
+  rotationModeKey,
   rotationStateKey,
   stepChipClass,
   stepStatusKey,
@@ -363,5 +368,113 @@ describe('rotation and timeline helpers', () => {
     expect(canResolveRotation({ ScrState: 'needs_attention' })).toBe(true);
     expect(canResolveRotation({ ScrState: 'promoting' })).toBe(false);
     expect(canResolveRotation({ ScrState: 'done' })).toBe(false);
+  });
+});
+
+describe('support level provisioning labels', () => {
+  it('labels legacy rotations and both provisioning response formats', () => {
+    const base = { ScrUUID: 'rotation', ScrState: 'staging' };
+    expect(rotationModeKey(base)).toBe('support.remote.runbooks.rotation.mode.rotate');
+    expect(rotationModeKey({ ...base, mode: 'provision', level: 'n1' })).toBe(
+      'support.remote.runbooks.rotation.mode.n1',
+    );
+    expect(rotationModeKey({ ...base, ScrMode: 'provision', ScrLevel: 'n2' })).toBe(
+      'support.remote.runbooks.rotation.mode.n2',
+    );
+    expect(rotationModeKey({ ...base, mode: 'provision', level: 'future' })).toBe(
+      'support.remote.runbooks.rotation.mode.provision',
+    );
+  });
+  it('uses provisioning progress text instead of password rotation text', () => {
+    expect(rotationStateKey({ ScrState: 'done', mode: 'provision' })).toBe(
+      'support.remote.runbooks.provision.help.done',
+    );
+    expect(rotationStateKey({ ScrState: 'rotating', ScrMode: 'provision' })).toBe(
+      'support.remote.runbooks.provision.help.rotating',
+    );
+    expect(rotationStateKey({ ScrState: 'future', mode: 'provision' })).toBe(
+      'support.remote.runbooks.provision.help.unknown',
+    );
+  });
+  it('explains existing level credentials on conflict', () => {
+    expect(runbookRequestErrorKey(apiError('SUPPORT_REMOTE_LEVEL_CREDENTIAL_EXISTS', 409))).toBe(
+      'support.remote.runbooks.provision.exists',
+    );
+  });
+});
+
+// The dialog uses the same scoped service as password rotation; exercise submission without DOM.
+describe('support level provisioning selection', () => {
+  let dialog: SupportRemoteProvisionDialogComponent;
+  let service: jasmine.SpyObj<RemoteRunbookService>;
+  let ref: jasmine.SpyObj<MatDialogRef<SupportRemoteProvisionDialogComponent>>;
+
+  beforeEach(() => {
+    service = jasmine.createSpyObj('RemoteRunbookService', ['provisionLevel']);
+    ref = jasmine.createSpyObj('MatDialogRef', ['close']);
+    const injector = Injector.create({
+      providers: [
+        { provide: RemoteRunbookService, useValue: service },
+        { provide: MatDialogRef, useValue: ref },
+        {
+          provide: MAT_DIALOG_DATA,
+          useValue: {
+            sessionUUID: 'session',
+            deviceUUID: 'device',
+            deviceName: 'Device',
+            levelOk: true,
+          },
+        },
+      ],
+    });
+    dialog = runInInjectionContext(injector, () => new SupportRemoteProvisionDialogComponent());
+  });
+
+  it('defaults to both levels and waits for N1 before submitting N2', async () => {
+    let complete!: () => void;
+    service.provisionLevel.and.returnValues(
+      new Promise<void>((resolve) => (complete = resolve)),
+      Promise.resolve(),
+    );
+    const pending = dialog.start();
+    expect(service.provisionLevel.calls.allArgs()).toEqual([['session', 'device', 'n1']]);
+    await dialog.start();
+    expect(service.provisionLevel.calls.count()).toBe(1);
+    complete();
+    await pending;
+    expect(service.provisionLevel.calls.allArgs()).toEqual([
+      ['session', 'device', 'n1'],
+      ['session', 'device', 'n2'],
+    ]);
+    expect(ref.close).toHaveBeenCalledWith(true);
+  });
+
+  it('keeps failures visible and does not repeat a successful level on retry', async () => {
+    service.provisionLevel.and.returnValues(
+      Promise.resolve(),
+      Promise.reject(apiError('SUPPORT_REMOTE_LEVEL_CREDENTIAL_EXISTS', 409)),
+    );
+    await dialog.start();
+    expect(dialog.error()).toBe('support.remote.runbooks.provision.exists');
+    expect(ref.close).not.toHaveBeenCalled();
+    service.provisionLevel.and.returnValue(Promise.resolve());
+    await dialog.start();
+    expect(service.provisionLevel.calls.allArgs()).toEqual([
+      ['session', 'device', 'n1'],
+      ['session', 'device', 'n2'],
+      ['session', 'device', 'n2'],
+    ]);
+    expect(ref.close).toHaveBeenCalledWith(true);
+  });
+
+  it('requires a selection and sends only the chosen level', async () => {
+    dialog.selected.n1 = false;
+    dialog.selected.n2 = false;
+    await dialog.start();
+    expect(service.provisionLevel).not.toHaveBeenCalled();
+    dialog.selected.n2 = true;
+    service.provisionLevel.and.returnValue(Promise.resolve());
+    await dialog.start();
+    expect(service.provisionLevel.calls.allArgs()).toEqual([['session', 'device', 'n2']]);
   });
 });

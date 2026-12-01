@@ -1,6 +1,7 @@
 import {
   CREDENTIAL_VALUE_KEYS,
   credentialBusy,
+  credentialSupportLevelKey,
   credentialDisplayState,
   credentialErrorKey,
   credentialFields,
@@ -149,5 +150,26 @@ describe('Network credentials', () => {
     );
     expect(credentialErrorKey(error('VALIDATION_FAILED'))).toBeNull();
     expect(credentialErrorKey(null)).toBeNull();
+  });
+});
+
+describe('credential support level', () => {
+  it('reads public metadata, falls back for legacy rows and does not infer unknown privileges', () => {
+    for (const level of ['n1', 'n2', 'n3']) {
+      expect(credentialSupportLevelKey({ supportLevel: level })).toBe(
+        `network.credentialSupportLevel.${level}`,
+      );
+    }
+    expect(credentialSupportLevelKey({})).toBe('network.credentialSupportLevel.n3');
+    expect(credentialSupportLevelKey({ NwcSupportLevel: 'n2' })).toBe(
+      'network.credentialSupportLevel.n2',
+    );
+    expect(credentialSupportLevelKey({ supportLevel: 'future' })).toBe(
+      'network.credentialSupportLevel.unknown',
+    );
+  });
+  it('does not submit the read-only level in credential mutations', () => {
+    expect(credentialPayload(form({ supportLevel: 'n1' }), false)['supportLevel']).toBeUndefined();
+    expect(credentialPayload(form({ supportLevel: 'n1' }), true)['supportLevel']).toBeUndefined();
   });
 });
