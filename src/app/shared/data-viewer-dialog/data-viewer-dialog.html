@@ -7,36 +7,38 @@
       }
     </div>
 
-    @if (status(); as item) {
-      <span
-        class="status-pill status-chip state-chip data-viewer-status"
-        [class.tone-success]="statusTone(item) === 'success'"
-        [class.tone-warning]="statusTone(item) === 'warning'"
-        [class.tone-danger]="statusTone(item) === 'danger'"
-        [class.tone-info]="statusTone(item) === 'info'"
-        [class.tone-neutral]="statusTone(item) === 'neutral'"
-      >
-        {{ item.value | transloco }}
-      </span>
+    @if (status() || badges().length) {
+      <div class="data-viewer-statuses">
+        @if (status(); as item) {
+          <ng-container *ngTemplateOutlet="statusChip; context: { $implicit: item }" />
+        }
+        @for (item of badges(); track $index) {
+          <ng-container *ngTemplateOutlet="statusChip; context: { $implicit: item }" />
+        }
+      </div>
     }
     <mns-report-problem-button />
   </header>
 
   <div class="dialog-content">
     <div class="data-viewer-content">
+      @if (headline() || summary()) {
+        <section class="data-viewer-summary">
+          @if (headline()) {
+            <strong class="data-viewer-headline monospace">{{ headline() }}</strong>
+          }
+          @if (summary(); as text) {
+            <p>{{ text.key | transloco: text.params }}</p>
+          }
+        </section>
+      }
       @if (details().length) {
         <section class="data-viewer-section">
           <dl class="data-viewer-grid">
             @for (detail of details(); track detail.label) {
               <div class="data-viewer-detail" [class.is-wide]="detail.wide">
                 <dt>{{ detail.label | transloco }}</dt>
-                <dd [class.monospace]="detail.monospace">
-                  @if (detail.translate) {
-                    {{ detailValue(detail) | transloco }}
-                  } @else {
-                    {{ detailValue(detail) }}
-                  }
-                </dd>
+                <ng-container *ngTemplateOutlet="detailValueTpl; context: { $implicit: detail }" />
               </div>
             }
           </dl>
@@ -45,144 +47,16 @@
 
       @for (section of sections(); track section.title) {
         <section class="data-viewer-section">
-          <h3>{{ section.title | transloco }}</h3>
-
-          @if (section.details.length) {
-            <dl class="data-viewer-grid">
-              @for (detail of section.details; track detail.label) {
-                <div class="data-viewer-detail" [class.is-wide]="detail.wide">
-                  <dt>{{ detail.label | transloco }}</dt>
-                  <dd [class.monospace]="detail.monospace">
-                    @if (detail.translate) {
-                      {{ detailValue(detail) | transloco }}
-                    } @else {
-                      {{ detailValue(detail) }}
-                    }
-                  </dd>
-                </div>
-              }
-            </dl>
-          }
-
-          @if (section.table; as table) {
-            <div class="data-viewer-table-wrapper">
-              <table class="data-viewer-table">
-                <thead>
-                  <tr>
-                    @for (column of table.columns; track column.key) {
-                      <th [class.monospace]="column.monospace">{{ column.label | transloco }}</th>
-                    }
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of table.rows; track $index) {
-                    <tr>
-                      @for (column of table.columns; track column.key) {
-                        <td [class.monospace]="column.monospace">
-                          @if (column.kind === 'download') {
-                            @if (tableDownloadUrl(row, column); as url) {
-                              <a
-                                mat-stroked-button
-                                color="primary"
-                                class="data-viewer-download-link"
-                                [href]="url"
-                                [attr.download]="tableDownloadFilename(row, column)"
-                                target="_blank"
-                                rel="noopener"
-                              >
-                                <mat-icon>download</mat-icon>
-                                {{ column.actionLabel || 'Download' | transloco }}
-                              </a>
-                            } @else {
-                              -
-                            }
-                          } @else if (column.translate) {
-                            {{ tableCellValue(row, column) | transloco }}
-                          } @else {
-                            {{ tableCellValue(row, column) }}
-                          }
-                        </td>
-                      }
-                    </tr>
-                  } @empty {
-                    <tr>
-                      <td [attr.colspan]="table.columns.length">
-                        {{ table.emptyLabel ?? 'No records found.' | transloco }}
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-
-          @if (section.messageBlocks.length) {
-            <div class="data-viewer-message">
-              @for (block of section.messageBlocks; track $index) {
-                @switch (block.kind) {
-                  @case ('ordered') {
-                    <ol>
-                      @for (item of messageBlockItems(block); track $index) {
-                        <li>{{ item }}</li>
-                      }
-                    </ol>
-                  }
-                  @case ('bullets') {
-                    <ul>
-                      @for (item of messageBlockItems(block); track $index) {
-                        <li>{{ item }}</li>
-                      }
-                    </ul>
-                  }
-                  @default {
-                    <p>
-                      @for (line of messageBlockItems(block); track $index) {
-                        @if (!$first) {
-                          <br />
-                        }
-                        {{ line }}
-                      }
-                    </p>
-                  }
-                }
-              }
-            </div>
-          }
-
-          @if (section.code; as block) {
-            <div class="data-viewer-code-header">
-              @if (block.title && block.title !== section.title) {
-                <span>{{ block.title | transloco }}</span>
-              }
-              <div class="data-viewer-code-actions">
-                @if (block.download; as download) {
-                  <button
-                    mat-stroked-button
-                    color="primary"
-                    type="button"
-                    (click)="downloadCode(block)"
-                  >
-                    <mat-icon>download</mat-icon>
-                    {{ download.label || 'Download' | transloco }}
-                  </button>
-                }
-                @if (block.copy) {
-                  <button
-                    mat-stroked-button
-                    color="primary"
-                    type="button"
-                    [cdkCopyToClipboard]="codeText(block)"
-                    (cdkCopyToClipboardCopied)="notifyCopied($event)"
-                  >
-                    <mat-icon>content_copy</mat-icon>
-                    {{ 'Copy' | transloco }}
-                  </button>
-                }
-              </div>
-            </div>
-            <pre class="data-viewer-code" [class.is-shell]="block.format === 'shell'"><code>{{
-              block.translate ? (codeText(block) | transloco) : codeText(block)
-            }}</code></pre>
+          @if (section.collapsed) {
+            <details class="data-viewer-collapsible">
+              <summary>
+                <h3>{{ section.title | transloco }}</h3>
+              </summary>
+              <ng-container *ngTemplateOutlet="sectionBody; context: { $implicit: section }" />
+            </details>
+          } @else {
+            <h3>{{ section.title | transloco }}</h3>
+            <ng-container *ngTemplateOutlet="sectionBody; context: { $implicit: section }" />
           }
         </section>
       }
@@ -213,3 +87,186 @@
     </div>
   </div>
 </div>
+
+<ng-template #statusChip let-item>
+  <span
+    class="status-pill status-chip state-chip data-viewer-status"
+    [class.tone-success]="statusTone(item) === 'success'"
+    [class.tone-warning]="statusTone(item) === 'warning'"
+    [class.tone-danger]="statusTone(item) === 'danger'"
+    [class.tone-info]="statusTone(item) === 'info'"
+    [class.tone-neutral]="statusTone(item) === 'neutral'"
+  >
+    {{ item.value | transloco }}
+  </span>
+</ng-template>
+
+<ng-template #detailValueTpl let-detail>
+  <dd [class.monospace]="detail.monospace">
+    <span class="data-viewer-value">
+      @if (detail.translate) {
+        {{ detailValue(detail) | transloco }}
+      } @else {
+        {{ detailValue(detail) }}
+      }
+      @if (detail.secret) {
+        <button
+          mat-icon-button
+          type="button"
+          class="data-viewer-copy"
+          [attr.aria-label]="(isMasked(detail) ? 'Show' : 'Hide') | transloco"
+          [title]="(isMasked(detail) ? 'Show' : 'Hide') | transloco"
+          [attr.aria-pressed]="!isMasked(detail)"
+          (click)="toggleSecret(detail)"
+        >
+          <mat-icon>{{ isMasked(detail) ? 'visibility' : 'visibility_off' }}</mat-icon>
+        </button>
+      }
+      @if (detail.copy && !detail.secret && copyValue(detail)) {
+        <button
+          mat-icon-button
+          type="button"
+          class="data-viewer-copy"
+          [attr.aria-label]="'Copy' | transloco"
+          [title]="'Copy' | transloco"
+          [cdkCopyToClipboard]="copyValue(detail)"
+          (cdkCopyToClipboardCopied)="notifyCopied($event)"
+        >
+          <mat-icon>content_copy</mat-icon>
+        </button>
+      }
+    </span>
+    @if (detail.hint) {
+      <small class="data-viewer-hint">{{ detail.hint }}</small>
+    }
+  </dd>
+</ng-template>
+
+<ng-template #sectionBody let-section>
+  @if (section.details.length) {
+    <dl class="data-viewer-grid">
+      @for (detail of section.details; track detail.label) {
+        <div class="data-viewer-detail" [class.is-wide]="detail.wide">
+          <dt>{{ detail.label | transloco }}</dt>
+          <ng-container *ngTemplateOutlet="detailValueTpl; context: { $implicit: detail }" />
+        </div>
+      }
+    </dl>
+  }
+
+  @if (section.table; as table) {
+    <div class="data-viewer-table-wrapper">
+      <table class="data-viewer-table">
+        <thead>
+          <tr>
+            @for (column of table.columns; track column.key) {
+              <th [class.monospace]="column.monospace">{{ column.label | transloco }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of table.rows; track $index) {
+            <tr>
+              @for (column of table.columns; track column.key) {
+                <td [class.monospace]="column.monospace">
+                  @if (column.kind === 'download') {
+                    @if (tableDownloadUrl(row, column); as url) {
+                      <a
+                        mat-stroked-button
+                        color="primary"
+                        class="data-viewer-download-link"
+                        [href]="url"
+                        [attr.download]="tableDownloadFilename(row, column)"
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        <mat-icon>download</mat-icon>
+                        {{ column.actionLabel || 'Download' | transloco }}
+                      </a>
+                    } @else {
+                      -
+                    }
+                  } @else if (column.translate) {
+                    {{ tableCellValue(row, column) | transloco }}
+                  } @else {
+                    {{ tableCellValue(row, column) }}
+                  }
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr>
+              <td [attr.colspan]="table.columns.length">
+                {{ table.emptyLabel ?? 'No records found.' | transloco }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (section.messageBlocks.length) {
+    <div class="data-viewer-message">
+      @for (block of section.messageBlocks; track $index) {
+        @switch (block.kind) {
+          @case ('ordered') {
+            <ol>
+              @for (item of messageBlockItems(block); track $index) {
+                <li>{{ item }}</li>
+              }
+            </ol>
+          }
+          @case ('bullets') {
+            <ul>
+              @for (item of messageBlockItems(block); track $index) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          }
+          @default {
+            <p>
+              @for (line of messageBlockItems(block); track $index) {
+                @if (!$first) {
+                  <br />
+                }
+                {{ line }}
+              }
+            </p>
+          }
+        }
+      }
+    </div>
+  }
+
+  @if (section.code; as block) {
+    <div class="data-viewer-code-header">
+      @if (block.title && block.title !== section.title) {
+        <span>{{ block.title | transloco }}</span>
+      }
+      <div class="data-viewer-code-actions">
+        @if (block.download; as download) {
+          <button mat-stroked-button color="primary" type="button" (click)="downloadCode(block)">
+            <mat-icon>download</mat-icon>
+            {{ download.label || 'Download' | transloco }}
+          </button>
+        }
+        @if (block.copy) {
+          <button
+            mat-stroked-button
+            color="primary"
+            type="button"
+            [cdkCopyToClipboard]="codeText(block)"
+            (cdkCopyToClipboardCopied)="notifyCopied($event)"
+          >
+            <mat-icon>content_copy</mat-icon>
+            {{ 'Copy' | transloco }}
+          </button>
+        }
+      </div>
+    </div>
+    <pre class="data-viewer-code" [class.is-shell]="block.format === 'shell'"><code>{{
+      block.translate ? (codeText(block) | transloco) : codeText(block)
+    }}</code></pre>
+  }
+</ng-template>
