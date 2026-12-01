@@ -1396,43 +1396,19 @@ export class HostingVpsInstancesPage extends ConfigurableCrudPageBase<Configurab
   }
 
   private async applyDiskLimits(row: ConfigurableCrudRecord) {
-    const uuid = this.recordUUID(row);
     if (!this.canApplyDiskLimits(row)) return;
-    const name = String(row['HviName'] ?? '');
-    const plan = this.planById(String(row['HostingVpsPlanHvpUUID'] ?? ''));
-    const limitsSummary = planDiskLimitsSummary(plan?.HvpConfig?.diskLimits, (key, params) =>
-      this.t(key, params),
-    );
-    const message = limitsSummary
-      ? this.t('hostingVps.applyDiskLimitsConfirmWithLimits', {
-          name,
-          limits: limitsSummary,
-        })
-      : this.t('hostingVps.applyDiskLimitsConfirmClear', { name });
-    const confirmed = await this.confirmAction(
-      'hostingVps.applyDiskLimits',
-      message,
-      'hostingVps.applyDiskLimitsConfirmButton',
-    );
-    if (!confirmed) return;
-    this.mutating.set(true);
-    try {
-      const response = await this.api.post<{
-        data?: { diskLimits?: HostingVpsDiskLimits | null };
-      }>(`system/hosting/vps/instances/${uuid}/disk-limits/apply`, {});
-      const applied = response?.data?.diskLimits ?? null;
-      const appliedSummary = planDiskLimitsSummary(applied, (key, params) => this.t(key, params));
-      this.snack.success(
-        appliedSummary
-          ? this.t('hostingVps.applyDiskLimitsSuccess', { limits: appliedSummary })
-          : this.t('hostingVps.applyDiskLimitsCleared'),
-      );
-      this.refreshList();
-    } catch (error) {
-      this.snack.error(this.errorMessage(error) || this.t('hostingVps.applyDiskLimitsError'));
-    } finally {
-      this.mutating.set(false);
-    }
+    await executeApplyInstanceDiskLimits(row, {
+      instanceUUID: this.recordUUID(row),
+      api: this.api,
+      confirm: (titleKey, message, confirmKey) =>
+        this.confirmAction(titleKey, message, confirmKey),
+      setMutating: (value) => this.mutating.set(value),
+      notifySuccess: (message) => this.snack.success(message),
+      notifyError: (message) => this.snack.error(message),
+      errorMessage: (error) => this.errorMessage(error),
+      refreshList: () => this.refreshList(),
+      t: (key, params) => this.t(key, params),
+    });
   }
 
   /**
@@ -2182,6 +2158,91 @@ export function canApplyDiskLimitsToInstance(
     return false;
   }
   return true;
+}
+
+/**
+ * Loads the instance's plan directly from the API before confirming disk-limits application so a
+ * plan missing from (or stale in) the cached plan list is never misreported as having no limits.
+ */
+export async function executeApplyInstanceDiskLimits(
+  row: ConfigurableCrudRecord,
+  deps: {
+    instanceUUID: string;
+    api: {
+      get: <T>(path: string) => Promise<T>;
+      post: <T>(path: string, body: unknown) => Promise<T>;
+    };
+    confirm: (titleKey: string, message: string, confirmKey: string) => Promise<boolean>;
+    setMutating: (value: boolean) => void;
+    notifySuccess: (message: string) => void;
+    notifyError: (message: string) => void;
+    errorMessage: (error: unknown) => string | null | undefined;
+    refreshList: () => void;
+    t: (key: string, params?: Record<string, string | number>) => string;
+  },
+): Promise<void> {
+  const uuid = deps.instanceUUID.trim();
+  const planUUID = String(row['HostingVpsPlanHvpUUID'] ?? '').trim();
+  if (!uuid || !planUUID) {
+    deps.notifyError(deps.t('hostingVps.applyDiskLimitsPlanLoadError'));
+    return;
+  }
+
+  let loadedPlan: HostingVpsPlan | null = null;
+  deps.setMutating(true);
+  try {
+    const planResponse = await deps.api.get<{
+      data?: { item?: HostingVpsPlan | null };
+    }>(`system/hosting/vps/plans/${encodeURIComponent(planUUID)}`);
+    loadedPlan = planResponse?.data?.item ?? null;
+  } catch (error) {
+    deps.notifyError(
+      deps.errorMessage(error) || deps.t('hostingVps.applyDiskLimitsPlanLoadError'),
+    );
+    return;
+  } finally {
+    deps.setMutating(false);
+  }
+
+  if (!loadedPlan) {
+    deps.notifyError(deps.t('hostingVps.applyDiskLimitsPlanLoadError'));
+    return;
+  }
+
+  const planConfig = parseConfig<HostingVpsPlanConfig>(loadedPlan.HvpConfig);
+  const name = String(row['HviName'] ?? '');
+  const limitsSummary = planDiskLimitsSummary(planConfig?.diskLimits, deps.t);
+  const message = limitsSummary
+    ? deps.t('hostingVps.applyDiskLimitsConfirmWithLimits', {
+        name,
+        limits: limitsSummary,
+      })
+    : deps.t('hostingVps.applyDiskLimitsConfirmClear', { name });
+  const confirmed = await deps.confirm(
+    'hostingVps.applyDiskLimits',
+    message,
+    'hostingVps.applyDiskLimitsConfirmButton',
+  );
+  if (!confirmed) return;
+
+  deps.setMutating(true);
+  try {
+    const response = await deps.api.post<{
+      data?: { diskLimits?: HostingVpsDiskLimits | null };
+    }>(`system/hosting/vps/instances/${uuid}/disk-limits/apply`, {});
+    const applied = response?.data?.diskLimits ?? null;
+    const appliedSummary = planDiskLimitsSummary(applied, deps.t);
+    deps.notifySuccess(
+      appliedSummary
+        ? deps.t('hostingVps.applyDiskLimitsSuccess', { limits: appliedSummary })
+        : deps.t('hostingVps.applyDiskLimitsCleared'),
+    );
+    deps.refreshList();
+  } catch (error) {
+    deps.notifyError(deps.errorMessage(error) || deps.t('hostingVps.applyDiskLimitsError'));
+  } finally {
+    deps.setMutating(false);
+  }
 }
 
 /** Providers whose servers are created from an image chosen per server (or the plan's). */

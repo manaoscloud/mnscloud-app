@@ -16916,5 +16916,6 @@
   "hostingVps.applyDiskLimitsSuccess": "Límites de disco del plan aplicados ({{limits}}).",
   "hostingVps.applyDiskLimitsCleared": "Límites de disco quitados de la instancia.",
   "hostingVps.applyDiskLimitsError": "Error al aplicar los límites de disco del plan.",
+  "hostingVps.applyDiskLimitsPlanLoadError": "Error al cargar el plan de la instancia para consultar los límites de disco.",
   "hostingVps.diskLimitsRuntime": "Límites de disco aplicados"
 }

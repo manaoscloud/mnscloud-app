@@ -16916,5 +16916,6 @@
   "hostingVps.applyDiskLimitsSuccess": "Plan disk limits applied ({{limits}}).",
   "hostingVps.applyDiskLimitsCleared": "Disk limits removed from the instance.",
   "hostingVps.applyDiskLimitsError": "Failed to apply plan disk limits.",
+  "hostingVps.applyDiskLimitsPlanLoadError": "Failed to load the instance plan to check its disk limits.",
   "hostingVps.diskLimitsRuntime": "Applied disk limits"
 }
