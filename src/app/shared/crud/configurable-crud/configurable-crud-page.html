@@ -1657,11 +1657,6 @@
                               (valueChange)="setFieldValue(field.key, $event)"
                             />
                           }
-                          @case ('list') {
-                            <ng-container
-                              *ngTemplateOutlet="crudListField; context: { $implicit: field }"
-                            />
-                          }
                           @case ('checkbox-group') {
                             <mns-checkbox-group-field
                               [attr.data-field-key]="field.key"
@@ -2003,11 +1998,6 @@
                         (valueChange)="setFieldValue(field.key, $event)"
                       />
                     }
-                    @case ('list') {
-                      <ng-container
-                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
-                      />
-                    }
                     @case ('checkbox-group') {
                       <mns-checkbox-group-field
                         [attr.data-field-key]="field.key"
@@ -2183,11 +2173,6 @@
                         [multiple]="false"
                         [value]="fieldValue(field.key)"
                         (valueChange)="setFieldValue(field.key, $event)"
-                      />
-                    }
-                    @case ('list') {
-                      <ng-container
-                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
                       />
                     }
                     @case ('checkbox-group') {
@@ -2406,11 +2391,6 @@
                         (valueChange)="setFieldValue(field.key, $event)"
                       />
                     }
-                    @case ('list') {
-                      <ng-container
-                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
-                      />
-                    }
                     @case ('checkbox-group') {
                       <mns-checkbox-group-field
                         [attr.data-field-key]="field.key"
@@ -2616,11 +2596,6 @@
                         (valueChange)="setFieldValue(field.key, $event)"
                       />
                     }
-                    @case ('list') {
-                      <ng-container
-                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
-                      />
-                    }
                     @case ('checkbox-group') {
                       <mns-checkbox-group-field
                         [attr.data-field-key]="field.key"
@@ -2754,11 +2729,6 @@
                         (valueChange)="setFieldValue(field.key, $event)"
                       />
                     }
-                    @case ('list') {
-                      <ng-container
-                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
-                      />
-                    }
                     @case ('checkbox-group') {
                       <mns-checkbox-group-field
                         [attr.data-field-key]="field.key"
@@ -2890,11 +2860,6 @@
                         [multiple]="false"
                         [value]="fieldValue(field.key)"
                         (valueChange)="setFieldValue(field.key, $event)"
-                      />
-                    }
-                    @case ('list') {
-                      <ng-container
-                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
                       />
                     }
                     @case ('checkbox-group') {
@@ -3157,11 +3122,6 @@
                         [multiple]="false"
                         [value]="fieldValue(field.key)"
                         (valueChange)="setFieldValue(field.key, $event)"
-                      />
-                    }
-                    @case ('list') {
-                      <ng-container
-                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
                       />
                     }
                     @case ('checkbox-group') {
@@ -3493,11 +3453,6 @@
                         [multiple]="false"
                         [value]="fieldValue(field.key)"
                         (valueChange)="setFieldValue(field.key, $event)"
-                      />
-                    }
-                    @case ('list') {
-                      <ng-container
-                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
                       />
                     }
                     @case ('checkbox-group') {

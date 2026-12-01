@@ -2838,4 +2838,5 @@ field feedback and block saving. `listPlaceholder` is an optional Transloco key.
 Persisted arrays and JSON-encoded arrays load into array values; payloads remain native
 arrays, with bare port numbers serialized as numbers. Empty optional lists send `[]`; use
 `required` only when at least one entry is required. Legacy unsupported entries are preserved
-and must be corrected before saving. Lists use the normal single-column field layout.
+and must be corrected before saving. Lists use the normal single-column field layout and render
+on the record, `network`, `limits` and `fiscal` tabs only.
