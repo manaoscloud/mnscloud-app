@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { COMMA, ENTER } from '@angular/cdk/keycodes';
 import { MatChipsModule, MatChipInputEvent } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -7,6 +7,18 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { FieldHelpComponent } from './field-help';
 import { FlagErrorStateMatcher } from './field-validation';
 import { ListItemKind, listItemLabel, listPayload, validListItem } from './list-field-value';
+
+/** Everything the list field shows; one object keeps the CRUD template bindings short. */
+export type ListFieldConfig = {
+  label?: string;
+  help?: string;
+  placeholder?: string;
+  itemKind?: ListItemKind;
+  value?: readonly unknown[];
+  disabled?: boolean;
+  invalid?: boolean;
+  errorMessage?: string;
+};
 
 @Component({
   selector: 'mns-list-field',
@@ -67,14 +79,15 @@ import { ListItemKind, listItemLabel, listPayload, validListItem } from './list-
   ],
 })
 export class ListFieldComponent {
-  readonly label = input('');
-  readonly help = input('');
-  readonly placeholder = input('form.list.placeholder');
-  readonly itemKind = input<ListItemKind>('text');
-  readonly value = input<readonly unknown[]>([]);
-  readonly disabled = input(false);
-  readonly invalid = input(false);
-  readonly errorMessage = input('');
+  readonly config = input<ListFieldConfig>({});
+  readonly label = computed(() => this.config().label ?? '');
+  readonly help = computed(() => this.config().help ?? '');
+  readonly placeholder = computed(() => this.config().placeholder ?? 'form.list.placeholder');
+  readonly itemKind = computed<ListItemKind>(() => this.config().itemKind ?? 'text');
+  readonly value = computed<readonly unknown[]>(() => this.config().value ?? []);
+  readonly disabled = computed(() => this.config().disabled ?? false);
+  readonly invalid = computed(() => this.config().invalid ?? false);
+  readonly errorMessage = computed(() => this.config().errorMessage ?? '');
   readonly valueChange = output<unknown[]>();
   readonly draftError = output<string | null>();
   readonly separators = [ENTER, COMMA];

@@ -3823,15 +3823,8 @@
   <mns-list-field
     [attr.data-field-key]="field.key"
     [attr.data-report-mask]="reportMask(field)"
-    [invalid]="hasFieldError(field)"
-    [errorMessage]="fieldErrorText(field)"
     [class]="fieldClass(field)"
-    [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
-    [help]="fieldHelp(field)"
-    [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
-    [itemKind]="field.listItem ?? 'text'"
-    [disabled]="isFieldDisabled(field)"
-    [value]="fieldValueArray(field.key)"
+    [config]="listFieldConfig(field)"
     (valueChange)="setFieldValue(field.key, $event)"
     (draftError)="setListDraftError(field, $event)"
   />

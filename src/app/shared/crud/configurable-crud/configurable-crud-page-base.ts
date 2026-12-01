@@ -37,7 +37,7 @@ import { FieldHelpComponent } from '../../forms/field-help';
 import { payErrorMessage } from '../../payment/pay-error';
 import { gedRetentionErrorMessage } from '../../ged/ged-retention-error';
 import { billingErrorText } from '../../billing/billing-error';
-import { ListFieldComponent } from '../../forms/list-field';
+import { ListFieldComponent, ListFieldConfig } from '../../forms/list-field';
 import {
   ListItemKind,
   parseListValue,
@@ -2557,6 +2557,19 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
 
   currencyLabelSuffix(field: ConfigurableCrudField): string {
     return field.type === 'currency' ? ` (${this.currencyForField(field)})` : '';
+  }
+
+  listFieldConfig(field: ConfigurableCrudField): ListFieldConfig {
+    return {
+      label: this.translatedFieldLabel(field) + (this.isFieldRequired(field) ? '*' : ''),
+      help: this.fieldHelp(field),
+      placeholder: field.listPlaceholder ?? 'form.list.placeholder',
+      itemKind: field.listItem ?? 'text',
+      value: this.fieldValueArray(field.key),
+      disabled: this.isFieldDisabled(field),
+      invalid: this.hasFieldError(field),
+      errorMessage: this.fieldErrorText(field),
+    };
   }
 
   setListDraftError(field: ConfigurableCrudField, message: string | null): void {
