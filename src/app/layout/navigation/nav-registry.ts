@@ -176,6 +176,28 @@ export const NAV_ITEMS: NavItem[] = [
     requiresEnvironment: true,
     children: [
       {
+        id: 'sale/commissions',
+        label: 'nav.sale.commissions',
+        icon: 'percent',
+        category: 'operation',
+        children: [
+          {
+            id: 'sale/commission-rules',
+            label: 'nav.sale.commission-rules',
+            icon: 'rule',
+            route: '/sale/commission-rules',
+            permissions: ['tenant.sale.commission-rules.read'],
+          },
+          {
+            id: 'sale/commission-settlements',
+            label: 'nav.sale.commission-settlements',
+            icon: 'fact_check',
+            route: '/sale/commission-settlements',
+            permissions: ['tenant.sale.commission-settlements.read'],
+          },
+        ],
+      },
+      {
         id: 'sale/quotation',
         label: 'nav.sale.quotation',
         icon: 'request_quote',

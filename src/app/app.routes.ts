@@ -1785,6 +1785,26 @@ export const routes: Routes = [
 
               // Sale
               {
+                path: 'sale/commission-rules',
+                loadComponent: () =>
+                  import('./pages/sales/commission-rules/commission-rules').then(
+                    (m) => m.SaleCommissionRulesPage,
+                  ),
+                title: 'Sale • Commission rules | mnscloud',
+                canActivate: [permissionGuard],
+                data: { permission: 'tenant.sale.commission-rules.read' },
+              },
+              {
+                path: 'sale/commission-settlements',
+                loadComponent: () =>
+                  import('./pages/sales/commission-settlements/commission-settlements').then(
+                    (m) => m.SaleCommissionSettlementsPage,
+                  ),
+                title: 'Sale • Commission settlements | mnscloud',
+                canActivate: [permissionGuard],
+                data: { permission: 'tenant.sale.commission-settlements.read' },
+              },
+              {
                 path: 'sale/unit',
                 loadComponent: () => import('./pages/sales/unit/unit').then((m) => m.SaleUnitPage),
                 title: 'Sale • Unit of Measure | mnscloud',
