@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "cdc3366e1260",
+  "version": "10a0a89de528",
   "language": "pt-BR",
   "entries": [
     {
@@ -7517,6 +7517,72 @@
       "fields": [
         {
           "label": "Nome",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/sale/commission-rules",
+      "menuPath": "Vendas › Comissões › Regras",
+      "scope": "tenant",
+      "title": "Regras de comissão",
+      "description": "Percentuais de comissão por vendedor, produto ou categoria, com datas de validade opcionais.",
+      "fields": [
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Vendedor",
+          "help": ""
+        },
+        {
+          "label": "Produto",
+          "help": ""
+        },
+        {
+          "label": "Categoria",
+          "help": ""
+        },
+        {
+          "label": "Comissão (%)",
+          "help": "De 0 a 100, com até quatro casas decimais."
+        },
+        {
+          "label": "Válido a partir de",
+          "help": ""
+        },
+        {
+          "label": "Válido até",
+          "help": ""
+        },
+        {
+          "label": "Revisão",
+          "help": ""
+        },
+        {
+          "label": "Anotações",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/sale/commission-settlements",
+      "menuPath": "Vendas › Comissões › Apurações",
+      "scope": "tenant",
+      "title": "Apurações de comissão",
+      "description": "Gere, confira e aprove comissões dos vendedores sobre vendas pagas, incluindo estornos de cancelamentos posteriores.",
+      "fields": [
+        {
+          "label": "Vendedor",
+          "help": "Deixe vazio para todos os vendedores ativos."
+        },
+        {
+          "label": "Início do período",
+          "help": ""
+        },
+        {
+          "label": "Fim do período",
           "help": ""
         }
       ]
