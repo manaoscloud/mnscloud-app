@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "dea92144a493",
+  "version": "e6519afbb0c7",
   "language": "pt-BR",
   "entries": [
     {
@@ -13695,6 +13695,14 @@
       "scope": "tenant",
       "title": "Aplicativos",
       "description": "Consulte e revogue os aplicativos externos autorizados a acessar a MNSCloud via OAuth.",
+      "fields": []
+    },
+    {
+      "route": "/user/mcp",
+      "menuPath": "Usuário › MCP (IA)",
+      "scope": "tenant",
+      "title": "MCP (IA)",
+      "description": "Acompanhe o consumo e controle o acesso de assistentes de IA ao tenant.",
       "fields": []
     },
     {
