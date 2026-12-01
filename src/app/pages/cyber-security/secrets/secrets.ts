@@ -19,6 +19,7 @@ import {
   ConfigurableCrudRecord,
   ConfigurableCrudRowAction,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
+import { secretRevealView } from './secret-reveal-view';
 
 const SECRET_TYPE_OPTIONS: readonly ConfigurableCrudOption[] = [
   { value: 'generic', label: 'Generic' },
@@ -343,22 +344,12 @@ export class CyberSecuritySecretsPage extends ConfigurableCrudPageBase<Configura
     const response = await this.rawApi.post<{
       data: { secretValue: string; contentSchemaVersion: number };
     }>(`${path}/reveal`, {});
+    const view = secretRevealView(response.data.secretValue, response.data.contentSchemaVersion);
     const data: DataViewerDialogData = {
       title: 'Reveal secret',
       description: 'The secret will be visible for 30 seconds. This access is audited.',
-      sections: [
-        {
-          title: 'Secret value',
-          code: {
-            value:
-              response.data.contentSchemaVersion === 1
-                ? JSON.stringify(JSON.parse(response.data.secretValue), null, 2)
-                : response.data.secretValue,
-            format: 'text',
-            copy: false,
-          },
-        },
-      ],
+      ...(view.typeLabel ? { status: { value: view.typeLabel, tone: 'info' as const } } : {}),
+      sections: view.sections,
     };
     response.data.secretValue = '';
     const binding = openCrudComponentDialog(
@@ -373,7 +364,10 @@ export class CyberSecuritySecretsPage extends ConfigurableCrudPageBase<Configura
       await firstValueFrom(binding.ref.afterClosed());
     } finally {
       clearTimeout(timer);
-      data.sections![0].code!.value = '';
+      for (const section of view.sections) {
+        for (const detail of section.details ?? []) detail.value = '';
+      }
+      view.sections = [];
       data.sections = [];
       binding.stop();
       unregister();

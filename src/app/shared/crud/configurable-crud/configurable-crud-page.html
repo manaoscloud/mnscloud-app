@@ -1208,6 +1208,23 @@
                       (valueChange)="setFieldValue(field.key, $event)"
                     />
                   }
+                  @case ('list') {
+                    <mns-list-field
+                      [attr.data-field-key]="field.key"
+                      [attr.data-report-mask]="reportMask(field)"
+                      [invalid]="hasFieldError(field)"
+                      [errorMessage]="fieldErrorText(field)"
+                      [class]="fieldClass(field)"
+                      [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
+                      [help]="fieldHelp(field)"
+                      [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
+                      [itemKind]="field.listItem ?? 'text'"
+                      [disabled]="isFieldDisabled(field)"
+                      [value]="fieldValueArray(field.key)"
+                      (valueChange)="setFieldValue(field.key, $event)"
+                      (draftError)="setListDraftError(field, $event)"
+                    />
+                  }
                   @case ('checkbox-group') {
                     <mns-checkbox-group-field
                       [attr.data-field-key]="field.key"
@@ -1652,6 +1669,25 @@
                               (valueChange)="setFieldValue(field.key, $event)"
                             />
                           }
+                          @case ('list') {
+                            <mns-list-field
+                              [attr.data-field-key]="field.key"
+                              [attr.data-report-mask]="reportMask(field)"
+                              [invalid]="hasFieldError(field)"
+                              [errorMessage]="fieldErrorText(field)"
+                              [class]="fieldClass(field)"
+                              [label]="
+                                translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')
+                              "
+                              [help]="fieldHelp(field)"
+                              [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
+                              [itemKind]="field.listItem ?? 'text'"
+                              [disabled]="isFieldDisabled(field)"
+                              [value]="fieldValueArray(field.key)"
+                              (valueChange)="setFieldValue(field.key, $event)"
+                              (draftError)="setListDraftError(field, $event)"
+                            />
+                          }
                           @case ('checkbox-group') {
                             <mns-checkbox-group-field
                               [attr.data-field-key]="field.key"
@@ -1809,6 +1845,23 @@
                         [multiple]="false"
                         [value]="fieldValue(field.key)"
                         (valueChange)="setFieldValue(field.key, $event)"
+                      />
+                    }
+                    @case ('list') {
+                      <mns-list-field
+                        [attr.data-field-key]="field.key"
+                        [attr.data-report-mask]="reportMask(field)"
+                        [invalid]="hasFieldError(field)"
+                        [errorMessage]="fieldErrorText(field)"
+                        [class]="fieldClass(field)"
+                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
+                        [help]="fieldHelp(field)"
+                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
+                        [itemKind]="field.listItem ?? 'text'"
+                        [disabled]="isFieldDisabled(field)"
+                        [value]="fieldValueArray(field.key)"
+                        (valueChange)="setFieldValue(field.key, $event)"
+                        (draftError)="setListDraftError(field, $event)"
                       />
                     }
                     @case ('checkbox-group') {
@@ -1988,6 +2041,23 @@
                         (valueChange)="setFieldValue(field.key, $event)"
                       />
                     }
+                    @case ('list') {
+                      <mns-list-field
+                        [attr.data-field-key]="field.key"
+                        [attr.data-report-mask]="reportMask(field)"
+                        [invalid]="hasFieldError(field)"
+                        [errorMessage]="fieldErrorText(field)"
+                        [class]="fieldClass(field)"
+                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
+                        [help]="fieldHelp(field)"
+                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
+                        [itemKind]="field.listItem ?? 'text'"
+                        [disabled]="isFieldDisabled(field)"
+                        [value]="fieldValueArray(field.key)"
+                        (valueChange)="setFieldValue(field.key, $event)"
+                        (draftError)="setListDraftError(field, $event)"
+                      />
+                    }
                     @case ('checkbox-group') {
                       <mns-checkbox-group-field
                         [attr.data-field-key]="field.key"
@@ -2163,6 +2233,23 @@
                         [multiple]="false"
                         [value]="fieldValue(field.key)"
                         (valueChange)="setFieldValue(field.key, $event)"
+                      />
+                    }
+                    @case ('list') {
+                      <mns-list-field
+                        [attr.data-field-key]="field.key"
+                        [attr.data-report-mask]="reportMask(field)"
+                        [invalid]="hasFieldError(field)"
+                        [errorMessage]="fieldErrorText(field)"
+                        [class]="fieldClass(field)"
+                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
+                        [help]="fieldHelp(field)"
+                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
+                        [itemKind]="field.listItem ?? 'text'"
+                        [disabled]="isFieldDisabled(field)"
+                        [value]="fieldValueArray(field.key)"
+                        (valueChange)="setFieldValue(field.key, $event)"
+                        (draftError)="setListDraftError(field, $event)"
                       />
                     }
                     @case ('checkbox-group') {
@@ -2381,6 +2468,23 @@
                         (valueChange)="setFieldValue(field.key, $event)"
                       />
                     }
+                    @case ('list') {
+                      <mns-list-field
+                        [attr.data-field-key]="field.key"
+                        [attr.data-report-mask]="reportMask(field)"
+                        [invalid]="hasFieldError(field)"
+                        [errorMessage]="fieldErrorText(field)"
+                        [class]="fieldClass(field)"
+                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
+                        [help]="fieldHelp(field)"
+                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
+                        [itemKind]="field.listItem ?? 'text'"
+                        [disabled]="isFieldDisabled(field)"
+                        [value]="fieldValueArray(field.key)"
+                        (valueChange)="setFieldValue(field.key, $event)"
+                        (draftError)="setListDraftError(field, $event)"
+                      />
+                    }
                     @case ('checkbox-group') {
                       <mns-checkbox-group-field
                         [attr.data-field-key]="field.key"
@@ -2586,6 +2690,23 @@
                         (valueChange)="setFieldValue(field.key, $event)"
                       />
                     }
+                    @case ('list') {
+                      <mns-list-field
+                        [attr.data-field-key]="field.key"
+                        [attr.data-report-mask]="reportMask(field)"
+                        [invalid]="hasFieldError(field)"
+                        [errorMessage]="fieldErrorText(field)"
+                        [class]="fieldClass(field)"
+                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
+                        [help]="fieldHelp(field)"
+                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
+                        [itemKind]="field.listItem ?? 'text'"
+                        [disabled]="isFieldDisabled(field)"
+                        [value]="fieldValueArray(field.key)"
+                        (valueChange)="setFieldValue(field.key, $event)"
+                        (draftError)="setListDraftError(field, $event)"
+                      />
+                    }
                     @case ('checkbox-group') {
                       <mns-checkbox-group-field
                         [attr.data-field-key]="field.key"
@@ -2719,6 +2840,23 @@
                         (valueChange)="setFieldValue(field.key, $event)"
                       />
                     }
+                    @case ('list') {
+                      <mns-list-field
+                        [attr.data-field-key]="field.key"
+                        [attr.data-report-mask]="reportMask(field)"
+                        [invalid]="hasFieldError(field)"
+                        [errorMessage]="fieldErrorText(field)"
+                        [class]="fieldClass(field)"
+                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
+                        [help]="fieldHelp(field)"
+                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
+                        [itemKind]="field.listItem ?? 'text'"
+                        [disabled]="isFieldDisabled(field)"
+                        [value]="fieldValueArray(field.key)"
+                        (valueChange)="setFieldValue(field.key, $event)"
+                        (draftError)="setListDraftError(field, $event)"
+                      />
+                    }
                     @case ('checkbox-group') {
                       <mns-checkbox-group-field
                         [attr.data-field-key]="field.key"
@@ -2850,6 +2988,23 @@
                         [multiple]="false"
                         [value]="fieldValue(field.key)"
                         (valueChange)="setFieldValue(field.key, $event)"
+                      />
+                    }
+                    @case ('list') {
+                      <mns-list-field
+                        [attr.data-field-key]="field.key"
+                        [attr.data-report-mask]="reportMask(field)"
+                        [invalid]="hasFieldError(field)"
+                        [errorMessage]="fieldErrorText(field)"
+                        [class]="fieldClass(field)"
+                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
+                        [help]="fieldHelp(field)"
+                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
+                        [itemKind]="field.listItem ?? 'text'"
+                        [disabled]="isFieldDisabled(field)"
+                        [value]="fieldValueArray(field.key)"
+                        (valueChange)="setFieldValue(field.key, $event)"
+                        (draftError)="setListDraftError(field, $event)"
                       />
                     }
                     @case ('checkbox-group') {
@@ -3114,6 +3269,23 @@
                         (valueChange)="setFieldValue(field.key, $event)"
                       />
                     }
+                    @case ('list') {
+                      <mns-list-field
+                        [attr.data-field-key]="field.key"
+                        [attr.data-report-mask]="reportMask(field)"
+                        [invalid]="hasFieldError(field)"
+                        [errorMessage]="fieldErrorText(field)"
+                        [class]="fieldClass(field)"
+                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
+                        [help]="fieldHelp(field)"
+                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
+                        [itemKind]="field.listItem ?? 'text'"
+                        [disabled]="isFieldDisabled(field)"
+                        [value]="fieldValueArray(field.key)"
+                        (valueChange)="setFieldValue(field.key, $event)"
+                        (draftError)="setListDraftError(field, $event)"
+                      />
+                    }
                     @case ('checkbox-group') {
                       <mns-checkbox-group-field
                         [attr.data-field-key]="field.key"
@@ -3331,6 +3503,25 @@
                           (valueChange)="setFieldValue(field.key, $event)"
                         />
                       }
+                      @case ('list') {
+                        <mns-list-field
+                          [attr.data-field-key]="field.key"
+                          [attr.data-report-mask]="reportMask(field)"
+                          [invalid]="hasFieldError(field)"
+                          [errorMessage]="fieldErrorText(field)"
+                          [class]="fieldClass(field)"
+                          [label]="
+                            translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')
+                          "
+                          [help]="fieldHelp(field)"
+                          [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
+                          [itemKind]="field.listItem ?? 'text'"
+                          [disabled]="isFieldDisabled(field)"
+                          [value]="fieldValueArray(field.key)"
+                          (valueChange)="setFieldValue(field.key, $event)"
+                          (draftError)="setListDraftError(field, $event)"
+                        />
+                      }
                       @case ('checkbox-group') {
                         <mns-checkbox-group-field
                           [attr.data-field-key]="field.key"
@@ -3438,6 +3629,23 @@
                         [multiple]="false"
                         [value]="fieldValue(field.key)"
                         (valueChange)="setFieldValue(field.key, $event)"
+                      />
+                    }
+                    @case ('list') {
+                      <mns-list-field
+                        [attr.data-field-key]="field.key"
+                        [attr.data-report-mask]="reportMask(field)"
+                        [invalid]="hasFieldError(field)"
+                        [errorMessage]="fieldErrorText(field)"
+                        [class]="fieldClass(field)"
+                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
+                        [help]="fieldHelp(field)"
+                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
+                        [itemKind]="field.listItem ?? 'text'"
+                        [disabled]="isFieldDisabled(field)"
+                        [value]="fieldValueArray(field.key)"
+                        (valueChange)="setFieldValue(field.key, $event)"
+                        (draftError)="setListDraftError(field, $event)"
                       />
                     }
                     @case ('checkbox-group') {

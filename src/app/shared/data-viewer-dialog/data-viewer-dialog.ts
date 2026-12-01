@@ -1,5 +1,6 @@
 import { ClipboardModule } from '@angular/cdk/clipboard';
-import { Component, computed, inject, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -27,6 +28,12 @@ export type DataViewerDetail = {
   monospace?: boolean;
   translate?: boolean;
   wide?: boolean;
+  /** Shows a copy button that copies the raw value. */
+  copy?: boolean;
+  /** Muted secondary line under the value (for example a technical slug). */
+  hint?: string;
+  /** Masks the value until the viewer asks to show it. */
+  secret?: boolean;
 };
 
 export type DataViewerCodeBlock = {
@@ -65,12 +72,20 @@ export type DataViewerSection = {
   code?: DataViewerCodeBlock;
   /** Conversation text (replies, notes) shown as readable paragraphs and lists. */
   message?: unknown;
+  /** Renders the section closed behind its title (for example the raw technical record). */
+  collapsed?: boolean;
 };
 
 export type DataViewerDialogData = {
   title: string;
   description?: string;
   status?: DataViewerStatus;
+  /** Extra status chips shown after `status` (for example level and state). */
+  badges?: readonly DataViewerStatus[];
+  /** Highlighted headline of the record (for example the IP address). */
+  headline?: string;
+  /** Plain-language summary: a Transloco key with its parameters. */
+  summary?: { key: string; params?: Record<string, unknown> };
   details?: readonly DataViewerDetail[];
   sections?: readonly DataViewerSection[];
   closeLabel?: string;
@@ -84,6 +99,7 @@ export type DataViewerDialogData = {
   imports: [
     ReportProblemButtonComponent,
     ClipboardModule,
+    NgTemplateOutlet,
     MatButtonModule,
     MatDialogModule,
     MatIconModule,
@@ -107,6 +123,10 @@ export class DataViewerDialogComponent {
   readonly closeLabel = computed(() => this.viewerData().closeLabel ?? 'Close');
   readonly action = computed(() => this.viewerData().action ?? null);
   readonly status = computed(() => this.viewerData().status ?? null);
+  readonly badges = computed(() => this.viewerData().badges ?? []);
+  readonly headline = computed(() => this.viewerData().headline ?? '');
+  readonly summary = computed(() => this.viewerData().summary ?? null);
+  private readonly shownSecrets = signal<ReadonlySet<DataViewerDetail>>(new Set());
   readonly details = computed(() => this.visibleDetails(this.viewerData().details ?? []));
   readonly sections = computed(() =>
     (this.viewerData().sections ?? [])
@@ -134,10 +154,27 @@ export class DataViewerDialogComponent {
   }
 
   detailValue(detail: DataViewerDetail): string {
+    if (this.isMasked(detail)) return '••••••••••';
     if (detail.kind === 'datetime') {
       return this.dateTime.formatDateTime(this.dateValue(detail.value)) || '-';
     }
     return this.displayValue(detail.value);
+  }
+
+  isMasked(detail: DataViewerDetail): boolean {
+    return detail.secret === true && !this.shownSecrets().has(detail);
+  }
+
+  toggleSecret(detail: DataViewerDetail): void {
+    const shown = new Set(this.shownSecrets());
+    if (shown.has(detail)) shown.delete(detail);
+    else shown.add(detail);
+    this.shownSecrets.set(shown);
+  }
+
+  copyValue(detail: DataViewerDetail): string {
+    const value = detail.value;
+    return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
   }
 
   tableValue(value: unknown): string {

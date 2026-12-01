@@ -37,6 +37,13 @@ import { FieldHelpComponent } from '../../forms/field-help';
 import { payErrorMessage } from '../../payment/pay-error';
 import { gedRetentionErrorMessage } from '../../ged/ged-retention-error';
 import { billingErrorText } from '../../billing/billing-error';
+import { ListFieldComponent } from '../../forms/list-field';
+import {
+  ListItemKind,
+  parseListValue,
+  listPayload,
+  validListItem,
+} from '../../forms/list-field-value';
 import { CheckboxGroupFieldComponent } from '../../forms/checkbox-group-field';
 import { AsyncOperationsService } from '../../operations/async-operations.service';
 import {
@@ -143,6 +150,7 @@ export const CONFIGURABLE_CRUD_IMPORTS = [
   FieldHelpComponent,
   ReportProblemButtonComponent,
   CheckboxGroupFieldComponent,
+  ListFieldComponent,
   SecretContentFieldComponent,
   RouterLink,
   RefreshButtonComponent,
@@ -227,6 +235,7 @@ export type ConfigurableCrudFieldType =
   | 'phone'
   | 'date'
   | 'select'
+  | 'list'
   | 'checkbox-group'
   | 'multi-select'
   | 'search-select'
@@ -285,6 +294,8 @@ export type ConfigurableCrudField = {
   fromRecord?: (value: unknown, row: ConfigurableCrudRecord) => unknown;
   payloadKey?: string;
   format?: 'json';
+  listItem?: ListItemKind;
+  listPlaceholder?: string;
   type?: ConfigurableCrudFieldType;
   typeWhen?: (context: ConfigurableCrudFieldContext) => ConfigurableCrudFieldType;
   tab?:
@@ -931,8 +942,9 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
    */
   readonly submitAttempted = signal(false);
   private readonly rawFieldErrors = signal<ReadonlyMap<string, FieldError>>(new Map());
+  private readonly listDraftErrors = signal<ReadonlyMap<string, FieldError>>(new Map());
   readonly fieldErrors = computed<ReadonlyMap<string, FieldError>>(() => {
-    const errors = this.rawFieldErrors();
+    const errors = new Map([...this.rawFieldErrors(), ...this.listDraftErrors()]);
     if (!errors.size) return errors;
     const visible = new Map<string, FieldError>();
     for (const [key, error] of errors) {
@@ -2547,6 +2559,16 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     return field.type === 'currency' ? ` (${this.currencyForField(field)})` : '';
   }
 
+  setListDraftError(field: ConfigurableCrudField, message: string | null): void {
+    this.listDraftErrors.update((current) => {
+      const next = new Map(current);
+      if (message) next.set(field.key, customFieldError(message));
+      else next.delete(field.key);
+      return next;
+    });
+    if (!message) this.refreshFieldError(field.key);
+  }
+
   fieldValueArray(key: string): readonly unknown[] {
     const value = this.formValues()[key];
     return Array.isArray(value) ? value : [];
@@ -2872,6 +2894,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
 
   protected resetFieldErrors(): void {
     this.submitAttempted.set(false);
+    this.listDraftErrors.set(new Map());
     if (this.rawFieldErrors().size) this.rawFieldErrors.set(new Map());
   }
 
@@ -4326,6 +4349,9 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   private emptyFormValues(): ConfigurableCrudRecord {
     const values = { ...this.resolveInitialValues(), ...this.quickCreateSession?.initialValues };
     for (const key of this.config.defaultCurrencyFields ?? []) values[key] = this.defaultCurrency();
+    for (const field of this.config.fields) {
+      if (field.type === 'list') values[field.key] = parseListValue(values[field.key]);
+    }
     return values;
   }
 
@@ -4338,7 +4364,12 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       if (this.config.defaultCurrencyFields?.includes(field.key) && !String(value).trim()) {
         value = this.defaultCurrency();
       }
-      const formatted = field.format === 'json' ? this.formatJsonValue(value) : value;
+      const formatted =
+        field.type === 'list'
+          ? parseListValue(value)
+          : field.format === 'json'
+            ? this.formatJsonValue(value)
+            : value;
       next[field.key] = field.fromRecord ? field.fromRecord(formatted, row) : formatted;
     }
     return next;
@@ -4365,7 +4396,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     for (const field of this.config.fields) {
       const key = field.payloadKey ?? field.key;
       let value = values[field.key];
-      if (field.format === 'json') value = this.parseJsonValue(value);
+      if (field.type === 'list') value = listPayload(value, field.listItem);
+      else if (field.format === 'json') value = this.parseJsonValue(value);
       if (field.type === 'date') {
         const normalizedDate = this.normalizeDateForPayload(value);
         if (normalizedDate !== undefined) value = normalizedDate;
@@ -4435,6 +4467,24 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     const errors = new Map<string, FieldError>();
     for (const field of this.config.fields) {
       if (!this.isFieldVisible(field)) continue;
+      if (field.type === 'list') {
+        const draftError = this.listDraftErrors().get(field.key);
+        if (draftError) {
+          errors.set(field.key, draftError);
+          continue;
+        }
+        if (
+          parseListValue(payload[field.payloadKey ?? field.key]).some(
+            (item) => !validListItem(item, field.listItem),
+          )
+        ) {
+          errors.set(
+            field.key,
+            customFieldError('form.list.invalid.' + (field.listItem ?? 'text')),
+          );
+          continue;
+        }
+      }
       if (field.format === 'json') {
         const raw = this.formValues()[field.key];
         if (typeof raw === 'string' && raw.trim()) {
