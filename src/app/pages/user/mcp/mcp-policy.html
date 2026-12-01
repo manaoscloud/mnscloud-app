@@ -1,0 +1,65 @@
+<mns-settings-page
+  title="mcp.tenant.policy"
+  description="mcp.tenant.policyDescription"
+  [loading]="policy.isLoading()"
+  [saving]="saving()"
+  [dirty]="dirty()"
+  [error]="error()"
+  [success]="success()"
+  (refresh)="refresh()"
+  (cancel)="cancel()"
+  (save)="save()"
+>
+  @if (policy.error()) {
+    <p role="alert">{{ 'mcp.tenant.loadError' | transloco }}</p>
+  }
+  @if (ready()) {
+    <div class="form-grid">
+      <div class="span-1" data-field-key="enabled">
+        <mat-slide-toggle
+          [checked]="form().enabled"
+          [disabled]="saving()"
+          [attr.aria-invalid]="invalidFields().has('enabled')"
+          [aria-label]="'mcp.tenant.enabled' | transloco"
+          (change)="update({ enabled: $event.checked })"
+        >
+          {{ 'mcp.tenant.enabled' | transloco }}
+        </mat-slide-toggle>
+        @if (invalidFields().has('enabled')) {
+          <mat-error role="alert">{{ error() }}</mat-error>
+        }
+      </div>
+      <div class="span-1" data-field-key="allowWrite">
+        <mat-slide-toggle
+          [checked]="form().allowWrite"
+          [disabled]="saving()"
+          [attr.aria-invalid]="invalidFields().has('allowWrite')"
+          [aria-label]="'mcp.tenant.allowWrite' | transloco"
+          (change)="update({ allowWrite: $event.checked })"
+        >
+          {{ 'mcp.tenant.allowWrite' | transloco }}
+        </mat-slide-toggle>
+        @if (invalidFields().has('allowWrite')) {
+          <mat-error role="alert">{{ error() }}</mat-error>
+        }
+      </div>
+      <mns-search-select-field
+        class="span-1"
+        data-field-key="modules"
+        [label]="'mcp.tenant.modules' | transloco"
+        [help]="'mcp.tenant.modulesHelp' | transloco"
+        [multiple]="true"
+        [options]="moduleOptions()"
+        [translateOptions]="false"
+        [value]="form().modules"
+        (valueChange)="setModules($event)"
+        [disabled]="saving()"
+        [loading]="grants.isLoading()"
+        [loadError]="!!grants.error()"
+        [invalid]="invalidFields().has('modules')"
+        [errorMessage]="error() ?? ''"
+      />
+    </div>
+    <p>{{ 'mcp.tenant.modulesHelp' | transloco }}</p>
+  }
+</mns-settings-page>

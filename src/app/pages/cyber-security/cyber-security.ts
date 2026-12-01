@@ -85,6 +85,7 @@ import {
   devicesEndpoint,
   platformDeviceFields,
 } from './cyber-network';
+import { cyberAlertDetails, cyberDecisionDetails } from './cyber-record-details';
 
 /** The page words AI failures itself (aiError), so the global raw HTTP toast stays off. */
 const AI_CALL = { silent: true } as const;
@@ -1353,6 +1354,7 @@ export class CyberPatchEditDialog extends ConfigurableCrudCollectionDialog {
 })
 export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   private readonly platformScope: boolean;
+  private readonly cyberSection: CyberSection;
   /** The tenant requires a second person to approve patch campaigns (read when a form opens). */
   private secondApprover = false;
 
@@ -1366,6 +1368,7 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
         : withCyberAccount(section, config),
     );
     const auth = inject(AuthService);
+    this.cyberSection = section;
     this.platformScope = data['scope'] === 'master';
     remediationDialog = (finding) => this.showRemediation(finding);
     aiExplainDialog = (finding) => this.explainFinding(finding);
@@ -1908,6 +1911,18 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
   }
 
   private showDetails(row: ConfigurableCrudRecord): void {
+    const formatDate = (value: unknown) =>
+      typeof value === 'string' || typeof value === 'number'
+        ? this.dateTime.formatDateTime(value)
+        : '';
+    if (this.cyberSection === 'alerts') {
+      openDataViewerDialog(this.dialog, cyberAlertDetails(row, formatDate));
+      return;
+    }
+    if (this.cyberSection === 'decisions') {
+      openDataViewerDialog(this.dialog, cyberDecisionDetails(row, formatDate));
+      return;
+    }
     openDataViewerDialog(this.dialog, {
       title: 'Details',
       sections: [{ title: 'Record', code: { value: row, format: 'json', copy: true } }],

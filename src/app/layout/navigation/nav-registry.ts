@@ -3879,6 +3879,16 @@ export const NAV_ITEMS: NavItem[] = [
         requiresEnvironment: true,
       },
       {
+        id: 'user/mcp',
+        label: 'nav.user.mcp',
+        icon: 'smart_toy',
+        category: 'access',
+        route: '/user/mcp',
+        scope: 'tenant',
+        permissions: ['tenant.security.api-tokens.manage'],
+        requiresEnvironment: true,
+      },
+      {
         id: 'user/governance',
         label: 'nav.user.governance',
         icon: 'manage_accounts',

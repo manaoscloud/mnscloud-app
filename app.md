@@ -2827,3 +2827,16 @@ not an authorization to open an interactive console.
 - Version selection uses the shared remote lookup with search and 50-row pages, retaining the
   canonical current build label outside the loaded page. UUID paths accept compact/hyphenated
   UUIDs only, with encoded path segments; malformed provider query parameters cannot trigger requests.
+
+## Structured list fields
+
+Configurable CRUD fields with `type: 'list'` use the shared Material chip grid. Enter, comma,
+blur or a multiline paste adds entries; each chip can be removed. `listItem` accepts `text`
+(the default), `ip-cidr` (IPv4/IPv6), `port` (1–65535, ordered ranges and optional `/tcp` or
+`/udp`) and `path` (absolute paths). Invalid entries remain in the input with translated
+field feedback and block saving. `listPlaceholder` is an optional Transloco key.
+Persisted arrays and JSON-encoded arrays load into array values; payloads remain native
+arrays, with bare port numbers serialized as numbers. Empty optional lists send `[]`; use
+`required` only when at least one entry is required. Legacy unsupported entries are preserved
+and must be corrected before saving. Lists use the normal single-column field layout and render
+on the record, `network`, `limits` and `fiscal` tabs only.
