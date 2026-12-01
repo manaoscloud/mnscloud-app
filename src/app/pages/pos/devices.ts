@@ -19,14 +19,14 @@ const GRANT_STATUSES = [
 
 const tomorrow = () => new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
 
-// Devices are provisioned from the installed POS app (the key never leaves the device); here the
+// Devices are activated from the POS app (the key never leaves the device); here the
 // manager issues and revokes offline grants and revokes devices.
 const config = defineCrud({
   endpoint: 'pos/devices',
   uuidField: 'SdvUUID',
   pageTitle: 'POS devices',
   pageDescription:
-    'Installed POS apps that sell offline: terminal, status, last contact and the offline authorization in force.',
+    'Activated POS devices: terminal, platform, status, last contact and offline authorization.',
   canCreate: false,
   canEdit: false,
   canDelete: false,
@@ -68,7 +68,11 @@ const config = defineCrud({
       label: 'Issue offline grant',
       icon: 'verified_user',
       disabledReason: (row) =>
-        row['SdvStatus'] === 'active' ? null : 'Only an active device receives a grant.',
+        row['SdvPlatform'] === 'web'
+          ? 'Offline is not available for browser terminals.'
+          : row['SdvStatus'] === 'active'
+            ? null
+            : 'Only an active device receives a grant.',
       form: (row) =>
         defineCrud({
           endpoint: `pos/devices/${row['SdvUUID']}/grants`,
@@ -83,7 +87,7 @@ const config = defineCrud({
           statusFilter: false,
           columns: [],
           initialValuesFactory: () => ({
-            operators: [],
+            sellers: [],
             maxSaleValue: 500,
             maxTotalValue: 5000,
             maxItems: 100,
@@ -93,21 +97,21 @@ const config = defineCrud({
           initialValues: {},
           fields: [
             {
-              key: 'operators',
-              payloadKey: 'operators',
-              label: 'Operators',
+              key: 'sellers',
+              payloadKey: 'sellers',
+              label: 'Sellers',
               type: 'search-select',
               multiple: true,
               required: true,
               remoteLookup: {
-                endpoint: 'pos/operators',
-                searchParam: 'q',
-                uuidField: 'UserUUID',
-                labelField: 'Name',
-                descriptionField: 'Email',
+                endpoint: 'sale/sellers?status=1',
+                searchParam: 'search',
+                uuidField: 'SaleSellerUUID',
+                labelField: 'Code',
+                descriptionField: 'EmployeeName',
               },
               quickCreate: false,
-              quickCreateExemptReason: 'Operators are existing users of the environment.',
+              quickCreateExemptReason: 'Offline sellers must already have a PIN set.',
             },
             {
               key: 'maxSaleValue',
@@ -137,7 +141,7 @@ const config = defineCrud({
             },
           ],
           payload: (values) => ({
-            operators: values['operators'],
+            sellers: values['sellers'],
             maxSaleValue: Number(values['maxSaleValue']),
             maxTotalValue: Number(values['maxTotalValue']),
             maxItems: values['maxItems'] === '' ? null : Number(values['maxItems']),
@@ -206,7 +210,7 @@ const config = defineCrud({
         confirm: {
           title: 'Revoke device',
           message:
-            'The device stops synchronizing and must be provisioned again; its pending operations stay on it until then.',
+            'The device stops synchronizing. Activate it again with a new key; pending operations remain on the device.',
           confirmLabel: 'Revoke',
         },
       },

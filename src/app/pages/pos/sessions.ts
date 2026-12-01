@@ -45,7 +45,18 @@ const config = defineCrud({
   columns: [
     { id: 'id', label: 'ID', field: 'PcsID', uuidField: 'PcsUUID', kind: 'identity' },
     { id: 'terminal', label: 'Terminal', field: 'TerminalName' },
-    { id: 'operator', label: 'Operator', field: 'OperatorName' },
+    {
+      id: 'operator',
+      label: 'Operator',
+      field: 'OperatorName',
+      value: (row) => [row['OperatorName'], row['OperatorCode']].filter(Boolean).join(' · '),
+    },
+    {
+      id: 'closer',
+      label: 'Closed by',
+      field: 'CloserName',
+      value: (row) => [row['CloserName'], row['CloserCode']].filter(Boolean).join(' · '),
+    },
     { id: 'status', label: 'Status', field: 'PcsStatus', options: STATUSES },
     { id: 'opened', label: 'Opened at', field: 'PcsOpenedAt', kind: 'datetime' },
     { id: 'closed', label: 'Closed at', field: 'PcsClosedAt', kind: 'datetime' },
