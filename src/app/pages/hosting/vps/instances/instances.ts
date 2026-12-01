@@ -25,6 +25,7 @@ import { openVpsInstanceMonitor } from './instance-monitor';
 import { openVpsInstanceConsole } from './instance-console';
 import { MIGRATE_INSTANCE_ACTION } from './instance-migration';
 import type {
+  HostingVpsDiskLimits,
   HostingVpsFirewall,
   HostingVpsInstance,
   HostingVpsInstanceConfig,
@@ -43,7 +44,12 @@ import {
   buildNetworkProfile,
   vpsNetworkErrorMessage,
 } from '../platform-network';
-import { planHardwareSummary, planNetworkSpecs } from '../../shared/plan-specs';
+import {
+  planDiskLimitsDetail,
+  planDiskLimitsSummary,
+  planHardwareSummary,
+  planNetworkSpecs,
+} from '../../shared/plan-specs';
 import { instanceStatusColumn } from '../../shared/instance-status';
 
 type CustomerOption = {
@@ -175,6 +181,13 @@ const DETAILS_ACTION: ConfigurableCrudRowAction = {
   label: 'Details',
   icon: 'info',
   tooltip: 'Details',
+};
+
+const APPLY_DISK_LIMITS_ACTION: ConfigurableCrudRowAction = {
+  key: 'apply-disk-limits',
+  label: 'hostingVps.applyDiskLimits',
+  icon: 'speed',
+  tooltip: 'hostingVps.applyDiskLimitsTooltip',
 };
 
 /** A customer server the tenant may publish in (or hide from) the customer portal. */
@@ -396,6 +409,7 @@ const HOSTING_VPS_INSTANCE_CONFIG: ConfigurableCrudConfig = {
     RETRY_PROVISION_ACTION,
     UPGRADE_ACTION,
     MIGRATE_INSTANCE_ACTION,
+    APPLY_DISK_LIMITS_ACTION,
     PORTAL_PUBLISH_ACTION,
     PORTAL_HIDE_ACTION,
     PORTAL_SNAPSHOTS_ALLOW_ACTION,
@@ -1180,6 +1194,7 @@ export class HostingVpsInstancesPage extends ConfigurableCrudPageBase<Configurab
       // on a tenant's servers with that tenant selected (tenant scope T6).
       if (this.isPlatformMasterUser() && this.providerOf(row) === 'proxmox')
         actions.push(MIGRATE_INSTANCE_ACTION);
+      if (this.canApplyDiskLimits(row)) actions.push(APPLY_DISK_LIMITS_ACTION);
       if (this.canInstallAgent(row)) actions.push(INSTALL_AGENT_ACTION);
       if (this.canInstallRuntime(row)) actions.push(INSTALL_RUNTIME_ACTION);
     }
@@ -1222,6 +1237,10 @@ export class HostingVpsInstancesPage extends ConfigurableCrudPageBase<Configurab
     }
     if (action.key === 'install-runtime') {
       await this.installRuntime(row);
+      return;
+    }
+    if (action.key === 'apply-disk-limits') {
+      await this.applyDiskLimits(row);
       return;
     }
     if (action.key === 'power-start') {
@@ -1365,6 +1384,55 @@ export class HostingVpsInstancesPage extends ConfigurableCrudPageBase<Configurab
       !['resize_queued', 'resizing', 'powering_on'].includes(String(row['HviStatus'] ?? '')) &&
       !['queued', 'resizing', 'powering_on'].includes(resizeStatus)
     );
+  }
+
+  private canApplyDiskLimits(row: ConfigurableCrudRecord): boolean {
+    const plan = this.planById(String(row['HostingVpsPlanHvpUUID'] ?? ''));
+    return canApplyDiskLimitsToInstance(row, {
+      isPlatformMasterUser: this.isPlatformMasterUser(),
+      provider: this.providerOf(row),
+      planConfig: plan?.HvpConfig,
+    });
+  }
+
+  private async applyDiskLimits(row: ConfigurableCrudRecord) {
+    const uuid = this.recordUUID(row);
+    if (!this.canApplyDiskLimits(row)) return;
+    const name = String(row['HviName'] ?? '');
+    const plan = this.planById(String(row['HostingVpsPlanHvpUUID'] ?? ''));
+    const limitsSummary = planDiskLimitsSummary(plan?.HvpConfig?.diskLimits, (key, params) =>
+      this.t(key, params),
+    );
+    const message = limitsSummary
+      ? this.t('hostingVps.applyDiskLimitsConfirmWithLimits', {
+          name,
+          limits: limitsSummary,
+        })
+      : this.t('hostingVps.applyDiskLimitsConfirmClear', { name });
+    const confirmed = await this.confirmAction(
+      'hostingVps.applyDiskLimits',
+      message,
+      'hostingVps.applyDiskLimitsConfirmButton',
+    );
+    if (!confirmed) return;
+    this.mutating.set(true);
+    try {
+      const response = await this.api.post<{
+        data?: { diskLimits?: HostingVpsDiskLimits | null };
+      }>(`system/hosting/vps/instances/${uuid}/disk-limits/apply`, {});
+      const applied = response?.data?.diskLimits ?? null;
+      const appliedSummary = planDiskLimitsSummary(applied, (key, params) => this.t(key, params));
+      this.snack.success(
+        appliedSummary
+          ? this.t('hostingVps.applyDiskLimitsSuccess', { limits: appliedSummary })
+          : this.t('hostingVps.applyDiskLimitsCleared'),
+      );
+      this.refreshList();
+    } catch (error) {
+      this.snack.error(this.errorMessage(error) || this.t('hostingVps.applyDiskLimitsError'));
+    } finally {
+      this.mutating.set(false);
+    }
   }
 
   /**
@@ -1880,6 +1948,13 @@ export class HostingVpsInstancesPage extends ConfigurableCrudPageBase<Configurab
     );
     const isProxmox = String(plan?.HvpProvider ?? '').toLowerCase() === 'proxmox';
     const securityUpdates = isProxmox ? await this.securityUpdatesSummary(uuid) : null;
+    const runtimeDiskLimits =
+      (runtime?.['diskLimits'] as HostingVpsDiskLimits | null | undefined) ??
+      config.runtime?.diskLimits ??
+      null;
+    const runtimeDiskLimitsText = planDiskLimitsDetail(runtimeDiskLimits, (key, params) =>
+      this.t(key, params),
+    );
 
     openDataViewerDialog(this.dialog, {
       title: this.t('VPS instance details'),
@@ -2004,6 +2079,9 @@ export class HostingVpsInstancesPage extends ConfigurableCrudPageBase<Configurab
         { label: 'vCPUs', value: runtime?.['vcpus'] ?? config.runtime?.vcpus },
         { label: 'Memory (MB)', value: runtime?.['memoryMb'] ?? config.runtime?.memoryMb },
         { label: 'Disk (GB)', value: runtime?.['diskGb'] ?? config.runtime?.diskGb },
+        ...(runtimeDiskLimitsText
+          ? [{ label: 'hostingVps.diskLimitsRuntime', value: runtimeDiskLimitsText }]
+          : []),
         {
           label: 'Synced at',
           value: runtime?.['syncedAt'] ?? config.runtimeSyncedAt,
@@ -2078,6 +2156,32 @@ export class HostingVpsInstancesPage extends ConfigurableCrudPageBase<Configurab
     if (linkedPlan?.HvpProvider) return providerTypeLabel(linkedPlan.HvpProvider);
     return this.t('Platform provider');
   }
+}
+
+/**
+ * Master-only disk limits apply action (I5): offered for linked Proxmox non-adopted instances only.
+ * Adopted VMs (by `HviAdoptedAt`, `HviConfig.adopted` or `platformAdopted === 1`) never receive limits.
+ */
+export function canApplyDiskLimitsToInstance(
+  row: ConfigurableCrudRecord,
+  context: {
+    isPlatformMasterUser: boolean;
+    provider: string;
+    planConfig?: HostingVpsPlanConfig | null;
+  },
+): boolean {
+  if (!context.isPlatformMasterUser) return false;
+  if (!row['HviExternalId']) return false;
+  if (context.provider.trim().toLowerCase() !== 'proxmox') return false;
+  if (String(row['HviAdoptedAt'] ?? '').trim()) return false;
+  const config = parseConfig<HostingVpsInstanceConfig>(row['HviConfig']);
+  if (config?.adopted) return false;
+  if (
+    (context.planConfig as Record<string, unknown> | null | undefined)?.['platformAdopted'] === 1
+  ) {
+    return false;
+  }
+  return true;
 }
 
 /** Providers whose servers are created from an image chosen per server (or the plan's). */

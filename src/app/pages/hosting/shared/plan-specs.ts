@@ -2,6 +2,18 @@
  * What a VPS or container plan sells (vCPU, memory, disk, transfer), shown next to its price in
  * the instance plan picker so a plan is never chosen by price alone. Every provider uses it.
  */
+export type PlanDiskLimits = {
+  iopsRd?: number | null;
+  iopsWr?: number | null;
+  iopsRdMax?: number | null;
+  iopsWrMax?: number | null;
+  mbpsRd?: number | null;
+  mbpsWr?: number | null;
+  mbpsRdMax?: number | null;
+  mbpsWrMax?: number | null;
+  burstSeconds?: number | null;
+};
+
 export type PlanSpecConfig = {
   cpu?: number | null;
   memoryMb?: number | null;
@@ -10,6 +22,7 @@ export type PlanSpecConfig = {
   diskType?: string | null;
   dedicatedCpu?: boolean | null;
   publicIpv4?: boolean | null;
+  diskLimits?: PlanDiskLimits | null;
 };
 
 type Translate = (key: string, params?: Record<string, string | number>) => string;
@@ -24,6 +37,7 @@ export function planHardwareSummary(
   const memoryMb = positive(config.memoryMb);
   const diskGb = positive(config.diskGb);
   const diskType = String(config.diskType ?? '').trim();
+  const diskLimits = planDiskLimitsSummary(config.diskLimits, t);
   return [
     cpu
       ? t(config.dedicatedCpu ? 'hostingPlanSpecs.dedicatedCpu' : 'hostingPlanSpecs.cpu', {
@@ -39,9 +53,63 @@ export function planHardwareSummary(
           })
         : t('hostingPlanSpecs.disk', { amount: formatStorageGb(diskGb) })
       : null,
+    diskLimits ? t('hostingPlanSpecs.diskLimits', { summary: diskLimits }) : null,
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+/** Sustained disk limits of a Proxmox plan: `2000/1000 IOPS · 100/50 MB/s`; empty when absent. */
+export function planDiskLimitsSummary(
+  limits: PlanDiskLimits | null | undefined,
+  t: Translate,
+): string {
+  if (!limits) return '';
+  const iopsRd = positive(limits.iopsRd);
+  const iopsWr = positive(limits.iopsWr);
+  const mbpsRd = positive(limits.mbpsRd);
+  const mbpsWr = positive(limits.mbpsWr);
+  return [
+    iopsRd && iopsWr
+      ? t('hostingPlanSpecs.diskLimitsIops', { read: iopsRd, write: iopsWr })
+      : null,
+    mbpsRd && mbpsWr
+      ? t('hostingPlanSpecs.diskLimitsMbps', { read: mbpsRd, write: mbpsWr })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** Sustained and burst disk limits for instance runtime details; empty when absent. */
+export function planDiskLimitsDetail(
+  limits: PlanDiskLimits | null | undefined,
+  t: Translate,
+): string {
+  if (!limits) return '';
+  const sustained = planDiskLimitsSummary(limits, t);
+  const iopsRdMax = positive(limits.iopsRdMax);
+  const iopsWrMax = positive(limits.iopsWrMax);
+  const mbpsRdMax = positive(limits.mbpsRdMax);
+  const mbpsWrMax = positive(limits.mbpsWrMax);
+  const burstSeconds = positive(limits.burstSeconds);
+  const burstValues = [
+    iopsRdMax && iopsWrMax
+      ? t('hostingPlanSpecs.diskLimitsIops', { read: iopsRdMax, write: iopsWrMax })
+      : null,
+    mbpsRdMax && mbpsWrMax
+      ? t('hostingPlanSpecs.diskLimitsMbps', { read: mbpsRdMax, write: mbpsWrMax })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const burst =
+    burstValues && burstSeconds
+      ? t('hostingPlanSpecs.diskLimitsBurst', { summary: burstValues, seconds: burstSeconds })
+      : burstValues
+        ? t('hostingPlanSpecs.diskLimitsBurstNoDuration', { summary: burstValues })
+        : '';
+  return [sustained, burst].filter(Boolean).join(' · ');
 }
 
 /** Network allowances of the plan: transfer and public IPv4. */

@@ -12,6 +12,7 @@ import {
   ConfigurableCrudRowAction,
 } from '../../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import type {
+  HostingVpsDiskLimits,
   HostingVpsPlanConfig,
   HostingVpsProvider,
   VpsCatalogOption,
@@ -19,6 +20,23 @@ import type {
   VpsProviderCatalog,
   VpsProviderConfig,
 } from '../vps.types';
+import { formatMemory, formatStorageGb } from '../../shared/plan-specs';
+
+export const VPS_PLAN_DISK_LIMIT_KEYS = [
+  'iopsRd',
+  'iopsWr',
+  'iopsRdMax',
+  'iopsWrMax',
+  'mbpsRd',
+  'mbpsWr',
+  'mbpsRdMax',
+  'mbpsWrMax',
+  'burstSeconds',
+] as const;
+
+export type VpsPlanDiskLimitKey = (typeof VPS_PLAN_DISK_LIMIT_KEYS)[number];
+
+const DISK_LIMIT_FIELD_KEYS = new Set<string>(VPS_PLAN_DISK_LIMIT_KEYS);
 
 const PROVIDER_TYPE_OPTIONS: readonly { value: VpsProvider; label: string }[] = [
   { value: 'digitalocean', label: 'DigitalOcean' },
@@ -111,6 +129,15 @@ const HOSTING_VPS_PLAN_CONFIG: ConfigurableCrudConfig = {
     diskIops: '',
     diskIopsSource: '',
     dedicatedCpu: '',
+    iopsRd: '',
+    iopsWr: '',
+    iopsRdMax: '',
+    iopsWrMax: '',
+    mbpsRd: '',
+    mbpsWr: '',
+    mbpsRdMax: '',
+    mbpsWrMax: '',
+    burstSeconds: '',
     sku: '',
     providerCostAmount: '',
     providerCostCurrency: 'USD',
@@ -138,6 +165,21 @@ const HOSTING_VPS_PLAN_CONFIG: ConfigurableCrudConfig = {
     },
     { id: 'region', label: 'Region', field: 'HvpRegion' },
     { id: 'size', label: 'Size', field: 'HvpSize' },
+    {
+      id: 'cpu',
+      label: 'CPU',
+      value: (row) => planColumnCpu(row),
+    },
+    {
+      id: 'ram',
+      label: 'RAM',
+      value: (row) => planColumnRam(row),
+    },
+    {
+      id: 'disk',
+      label: 'Disk',
+      value: (row) => planColumnDisk(row),
+    },
     {
       id: 'price',
       label: 'Price',
@@ -473,6 +515,101 @@ const HOSTING_VPS_PLAN_CONFIG: ConfigurableCrudConfig = {
       },
     },
     {
+      key: 'iopsRd',
+      source: 'HvpConfig',
+      payloadKey: 'iopsRd',
+      label: 'hostingVps.diskLimitIopsRd',
+      type: 'number',
+      tab: 'storage',
+      span: 1,
+      breakBefore: true,
+      help: 'hostingVps.diskLimitsHelp',
+      fromRecord: (value) => parsePlanConfig(value)?.diskLimits?.iopsRd ?? '',
+    },
+    {
+      key: 'iopsWr',
+      source: 'HvpConfig',
+      payloadKey: 'iopsWr',
+      label: 'hostingVps.diskLimitIopsWr',
+      type: 'number',
+      tab: 'storage',
+      span: 1,
+      fromRecord: (value) => parsePlanConfig(value)?.diskLimits?.iopsWr ?? '',
+    },
+    {
+      key: 'iopsRdMax',
+      source: 'HvpConfig',
+      payloadKey: 'iopsRdMax',
+      label: 'hostingVps.diskLimitIopsRdMax',
+      type: 'number',
+      tab: 'storage',
+      span: 1,
+      fromRecord: (value) => parsePlanConfig(value)?.diskLimits?.iopsRdMax ?? '',
+    },
+    {
+      key: 'iopsWrMax',
+      source: 'HvpConfig',
+      payloadKey: 'iopsWrMax',
+      label: 'hostingVps.diskLimitIopsWrMax',
+      type: 'number',
+      tab: 'storage',
+      span: 1,
+      fromRecord: (value) => parsePlanConfig(value)?.diskLimits?.iopsWrMax ?? '',
+    },
+    {
+      key: 'mbpsRd',
+      source: 'HvpConfig',
+      payloadKey: 'mbpsRd',
+      label: 'hostingVps.diskLimitMbpsRd',
+      type: 'number',
+      tab: 'storage',
+      span: 1,
+      breakBefore: true,
+      fromRecord: (value) => parsePlanConfig(value)?.diskLimits?.mbpsRd ?? '',
+    },
+    {
+      key: 'mbpsWr',
+      source: 'HvpConfig',
+      payloadKey: 'mbpsWr',
+      label: 'hostingVps.diskLimitMbpsWr',
+      type: 'number',
+      tab: 'storage',
+      span: 1,
+      fromRecord: (value) => parsePlanConfig(value)?.diskLimits?.mbpsWr ?? '',
+    },
+    {
+      key: 'mbpsRdMax',
+      source: 'HvpConfig',
+      payloadKey: 'mbpsRdMax',
+      label: 'hostingVps.diskLimitMbpsRdMax',
+      type: 'number',
+      tab: 'storage',
+      span: 1,
+      fromRecord: (value) => parsePlanConfig(value)?.diskLimits?.mbpsRdMax ?? '',
+    },
+    {
+      key: 'mbpsWrMax',
+      source: 'HvpConfig',
+      payloadKey: 'mbpsWrMax',
+      label: 'hostingVps.diskLimitMbpsWrMax',
+      type: 'number',
+      tab: 'storage',
+      span: 1,
+      fromRecord: (value) => parsePlanConfig(value)?.diskLimits?.mbpsWrMax ?? '',
+    },
+    {
+      key: 'burstSeconds',
+      source: 'HvpConfig',
+      payloadKey: 'burstSeconds',
+      label: 'hostingVps.diskLimitBurstSeconds',
+      type: 'number',
+      tab: 'storage',
+      span: 1,
+      breakBefore: true,
+      help: 'hostingVps.diskLimitBurstSecondsHelp',
+      fromRecord: (value) => parsePlanConfig(value)?.diskLimits?.burstSeconds ?? '',
+    },
+    {
       key: 'notes',
       source: 'HvpConfig',
       payloadKey: 'notes',
@@ -602,6 +739,12 @@ export class HostingVpsPlansPage extends ConfigurableCrudPageBase<ConfigurableCr
     );
   });
 
+  private readonly isProxmoxSelected = computed(() => {
+    const provider = this.catalog()?.provider ?? this.selectedProvider()?.HvrProvider ?? null;
+    if (provider) return provider === 'proxmox';
+    return String(this.editingRecord()?.['HvpProvider'] ?? '').toLowerCase() === 'proxmox';
+  });
+
   constructor() {
     const masterScope = (inject(ActivatedRoute).snapshot.data?.['scope'] ?? 'tenant') === 'master';
     super({
@@ -652,6 +795,26 @@ export class HostingVpsPlansPage extends ConfigurableCrudPageBase<ConfigurableCr
           return {
             ...field,
             disabledWhen: () => this.locksCatalogSpecs(),
+          };
+        }
+        if (field.key === 'diskIops') {
+          return {
+            ...field,
+            hiddenWhen: () => this.isProxmoxSelected(),
+          };
+        }
+        if (field.key === 'diskIopsSource') {
+          return {
+            ...field,
+            hiddenWhen: () => this.isProxmoxSelected(),
+            requiredWhen: (context: ConfigurableCrudFieldContext) =>
+              !this.isProxmoxSelected() && Number(context.values['diskIops'] ?? 0) > 0,
+          };
+        }
+        if (DISK_LIMIT_FIELD_KEYS.has(field.key)) {
+          return {
+            ...field,
+            hiddenWhen: () => !this.isProxmoxSelected(),
           };
         }
         if (COMMERCIAL_FIELD_KEYS.has(field.key)) {
@@ -781,6 +944,9 @@ export class HostingVpsPlansPage extends ConfigurableCrudPageBase<ConfigurableCr
     next['diskIopsSource'] = String(config?.diskIopsSource ?? '');
     next['dedicatedCpu'] =
       config?.dedicatedCpu === true ? '1' : config?.dedicatedCpu === false ? '0' : '';
+    for (const key of VPS_PLAN_DISK_LIMIT_KEYS) {
+      next[key] = config?.diskLimits?.[key] ?? '';
+    }
     next['sku'] = String(row['HvpSku'] ?? '');
     next['providerCostAmount'] = row['HvpProviderCostAmount'] ?? '';
     next['providerCostCurrency'] = String(row['HvpProviderCostCurrency'] ?? '');
@@ -841,21 +1007,24 @@ export class HostingVpsPlansPage extends ConfigurableCrudPageBase<ConfigurableCr
         memoryMb: 0,
         diskGb: 0,
         transferGb: 0,
+        diskIops: '',
+        diskIopsSource: '',
+        ...emptyDiskLimitValues(),
       });
       void this.fetchProviderCatalog(normalizeString(value), { force: true });
       return;
     }
 
     if (key === 'region') {
-      this.patchFormValues({ regionManual: String(value ?? '') });
-      this.clearSizeSelection('Region/zone changed. Select a size available in this placement.');
-      this.refreshCatalogForSelectedRegion(String(value ?? ''));
+      const regionValue = String(value ?? '');
+      this.patchFormValues({ regionManual: regionValue });
+      this.handleRegionChanged(regionValue);
       return;
     }
     if (key === 'regionManual') {
-      this.patchFormValues({ region: String(value ?? '') });
-      this.clearSizeSelection('Region/zone changed. Select a size available in this placement.');
-      this.refreshCatalogForSelectedRegion(String(value ?? ''));
+      const regionValue = String(value ?? '');
+      this.patchFormValues({ region: regionValue });
+      this.handleRegionChanged(regionValue);
       return;
     }
 
@@ -892,12 +1061,7 @@ export class HostingVpsPlansPage extends ConfigurableCrudPageBase<ConfigurableCr
     const sizeCategory =
       normalizeString(sizeOption?.category) ?? normalizeString(existingConfig?.sizeCategory);
     const provider = providerRecord?.HvrProvider ?? this.catalog()?.provider ?? null;
-    const lightsailAz = provider === 'lightsail' ? lightsailAvailabilityZone(region) : null;
-    const lightsailAwsRegion =
-      provider === 'lightsail' ? lightsailParentRegion(region) || region : null;
-
-    const diskIops = optionalNumber(payload['diskIops']);
-    const dedicatedCpu = normalizeString(payload['dedicatedCpu']);
+    const image = preservedPlanImage(this.editingRecord());
     const commercial = this.platformScope()
       ? {
           sku: normalizeString(payload['sku']),
@@ -914,39 +1078,27 @@ export class HostingVpsPlansPage extends ConfigurableCrudPageBase<ConfigurableCr
         }
       : {};
 
+    const nextConfig = buildVpsPlanConfigPayload({
+      payload,
+      existingConfig,
+      provider,
+      region,
+      size,
+      sizeFamily,
+      sizeCategory,
+      notes,
+    });
+
     return {
       name: String(payload['name'] ?? '').trim(),
       providerUUID: providerRecord?.HvrUUID ?? providerUUID,
       region,
       size,
+      image,
       price: Number(payload['price'] ?? 0),
       setupFee: Number.isFinite(setupFee) ? setupFee : 0,
       ...commercial,
-      config: {
-        // Keep keys this form does not edit (for example provider-specific options).
-        ...(existingConfig ?? {}),
-        cpu: Number(payload['cpu'] ?? 0) || null,
-        memoryMb: Number(payload['memoryMb'] ?? 0) || null,
-        diskGb: Number(payload['diskGb'] ?? 0) || null,
-        transferGb: Number(payload['transferGb'] ?? 0) || null,
-        providerRegionId: region,
-        availabilityZone: lightsailAz,
-        awsRegion: lightsailAwsRegion,
-        providerSizeId: size,
-        sizeFamily,
-        sizeCategory,
-        diskType:
-          (normalizeString(payload['diskType']) as HostingVpsPlanConfig['diskType']) ?? null,
-        diskIops,
-        diskIopsSource: diskIops
-          ? ((normalizeString(
-              payload['diskIopsSource'],
-            ) as HostingVpsPlanConfig['diskIopsSource']) ?? null)
-          : null,
-        dedicatedCpu: dedicatedCpu === null ? null : dedicatedCpu === '1',
-        publicIpv4: existingConfig?.publicIpv4 ?? true,
-        notes,
-      } satisfies HostingVpsPlanConfig,
+      config: nextConfig,
       isActive: truthyNumber(payload['isActive']) === 1,
       currency,
       notes,
@@ -956,8 +1108,15 @@ export class HostingVpsPlansPage extends ConfigurableCrudPageBase<ConfigurableCr
   protected override validatePayload(payload: ConfigurableCrudRecord): boolean {
     if (!super.validatePayload(payload)) return false;
     const providerUUID = normalizeString(payload['providerUUID']);
-    if (!providerUUID || !this.providerById(providerUUID)) {
+    const providerRecord = this.providerById(providerUUID);
+    if (!providerUUID || !providerRecord) {
       return this.rejectField('providerUUID', 'Select a valid VPS provider.');
+    }
+    if (providerRecord.HvrProvider === 'proxmox') {
+      const diskLimitsResult = parseDiskLimitsForm(payload);
+      if (!diskLimitsResult.ok) {
+        return this.rejectField(diskLimitsResult.field, diskLimitsResult.message);
+      }
     }
     return true;
   }
@@ -977,6 +1136,25 @@ export class HostingVpsPlansPage extends ConfigurableCrudPageBase<ConfigurableCr
     } catch (error) {
       this.snack.error(this.errorMessage(error) || this.t('Failed to load VPS providers.'));
     }
+  }
+
+  private handleRegionChanged(regionValue: string): void {
+    const provider = this.catalog()?.provider ?? this.selectedProvider()?.HvrProvider ?? null;
+    const catalogSizes = this.catalog()?.sizes ?? [];
+    const currentSize =
+      normalizeString(this.formValues()['size']) ??
+      normalizeString(this.formValues()['sizeManual']);
+    if (
+      shouldClearSpecsOnRegionChange({
+        provider,
+        catalogSizes,
+        selectedSize: currentSize,
+        region: normalizeString(regionValue),
+      })
+    ) {
+      this.clearSizeSelection('Region/zone changed. Select a size available in this placement.');
+    }
+    this.refreshCatalogForSelectedRegion(regionValue);
   }
 
   private refreshCatalogForSelectedRegion(regionValue: string): void {
@@ -1037,7 +1215,7 @@ export class HostingVpsPlansPage extends ConfigurableCrudPageBase<ConfigurableCr
         // size labels + explicit CPU/RAM/disk — never wipe those specs when flavors are empty.
         const requiresCatalogSize = provider === 'digitalocean' || provider === 'lightsail';
         if (requiresCatalogSize && catalogSizes.length > 0) {
-          const available = catalogSizes.some((item) => item.id === size);
+          const available = isCatalogSizeValidForRegion(catalogSizes, size, region);
           if (!available) {
             this.clearSizeSelection(
               'Selected size is not available in this region. Choose another plan.',
@@ -1168,6 +1346,208 @@ function toProviderOption(provider: HostingVpsProvider): ConfigurableCrudOption 
 
 function providerTypeLabel(provider: VpsProvider | string): string {
   return PROVIDER_TYPE_OPTIONS.find((opt) => opt.value === provider)?.label ?? String(provider);
+}
+
+/** Formats CPU from `HvpConfig` for the plans list table; empty string renders as `-`. */
+export function planColumnCpu(row: ConfigurableCrudRecord): string {
+  const cpu = catalogNumber(parsePlanConfig(row['HvpConfig'])?.cpu);
+  return cpu !== null ? `${cpu} vCPU` : '';
+}
+
+/** Formats RAM from `HvpConfig` for the plans list table; empty string renders as `-`. */
+export function planColumnRam(row: ConfigurableCrudRecord): string {
+  const memoryMb = catalogNumber(parsePlanConfig(row['HvpConfig'])?.memoryMb);
+  return memoryMb !== null ? formatMemory(memoryMb) : '';
+}
+
+/** Formats Disk from `HvpConfig` for the plans list table; empty string renders as `-`. */
+export function planColumnDisk(row: ConfigurableCrudRecord): string {
+  const diskGb = catalogNumber(parsePlanConfig(row['HvpConfig'])?.diskGb);
+  return diskGb !== null ? formatStorageGb(diskGb) : '';
+}
+
+export function isCatalogSizeValidForRegion(
+  sizes: readonly VpsCatalogOption[],
+  sizeId: string | null | undefined,
+  region: string | null | undefined,
+): boolean {
+  const normalizedSize = normalizeString(sizeId);
+  if (!normalizedSize) return true;
+  const option = sizes.find((item) => item.id === normalizedSize);
+  if (!option) return false;
+  const normalizedRegion = normalizeString(region);
+  if (!normalizedRegion) return true;
+  if (!Array.isArray(option.regions) || option.regions.length === 0) return true;
+  if (option.regions.includes(normalizedRegion)) return true;
+  const parent = lightsailParentRegion(normalizedRegion);
+  return Boolean(parent && option.regions.includes(parent));
+}
+
+/**
+ * Region changes only clear specs when a catalog-backed size becomes invalid in the new region.
+ * Providers without a size catalog (Proxmox and manual plans) preserve CPU/RAM/disk/transfer.
+ */
+export function shouldClearSpecsOnRegionChange(input: {
+  provider: VpsProvider | string | null | undefined;
+  catalogSizes: readonly VpsCatalogOption[];
+  selectedSize: string | null | undefined;
+  region: string | null | undefined;
+}): boolean {
+  const hasSizeCatalog =
+    input.provider === 'digitalocean' ||
+    input.provider === 'lightsail' ||
+    input.catalogSizes.length > 0;
+  if (!hasSizeCatalog) return false;
+  const selectedSize = normalizeString(input.selectedSize);
+  if (!selectedSize) return false;
+  if (input.catalogSizes.length === 0) return false;
+  return !isCatalogSizeValidForRegion(input.catalogSizes, selectedSize, input.region);
+}
+
+export type DiskLimitsParseResult =
+  | { ok: true; limits: HostingVpsDiskLimits | null }
+  | { ok: false; field: VpsPlanDiskLimitKey; message: string };
+
+/**
+ * Validates the nine Proxmox disk limit form fields:
+ * - all empty -> valid (`limits: null`, omitted from payload);
+ * - partial -> validation error on the first missing field;
+ * - any non-positive or non-integer value -> validation error;
+ * - burst below sustained or burstSeconds outside 1..3600 -> validation error.
+ */
+export function parseDiskLimitsForm(values: ConfigurableCrudRecord): DiskLimitsParseResult {
+  const filledKeys: VpsPlanDiskLimitKey[] = [];
+  const emptyKeys: VpsPlanDiskLimitKey[] = [];
+  for (const key of VPS_PLAN_DISK_LIMIT_KEYS) {
+    const raw = values[key];
+    if (raw === null || raw === undefined || String(raw).trim() === '') {
+      emptyKeys.push(key);
+    } else {
+      filledKeys.push(key);
+    }
+  }
+  if (filledKeys.length === 0) {
+    return { ok: true, limits: null };
+  }
+  if (emptyKeys.length > 0) {
+    return {
+      ok: false,
+      field: emptyKeys[0],
+      message: 'hostingVps.diskLimitsIncomplete',
+    };
+  }
+
+  const parsed = {} as Record<VpsPlanDiskLimitKey, number>;
+  for (const key of VPS_PLAN_DISK_LIMIT_KEYS) {
+    const num = Number(String(values[key]).trim());
+    if (!Number.isSafeInteger(num) || num <= 0) {
+      return {
+        ok: false,
+        field: key,
+        message: 'hostingVps.diskLimitsPositiveInteger',
+      };
+    }
+    parsed[key] = num;
+  }
+
+  if (parsed.burstSeconds > 3600) {
+    return {
+      ok: false,
+      field: 'burstSeconds',
+      message: 'hostingVps.diskLimitsBurstSecondsRange',
+    };
+  }
+
+  const pairs: readonly [VpsPlanDiskLimitKey, VpsPlanDiskLimitKey][] = [
+    ['iopsRd', 'iopsRdMax'],
+    ['iopsWr', 'iopsWrMax'],
+    ['mbpsRd', 'mbpsRdMax'],
+    ['mbpsWr', 'mbpsWrMax'],
+  ];
+  for (const [baseKey, maxKey] of pairs) {
+    if (parsed[maxKey] < parsed[baseKey]) {
+      return {
+        ok: false,
+        field: maxKey,
+        message: 'hostingVps.diskLimitsBurstBelowSustained',
+      };
+    }
+  }
+
+  return { ok: true, limits: parsed };
+}
+
+/** Preserves the stored `HvpImage` when editing a plan so saving never wipes it. */
+export function preservedPlanImage(
+  editingRecord: ConfigurableCrudRecord | null | undefined,
+): string | null {
+  return normalizeString(editingRecord?.['HvpImage']);
+}
+
+export function buildVpsPlanConfigPayload(input: {
+  payload: ConfigurableCrudRecord;
+  existingConfig: HostingVpsPlanConfig | null;
+  provider: VpsProvider | null;
+  region: string | null;
+  size: string | null;
+  sizeFamily: string | null;
+  sizeCategory: string | null;
+  notes: string | null;
+}): HostingVpsPlanConfig {
+  const isProxmox = input.provider === 'proxmox';
+  const lightsailAz = input.provider === 'lightsail' ? lightsailAvailabilityZone(input.region) : null;
+  const lightsailAwsRegion =
+    input.provider === 'lightsail' ? lightsailParentRegion(input.region) || input.region : null;
+  const diskIops = isProxmox ? null : optionalNumber(input.payload['diskIops']);
+  const dedicatedCpu = normalizeString(input.payload['dedicatedCpu']);
+
+  const nextConfig: HostingVpsPlanConfig = {
+    // Keep keys this form does not edit (for example provider-specific options).
+    ...(input.existingConfig ?? {}),
+    cpu: Number(input.payload['cpu'] ?? 0) || null,
+    memoryMb: Number(input.payload['memoryMb'] ?? 0) || null,
+    diskGb: Number(input.payload['diskGb'] ?? 0) || null,
+    transferGb: Number(input.payload['transferGb'] ?? 0) || null,
+    providerRegionId: input.region,
+    availabilityZone: lightsailAz,
+    awsRegion: lightsailAwsRegion,
+    providerSizeId: input.size,
+    sizeFamily: input.sizeFamily,
+    sizeCategory: input.sizeCategory,
+    diskType:
+      (normalizeString(input.payload['diskType']) as HostingVpsPlanConfig['diskType']) ?? null,
+    diskIops,
+    diskIopsSource: diskIops
+      ? ((normalizeString(
+          input.payload['diskIopsSource'],
+        ) as HostingVpsPlanConfig['diskIopsSource']) ?? null)
+      : null,
+    dedicatedCpu: dedicatedCpu === null ? null : dedicatedCpu === '1',
+    publicIpv4: input.existingConfig?.publicIpv4 ?? true,
+    notes: input.notes,
+  };
+  delete nextConfig.diskLimits;
+  if (isProxmox) {
+    const diskLimitsResult = parseDiskLimitsForm(input.payload);
+    if (diskLimitsResult.ok && diskLimitsResult.limits) {
+      nextConfig.diskLimits = diskLimitsResult.limits;
+    }
+  }
+  return nextConfig;
+}
+
+function emptyDiskLimitValues(): Record<VpsPlanDiskLimitKey, string> {
+  return {
+    iopsRd: '',
+    iopsWr: '',
+    iopsRdMax: '',
+    iopsWrMax: '',
+    mbpsRd: '',
+    mbpsWr: '',
+    mbpsRdMax: '',
+    mbpsWrMax: '',
+    burstSeconds: '',
+  };
 }
 
 function parsePlanConfig(value: unknown): HostingVpsPlanConfig | null {

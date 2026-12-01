@@ -113,6 +113,19 @@ export type HostingVpsProvider = {
   HvrIsDefault: number;
 };
 
+/** Root-disk QoS limits for Proxmox plans (not an I/O performance guarantee). */
+export type HostingVpsDiskLimits = {
+  iopsRd: number;
+  iopsWr: number;
+  iopsRdMax: number;
+  iopsWrMax: number;
+  mbpsRd: number;
+  mbpsWr: number;
+  mbpsRdMax: number;
+  mbpsWrMax: number;
+  burstSeconds: number;
+};
+
 export type HostingVpsPlanConfig = {
   cpu?: number | null;
   memoryMb?: number | null;
@@ -134,6 +147,8 @@ export type HostingVpsPlanConfig = {
   /** Only when published by the provider or measured (diskIopsSource); never estimated. */
   diskIops?: number | null;
   diskIopsSource?: 'provider' | 'measured' | null;
+  /** Proxmox root-disk QoS limits; omitted when no limits are configured. */
+  diskLimits?: HostingVpsDiskLimits | null;
   /** True only for dedicated vCPU sizes; shared/burstable plans never advertise it. */
   dedicatedCpu?: boolean | null;
   publicIpv4?: boolean | null;
@@ -225,6 +240,7 @@ export type HostingVpsInstanceConfig = {
   publicIpv6?: string | null;
   runtimeSyncedAt?: string | null;
   runtime?: {
+    diskLimits?: HostingVpsDiskLimits | null;
     providerStatus?: string | null;
     region?: string | null;
     size?: string | null;
