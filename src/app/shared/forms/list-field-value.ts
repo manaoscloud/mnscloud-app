@@ -40,7 +40,7 @@ function ipv6(value: string): boolean {
 export function validListItem(value: unknown, kind: ListItemKind = 'text'): boolean {
   if (typeof value !== 'string' && !(kind === 'port' && typeof value === 'number')) return false;
   const text = String(value).trim();
-  if (!text || /[\r\n\x00]/.test(text)) return false;
+  if (!text || /[\r\n]/.test(text) || text.includes(String.fromCodePoint(0))) return false;
   if (kind === 'text') return true;
   if (kind === 'path') return text.startsWith('/');
   if (kind === 'port') {

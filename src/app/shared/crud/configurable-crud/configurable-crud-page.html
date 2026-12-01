@@ -1209,20 +1209,8 @@
                     />
                   }
                   @case ('list') {
-                    <mns-list-field
-                      [attr.data-field-key]="field.key"
-                      [attr.data-report-mask]="reportMask(field)"
-                      [invalid]="hasFieldError(field)"
-                      [errorMessage]="fieldErrorText(field)"
-                      [class]="fieldClass(field)"
-                      [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
-                      [help]="fieldHelp(field)"
-                      [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
-                      [itemKind]="field.listItem ?? 'text'"
-                      [disabled]="isFieldDisabled(field)"
-                      [value]="fieldValueArray(field.key)"
-                      (valueChange)="setFieldValue(field.key, $event)"
-                      (draftError)="setListDraftError(field, $event)"
+                    <ng-container
+                      *ngTemplateOutlet="crudListField; context: { $implicit: field }"
                     />
                   }
                   @case ('checkbox-group') {
@@ -1670,22 +1658,8 @@
                             />
                           }
                           @case ('list') {
-                            <mns-list-field
-                              [attr.data-field-key]="field.key"
-                              [attr.data-report-mask]="reportMask(field)"
-                              [invalid]="hasFieldError(field)"
-                              [errorMessage]="fieldErrorText(field)"
-                              [class]="fieldClass(field)"
-                              [label]="
-                                translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')
-                              "
-                              [help]="fieldHelp(field)"
-                              [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
-                              [itemKind]="field.listItem ?? 'text'"
-                              [disabled]="isFieldDisabled(field)"
-                              [value]="fieldValueArray(field.key)"
-                              (valueChange)="setFieldValue(field.key, $event)"
-                              (draftError)="setListDraftError(field, $event)"
+                            <ng-container
+                              *ngTemplateOutlet="crudListField; context: { $implicit: field }"
                             />
                           }
                           @case ('checkbox-group') {
@@ -1848,20 +1822,8 @@
                       />
                     }
                     @case ('list') {
-                      <mns-list-field
-                        [attr.data-field-key]="field.key"
-                        [attr.data-report-mask]="reportMask(field)"
-                        [invalid]="hasFieldError(field)"
-                        [errorMessage]="fieldErrorText(field)"
-                        [class]="fieldClass(field)"
-                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
-                        [help]="fieldHelp(field)"
-                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
-                        [itemKind]="field.listItem ?? 'text'"
-                        [disabled]="isFieldDisabled(field)"
-                        [value]="fieldValueArray(field.key)"
-                        (valueChange)="setFieldValue(field.key, $event)"
-                        (draftError)="setListDraftError(field, $event)"
+                      <ng-container
+                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
                       />
                     }
                     @case ('checkbox-group') {
@@ -2042,20 +2004,8 @@
                       />
                     }
                     @case ('list') {
-                      <mns-list-field
-                        [attr.data-field-key]="field.key"
-                        [attr.data-report-mask]="reportMask(field)"
-                        [invalid]="hasFieldError(field)"
-                        [errorMessage]="fieldErrorText(field)"
-                        [class]="fieldClass(field)"
-                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
-                        [help]="fieldHelp(field)"
-                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
-                        [itemKind]="field.listItem ?? 'text'"
-                        [disabled]="isFieldDisabled(field)"
-                        [value]="fieldValueArray(field.key)"
-                        (valueChange)="setFieldValue(field.key, $event)"
-                        (draftError)="setListDraftError(field, $event)"
+                      <ng-container
+                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
                       />
                     }
                     @case ('checkbox-group') {
@@ -2236,20 +2186,8 @@
                       />
                     }
                     @case ('list') {
-                      <mns-list-field
-                        [attr.data-field-key]="field.key"
-                        [attr.data-report-mask]="reportMask(field)"
-                        [invalid]="hasFieldError(field)"
-                        [errorMessage]="fieldErrorText(field)"
-                        [class]="fieldClass(field)"
-                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
-                        [help]="fieldHelp(field)"
-                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
-                        [itemKind]="field.listItem ?? 'text'"
-                        [disabled]="isFieldDisabled(field)"
-                        [value]="fieldValueArray(field.key)"
-                        (valueChange)="setFieldValue(field.key, $event)"
-                        (draftError)="setListDraftError(field, $event)"
+                      <ng-container
+                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
                       />
                     }
                     @case ('checkbox-group') {
@@ -2469,20 +2407,8 @@
                       />
                     }
                     @case ('list') {
-                      <mns-list-field
-                        [attr.data-field-key]="field.key"
-                        [attr.data-report-mask]="reportMask(field)"
-                        [invalid]="hasFieldError(field)"
-                        [errorMessage]="fieldErrorText(field)"
-                        [class]="fieldClass(field)"
-                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
-                        [help]="fieldHelp(field)"
-                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
-                        [itemKind]="field.listItem ?? 'text'"
-                        [disabled]="isFieldDisabled(field)"
-                        [value]="fieldValueArray(field.key)"
-                        (valueChange)="setFieldValue(field.key, $event)"
-                        (draftError)="setListDraftError(field, $event)"
+                      <ng-container
+                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
                       />
                     }
                     @case ('checkbox-group') {
@@ -2691,20 +2617,8 @@
                       />
                     }
                     @case ('list') {
-                      <mns-list-field
-                        [attr.data-field-key]="field.key"
-                        [attr.data-report-mask]="reportMask(field)"
-                        [invalid]="hasFieldError(field)"
-                        [errorMessage]="fieldErrorText(field)"
-                        [class]="fieldClass(field)"
-                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
-                        [help]="fieldHelp(field)"
-                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
-                        [itemKind]="field.listItem ?? 'text'"
-                        [disabled]="isFieldDisabled(field)"
-                        [value]="fieldValueArray(field.key)"
-                        (valueChange)="setFieldValue(field.key, $event)"
-                        (draftError)="setListDraftError(field, $event)"
+                      <ng-container
+                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
                       />
                     }
                     @case ('checkbox-group') {
@@ -2841,20 +2755,8 @@
                       />
                     }
                     @case ('list') {
-                      <mns-list-field
-                        [attr.data-field-key]="field.key"
-                        [attr.data-report-mask]="reportMask(field)"
-                        [invalid]="hasFieldError(field)"
-                        [errorMessage]="fieldErrorText(field)"
-                        [class]="fieldClass(field)"
-                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
-                        [help]="fieldHelp(field)"
-                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
-                        [itemKind]="field.listItem ?? 'text'"
-                        [disabled]="isFieldDisabled(field)"
-                        [value]="fieldValueArray(field.key)"
-                        (valueChange)="setFieldValue(field.key, $event)"
-                        (draftError)="setListDraftError(field, $event)"
+                      <ng-container
+                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
                       />
                     }
                     @case ('checkbox-group') {
@@ -2991,20 +2893,8 @@
                       />
                     }
                     @case ('list') {
-                      <mns-list-field
-                        [attr.data-field-key]="field.key"
-                        [attr.data-report-mask]="reportMask(field)"
-                        [invalid]="hasFieldError(field)"
-                        [errorMessage]="fieldErrorText(field)"
-                        [class]="fieldClass(field)"
-                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
-                        [help]="fieldHelp(field)"
-                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
-                        [itemKind]="field.listItem ?? 'text'"
-                        [disabled]="isFieldDisabled(field)"
-                        [value]="fieldValueArray(field.key)"
-                        (valueChange)="setFieldValue(field.key, $event)"
-                        (draftError)="setListDraftError(field, $event)"
+                      <ng-container
+                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
                       />
                     }
                     @case ('checkbox-group') {
@@ -3270,20 +3160,8 @@
                       />
                     }
                     @case ('list') {
-                      <mns-list-field
-                        [attr.data-field-key]="field.key"
-                        [attr.data-report-mask]="reportMask(field)"
-                        [invalid]="hasFieldError(field)"
-                        [errorMessage]="fieldErrorText(field)"
-                        [class]="fieldClass(field)"
-                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
-                        [help]="fieldHelp(field)"
-                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
-                        [itemKind]="field.listItem ?? 'text'"
-                        [disabled]="isFieldDisabled(field)"
-                        [value]="fieldValueArray(field.key)"
-                        (valueChange)="setFieldValue(field.key, $event)"
-                        (draftError)="setListDraftError(field, $event)"
+                      <ng-container
+                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
                       />
                     }
                     @case ('checkbox-group') {
@@ -3504,22 +3382,8 @@
                         />
                       }
                       @case ('list') {
-                        <mns-list-field
-                          [attr.data-field-key]="field.key"
-                          [attr.data-report-mask]="reportMask(field)"
-                          [invalid]="hasFieldError(field)"
-                          [errorMessage]="fieldErrorText(field)"
-                          [class]="fieldClass(field)"
-                          [label]="
-                            translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')
-                          "
-                          [help]="fieldHelp(field)"
-                          [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
-                          [itemKind]="field.listItem ?? 'text'"
-                          [disabled]="isFieldDisabled(field)"
-                          [value]="fieldValueArray(field.key)"
-                          (valueChange)="setFieldValue(field.key, $event)"
-                          (draftError)="setListDraftError(field, $event)"
+                        <ng-container
+                          *ngTemplateOutlet="crudListField; context: { $implicit: field }"
                         />
                       }
                       @case ('checkbox-group') {
@@ -3632,20 +3496,8 @@
                       />
                     }
                     @case ('list') {
-                      <mns-list-field
-                        [attr.data-field-key]="field.key"
-                        [attr.data-report-mask]="reportMask(field)"
-                        [invalid]="hasFieldError(field)"
-                        [errorMessage]="fieldErrorText(field)"
-                        [class]="fieldClass(field)"
-                        [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
-                        [help]="fieldHelp(field)"
-                        [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
-                        [itemKind]="field.listItem ?? 'text'"
-                        [disabled]="isFieldDisabled(field)"
-                        [value]="fieldValueArray(field.key)"
-                        (valueChange)="setFieldValue(field.key, $event)"
-                        (draftError)="setListDraftError(field, $event)"
+                      <ng-container
+                        *ngTemplateOutlet="crudListField; context: { $implicit: field }"
                       />
                     }
                     @case ('checkbox-group') {
@@ -3965,4 +3817,22 @@
       }
     </p>
   }
+</ng-template>
+
+<ng-template #crudListField let-field>
+  <mns-list-field
+    [attr.data-field-key]="field.key"
+    [attr.data-report-mask]="reportMask(field)"
+    [invalid]="hasFieldError(field)"
+    [errorMessage]="fieldErrorText(field)"
+    [class]="fieldClass(field)"
+    [label]="translatedFieldLabel(field) + (isFieldRequired(field) ? '*' : '')"
+    [help]="fieldHelp(field)"
+    [placeholder]="field.listPlaceholder ?? 'form.list.placeholder'"
+    [itemKind]="field.listItem ?? 'text'"
+    [disabled]="isFieldDisabled(field)"
+    [value]="fieldValueArray(field.key)"
+    (valueChange)="setFieldValue(field.key, $event)"
+    (draftError)="setListDraftError(field, $event)"
+  />
 </ng-template>
