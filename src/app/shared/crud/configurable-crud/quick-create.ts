@@ -38,6 +38,7 @@ const MASTER_PERMISSION = 'platform.master.access';
  * Entries load the routed page lazily, so registering a resource never pulls it into every bundle.
  */
 export const QUICK_CREATE_REGISTRY = {
+  SaleTeamSltUUID: { label: 'New team', loadComponent: () => import('../../../pages/sales/teams/teams').then((m) => m.SaleTeamsPage), permission: 'tenant.sale.teams.write' },
   SaleSellerSslUUID: {
     label: 'New seller',
     loadComponent: () => import('../../../pages/sales/seller/seller').then((m) => m.SaleSellerPage),

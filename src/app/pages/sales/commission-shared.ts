@@ -1,4 +1,8 @@
+import { inject } from '@angular/core';
+import { AuthService } from '../../services/auth.service';
+import { hasEffectivePermission } from '../../core/guards/permission.guard';
 import type {
+  ConfigurableCrudConfig,
   ConfigurableCrudField,
   ConfigurableCrudListFilter,
 } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
@@ -23,6 +27,39 @@ export const sellerFilter: ConfigurableCrudListFilter = {
   span: 1,
   remoteLookup: sellerField.remoteLookup,
 };
+
+export const teamField: ConfigurableCrudField = {
+  key: 'teamUUID',
+  source: 'SaleTeamSltUUID',
+  label: 'Team',
+  type: 'search-select',
+  span: 1,
+  remoteLookup: {
+    endpoint: 'sale/teams',
+    uuidField: 'SltUUID',
+    labelField: 'SltName',
+    selectedLabelField: 'TeamName',
+  },
+};
+
+/** Injects `tenant.sale.<resource>.*` permissions into a CRUD config. */
+export function withSaleCrudPermissions(
+  config: ConfigurableCrudConfig,
+  resource: string,
+): ConfigurableCrudConfig {
+  const permissions = inject(AuthService).user()?.permissions ?? [];
+  return {
+    ...config,
+    canCreate: hasEffectivePermission(permissions, `tenant.sale.${resource}.write`),
+    canEdit: hasEffectivePermission(permissions, `tenant.sale.${resource}.write`),
+    canDelete: hasEffectivePermission(permissions, `tenant.sale.${resource}.delete`),
+  };
+}
+
+/** Appends optimistic revision query parameter to a CRUD delete URL. */
+export function saleDeleteUrl(base: string, row: Record<string, unknown>, revisionField: string): string {
+  return `${base}?revision=${Number(row[revisionField])}`;
+}
 
 /** One safe recovery instruction for both commission workflows. */
 export function commissionError(error: unknown): string {
