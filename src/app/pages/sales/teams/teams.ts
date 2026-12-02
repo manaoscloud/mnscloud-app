@@ -5,24 +5,23 @@ import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-cre
 import { saleDeleteUrl, sellerField, withSaleCrudPermissions } from '../commission-shared';
 
 const config = defineCrud({
-  endpoint: 'sale/teams', uuidField: 'SltUUID', pageTitle: 'Teams',
+  endpoint: 'sale/teams', uuidField: 'SaleTeamUUID', pageTitle: 'Teams',
   pageDescription: 'Sales teams and their leaders for organizing sellers and tracking shared targets.', createTitle: 'New team', editTitle: 'Edit team',
   bulkDelete: true, initialPageSize: 5, serverSidePagination: true, serverSideFiltering: true,
-  initialValues: { name: '', leaderSellerUUID: '', status: 1, notes: '', revision: null },
+  initialValues: { name: '', leaderUUID: '', status: 1, notes: '', revision: null },
   fields: [
-    { key: 'status', source: 'SltStatus', label: 'Status', type: 'status', span: 1 },
-    { key: 'name', source: 'SltName', label: 'Name', required: true, span: 1 },
-    { ...sellerField, key: 'leaderSellerUUID', source: 'SltLeaderSslUUID', label: 'Team leader', quickCreate: quickCreateFor('SaleSellerSslUUID') },
-    { key: 'revision', source: 'SltRevision', label: 'Revision', hidden: true },
-    { key: 'notes', source: 'SltNotes', label: 'Notes', type: 'textarea', tab: 'notes', span: 4, rows: 4 },
+    { key: 'status', source: 'Status', label: 'Status', type: 'status', span: 1 },
+    { key: 'name', source: 'Name', label: 'Name', required: true, span: 1 },
+    { ...sellerField, key: 'leaderUUID', source: 'LeaderUUID', label: 'Team leader', quickCreate: quickCreateFor('SaleSellerSslUUID') },
+    { key: 'revision', source: 'Revision', label: 'Revision', hidden: true },
+    { key: 'notes', source: 'Notes', label: 'Notes', type: 'textarea', tab: 'notes', span: 4, rows: 4 },
   ],
   columns: [
-    { id: 'name', field: 'SltName', label: 'Name', kind: 'identity', uuidField: 'SltUUID' },
-    { id: 'leader', field: 'LeaderSellerName', label: 'Team leader' },
-    { id: 'status', field: 'SltStatus', label: 'Status', kind: 'status' },
+    { id: 'name', field: 'Name', label: 'Name', kind: 'identity', uuidField: 'SaleTeamUUID' },
+    { id: 'status', field: 'Status', label: 'Status', kind: 'status' },
   ],
   payload: (v, editing) => ({
-    name: String(v['name'] ?? '').trim(), leaderSellerUUID: v['leaderSellerUUID'] || null,
+    name: String(v['name'] ?? '').trim(), leaderUUID: v['leaderUUID'] || null,
     status: Number(v['status']), notes: String(v['notes'] ?? '').trim() || null,
     ...(editing ? { revision: Number(v['revision']) } : {}),
   }),
@@ -38,7 +37,7 @@ export class SaleTeamsPage extends ConfigurableCrudPageBase<ConfigurableCrudReco
     super(withSaleCrudPermissions(config, 'teams'));
   }
   protected override deleteUrlFor(row: ConfigurableCrudRecord): string {
-    return saleDeleteUrl(super.deleteUrlFor(row), row, 'SltRevision');
+    return saleDeleteUrl(super.deleteUrlFor(row), row, 'Revision');
   }
   protected override validatePayload(v: ConfigurableCrudRecord): boolean {
     if (!super.validatePayload(v)) return false;
