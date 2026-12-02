@@ -138,6 +138,7 @@ function operatorsConfig(row: ConfigurableCrudRecord, canManage: boolean) {
 
 // Canonical pages opened in the account's scope: Sales catalog and the shop's shared resources.
 const SCOPED_PAGES = [
+  ['sale/seller-ai', 'nav.sale.seller-ai', 'auto_awesome', 'tenant.sale.sellers.report.read'],
   ['sale/targets', 'nav.sale.targets', 'flag', 'tenant.sale.targets.read'],
   ['sale/teams', 'nav.sale.teams', 'groups', 'tenant.sale.teams.read'],
   ['sale/product', 'nav.sale.product', 'shopping_bag', 'tenant.sale.products.read'],

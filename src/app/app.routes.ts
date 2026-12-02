@@ -1836,6 +1836,13 @@ export const routes: Routes = [
                 title: 'Sale • Price Lists | mnscloud',
               },
               {
+                path: 'sale/seller-ai',
+                loadComponent: () => import('./pages/sales/seller-ai/seller-ai').then(m => m.SaleSellerAiPage),
+                title: 'Sale • AI analysis | mnscloud',
+                canActivate: [permissionGuard],
+                data: { permission: 'tenant.sale.sellers.report.read' },
+              },
+              {
                 path: 'sale/seller-report',
                 loadComponent: () =>
                   import('./pages/sales/seller-report/seller-report').then(

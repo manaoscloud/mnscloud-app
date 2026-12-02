@@ -264,6 +264,14 @@ export const NAV_ITEMS: NavItem[] = [
         permissions: ['tenant.commerce.accounts.read'],
       },
       {
+        id: 'sale/seller-ai',
+        label: 'nav.sale.seller-ai',
+        icon: 'auto_awesome',
+        category: 'reports',
+        route: '/sale/seller-ai',
+        permissions: ['tenant.sale.sellers.report.read'],
+      },
+      {
         id: 'sale/seller-report',
         label: 'nav.sale.seller-report',
         icon: 'leaderboard',

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "5266f670f960",
+  "version": "e13c6a377dcf",
   "language": "pt-BR",
   "entries": [
     {
@@ -7806,6 +7806,14 @@
           "help": ""
         }
       ]
+    },
+    {
+      "route": "/sale/seller-ai",
+      "menuPath": "Vendas › Análise IA",
+      "scope": "tenant",
+      "title": "Análise IA",
+      "description": "",
+      "fields": []
     },
     {
       "route": "/sale/seller-report",
