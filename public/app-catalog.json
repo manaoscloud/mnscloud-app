@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "10a0a89de528",
+  "version": "5266f670f960",
   "language": "pt-BR",
   "entries": [
     {
@@ -7794,15 +7794,15 @@
           "help": ""
         },
         {
+          "label": "Equipe",
+          "help": ""
+        },
+        {
           "label": "Revisão",
           "help": ""
         },
         {
           "label": "Anotações",
-          "help": ""
-        },
-        {
-          "label": "Equipe",
           "help": ""
         }
       ]
@@ -7814,6 +7814,84 @@
       "title": "Desempenho dos vendedores",
       "description": "Vendas e orçamentos por vendedor em um período inclusivo, incluindo vendedores sem atividade.",
       "fields": []
+    },
+    {
+      "route": "/sale/targets",
+      "menuPath": "Vendas › Metas",
+      "scope": "tenant",
+      "title": "Metas",
+      "description": "Metas por vendedor ou equipe e período, com valores alcançados e progresso.",
+      "fields": [
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Escopo da meta",
+          "help": ""
+        },
+        {
+          "label": "Vendedor",
+          "help": ""
+        },
+        {
+          "label": "Equipe",
+          "help": ""
+        },
+        {
+          "label": "Início do período",
+          "help": ""
+        },
+        {
+          "label": "Fim do período",
+          "help": ""
+        },
+        {
+          "label": "Valor da meta",
+          "help": ""
+        },
+        {
+          "label": "Quantidade da meta",
+          "help": ""
+        },
+        {
+          "label": "Revisão",
+          "help": ""
+        },
+        {
+          "label": "Anotações",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/sale/teams",
+      "menuPath": "Vendas › Equipes",
+      "scope": "tenant",
+      "title": "Equipes",
+      "description": "Equipes e seus líderes para organizar vendedores e acompanhar metas compartilhadas.",
+      "fields": [
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Líder da equipe",
+          "help": ""
+        },
+        {
+          "label": "Revisão",
+          "help": ""
+        },
+        {
+          "label": "Anotações",
+          "help": ""
+        }
+      ]
     },
     {
       "route": "/sale/unit",
@@ -16218,76 +16296,6 @@
         },
         {
           "label": "Longitude",
-          "help": ""
-        }
-      ]
-    },
-    {
-      "route": "/sale/teams",
-      "menuPath": "Vendas › Equipes",
-      "scope": "tenant",
-      "title": "Equipes",
-      "description": "Equipes e seus líderes para organizar vendedores e acompanhar metas compartilhadas.",
-      "fields": [
-        {
-          "label": "Nome",
-          "help": ""
-        },
-        {
-          "label": "Líder da equipe",
-          "help": ""
-        },
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "Observações",
-          "help": ""
-        }
-      ]
-    },
-    {
-      "route": "/sale/targets",
-      "menuPath": "Vendas › Metas",
-      "scope": "tenant",
-      "title": "Metas",
-      "description": "Metas por vendedor ou equipe e período, com valores alcançados e progresso.",
-      "fields": [
-        {
-          "label": "Escopo da meta",
-          "help": ""
-        },
-        {
-          "label": "Vendedor",
-          "help": ""
-        },
-        {
-          "label": "Equipe",
-          "help": ""
-        },
-        {
-          "label": "Início do período",
-          "help": ""
-        },
-        {
-          "label": "Fim do período",
-          "help": ""
-        },
-        {
-          "label": "Valor da meta",
-          "help": ""
-        },
-        {
-          "label": "Quantidade da meta",
-          "help": ""
-        },
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "Observações",
           "help": ""
         }
       ]
