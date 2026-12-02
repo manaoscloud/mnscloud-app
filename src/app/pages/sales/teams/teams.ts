@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { CONFIGURABLE_CRUD_IMPORTS, ConfigurableCrudPageBase, ConfigurableCrudRecord } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
-import { sellerField, withSaleCrudPermissions } from '../commission-shared';
+import { saleDeleteUrl, sellerField, withSaleCrudPermissions } from '../commission-shared';
 
 const config = defineCrud({
   endpoint: 'sale/teams', uuidField: 'SltUUID', pageTitle: 'Teams',
@@ -38,7 +38,7 @@ export class SaleTeamsPage extends ConfigurableCrudPageBase<ConfigurableCrudReco
     super(withSaleCrudPermissions(config, 'teams'));
   }
   protected override deleteUrlFor(row: ConfigurableCrudRecord): string {
-    return `${super.deleteUrlFor(row)}?revision=${Number(row['SltRevision'])}`;
+    return saleDeleteUrl(super.deleteUrlFor(row), row, 'SltRevision');
   }
   protected override validatePayload(v: ConfigurableCrudRecord): boolean {
     if (!super.validatePayload(v)) return false;

@@ -56,6 +56,11 @@ export function withSaleCrudPermissions(
   };
 }
 
+/** Appends optimistic revision query parameter to a CRUD delete URL. */
+export function saleDeleteUrl(base: string, row: Record<string, unknown>, revisionField: string): string {
+  return `${base}?revision=${Number(row[revisionField])}`;
+}
+
 /** One safe recovery instruction for both commission workflows. */
 export function commissionError(error: unknown): string {
   const problem = error as { status?: number; error?: { code?: string } } | null;

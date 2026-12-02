@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { CONFIGURABLE_CRUD_IMPORTS, ConfigurableCrudPageBase, ConfigurableCrudRecord } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
-import { sellerField, teamField, withSaleCrudPermissions } from '../commission-shared';
+import { saleDeleteUrl, sellerField, teamField, withSaleCrudPermissions } from '../commission-shared';
 
 const config = defineCrud({
   endpoint: 'sale/targets', uuidField: 'SgtUUID', pageTitle: 'Targets',
@@ -53,7 +53,7 @@ export class SaleTargetsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
     super(withSaleCrudPermissions(config, 'targets'));
   }
   protected override deleteUrlFor(row: ConfigurableCrudRecord): string {
-    return `${super.deleteUrlFor(row)}?revision=${Number(row['SgtRevision'])}`;
+    return saleDeleteUrl(super.deleteUrlFor(row), row, 'SgtRevision');
   }
   protected override validatePayload(v: ConfigurableCrudRecord): boolean {
     if (!super.validatePayload(v)) return false;
