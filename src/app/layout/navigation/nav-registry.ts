@@ -240,6 +240,12 @@ export const NAV_ITEMS: NavItem[] = [
         route: '/sale/price-list',
       },
       {
+        id: 'sale/teams', label: 'nav.sale.teams', icon: 'groups', category: 'registry', route: '/sale/teams', permissions: ['tenant.sale.teams.read'],
+      },
+      {
+        id: 'sale/targets', label: 'nav.sale.targets', icon: 'flag', category: 'registry', route: '/sale/targets', permissions: ['tenant.sale.targets.read'],
+      },
+      {
         id: 'sale/seller',
         label: 'nav.sale.seller',
         icon: 'badge',

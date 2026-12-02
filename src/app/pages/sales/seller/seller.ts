@@ -59,6 +59,7 @@ const config = defineCrud({
   initialValues: {
     status: 1,
     employeeUUID: '',
+    teamUUID: '',
     code: '',
     profile: 'seller',
     maxDiscountPercent: 0,
@@ -69,6 +70,7 @@ const config = defineCrud({
   columns: [
     { id: 'code', label: 'Code', field: 'Code', uuidField: 'SaleSellerUUID', kind: 'identity' },
     { id: 'employee', label: 'Employee', field: 'EmployeeName' },
+    { id: 'team', label: 'Team', field: 'TeamName' },
     {
       id: 'profile',
       label: 'Profile',
@@ -139,6 +141,7 @@ const config = defineCrud({
       type: 'number',
       span: 1,
     },
+    { key: 'teamUUID', source: 'TeamUUID', quickCreate: quickCreateFor('SaleTeamStmUUID'), label: 'Team', type: 'search-select', span: 1, remoteLookup: { endpoint: 'sale/teams', uuidField: 'StmUUID', labelField: 'StmName', selectedLabelField: 'TeamName' } },
     { key: 'revision', source: 'Revision', label: 'Revision', hidden: true },
     {
       key: 'notes',
@@ -170,6 +173,7 @@ const config = defineCrud({
   payload: (values, editing) => ({
     ...(editing ? { revision: Number(values['revision']) } : {}),
     employeeUUID: values['employeeUUID'],
+    teamUUID: values['teamUUID'] || null,
     ...(textOf(values['code']) ? { code: textOf(values['code']) } : {}),
     profile: values['profile'],
     maxDiscountPercent: Number(values['maxDiscountPercent'] ?? 0),

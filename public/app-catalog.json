@@ -7800,6 +7800,10 @@
         {
           "label": "Anotações",
           "help": ""
+        },
+        {
+          "label": "Equipe",
+          "help": ""
         }
       ]
     },
@@ -16214,6 +16218,76 @@
         },
         {
           "label": "Longitude",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/sale/teams",
+      "menuPath": "Vendas › Equipes",
+      "scope": "tenant",
+      "title": "Equipes",
+      "description": "Equipes e seus líderes para organizar vendedores e acompanhar metas compartilhadas.",
+      "fields": [
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Líder da equipe",
+          "help": ""
+        },
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Observações",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/sale/targets",
+      "menuPath": "Vendas › Metas",
+      "scope": "tenant",
+      "title": "Metas",
+      "description": "Metas por vendedor ou equipe e período, com valores alcançados e progresso.",
+      "fields": [
+        {
+          "label": "Escopo da meta",
+          "help": ""
+        },
+        {
+          "label": "Vendedor",
+          "help": ""
+        },
+        {
+          "label": "Equipe",
+          "help": ""
+        },
+        {
+          "label": "Início do período",
+          "help": ""
+        },
+        {
+          "label": "Fim do período",
+          "help": ""
+        },
+        {
+          "label": "Valor da meta",
+          "help": ""
+        },
+        {
+          "label": "Quantidade da meta",
+          "help": ""
+        },
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Observações",
           "help": ""
         }
       ]

@@ -1784,6 +1784,8 @@ export const routes: Routes = [
               },
 
               // Sale
+              { path: 'sale/targets', loadComponent: () => import('./pages/sales/targets/targets').then((m) => m.SaleTargetsPage), title: 'Sale • Targets | mnscloud', canActivate: [permissionGuard], data: { permission: 'tenant.sale.targets.read' } },
+              { path: 'sale/teams', loadComponent: () => import('./pages/sales/teams/teams').then((m) => m.SaleTeamsPage), title: 'Sale • Teams | mnscloud', canActivate: [permissionGuard], data: { permission: 'tenant.sale.teams.read' } },
               {
                 path: 'sale/commission-rules',
                 loadComponent: () =>
