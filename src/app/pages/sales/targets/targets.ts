@@ -4,34 +4,32 @@ import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { saleDeleteUrl, sellerField, teamField, withSaleCrudPermissions } from '../commission-shared';
 
 const config = defineCrud({
-  endpoint: 'sale/targets', uuidField: 'SgtUUID', pageTitle: 'Targets',
+  endpoint: 'sale/targets', uuidField: 'SaleTargetUUID', pageTitle: 'Targets',
   pageDescription: 'Sales goals by seller or team and period, with achieved amounts and progress.', createTitle: 'New target', editTitle: 'Edit target',
   bulkDelete: true, initialPageSize: 5, serverSidePagination: true, serverSideFiltering: true,
   initialValues: { scope: 'seller', sellerUUID: '', teamUUID: '', periodFrom: '', periodUntil: '', goalAmount: 0, goalCount: '', status: 1, notes: '', revision: null },
   fields: [
-    { key: 'status', source: 'SgtStatus', label: 'Status', type: 'status', span: 1 },
+    { key: 'status', source: 'Status', label: 'Status', type: 'status', span: 1 },
     { key: 'scope', label: 'Target scope', type: 'select', required: true, span: 1,
       options: [{ value: 'seller', label: 'Seller' }, { value: 'team', label: 'Team' }],
-      fromRecord: (_value, row) => row['SaleTeamSltUUID'] ? 'team' : 'seller' },
-    { ...sellerField, requiredWhen: ({ values }) => values['scope'] === 'seller', hiddenWhen: ({ values }) => values['scope'] !== 'seller' },
+      fromRecord: (_value, row) => row['TeamUUID'] ? 'team' : 'seller' },
+    { ...sellerField, source: 'SellerUUID', requiredWhen: ({ values }) => values['scope'] === 'seller', hiddenWhen: ({ values }) => values['scope'] !== 'seller' },
     { ...teamField, requiredWhen: ({ values }) => values['scope'] === 'team', hiddenWhen: ({ values }) => values['scope'] !== 'team' },
-    { key: 'periodFrom', source: 'SgtPeriodFrom', label: 'Period from', type: 'date', required: true, span: 1 },
-    { key: 'periodUntil', source: 'SgtPeriodUntil', label: 'Period until', type: 'date', required: true, span: 1 },
-    { key: 'goalAmount', source: 'SgtGoalAmount', label: 'Goal amount', type: 'number', required: true, span: 1 },
-    { key: 'goalCount', source: 'SgtGoalCount', label: 'Goal count', type: 'number', span: 1 },
-    { key: 'revision', source: 'SgtRevision', label: 'Revision', hidden: true },
-    { key: 'notes', source: 'SgtNotes', label: 'Notes', type: 'textarea', tab: 'notes', span: 4, rows: 4 },
+    { key: 'periodFrom', source: 'PeriodFrom', label: 'Period from', type: 'date', required: true, span: 1 },
+    { key: 'periodUntil', source: 'PeriodUntil', label: 'Period until', type: 'date', required: true, span: 1 },
+    { key: 'goalAmount', source: 'GoalAmount', label: 'Goal amount', type: 'number', required: true, span: 1 },
+    { key: 'goalCount', source: 'GoalCount', label: 'Goal count', type: 'number', span: 1 },
+    { key: 'revision', source: 'Revision', label: 'Revision', hidden: true },
+    { key: 'notes', source: 'Notes', label: 'Notes', type: 'textarea', tab: 'notes', span: 4, rows: 4 },
   ],
   columns: [
-    { id: 'seller', field: 'SellerName', label: 'Seller', kind: 'identity', uuidField: 'SgtUUID' },
-    { id: 'team', field: 'TeamName', label: 'Team' },
-    { id: 'from', field: 'SgtPeriodFrom', label: 'Period from' },
-    { id: 'until', field: 'SgtPeriodUntil', label: 'Period until' },
-    { id: 'goal', field: 'SgtGoalAmount', label: 'Goal amount', kind: 'number', maximumFractionDigits: 4 },
-    { id: 'count', field: 'SgtGoalCount', label: 'Goal count', kind: 'number' },
+    { id: 'from', field: 'PeriodFrom', label: 'Period from', kind: 'identity', uuidField: 'SaleTargetUUID' },
+    { id: 'until', field: 'PeriodUntil', label: 'Period until' },
+    { id: 'goal', field: 'GoalAmount', label: 'Goal amount', kind: 'number', maximumFractionDigits: 4 },
+    { id: 'count', field: 'GoalCount', label: 'Goal count', kind: 'number' },
     { id: 'achieved', field: 'AchievedAmount', label: 'Achieved amount', kind: 'number', maximumFractionDigits: 4 },
     { id: 'progress', field: 'ProgressPercent', label: 'Progress (%)', kind: 'number', maximumFractionDigits: 2 },
-    { id: 'status', field: 'SgtStatus', label: 'Status', kind: 'status' },
+    { id: 'status', field: 'Status', label: 'Status', kind: 'status' },
   ],
   payload: (v, editing) => ({
     sellerUUID: v['scope'] === 'seller' ? v['sellerUUID'] || null : null,
@@ -53,7 +51,7 @@ export class SaleTargetsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
     super(withSaleCrudPermissions(config, 'targets'));
   }
   protected override deleteUrlFor(row: ConfigurableCrudRecord): string {
-    return saleDeleteUrl(super.deleteUrlFor(row), row, 'SgtRevision');
+    return saleDeleteUrl(super.deleteUrlFor(row), row, 'Revision');
   }
   protected override validatePayload(v: ConfigurableCrudRecord): boolean {
     if (!super.validatePayload(v)) return false;

@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
 import { hasEffectivePermission } from '../../core/guards/permission.guard';
+import { quickCreateFor } from '../../shared/crud/configurable-crud/quick-create';
 import type {
   ConfigurableCrudConfig,
   ConfigurableCrudField,
@@ -30,14 +31,15 @@ export const sellerFilter: ConfigurableCrudListFilter = {
 
 export const teamField: ConfigurableCrudField = {
   key: 'teamUUID',
-  source: 'SaleTeamSltUUID',
+  source: 'TeamUUID',
+  quickCreate: quickCreateFor('SaleTeamSltUUID'),
   label: 'Team',
   type: 'search-select',
   span: 1,
   remoteLookup: {
     endpoint: 'sale/teams',
-    uuidField: 'SltUUID',
-    labelField: 'SltName',
+    uuidField: 'SaleTeamUUID',
+    labelField: 'Name',
     selectedLabelField: 'TeamName',
   },
 };
