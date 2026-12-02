@@ -1,41 +1,37 @@
-import { Component, inject } from '@angular/core';
-import { AuthService } from '../../../services/auth.service';
-import { hasEffectivePermission } from '../../../core/guards/permission.guard';
+import { Component } from '@angular/core';
 import { CONFIGURABLE_CRUD_IMPORTS, ConfigurableCrudPageBase, ConfigurableCrudRecord } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
-import { sellerField } from '../commission-shared';
+import { sellerField, teamField, withSaleCrudPermissions } from '../commission-shared';
 
 const config = defineCrud({
-  endpoint: 'sale/targets', uuidField: 'StgUUID', pageTitle: 'Targets',
+  endpoint: 'sale/targets', uuidField: 'SgtUUID', pageTitle: 'Targets',
   pageDescription: 'Sales goals by seller or team and period, with achieved amounts and progress.', createTitle: 'New target', editTitle: 'Edit target',
   bulkDelete: true, initialPageSize: 5, serverSidePagination: true, serverSideFiltering: true,
   initialValues: { scope: 'seller', sellerUUID: '', teamUUID: '', periodFrom: '', periodUntil: '', goalAmount: 0, goalCount: '', status: 1, notes: '', revision: null },
   fields: [
-    { key: 'status', source: 'StgStatus', label: 'Status', type: 'status', span: 1 },
+    { key: 'status', source: 'SgtStatus', label: 'Status', type: 'status', span: 1 },
     { key: 'scope', label: 'Target scope', type: 'select', required: true, span: 1,
       options: [{ value: 'seller', label: 'Seller' }, { value: 'team', label: 'Team' }],
-      fromRecord: (_value, row) => row['SaleTeamStmUUID'] ? 'team' : 'seller' },
+      fromRecord: (_value, row) => row['SaleTeamSltUUID'] ? 'team' : 'seller' },
     { ...sellerField, requiredWhen: ({ values }) => values['scope'] === 'seller', hiddenWhen: ({ values }) => values['scope'] !== 'seller' },
-    { key: 'teamUUID', source: 'SaleTeamStmUUID', label: 'Team', type: 'search-select', span: 1,
-      requiredWhen: ({ values }) => values['scope'] === 'team', hiddenWhen: ({ values }) => values['scope'] !== 'team',
-      remoteLookup: { endpoint: 'sale/teams', uuidField: 'StmUUID', labelField: 'StmName', selectedLabelField: 'TeamName' } },
-    { key: 'periodFrom', source: 'StgPeriodFrom', label: 'Period from', type: 'date', required: true, span: 1 },
-    { key: 'periodUntil', source: 'StgPeriodUntil', label: 'Period until', type: 'date', required: true, span: 1 },
-    { key: 'goalAmount', source: 'StgGoalAmount', label: 'Goal amount', type: 'number', required: true, span: 1 },
-    { key: 'goalCount', source: 'StgGoalCount', label: 'Goal count', type: 'number', span: 1 },
-    { key: 'revision', source: 'StgRevision', label: 'Revision', hidden: true },
-    { key: 'notes', source: 'StgNotes', label: 'Notes', type: 'textarea', tab: 'notes', span: 4, rows: 4 },
+    { ...teamField, requiredWhen: ({ values }) => values['scope'] === 'team', hiddenWhen: ({ values }) => values['scope'] !== 'team' },
+    { key: 'periodFrom', source: 'SgtPeriodFrom', label: 'Period from', type: 'date', required: true, span: 1 },
+    { key: 'periodUntil', source: 'SgtPeriodUntil', label: 'Period until', type: 'date', required: true, span: 1 },
+    { key: 'goalAmount', source: 'SgtGoalAmount', label: 'Goal amount', type: 'number', required: true, span: 1 },
+    { key: 'goalCount', source: 'SgtGoalCount', label: 'Goal count', type: 'number', span: 1 },
+    { key: 'revision', source: 'SgtRevision', label: 'Revision', hidden: true },
+    { key: 'notes', source: 'SgtNotes', label: 'Notes', type: 'textarea', tab: 'notes', span: 4, rows: 4 },
   ],
   columns: [
-    { id: 'seller', field: 'SellerName', label: 'Seller', kind: 'identity', uuidField: 'StgUUID' },
+    { id: 'seller', field: 'SellerName', label: 'Seller', kind: 'identity', uuidField: 'SgtUUID' },
     { id: 'team', field: 'TeamName', label: 'Team' },
-    { id: 'from', field: 'StgPeriodFrom', label: 'Period from' },
-    { id: 'until', field: 'StgPeriodUntil', label: 'Period until' },
-    { id: 'goal', field: 'StgGoalAmount', label: 'Goal amount', kind: 'number', maximumFractionDigits: 4 },
-    { id: 'count', field: 'StgGoalCount', label: 'Goal count', kind: 'number' },
+    { id: 'from', field: 'SgtPeriodFrom', label: 'Period from' },
+    { id: 'until', field: 'SgtPeriodUntil', label: 'Period until' },
+    { id: 'goal', field: 'SgtGoalAmount', label: 'Goal amount', kind: 'number', maximumFractionDigits: 4 },
+    { id: 'count', field: 'SgtGoalCount', label: 'Goal count', kind: 'number' },
     { id: 'achieved', field: 'AchievedAmount', label: 'Achieved amount', kind: 'number', maximumFractionDigits: 4 },
     { id: 'progress', field: 'ProgressPercent', label: 'Progress (%)', kind: 'number', maximumFractionDigits: 2 },
-    { id: 'status', field: 'StgStatus', label: 'Status', kind: 'status' },
+    { id: 'status', field: 'SgtStatus', label: 'Status', kind: 'status' },
   ],
   payload: (v, editing) => ({
     sellerUUID: v['scope'] === 'seller' ? v['sellerUUID'] || null : null,
@@ -54,15 +50,10 @@ const config = defineCrud({
 })
 export class SaleTargetsPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   constructor() {
-    const permissions = inject(AuthService).user()?.permissions ?? [];
-    super({ ...config,
-      canCreate: hasEffectivePermission(permissions, 'tenant.sale.targets.write'),
-      canEdit: hasEffectivePermission(permissions, 'tenant.sale.targets.write'),
-      canDelete: hasEffectivePermission(permissions, 'tenant.sale.targets.delete'),
-    });
+    super(withSaleCrudPermissions(config, 'targets'));
   }
   protected override deleteUrlFor(row: ConfigurableCrudRecord): string {
-    return `${super.deleteUrlFor(row)}?revision=${Number(row['StgRevision'])}`;
+    return `${super.deleteUrlFor(row)}?revision=${Number(row['SgtRevision'])}`;
   }
   protected override validatePayload(v: ConfigurableCrudRecord): boolean {
     if (!super.validatePayload(v)) return false;

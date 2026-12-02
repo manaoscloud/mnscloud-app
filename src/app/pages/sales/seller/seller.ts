@@ -141,7 +141,7 @@ const config = defineCrud({
       type: 'number',
       span: 1,
     },
-    { key: 'teamUUID', source: 'TeamUUID', quickCreate: quickCreateFor('SaleTeamStmUUID'), label: 'Team', type: 'search-select', span: 1, remoteLookup: { endpoint: 'sale/teams', uuidField: 'StmUUID', labelField: 'StmName', selectedLabelField: 'TeamName' } },
+    { key: 'teamUUID', source: 'TeamUUID', quickCreate: quickCreateFor('SaleTeamSltUUID'), label: 'Team', type: 'search-select', span: 1, remoteLookup: { endpoint: 'sale/teams', uuidField: 'SltUUID', labelField: 'SltName', selectedLabelField: 'TeamName' } },
     { key: 'revision', source: 'Revision', label: 'Revision', hidden: true },
     {
       key: 'notes',
