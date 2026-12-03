@@ -82,7 +82,7 @@ function config(listFilters: readonly ConfigurableCrudListFilter[]): Configurabl
     },
     columns: [
       { id: 'name', label: 'Name', kind: 'identity', field: 'name', uuidField: 'uuid' },
-      { id: 'pabx', label: 'PABX', kind: 'related', field: 'pabxUUID', lookupKey: 'pabxUUID' },
+      { id: 'pabx', label: 'PABX', kind: 'related', field: 'pabxName', uuidField: 'pabxUUID' },
       { id: 'delivery', label: 'Delivery mode', field: 'deliveryMode', translateValue: true },
       { id: 'storage', label: 'Storage mode', field: 'storageMode', translateValue: true },
       {
