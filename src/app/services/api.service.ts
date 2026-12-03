@@ -6,7 +6,7 @@ import { SnackbarService } from './snackbar.service';
 import { createInitialFileUploadProgress } from '../shared/upload/file-upload-progress';
 import type { FileUploadProgress } from '../shared/upload/file-upload-progress';
 import { resolveApiUrl } from '../shared/runtime/app-runtime-config';
-import { silentErrorsContext } from '../core/interceptors/silent-errors';
+import { handledErrorsContext, silentErrorsContext } from '../core/interceptors/silent-errors';
 import { RouteScopeService } from '../core/scope/route-scope';
 import {
   normalizeEnvironmentUUID,
@@ -359,7 +359,11 @@ export class ApiService {
     return await this.mutation<T>('POST', endpoint, body, options);
   }
 
-  postFormWithProgress<T>(endpoint: string, body: FormData): Observable<FileUploadProgress<T>> {
+  postFormWithProgress<T>(
+    endpoint: string,
+    body: FormData,
+    options?: { handledErrors?: boolean },
+  ): Observable<FileUploadProgress<T>> {
     this.assertEnvironment(endpoint);
     const startedAt = performance.now();
     let lastLoaded = 0;
@@ -375,6 +379,7 @@ export class ApiService {
         headers: this.getHeaders(endpoint, true),
         observe: 'events',
         reportUploadProgress: true,
+        ...(options?.handledErrors ? { context: handledErrorsContext() } : {}),
         withCredentials: true,
       })
       .pipe(

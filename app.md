@@ -2840,3 +2840,13 @@ arrays, with bare port numbers serialized as numbers. Empty optional lists send 
 `required` only when at least one entry is required. Legacy unsupported entries are preserved
 and must be corrected before saving. Lists use the normal single-column field layout and render
 on the record, `network`, `limits` and `fiscal` tabs only.
+
+## Metadata followed by audio upload
+
+PABX media files keep the created identity and form values after upload failure or cancellation.
+Retries update that identity. The shared CRUD `showMetadataSaveSuccess()` hook lets a follow-up
+upload own the success notification; `keepDialogOpenAfterSave()` also postpones Save/New reset.
+The media list uses the global CRUD file column to show `No audio` for empty records. File size is
+validated before metadata creation (50 MiB); the API remains authoritative. Uploads whose page
+owns error feedback use `postFormWithProgress(..., { handledErrors: true })`: diagnostics and
+session expiration remain active, while only the page displays the failure toast.

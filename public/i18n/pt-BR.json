@@ -17006,5 +17006,9 @@
   "sellerAi.highlights": "Destaques",
   "sellerAi.recommendations": "Recomendações",
   "sellerAi.loading": "Analisando os dados…",
-  "sellerAi.unavailable": "Não foi possível concluir a análise. A IA pode estar desativada ou indisponível. Tente novamente mais tarde; os relatórios manuais continuam disponíveis."
+  "sellerAi.unavailable": "Não foi possível concluir a análise. A IA pode estar desativada ou indisponível. Tente novamente mais tarde; os relatórios manuais continuam disponíveis.",
+  "No audio": "Sem áudio",
+  "Audio files up to 50 MiB.": "Arquivos de áudio de até 50 MiB.",
+  "Audio files must not exceed 50 MiB.": "O arquivo de áudio não pode exceder 50 MiB.",
+  "The record was saved without the new audio. Try saving again to retry the upload.": "O cadastro foi salvo sem o novo áudio. Salve novamente para tentar reenviar o arquivo."
 }
