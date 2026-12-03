@@ -23,63 +23,113 @@ function linkedDisplayName(
     : translate('isp.networkNotLinked');
 }
 
-/** Table column displaying the linked Network site (or unlinked status) of a POP. */
-export function ispNetworkSiteColumn(): ConfigurableCrudColumn {
+function networkLinkColumn(
+  id: string,
+  label: string,
+  uuidField: string,
+  nameField: string,
+  linkedIcon: string,
+): ConfigurableCrudColumn {
   return {
-    id: 'networkSite',
-    label: 'isp.networkSite',
-    field: 'NetworkSiteNwsName',
-    icon: (row) => (hasNetworkLink(row, 'NetworkSiteNwsUUID') ? 'hub' : 'link_off'),
-    value: (row, t) => linkedDisplayName(row, 'NetworkSiteNwsUUID', 'NetworkSiteNwsName', t),
+    id,
+    label,
+    field: nameField,
+    icon: (row) => (hasNetworkLink(row, uuidField) ? linkedIcon : 'link_off'),
+    value: (row, t) => linkedDisplayName(row, uuidField, nameField, t),
   };
 }
 
-/** Optional searchable FK field linking an ISP POP to a Network site. */
-export function ispNetworkSiteField(): ConfigurableCrudField {
+function networkLinkField(opts: {
+  key: string;
+  source: string;
+  label: string;
+  help: string;
+  endpoint: string;
+  uuidField: string;
+  labelField: string;
+  selectedLabelField: string;
+}): ConfigurableCrudField {
   return {
-    key: 'networkSiteUUID',
-    source: 'NetworkSiteNwsUUID',
-    label: 'isp.networkSite',
-    help: 'isp.networkSiteHelp',
+    key: opts.key,
+    source: opts.source,
+    label: opts.label,
+    help: opts.help,
     type: 'search-select',
     remoteLookup: {
-      endpoint: 'network/sites?status=1',
-      uuidField: 'NwsUUID',
-      labelField: 'NwsName',
-      selectedLabelField: 'NetworkSiteNwsName',
+      endpoint: opts.endpoint,
+      uuidField: opts.uuidField,
+      labelField: opts.labelField,
+      selectedLabelField: opts.selectedLabelField,
     },
     span: 1,
   };
 }
 
+function syncNetworkAction(opts: {
+  key: string;
+  label: string;
+  tooltip: string;
+  linkField: string;
+  endpointPrefix: string;
+  actionSuffix: string;
+  uuidField: string;
+  revisionField: string;
+  successMessage: string;
+}): ConfigurableCrudRowAction {
+  return {
+    key: opts.key,
+    label: opts.label,
+    tooltip: opts.tooltip,
+    icon: 'sync',
+    inline: true,
+    visible: (row) => !hasNetworkLink(row, opts.linkField),
+    request: {
+      method: 'post',
+      endpoint: (row) => `${opts.endpointPrefix}/${row[opts.uuidField]}/${opts.actionSuffix}`,
+      body: (row) => ({ revision: Number(row[opts.revisionField]) }),
+      successMessage: opts.successMessage,
+    },
+  };
+}
+
+/** Table column displaying the linked Network site (or unlinked status) of a POP. */
+export function ispNetworkSiteColumn(): ConfigurableCrudColumn {
+  return networkLinkColumn('networkSite', 'isp.networkSite', 'NetworkSiteNwsUUID', 'NetworkSiteNwsName', 'hub');
+}
+
+/** Optional searchable FK field linking an ISP POP to a Network site. */
+export function ispNetworkSiteField(): ConfigurableCrudField {
+  return networkLinkField({
+    key: 'networkSiteUUID',
+    source: 'NetworkSiteNwsUUID',
+    label: 'isp.networkSite',
+    help: 'isp.networkSiteHelp',
+    endpoint: 'network/sites?status=1',
+    uuidField: 'NwsUUID',
+    labelField: 'NwsName',
+    selectedLabelField: 'NetworkSiteNwsName',
+  });
+}
+
 /** One-click row action creating and linking a Network site from an unlinked POP. */
 export function ispSyncNetworkSiteAction(): ConfigurableCrudRowAction {
-  return {
+  return syncNetworkAction({
     key: 'sync-network-site',
     label: 'isp.syncNetworkSite',
     tooltip: 'isp.syncNetworkSiteTooltip',
-    icon: 'sync',
-    inline: true,
-    visible: (row) => !hasNetworkLink(row, 'NetworkSiteNwsUUID'),
-    request: {
-      method: 'post',
-      endpoint: (row) => `isp/pops/${row['IppUUID']}/network-site`,
-      body: (row) => ({ revision: Number(row['IppRevision']) }),
-      successMessage: 'isp.networkSiteSynced',
-    },
-  };
+    linkField: 'NetworkSiteNwsUUID',
+    endpointPrefix: 'isp/pops',
+    actionSuffix: 'network-site',
+    uuidField: 'IppUUID',
+    revisionField: 'IppRevision',
+    successMessage: 'isp.networkSiteSynced',
+  });
 }
 
 /** Table columns displaying the linked Network device and its remote support state. */
 export function ispNetworkDeviceColumns(): ConfigurableCrudColumn[] {
   return [
-    {
-      id: 'networkDevice',
-      label: 'isp.networkDevice',
-      field: 'NetworkDeviceNwdName',
-      icon: (row) => (hasNetworkLink(row, 'NetworkDeviceNwdUUID') ? 'router' : 'link_off'),
-      value: (row, t) => linkedDisplayName(row, 'NetworkDeviceNwdUUID', 'NetworkDeviceNwdName', t),
-    },
+    networkLinkColumn('networkDevice', 'isp.networkDevice', 'NetworkDeviceNwdUUID', 'NetworkDeviceNwdName', 'router'),
     {
       id: 'remoteSupport',
       label: 'network.remoteSupport.column',
@@ -101,20 +151,16 @@ export function ispNetworkDeviceColumns(): ConfigurableCrudColumn[] {
 
 /** Optional searchable FK field linking an ISP NAS or OLT to a Network device. */
 export function ispNetworkDeviceField(): ConfigurableCrudField {
-  return {
+  return networkLinkField({
     key: 'networkDeviceUUID',
     source: 'NetworkDeviceNwdUUID',
     label: 'isp.networkDevice',
     help: 'isp.networkDeviceHelp',
-    type: 'search-select',
-    remoteLookup: {
-      endpoint: 'network/devices?status=1',
-      uuidField: 'NwdUUID',
-      labelField: 'NwdName',
-      selectedLabelField: 'NetworkDeviceNwdName',
-    },
-    span: 1,
-  };
+    endpoint: 'network/devices?status=1',
+    uuidField: 'NwdUUID',
+    labelField: 'NwdName',
+    selectedLabelField: 'NetworkDeviceNwdName',
+  });
 }
 
 /** One-click row action creating and linking a Network device from an unlinked NAS or OLT. */
@@ -123,18 +169,15 @@ export function ispSyncNetworkDeviceAction(
   uuidField: 'InsUUID' | 'IolUUID',
   revisionField: 'InsRevision' | 'IolRevision',
 ): ConfigurableCrudRowAction {
-  return {
+  return syncNetworkAction({
     key: 'sync-network-device',
     label: 'isp.syncNetworkDevice',
     tooltip: 'isp.syncNetworkDeviceTooltip',
-    icon: 'sync',
-    inline: true,
-    visible: (row) => !hasNetworkLink(row, 'NetworkDeviceNwdUUID'),
-    request: {
-      method: 'post',
-      endpoint: (row) => `isp/${resource}/${row[uuidField]}/network-device`,
-      body: (row) => ({ revision: Number(row[revisionField]) }),
-      successMessage: 'isp.networkDeviceSynced',
-    },
-  };
+    linkField: 'NetworkDeviceNwdUUID',
+    endpointPrefix: `isp/${resource}`,
+    actionSuffix: 'network-device',
+    uuidField,
+    revisionField,
+    successMessage: 'isp.networkDeviceSynced',
+  });
 }
