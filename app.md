@@ -2265,6 +2265,16 @@ The deprecated `showAsyncOperationStatus` Configurable CRUD flag is ignored.
 - Host plan selection uses the read-only tenant catalog at `hosting/webhost/plans`.
   Catalog administration remains in System; do not send provider settings to tenants.
 - Situation remains an automatic list column, never an editable CRUD field.
+- Existing-account import on Hosts uses the canonical form and read-only data viewer. Only a
+  selected tenant with effective master/Webhost manage access and an affirmative
+  `hosting/webhost/imports/capabilities` response can open it; missing/error capabilities hide it.
+  The API disables this capability in production. Preview shows the normalized mapping, warnings,
+  observed inventory and completeness before a separate observation-only confirmation. One
+  preview owns one idempotency key across confirmation retries; session/tenant changes invalidate it.
+- Adopted hosts display their origin and observation-only summary. Ordinary tenant reads never expose the adoption manifest or key. They cannot be edited,
+  deleted (including bulk deletion), provisioned, synchronized, suspended or published by Hosts.
+  Dedicated unlink sends the current revision and explicitly preserves the remote account/data.
+  API/DB authorization and observation guards remain authoritative.
 
 ## CRUD creation and validation coverage
 

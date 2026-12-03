@@ -1,3 +1,10 @@
+import { AuthService } from '../../../../services/auth.service';
+import { readStoredEnvironmentUUID } from '../../../../core/environment/environment-context';
+import { hasEffectivePermission } from '../../../../core/guards/permission.guard';
+import { defineCrud } from '../../../../shared/crud/configurable-crud/define-crud';
+import { openDataViewerDialog } from '../../../../shared/data-viewer-dialog/data-viewer-dialog';
+import { importAvailable, isObservedHost, unlinkObservedHost } from './import-session';
+import { WebhostImportDialog } from './import-dialog';
 import { webhostResaleActions } from './resale-actions';
 import { Component, computed, inject, signal } from '@angular/core';
 
@@ -5,6 +12,7 @@ import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudConfig,
   ConfigurableCrudFilters,
+  ConfigurableCrudFilterAction,
   ConfigurableCrudOption,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
@@ -85,6 +93,8 @@ const HOST_CONFIG: ConfigurableCrudConfig = {
   activeValue: 1,
   inactiveValue: 0,
   bulkDelete: true,
+  canEditRow: (row) => !isObservedHost(row),
+  canDeleteRow: (row) => !isObservedHost(row),
   statusFilter: true,
   tabLabels: {
     notes: 'Notes',
@@ -133,6 +143,12 @@ const HOST_CONFIG: ConfigurableCrudConfig = {
     status: 1,
   },
   columns: [
+    {
+      id: 'origin',
+      label: 'webhostImport.origin',
+      value: (row, t) =>
+        t(isObservedHost(row) ? 'webhostImport.adopted' : 'webhostImport.provisioned'),
+    },
     {
       id: 'situation',
       label: 'Situation',
@@ -240,6 +256,10 @@ const HOST_CONFIG: ConfigurableCrudConfig = {
   styleUrls: ['../../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+  private readonly importAuth = inject(AuthService);
+  private readonly importEnabled = signal(false);
+  private importTenant: string | null = null;
+  private importGeneration: number | null = null;
   private readonly customers = signal<CustomerOption[]>([]);
   private readonly plans = signal<PlanCatalogOption[]>([]);
   private readonly registers = signal<HostingDnsRegisterOption[]>([]);
@@ -317,6 +337,7 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
       this.plans().length ? Promise.resolve() : this.fetchPlans(),
       this.registers().length ? Promise.resolve() : this.fetchRegisters(),
     ]);
+    await this.loadImportAvailability();
     const params = new URLSearchParams();
     const nextFilters: ConfigurableCrudFilters = {
       ...filters,
@@ -405,6 +426,13 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
   }
 
   override rowActions(row: ConfigurableCrudRecord): readonly ConfigurableCrudRowAction[] {
+    if (isObservedHost(row))
+      return [
+        { key: 'observation', label: 'webhostImport.observation', icon: 'visibility' },
+        ...(this.canImport()
+          ? [{ key: 'unlink', label: 'webhostImport.unlink', icon: 'link_off' }]
+          : []),
+      ];
     const provisionStatus = String(row['HwhProvisionStatus'] ?? '');
     const provisioned = provisionStatus === 'provisioned';
     const pendingOrProvisioning =
@@ -424,6 +452,60 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
   override async handleRowAction(action: ConfigurableCrudRowAction, row: ConfigurableCrudRecord) {
     const uuid = String(row['HwhUUID'] ?? '');
     if (!uuid) return;
+    if (isObservedHost(row)) {
+      const session = this.importAuth.sessionGeneration();
+      if (action.key === 'observation') {
+        openDataViewerDialog(this.dialog, {
+          title: 'webhostImport.observation',
+          description: 'webhostImport.observationNotice',
+          details: [
+            { label: 'Name', value: row['HwhName'] },
+            { label: 'Username', value: row['HwhUsername'] },
+            { label: 'Domain', value: row['DomainLabel'] },
+            { label: 'webhostImport.origin', value: 'webhostImport.adopted', translate: true },
+          ],
+        });
+      }
+      if (action.key === 'unlink' && this.canImport()) {
+        const tenant = readStoredEnvironmentUUID();
+        const revision = row['HwhRevision'];
+        if (
+          revision == null ||
+          !(await this.confirmAction(
+            'webhostImport.unlink',
+            'webhostImport.unlinkNotice',
+            'webhostImport.unlink',
+          ))
+        )
+          return;
+        if (
+          tenant !== readStoredEnvironmentUUID() ||
+          session !== this.importAuth.sessionGeneration() ||
+          !this.canImport()
+        )
+          return;
+        this.mutating.set(true);
+        try {
+          await unlinkObservedHost(this.api, row);
+          if (
+            tenant !== readStoredEnvironmentUUID() ||
+            session !== this.importAuth.sessionGeneration()
+          )
+            return;
+          this.refreshList();
+        } catch {
+          if (
+            tenant !== readStoredEnvironmentUUID() ||
+            session !== this.importAuth.sessionGeneration()
+          )
+            return;
+          this.snack.error(this.t('webhostImport.failed'));
+        } finally {
+          this.mutating.set(false);
+        }
+      }
+      return;
+    }
     if (!['provision', 'sync', 'suspend', 'unsuspend'].includes(action.key)) {
       return;
     }
@@ -437,6 +519,123 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
     } finally {
       this.mutating.set(false);
     }
+  }
+
+  private canImport(): boolean {
+    const permissions = this.importAuth.user()?.permissions ?? [];
+    return (
+      this.importEnabled() &&
+      !!this.importTenant &&
+      this.importTenant === readStoredEnvironmentUUID() &&
+      this.importGeneration === this.importAuth.sessionGeneration() &&
+      hasEffectivePermission(permissions, 'platform.master.access') &&
+      hasEffectivePermission(permissions, 'platform.hosting.webhost.manage')
+    );
+  }
+
+  private async loadImportAvailability(): Promise<void> {
+    this.importEnabled.set(false);
+    const tenant = readStoredEnvironmentUUID();
+    const permissions = this.importAuth.user()?.permissions ?? [];
+    if (
+      !tenant ||
+      !hasEffectivePermission(permissions, 'platform.master.access') ||
+      !hasEffectivePermission(permissions, 'platform.hosting.webhost.manage')
+    )
+      return;
+    const generation = this.importAuth.sessionGeneration();
+    const enabled = await importAvailable(this.api);
+    if (
+      tenant !== readStoredEnvironmentUUID() ||
+      generation !== this.importAuth.sessionGeneration()
+    )
+      return;
+    this.importGeneration = generation;
+    this.importTenant = tenant;
+    this.importEnabled.set(enabled);
+  }
+
+  override filterActions(): readonly ConfigurableCrudFilterAction[] {
+    return this.canImport()
+      ? [{ key: 'import', label: 'webhostImport.open', icon: 'download' }]
+      : [];
+  }
+
+  override async handleFilterAction(action: ConfigurableCrudFilterAction): Promise<void> {
+    if (action.key !== 'import' || !this.canImport()) return;
+    await this.loadImportAvailability();
+    if (!this.canImport()) return;
+    await this.openFormOnlyDialog(
+      defineCrud({
+        endpoint: 'hosting/webhost/imports/preview',
+        uuidField: 'HwhUUID',
+        pageTitle: 'webhostImport.preview',
+        pageDescription: 'webhostImport.notice',
+        createTitle: 'webhostImport.preview',
+        dialogDescription: 'webhostImport.previewHelp',
+        initialValues: {
+          name: '',
+          customerUUID: '',
+          planUUID: '',
+          hostingDnsRegisterUUID: '',
+          username: '',
+        },
+        fieldChange: (key, _value, values) =>
+          key === 'customerUUID' ? { ...values, hostingDnsRegisterUUID: '' } : values,
+        fields: [
+          { key: 'name', label: 'Name', required: true, span: 1 },
+          {
+            key: 'customerUUID',
+            source: 'RegCustomerRcuUUID',
+            label: 'Customer',
+            type: 'search-select',
+            required: true,
+            span: 1,
+            remoteLookup: {
+              endpoint: 'registry/customers?status=1',
+              uuidField: 'CustomerUUID',
+              labelField: 'Name',
+            },
+          },
+          {
+            key: 'planUUID',
+            source: 'HostingWebhostPlanHwlUUID',
+            label: 'Plan',
+            type: 'search-select',
+            required: true,
+            span: 1,
+            remoteLookup: {
+              endpoint: 'hosting/webhost/plans?status=1',
+              uuidField: 'HwlUUID',
+              labelField: 'HwlName',
+            },
+          },
+          {
+            key: 'hostingDnsRegisterUUID',
+            source: 'HostingDnsRegisterHrgUUID',
+            label: 'Register',
+            type: 'search-select',
+            required: true,
+            span: 1,
+            remoteLookup: {
+              endpoint: 'hosting/dns/registers?availableFor=host&status=1',
+              uuidField: 'HrgUUID',
+              labelField: 'HrgName',
+              parameters: { customerUUID: 'customerUUID' },
+            },
+          },
+          {
+            key: 'username',
+            label: 'Username',
+            help: 'webhostImport.usernameHelp',
+            required: true,
+            span: 1,
+          },
+        ],
+        columns: [],
+      }),
+      WebhostImportDialog,
+    );
   }
 
   private async fetchPlans(): Promise<void> {
