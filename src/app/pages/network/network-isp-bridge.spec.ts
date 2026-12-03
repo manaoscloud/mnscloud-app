@@ -133,7 +133,7 @@ describe('Network explicit ISP integration', () => {
     const router = deviceAction().form!(device);
     const radius = router.fields.find((field) => field.key === 'authenticationNasUUID')!;
     expect(radius.remoteLookup).toEqual({
-      endpoint: 'authentication/network-devices?status=1',
+      endpoint: 'authentication/network-devices',
       uuidField: 'AanUUID',
       labelField: 'AanName',
     });

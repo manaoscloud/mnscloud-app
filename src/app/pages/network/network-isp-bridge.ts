@@ -134,7 +134,7 @@ export function networkDeviceIspActions(platform: boolean, can: Can): Configurab
             help: 'network.ispLink.authenticationHelp',
             type: 'search-select',
             remoteLookup: {
-              endpoint: 'authentication/network-devices?status=1',
+              endpoint: 'authentication/network-devices',
               uuidField: 'AanUUID',
               labelField: 'AanName',
             },
