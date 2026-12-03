@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "e13c6a377dcf",
+  "version": "9b83cdbc0405",
   "language": "pt-BR",
   "entries": [
     {
@@ -5626,92 +5626,6 @@
       "fields": []
     },
     {
-      "route": "/isp/nas",
-      "menuPath": "ISP › NAS",
-      "scope": "tenant",
-      "title": "NAS",
-      "description": "Servidores de acesso à rede conectados aos seus POPs.",
-      "fields": [
-        {
-          "label": "Revisão",
-          "help": ""
-        },
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "POP",
-          "help": ""
-        },
-        {
-          "label": "Nome",
-          "help": ""
-        },
-        {
-          "label": "IP",
-          "help": ""
-        },
-        {
-          "label": "Fornecedor",
-          "help": ""
-        },
-        {
-          "label": "Modelo",
-          "help": ""
-        },
-        {
-          "label": "NAS de autenticação",
-          "help": "Vínculo opcional com o NAS do módulo Autenticação que atende este equipamento."
-        },
-        {
-          "label": "Anotações",
-          "help": ""
-        }
-      ]
-    },
-    {
-      "route": "/isp/olt",
-      "menuPath": "ISP › OLT",
-      "scope": "tenant",
-      "title": "OLT",
-      "description": "Terminais de Linha Óptica mapeados para cada POP.",
-      "fields": [
-        {
-          "label": "Revisão",
-          "help": ""
-        },
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "POP",
-          "help": ""
-        },
-        {
-          "label": "Nome",
-          "help": ""
-        },
-        {
-          "label": "IP",
-          "help": ""
-        },
-        {
-          "label": "Fornecedor",
-          "help": ""
-        },
-        {
-          "label": "Modelo",
-          "help": ""
-        },
-        {
-          "label": "Anotações",
-          "help": ""
-        }
-      ]
-    },
-    {
       "route": "/isp/plans",
       "menuPath": "ISP › Planos",
       "scope": "tenant",
@@ -5868,43 +5782,6 @@
         },
         {
           "label": "Descrição",
-          "help": ""
-        }
-      ]
-    },
-    {
-      "route": "/isp/pop",
-      "menuPath": "ISP › POP",
-      "scope": "tenant",
-      "title": "POP",
-      "description": "Catálogo de pontos de presença da sua rede ISP.",
-      "fields": [
-        {
-          "label": "Revisão",
-          "help": ""
-        },
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "Nome",
-          "help": ""
-        },
-        {
-          "label": "Cidade",
-          "help": ""
-        },
-        {
-          "label": "Estado",
-          "help": ""
-        },
-        {
-          "label": "Endereço",
-          "help": ""
-        },
-        {
-          "label": "Anotações",
           "help": ""
         }
       ]
