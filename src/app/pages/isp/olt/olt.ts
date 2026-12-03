@@ -7,8 +7,7 @@ import {
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { augmentIspNetworkPayload, withIspNetworkBridge } from '../isp-network-bridge';
 
-const config = withIspNetworkBridge(
-  defineCrud({
+const config = defineCrud({
   endpoint: 'isp/olts',
   uuidField: 'IolUUID',
   serverSidePagination: true,
@@ -86,7 +85,7 @@ const config = withIspNetworkBridge(
       rows: 4,
     },
   ],
-  }), 'device', 'isp/olts', 'IolUUID', 'IolRevision');
+});
 
 @Component({
   selector: 'app-isp-olt',
@@ -97,7 +96,7 @@ const config = withIspNetworkBridge(
 })
 export class IspOltPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   constructor() {
-    super(config);
+    super(withIspNetworkBridge(config, 'device', 'isp/olts', 'IolUUID', 'IolRevision'));
   }
 
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {

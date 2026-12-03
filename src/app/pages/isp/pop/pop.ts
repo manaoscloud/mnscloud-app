@@ -7,8 +7,7 @@ import {
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { augmentIspNetworkPayload, withIspNetworkBridge } from '../isp-network-bridge';
 
-const config = withIspNetworkBridge(
-  defineCrud({
+const config = defineCrud({
   endpoint: 'isp/pops',
   uuidField: 'IppUUID',
   serverSidePagination: true,
@@ -53,7 +52,7 @@ const config = withIspNetworkBridge(
       rows: 4,
     },
   ],
-  }), 'site', 'isp/pops', 'IppUUID', 'IppRevision');
+});
 
 @Component({
   selector: 'app-isp-pop',
@@ -64,7 +63,7 @@ const config = withIspNetworkBridge(
 })
 export class IspPopPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   constructor() {
-    super(config);
+    super(withIspNetworkBridge(config, 'site', 'isp/pops', 'IppUUID', 'IppRevision'));
   }
 
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
