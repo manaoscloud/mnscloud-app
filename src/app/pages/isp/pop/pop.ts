@@ -5,6 +5,7 @@ import {
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
+import { augmentIspNetworkPayload, withIspNetworkBridge } from '../isp-network-bridge';
 
 const config = defineCrud({
   endpoint: 'isp/pops',
@@ -20,7 +21,14 @@ const config = defineCrud({
   pageTitle: 'POP',
   pageDescription: 'Point of Presence catalog for your ISP network.',
   bulkDelete: true,
-  initialValues: { status: 1, name: '', city: '', state: '', address: '', notes: '' },
+  initialValues: {
+    status: 1,
+    name: '',
+    city: '',
+    state: '',
+    address: '',
+    notes: '',
+  },
   columns: [
     { id: 'name', label: 'Name', field: 'IppName', uuidField: 'IppUUID', kind: 'identity' },
     { id: 'city', label: 'City', field: 'IppCity' },
@@ -55,10 +63,10 @@ const config = defineCrud({
 })
 export class IspPopPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   constructor() {
-    super(config);
+    super(withIspNetworkBridge(config, 'site', 'isp/pops', 'IppUUID', 'IppRevision'));
   }
 
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
-    return { ...payload, status: Number(payload['status']) };
+    return augmentIspNetworkPayload(payload, 'networkSiteUUID');
   }
 }

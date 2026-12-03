@@ -6,6 +6,7 @@ import {
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
+import { augmentIspNetworkPayload, withIspNetworkBridge } from '../isp-network-bridge';
 
 const config = defineCrud({
   endpoint: 'isp/nas',
@@ -112,13 +113,12 @@ const config = defineCrud({
 })
 export class IspNasPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   constructor() {
-    super(config);
+    super(withIspNetworkBridge(config, 'device', 'isp/nas', 'InsUUID', 'InsRevision'));
   }
 
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
     return {
-      ...payload,
-      status: Number(payload['status']),
+      ...augmentIspNetworkPayload(payload, 'networkDeviceUUID'),
       authenticationNasUUID: payload['authenticationNasUUID'] || null,
     };
   }
