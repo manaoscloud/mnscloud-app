@@ -17051,5 +17051,14 @@
   "Audio files up to 50 MiB.": "Audio files up to 50 MiB.",
   "Audio files must not exceed 50 MiB.": "Audio files must not exceed 50 MiB.",
   "The record was saved without the new audio. Try saving again to retry the upload.": "The record was saved without the new audio. Try saving again to retry the upload.",
-  "Media file audio upload was cancelled.": "Media file audio upload was cancelled."
+  "Media file audio upload was cancelled.": "Media file audio upload was cancelled.",
+  "network.ispLink.action": "Integrate with ISP",
+  "network.ispLink.siteDescription": "Create or reuse the ISP POP linked to this Network site, preserving existing ISP data.",
+  "network.ispLink.deviceDescription": "Create or reuse the ISP NAS or OLT for this device in its linked POP, using the selected vendor and model.",
+  "network.ispLink.saved": "ISP integration completed.",
+  "network.ispLink.popRequired": "Integrate this device’s site with an ISP POP first.",
+  "network.ispLink.cityHelp": "City of the new POP (up to 80 characters).",
+  "network.ispLink.stateHelp": "State or region of the new POP (up to 40 characters).",
+  "network.ispLink.ipHelp": "Enter an IPv4 or IPv6 address. Hostnames, URLs and network prefixes are not accepted.",
+  "network.ispLink.authenticationHelp": "Optionally link an existing RADIUS NAS for CGNAT. This action does not create or change accounts or credentials."
 }

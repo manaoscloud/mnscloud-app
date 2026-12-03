@@ -1,3 +1,4 @@
+import { networkDeviceIspActions } from '../network-isp-bridge';
 import { Router } from '@angular/router';
 import { remoteLaunchLink } from '../../support/remote/remote-context';
 import { Component, computed, inject, resource } from '@angular/core';
@@ -571,6 +572,7 @@ export function deviceConfig(
       credentialCollection(base, can('tenant.network.devices.credentials')),
     ],
     rowActions: [
+      ...networkDeviceIspActions(platform, can),
       {
         key: 'remote-session',
         label: 'support.remote.launch',

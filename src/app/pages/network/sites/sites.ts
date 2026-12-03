@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { networkSiteIspActions } from '../network-isp-bridge';
 
 import { injectPlatformScope } from '../../../core/scope/route-scope';
 import {
@@ -40,6 +41,7 @@ function siteConfig(
     ...crudTexts('Site'),
     bulkDelete: 'per-row',
     ...crudRights(can, 'sites', 'NwsRevision'),
+    rowActions: networkSiteIspActions(platform, can),
     listFilters: [
       {
         key: 'kind',
