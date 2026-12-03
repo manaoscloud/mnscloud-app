@@ -5,9 +5,10 @@ import {
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
-import { augmentIspNetworkPayload, ispNetworkSiteColumn, ispNetworkSiteField, ispSyncNetworkSiteAction } from '../isp-network-bridge';
+import { augmentIspNetworkPayload, withIspNetworkBridge } from '../isp-network-bridge';
 
-const config = defineCrud({
+const config = withIspNetworkBridge(
+  defineCrud({
   endpoint: 'isp/pops',
   uuidField: 'IppUUID',
   serverSidePagination: true,
@@ -27,17 +28,14 @@ const config = defineCrud({
     city: '',
     state: '',
     address: '',
-    networkSiteUUID: '',
     notes: '',
   },
   columns: [
     { id: 'name', label: 'Name', field: 'IppName', uuidField: 'IppUUID', kind: 'identity' },
     { id: 'city', label: 'City', field: 'IppCity' },
     { id: 'state', label: 'State', field: 'IppState' },
-    ispNetworkSiteColumn(),
     { id: 'status', label: 'Status', field: 'IppStatus', kind: 'status' },
   ],
-  rowActions: [ispSyncNetworkSiteAction()],
   fields: [
     { key: 'revision', source: 'IppRevision', label: 'Revision', type: 'number', hidden: true },
     { key: 'status', source: 'IppStatus', label: 'Status', type: 'status', span: 1 },
@@ -45,7 +43,6 @@ const config = defineCrud({
     { key: 'city', source: 'IppCity', label: 'City', required: true, span: 1 },
     { key: 'state', source: 'IppState', label: 'State', required: true, span: 1 },
     { key: 'address', source: 'IppAddress', label: 'Address', span: 1 },
-    ispNetworkSiteField(),
     {
       key: 'notes',
       source: 'IppNotes',
@@ -56,7 +53,13 @@ const config = defineCrud({
       rows: 4,
     },
   ],
-});
+  }),
+  'site',
+  'isp/pops',
+  'network-site',
+  'IppUUID',
+  'IppRevision',
+);
 
 @Component({
   selector: 'app-isp-pop',

@@ -1,5 +1,6 @@
 import {
   ConfigurableCrudColumn,
+  ConfigurableCrudConfig,
   ConfigurableCrudField,
   ConfigurableCrudRecord,
   ConfigurableCrudRowAction,
@@ -85,6 +86,49 @@ function makeSyncAction(
   };
 }
 
+function insertBeforeId<T extends { id?: string; key?: string }>(items: readonly T[], anchor: string, added: readonly T[], prop: 'id' | 'key'): T[] {
+  const idx = items.findIndex((item) => item[prop] === anchor);
+  if (idx < 0) return [...items, ...added];
+  return [...items.slice(0, idx), ...added, ...items.slice(idx)];
+}
+
+/** Attaches Network Site/Device columns, search-select field, and 1-click sync action to an ISP CRUD config. */
+export function withIspNetworkBridge(
+  base: ConfigurableCrudConfig,
+  kind: LinkKind,
+  endpointPrefix: string,
+  actionSuffix: string,
+  uuidField: string,
+  revisionField: string,
+): ConfigurableCrudConfig {
+  const cfg = LINK_CONFIG[kind];
+  const extraCols: ConfigurableCrudColumn[] =
+    kind === 'device'
+      ? [
+          makeColumn('device'),
+          {
+            id: 'remoteSupport',
+            label: 'network.remoteSupport.column',
+            field: 'NwdRemoteSupportEnabled',
+            kind: 'status',
+            value: (row) => {
+              if (!hasNetworkLink(row, 'NetworkDeviceNwdUUID')) return 'isp.networkNotLinked';
+              return Number(row['NwdRemoteSupportEnabled'] ?? 0) === 1 ? 'network.remoteSupport.on' : 'network.remoteSupport.off';
+            },
+            chipClass: (value, row) =>
+              hasNetworkLink(row, 'NetworkDeviceNwdUUID') && Number(value ?? 0) === 1 ? 'chip-success' : 'chip-skipped',
+          },
+        ]
+      : [makeColumn('site')];
+  return {
+    ...base,
+    initialValues: { ...(base.initialValues ?? {}), [cfg.key]: '' },
+    columns: insertBeforeId(base.columns, 'status', extraCols, 'id'),
+    rowActions: [...(base.rowActions ?? []), makeSyncAction(kind, endpointPrefix, actionSuffix, uuidField, revisionField)],
+    fields: insertBeforeId(base.fields, 'notes', [makeField(kind)], 'key'),
+  };
+}
+
 /** Normalizes status and optional Network link UUID in ISP CRUD payloads. */
 export function augmentIspNetworkPayload(
   payload: ConfigurableCrudRecord,
@@ -92,42 +136,3 @@ export function augmentIspNetworkPayload(
 ): ConfigurableCrudRecord {
   return { ...payload, status: Number(payload['status']), [linkKey]: payload[linkKey] || null };
 }
-
-/** Table column displaying the linked Network site (or unlinked status) of a POP. */
-export const ispNetworkSiteColumn = (): ConfigurableCrudColumn => makeColumn('site');
-
-/** Optional searchable FK field linking an ISP POP to a Network site. */
-export const ispNetworkSiteField = (): ConfigurableCrudField => makeField('site');
-
-/** One-click row action creating and linking a Network site from an unlinked POP. */
-export const ispSyncNetworkSiteAction = (): ConfigurableCrudRowAction =>
-  makeSyncAction('site', 'isp/pops', 'network-site', 'IppUUID', 'IppRevision');
-
-/** Table columns displaying the linked Network device and its remote support state. */
-export function ispNetworkDeviceColumns(): ConfigurableCrudColumn[] {
-  return [
-    makeColumn('device'),
-    {
-      id: 'remoteSupport',
-      label: 'network.remoteSupport.column',
-      field: 'NwdRemoteSupportEnabled',
-      kind: 'status',
-      value: (row) => {
-        if (!hasNetworkLink(row, 'NetworkDeviceNwdUUID')) return 'isp.networkNotLinked';
-        return Number(row['NwdRemoteSupportEnabled'] ?? 0) === 1 ? 'network.remoteSupport.on' : 'network.remoteSupport.off';
-      },
-      chipClass: (value, row) =>
-        hasNetworkLink(row, 'NetworkDeviceNwdUUID') && Number(value ?? 0) === 1 ? 'chip-success' : 'chip-skipped',
-    },
-  ];
-}
-
-/** Optional searchable FK field linking an ISP NAS or OLT to a Network device. */
-export const ispNetworkDeviceField = (): ConfigurableCrudField => makeField('device');
-
-/** One-click row action creating and linking a Network device from an unlinked NAS or OLT. */
-export const ispSyncNetworkDeviceAction = (
-  resource: 'nas' | 'olts',
-  uuidField: 'InsUUID' | 'IolUUID',
-  revisionField: 'InsRevision' | 'IolRevision',
-): ConfigurableCrudRowAction => makeSyncAction('device', `isp/${resource}`, 'network-device', uuidField, revisionField);

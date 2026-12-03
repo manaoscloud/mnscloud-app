@@ -5,9 +5,10 @@ import {
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
-import { augmentIspNetworkPayload, ispNetworkDeviceColumns, ispNetworkDeviceField, ispSyncNetworkDeviceAction } from '../isp-network-bridge';
+import { augmentIspNetworkPayload, withIspNetworkBridge } from '../isp-network-bridge';
 
-const config = defineCrud({
+const config = withIspNetworkBridge(
+  defineCrud({
   endpoint: 'isp/olts',
   uuidField: 'IolUUID',
   serverSidePagination: true,
@@ -28,7 +29,6 @@ const config = defineCrud({
     ip: '',
     vendorUUID: '',
     vendorModelUUID: '',
-    networkDeviceUUID: '',
     notes: '',
   },
   columns: [
@@ -37,10 +37,8 @@ const config = defineCrud({
     { id: 'vendor', label: 'Vendor', field: 'IolVendorName' },
     { id: 'model', label: 'Model', field: 'IolVendorModelName' },
     { id: 'pop', label: 'POP', field: 'IppName' },
-    ...ispNetworkDeviceColumns(),
     { id: 'status', label: 'Status', field: 'IolStatus', kind: 'status' },
   ],
-  rowActions: [ispSyncNetworkDeviceAction('olts', 'IolUUID', 'IolRevision')],
   fields: [
     { key: 'revision', source: 'IolRevision', label: 'Revision', type: 'number', hidden: true },
     { key: 'status', source: 'IolStatus', label: 'Status', type: 'status', span: 1 },
@@ -78,7 +76,6 @@ const config = defineCrud({
       },
       span: 1,
     },
-    ispNetworkDeviceField(),
     {
       key: 'notes',
       source: 'IolNotes',
@@ -89,7 +86,13 @@ const config = defineCrud({
       rows: 4,
     },
   ],
-});
+  }),
+  'device',
+  'isp/olts',
+  'network-device',
+  'IolUUID',
+  'IolRevision',
+);
 
 @Component({
   selector: 'app-isp-olt',
