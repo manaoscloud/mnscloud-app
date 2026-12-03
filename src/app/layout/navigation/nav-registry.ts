@@ -2370,27 +2370,6 @@ export const NAV_ITEMS: NavItem[] = [
         permissions: ['tenant.isp.plans.read'],
       },
       {
-        id: 'isp/pop',
-        label: 'nav.isp.pop',
-        icon: 'location_on',
-        category: 'network',
-        route: '/isp/pop',
-      },
-      {
-        id: 'isp/olt',
-        label: 'nav.isp.olt',
-        icon: 'settings_input_antenna',
-        category: 'network',
-        route: '/isp/olt',
-      },
-      {
-        id: 'isp/nas',
-        label: 'nav.isp.nas',
-        icon: 'router',
-        category: 'network',
-        route: '/isp/nas',
-      },
-      {
         id: 'isp/pool-ip/pool-ipv4',
         label: 'nav.isp.pool-ip.pool-ipv4',
         icon: 'badge',
@@ -3228,7 +3207,7 @@ export const NAV_ITEMS: NavItem[] = [
         icon: 'location_city',
         route: '/network/sites',
         requiresEnvironment: true,
-        entitlementCode: 'module.network.*',
+        entitlementCode: 'module.network.sites',
         permissions: ['tenant.network.sites.read'],
       },
       {
@@ -3237,7 +3216,7 @@ export const NAV_ITEMS: NavItem[] = [
         icon: 'router',
         route: '/network/devices',
         requiresEnvironment: true,
-        entitlementCode: 'module.network.*',
+        entitlementCode: 'module.network.devices',
         permissions: ['tenant.network.devices.read'],
       },
       {

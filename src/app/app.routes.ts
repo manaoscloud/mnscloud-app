@@ -2010,18 +2010,18 @@ export const routes: Routes = [
               },
               {
                 path: 'isp/pop',
-                loadComponent: () => import('./pages/isp/pop/pop').then((m) => m.IspPopPage),
-                title: 'ISP • POP | mnscloud',
+                redirectTo: '/network/sites',
+                pathMatch: 'full',
               },
               {
                 path: 'isp/nas',
-                loadComponent: () => import('./pages/isp/nas/nas').then((m) => m.IspNasPage),
-                title: 'ISP • NAS | mnscloud',
+                redirectTo: '/network/devices',
+                pathMatch: 'full',
               },
               {
                 path: 'isp/olt',
-                loadComponent: () => import('./pages/isp/olt/olt').then((m) => m.IspOltPage),
-                title: 'ISP • OLT | mnscloud',
+                redirectTo: '/network/devices',
+                pathMatch: 'full',
               },
               {
                 path: 'isp/vendor',
