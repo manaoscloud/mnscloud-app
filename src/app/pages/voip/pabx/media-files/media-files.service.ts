@@ -60,7 +60,9 @@ export class VoipPabxMediaFilesService {
   uploadWithProgress(uuid: string, file: File) {
     const data = new FormData();
     data.append('file', file, file.name);
-    return this.api.postFormWithProgress<any>(`${this.endpoint}/${uuid}/upload`, data);
+    return this.api.postFormWithProgress<any>(`${this.endpoint}/${uuid}/upload`, data, {
+      handledErrors: true,
+    });
   }
 
   playbackUrl(uuid: string) {

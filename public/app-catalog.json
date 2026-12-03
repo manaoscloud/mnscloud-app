@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "9b83cdbc0405",
+  "version": "fe599f556521",
   "language": "pt-BR",
   "entries": [
     {
@@ -14485,7 +14485,7 @@
         },
         {
           "label": "Arquivo de áudio",
-          "help": ""
+          "help": "Arquivos de áudio de até 50 MiB."
         },
         {
           "label": "Modo de armazenamento",

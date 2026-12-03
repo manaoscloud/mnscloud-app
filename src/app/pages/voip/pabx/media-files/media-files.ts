@@ -85,7 +85,12 @@ function config(listFilters: readonly ConfigurableCrudListFilter[]): Configurabl
       { id: 'pabx', label: 'PABX', kind: 'related', field: 'pabxUUID', lookupKey: 'pabxUUID' },
       { id: 'delivery', label: 'Delivery mode', field: 'deliveryMode', translateValue: true },
       { id: 'storage', label: 'Storage mode', field: 'storageMode', translateValue: true },
-      { id: 'file', label: 'File', field: 'originalFilename' },
+      {
+        id: 'file',
+        label: 'File',
+        field: 'originalFilename',
+        value: (row, translate) => text(row['originalFilename']) ?? translate('No audio'),
+      },
       { id: 'status', label: 'Status', kind: 'status', field: 'enabled' },
     ],
     fields: [
@@ -114,6 +119,7 @@ function config(listFilters: readonly ConfigurableCrudListFilter[]): Configurabl
         label: 'Audio file',
         type: 'file',
         accept: 'audio/*,.wav,.mp3,.ogg,.ulaw,.alaw',
+        help: 'Audio files up to 50 MiB.',
         span: 2,
       },
       {
@@ -218,8 +224,21 @@ export class VoipPabxMediaFilesPage extends ConfigurableCrudPageBase<Configurabl
     };
   }
 
+  protected override validatePayload(payload: ConfigurableCrudRecord): boolean {
+    if (!super.validatePayload(payload)) return false;
+    const file = payload['uploadFile'];
+    if (file instanceof File && file.size > 50 * 1024 * 1024) {
+      return this.rejectField('uploadFile', 'Audio files must not exceed 50 MiB.');
+    }
+    return true;
+  }
+
+  protected override showMetadataSaveSuccess(): boolean {
+    return this.pendingUploadFile === null;
+  }
+
   protected override keepDialogOpenAfterSave(): boolean {
-    return this.pendingUploadFile !== null;
+    return this.formValues()['uploadFile'] instanceof File;
   }
 
   protected override async afterSave(
@@ -241,18 +260,23 @@ export class VoipPabxMediaFilesPage extends ConfigurableCrudPageBase<Configurabl
       return;
     }
 
+    // Persist the created identity before upload: retries update this record, never create again.
+    const saved = extractRecord(context.response);
+    this.editingRecord.set({ ...(context.record ?? {}), ...saved, uuid });
+
     try {
       await this.runManagedFileUpload(this.mediaApi.uploadWithProgress(uuid, file), file.size);
-      this.notifications.success('Media file audio uploaded successfully.');
+      this.notifications.success(this.t('Media file audio uploaded successfully.'));
       this.itemsResource.reload();
-      this.closeDialog();
+      if (context.saveAndNew) this.resetFormAfterSave();
+      else this.closeDialog();
     } catch (error) {
       if (error instanceof UploadCancelledError) {
-        this.notifications.warning('Media file audio upload was cancelled.');
+        this.notifications.warning(this.t('Media file audio upload was cancelled.'));
         return;
       }
       this.notifications.error(
-        `Media file metadata was saved, but the audio upload failed: ${this.errorMessage(error)}`,
+        this.t('The record was saved without the new audio. Try saving again to retry the upload.'),
       );
     }
   }

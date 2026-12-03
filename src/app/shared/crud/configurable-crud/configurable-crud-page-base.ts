@@ -1691,7 +1691,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       }
       if (!saveContextIsCurrent()) return;
       const asynchronous = this.trackOperation(response);
-      if (!asynchronous) this.snack.success(this.t(this.config.savedMessage));
+      if (!asynchronous && this.showMetadataSaveSuccess())
+        this.snack.success(this.t(this.config.savedMessage));
       if (current && !asynchronous) this.reflectSavedRecord(current, payload);
       this.itemsResource.reload();
       if (continueEditing && !current) {
@@ -1721,11 +1722,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
           this.editingRecord.set(canonical);
           this.formValues.set(this.formValuesFromRecord(canonical));
         }
-      } else if (saveAndNew) {
-        this.resetFieldErrors();
-        this.editingRecord.set(null);
-        this.formValues.set(this.emptyFormValues());
-        this.dateDrafts.clear();
+      } else if (saveAndNew && !this.keepDialogOpenAfterSave()) {
+        this.resetFormAfterSave();
       } else if (!this.keepDialogOpenAfterSave()) {
         this.closeDialog();
       }
@@ -1736,7 +1734,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
         response,
         record: current,
       });
-      if (this.quickCreateMode && !current) {
+      if (this.quickCreateMode && (!current || this.quickCreateResult)) {
         this.quickCreateResult = {
           option: await this.quickCreateOption(response, payload),
           response,
@@ -2211,6 +2209,15 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
 
   handleFilterAction(_action: ConfigurableCrudFilterAction): void | Promise<void> {}
 
+  /** Reset Save/New in the existing dialog, after any follow-up upload succeeds. */
+  protected resetFormAfterSave(): void {
+    this.resetFieldErrors();
+    this.editingRecord.set(null);
+    this.formValues.set(this.emptyFormValues());
+    this.dateDrafts.clear();
+    this.fileUploadProgress.set(null);
+  }
+
   protected afterSave(_context: ConfigurableCrudSaveContext<T>): void | Promise<void> {}
 
   /**
@@ -2227,6 +2234,11 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
    * managed file upload and show its progress (app.md "File Upload Progress Baseline"). The
    * subclass is then responsible for calling `closeDialog()` itself once the upload settles.
    */
+  /** Follow-up uploads may own the final success notification. */
+  protected showMetadataSaveSuccess(): boolean {
+    return true;
+  }
+
   protected keepDialogOpenAfterSave(): boolean {
     return false;
   }

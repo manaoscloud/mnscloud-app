@@ -11,7 +11,7 @@ import {
   HttpResponse,
 } from '@angular/common/http';
 import { catchError, tap, throwError } from 'rxjs';
-import { SILENT_ERRORS } from './silent-errors';
+import { HANDLED_ERRORS, SILENT_ERRORS } from './silent-errors';
 
 import { AuthService } from '../../services/auth.service';
 import { SnackbarService } from '../../services/snackbar.service';
@@ -207,6 +207,10 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
       appUpdate?.hint(error.headers?.get(APP_VERSION_HEADER));
       // Background reads stay quiet; an expired session is still handled below.
       if (req.context.get(SILENT_ERRORS) && error.status !== 401) {
+        return throwError(() => error);
+      }
+      if (req.context.get(HANDLED_ERRORS) && error.status !== 401) {
+        recordFailure(diagnostics, req, error, error.message);
         return throwError(() => error);
       }
       // Offline / erro de rede
