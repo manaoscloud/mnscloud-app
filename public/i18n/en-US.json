@@ -1,4 +1,8 @@
 {
+  "webhostImport.warningObservation": "The account will be linked for observation only; remote changes remain disabled.",
+  "webhostImport.warningQuota": "Package and resource limit equivalence has not been verified.",
+  "webhostImport.warningIncomplete": "Part of the inventory is incomplete. Review the completeness table before confirming.",
+  "webhostImport.warningUnsupported": "Some resource queries are unsupported. Review the completeness table before confirming.",
   "webhostImport.package": "cPanel package",
   "webhostImport.resource": "Resource",
   "webhostImport.count": "Observed items",

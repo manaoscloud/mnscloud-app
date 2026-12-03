@@ -106,6 +106,26 @@ describe('Webhost observation import contract', () => {
     });
     expect(shown.sections?.[1].table?.rows[0]['count']).toBe('—');
   });
+  it('translates known API warnings and hides unknown provider text', () => {
+    const value = preview().data.preview;
+    value.warnings = [
+      'OBSERVATION_ONLY',
+      'PACKAGE_QUOTA_PARITY_NOT_VERIFIED',
+      'emails:incomplete',
+      'zoneRecords:unsupported',
+      'provider internal error',
+    ];
+    const details = importPreviewPresentation(value).sections?.[0].details;
+    expect(details?.map((detail) => detail.value)).toEqual([
+      'webhostImport.warningObservation',
+      'webhostImport.warningQuota',
+      'webhostImport.warningIncomplete',
+      'webhostImport.warningUnsupported',
+      'webhostImport.warningUnknown',
+    ]);
+    expect(details?.every((detail) => detail.translate)).toBeTrue();
+    expect(JSON.stringify(details)).not.toContain('provider internal error');
+  });
   it('recognizes canonical and normalized adopted projections without changing ordinary hosts', () => {
     expect(isObservedHost({ HwhOrigin: 'adopted' })).toBeTrue();
     expect(isObservedHost({ origin: 'adopted' })).toBeTrue();

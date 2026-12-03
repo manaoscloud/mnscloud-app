@@ -1,4 +1,8 @@
 {
+  "webhostImport.warningObservation": "La cuenta se vinculará solo para observación; los cambios remotos permanecen deshabilitados.",
+  "webhostImport.warningQuota": "No se verificó la equivalencia de paquetes y límites de recursos.",
+  "webhostImport.warningIncomplete": "Parte del inventario está incompleta. Revise la tabla de integridad antes de confirmar.",
+  "webhostImport.warningUnsupported": "La consulta de algunos recursos no es compatible. Revise la tabla de integridad antes de confirmar.",
   "webhostImport.package": "Paquete en cPanel",
   "webhostImport.resource": "Recurso",
   "webhostImport.count": "Elementos observados",

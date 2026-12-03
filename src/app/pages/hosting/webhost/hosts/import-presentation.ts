@@ -9,6 +9,22 @@ function record(value: unknown): Record<string, unknown> {
 function text(value: unknown): string {
   return typeof value === 'string' && value.trim() ? value : '—';
 }
+function warningLabel(value: unknown): string {
+  if (value === 'OBSERVATION_ONLY') return 'webhostImport.warningObservation';
+  if (value === 'PACKAGE_QUOTA_PARITY_NOT_VERIFIED') return 'webhostImport.warningQuota';
+  if (
+    typeof value === 'string' &&
+    /^(domains|emails|databases|databaseUsers|databaseGrants|mailingLists|zoneRecords):(incomplete|unsupported)$/.test(
+      value,
+    )
+  ) {
+    return value.endsWith(':incomplete')
+      ? 'webhostImport.warningIncomplete'
+      : 'webhostImport.warningUnsupported';
+  }
+  return 'webhostImport.warningUnknown';
+}
+
 /** Allowlisted presentation: no backend identity, digest, UUIDs or raw manifest. */
 export function importPreviewPresentation(preview: ImportPreview): DataViewerDialogData {
   const account = record(preview.manifest['account']);
@@ -39,8 +55,8 @@ export function importPreviewPresentation(preview: ImportPreview): DataViewerDia
         details: preview.warnings.length
           ? preview.warnings.map((warning) => ({
               label: 'webhostImport.warnings',
-              value: typeof warning === 'string' ? warning : 'webhostImport.warningUnknown',
-              translate: typeof warning !== 'string',
+              value: warningLabel(warning),
+              translate: true,
             }))
           : [
               {
