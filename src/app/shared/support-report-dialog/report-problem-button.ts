@@ -52,8 +52,8 @@ import { HelpVideoButtonComponent } from '../help-video/help-video-button';
       display: inline-flex;
       align-items: center;
       flex: 0 0 auto;
-      align-self: flex-start;
-      margin: -0.5rem -0.5rem 0 auto;
+      align-self: center;
+      margin: 0 0 0 auto;
     }
     :host(.report-footer) {
       align-self: center;
