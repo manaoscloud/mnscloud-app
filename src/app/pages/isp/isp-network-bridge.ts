@@ -5,37 +5,23 @@ import {
   ConfigurableCrudRowAction,
 } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
 
+const linkDef = (
+  key: 'networkSiteUUID' | 'networkDeviceUUID',
+  source: 'NetworkSiteNwsUUID' | 'NetworkDeviceNwdUUID',
+  nameField: 'NetworkSiteNwsName' | 'NetworkDeviceNwdName',
+  prefix: 'isp.networkSite' | 'isp.networkDevice',
+  syncPrefix: 'isp.syncNetworkSite' | 'isp.syncNetworkDevice',
+  syncKey: 'sync-network-site' | 'sync-network-device',
+  syncSuccess: 'isp.networkSiteSynced' | 'isp.networkDeviceSynced',
+  endpoint: string,
+  uuidField: string,
+  labelField: string,
+  icon: string,
+) => ({ key, source, nameField, label: prefix, help: `${prefix}Help`, endpoint, uuidField, labelField, icon, syncKey, syncLabel: syncPrefix, syncTooltip: `${syncPrefix}Tooltip`, syncSuccess });
+
 const LINK_CONFIG = {
-  site: {
-    key: 'networkSiteUUID',
-    source: 'NetworkSiteNwsUUID',
-    nameField: 'NetworkSiteNwsName',
-    label: 'isp.networkSite',
-    help: 'isp.networkSiteHelp',
-    endpoint: 'network/sites?status=1',
-    uuidField: 'NwsUUID',
-    labelField: 'NwsName',
-    icon: 'hub',
-    syncKey: 'sync-network-site',
-    syncLabel: 'isp.syncNetworkSite',
-    syncTooltip: 'isp.syncNetworkSiteTooltip',
-    syncSuccess: 'isp.networkSiteSynced',
-  },
-  device: {
-    key: 'networkDeviceUUID',
-    source: 'NetworkDeviceNwdUUID',
-    nameField: 'NetworkDeviceNwdName',
-    label: 'isp.networkDevice',
-    help: 'isp.networkDeviceHelp',
-    endpoint: 'network/devices?status=1',
-    uuidField: 'NwdUUID',
-    labelField: 'NwdName',
-    icon: 'router',
-    syncKey: 'sync-network-device',
-    syncLabel: 'isp.syncNetworkDevice',
-    syncTooltip: 'isp.syncNetworkDeviceTooltip',
-    syncSuccess: 'isp.networkDeviceSynced',
-  },
+  site: linkDef('networkSiteUUID', 'NetworkSiteNwsUUID', 'NetworkSiteNwsName', 'isp.networkSite', 'isp.syncNetworkSite', 'sync-network-site', 'isp.networkSiteSynced', 'network/sites?status=1', 'NwsUUID', 'NwsName', 'hub'),
+  device: linkDef('networkDeviceUUID', 'NetworkDeviceNwdUUID', 'NetworkDeviceNwdName', 'isp.networkDevice', 'isp.syncNetworkDevice', 'sync-network-device', 'isp.networkDeviceSynced', 'network/devices?status=1', 'NwdUUID', 'NwdName', 'router'),
 } as const;
 
 type LinkKind = keyof typeof LINK_CONFIG;
@@ -70,12 +56,7 @@ function makeField(kind: LinkKind): ConfigurableCrudField {
     label: cfg.label,
     help: cfg.help,
     type: 'search-select',
-    remoteLookup: {
-      endpoint: cfg.endpoint,
-      uuidField: cfg.uuidField,
-      labelField: cfg.labelField,
-      selectedLabelField: cfg.nameField,
-    },
+    remoteLookup: { endpoint: cfg.endpoint, uuidField: cfg.uuidField, labelField: cfg.labelField, selectedLabelField: cfg.nameField },
     span: 1,
   };
 }
@@ -109,11 +90,7 @@ export function augmentIspNetworkPayload(
   payload: ConfigurableCrudRecord,
   linkKey: 'networkSiteUUID' | 'networkDeviceUUID',
 ): ConfigurableCrudRecord {
-  return {
-    ...payload,
-    status: Number(payload['status']),
-    [linkKey]: payload[linkKey] || null,
-  };
+  return { ...payload, status: Number(payload['status']), [linkKey]: payload[linkKey] || null };
 }
 
 /** Table column displaying the linked Network site (or unlinked status) of a POP. */
@@ -137,14 +114,10 @@ export function ispNetworkDeviceColumns(): ConfigurableCrudColumn[] {
       kind: 'status',
       value: (row) => {
         if (!hasNetworkLink(row, 'NetworkDeviceNwdUUID')) return 'isp.networkNotLinked';
-        return Number(row['NwdRemoteSupportEnabled'] ?? 0) === 1
-          ? 'network.remoteSupport.on'
-          : 'network.remoteSupport.off';
+        return Number(row['NwdRemoteSupportEnabled'] ?? 0) === 1 ? 'network.remoteSupport.on' : 'network.remoteSupport.off';
       },
       chipClass: (value, row) =>
-        hasNetworkLink(row, 'NetworkDeviceNwdUUID') && Number(value ?? 0) === 1
-          ? 'chip-success'
-          : 'chip-skipped',
+        hasNetworkLink(row, 'NetworkDeviceNwdUUID') && Number(value ?? 0) === 1 ? 'chip-success' : 'chip-skipped',
     },
   ];
 }
@@ -157,5 +130,4 @@ export const ispSyncNetworkDeviceAction = (
   resource: 'nas' | 'olts',
   uuidField: 'InsUUID' | 'IolUUID',
   revisionField: 'InsRevision' | 'IolRevision',
-): ConfigurableCrudRowAction =>
-  makeSyncAction('device', `isp/${resource}`, 'network-device', uuidField, revisionField);
+): ConfigurableCrudRowAction => makeSyncAction('device', `isp/${resource}`, 'network-device', uuidField, revisionField);
