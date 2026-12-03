@@ -17010,5 +17010,6 @@
   "No audio": "Sem áudio",
   "Audio files up to 50 MiB.": "Arquivos de áudio de até 50 MiB.",
   "Audio files must not exceed 50 MiB.": "O arquivo de áudio não pode exceder 50 MiB.",
-  "The record was saved without the new audio. Try saving again to retry the upload.": "O cadastro foi salvo sem o novo áudio. Salve novamente para tentar reenviar o arquivo."
+  "The record was saved without the new audio. Try saving again to retry the upload.": "O cadastro foi salvo sem o novo áudio. Salve novamente para tentar reenviar o arquivo.",
+  "Media file audio upload was cancelled.": "O envio do áudio foi cancelado."
 }
