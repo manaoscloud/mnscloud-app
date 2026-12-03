@@ -64,6 +64,10 @@ export type WebhostHostConfig = {
 };
 
 export type HostingWebhostHost = {
+  HwhOrigin?: 'provisioned' | 'adopted';
+  HwhAdoptionManifest?: Record<string, unknown> | string | null;
+  HwhRevision?: number;
+  observationOnly?: boolean;
   HwhUUID: string;
   HwhName: string;
   RegCustomerRcuUUID?: string | null;
