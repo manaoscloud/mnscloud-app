@@ -268,8 +268,8 @@ export class VoipPabxMediaFilesPage extends ConfigurableCrudPageBase<Configurabl
       await this.runManagedFileUpload(this.mediaApi.uploadWithProgress(uuid, file), file.size);
       this.notifications.success(this.t('Media file audio uploaded successfully.'));
       this.itemsResource.reload();
-      this.closeDialog();
-      if (context.saveAndNew) this.startCreate();
+      if (context.saveAndNew) this.resetFormAfterSave();
+      else this.closeDialog();
     } catch (error) {
       if (error instanceof UploadCancelledError) {
         this.notifications.warning(this.t('Media file audio upload was cancelled.'));

@@ -1723,10 +1723,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
           this.formValues.set(this.formValuesFromRecord(canonical));
         }
       } else if (saveAndNew && !this.keepDialogOpenAfterSave()) {
-        this.resetFieldErrors();
-        this.editingRecord.set(null);
-        this.formValues.set(this.emptyFormValues());
-        this.dateDrafts.clear();
+        this.resetFormAfterSave();
       } else if (!this.keepDialogOpenAfterSave()) {
         this.closeDialog();
       }
@@ -2211,6 +2208,15 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   handleRowAction(_action: ConfigurableCrudRowAction, _row: T): void | Promise<void> {}
 
   handleFilterAction(_action: ConfigurableCrudFilterAction): void | Promise<void> {}
+
+  /** Reset Save/New in the existing dialog, after any follow-up upload succeeds. */
+  protected resetFormAfterSave(): void {
+    this.resetFieldErrors();
+    this.editingRecord.set(null);
+    this.formValues.set(this.emptyFormValues());
+    this.dateDrafts.clear();
+    this.fileUploadProgress.set(null);
+  }
 
   protected afterSave(_context: ConfigurableCrudSaveContext<T>): void | Promise<void> {}
 

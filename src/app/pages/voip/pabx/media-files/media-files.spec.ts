@@ -128,5 +128,7 @@ describe('PABX media metadata and audio save', () => {
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(page.editingRecord()).toBeNull();
     expect(page.formValues()['uploadFile']).toBeNull();
+    expect(page.isFormDialogOpen()).toBeTrue();
+    expect(document.querySelectorAll('.crud-form-dialog').length).toBe(1);
   });
 });
