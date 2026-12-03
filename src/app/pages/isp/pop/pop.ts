@@ -5,11 +5,7 @@ import {
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
-import {
-  ispNetworkSiteColumn,
-  ispNetworkSiteField,
-  ispSyncNetworkSiteAction,
-} from '../isp-network-bridge';
+import { augmentIspNetworkPayload, ispNetworkSiteColumn, ispNetworkSiteField, ispSyncNetworkSiteAction } from '../isp-network-bridge';
 
 const config = defineCrud({
   endpoint: 'isp/pops',
@@ -75,10 +71,6 @@ export class IspPopPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord>
   }
 
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
-    return {
-      ...payload,
-      status: Number(payload['status']),
-      networkSiteUUID: payload['networkSiteUUID'] || null,
-    };
+    return augmentIspNetworkPayload(payload, 'networkSiteUUID');
   }
 }

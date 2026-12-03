@@ -5,11 +5,7 @@ import {
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
-import {
-  ispNetworkDeviceColumns,
-  ispNetworkDeviceField,
-  ispSyncNetworkDeviceAction,
-} from '../isp-network-bridge';
+import { augmentIspNetworkPayload, ispNetworkDeviceColumns, ispNetworkDeviceField, ispSyncNetworkDeviceAction } from '../isp-network-bridge';
 
 const config = defineCrud({
   endpoint: 'isp/olts',
@@ -108,10 +104,6 @@ export class IspOltPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord>
   }
 
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
-    return {
-      ...payload,
-      status: Number(payload['status']),
-      networkDeviceUUID: payload['networkDeviceUUID'] || null,
-    };
+    return augmentIspNetworkPayload(payload, 'networkDeviceUUID');
   }
 }
