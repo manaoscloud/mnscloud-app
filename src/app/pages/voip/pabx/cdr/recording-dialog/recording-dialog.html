@@ -13,10 +13,17 @@
         }}
       </p>
     </div>
-    <mns-report-problem-button />
-    <button mat-icon-button type="button" [attr.aria-label]="'Close' | transloco" (click)="close()">
-      <mat-icon>close</mat-icon>
-    </button>
+    <div class="recording-header-actions">
+      <mns-report-problem-button />
+      <button
+        mat-icon-button
+        type="button"
+        [attr.aria-label]="'Close' | transloco"
+        (click)="close()"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
   </header>
 
   <mat-dialog-content class="dialog-content">

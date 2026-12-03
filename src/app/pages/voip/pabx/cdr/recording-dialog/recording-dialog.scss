@@ -41,6 +41,13 @@
   }
 }
 
+.recording-header-actions {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 0.25rem;
+}
+
 .dialog-content {
   display: flex;
   flex: 1 1 auto;
