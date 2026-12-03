@@ -329,6 +329,12 @@ export const QUICK_CREATE_REGISTRY = {
     loadComponent: () =>
       import('../../../pages/network/sites/sites').then((m) => m.NetworkSitesPage),
   },
+  // Tenant or platform devices: the page follows the scope of the requesting page.
+  NetworkDeviceNwdUUID: {
+    label: 'network.newDevice',
+    loadComponent: () =>
+      import('../../../pages/network/devices/devices').then((m) => m.NetworkDevicesPage),
+  },
   RegCustomerRcuUUID: {
     label: 'Create customer',
     loadComponent: () =>

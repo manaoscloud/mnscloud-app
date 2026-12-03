@@ -6,6 +6,11 @@ import {
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
+import {
+  ispNetworkDeviceColumns,
+  ispNetworkDeviceField,
+  ispSyncNetworkDeviceAction,
+} from '../isp-network-bridge';
 
 const config = defineCrud({
   endpoint: 'isp/nas',
@@ -29,6 +34,7 @@ const config = defineCrud({
     vendorUUID: '',
     vendorModelUUID: '',
     authenticationNasUUID: '',
+    networkDeviceUUID: '',
     notes: '',
   },
   columns: [
@@ -37,8 +43,10 @@ const config = defineCrud({
     { id: 'vendor', label: 'Vendor', field: 'InsVendorName' },
     { id: 'model', label: 'Model', field: 'InsVendorModelName' },
     { id: 'pop', label: 'POP', field: 'IppName' },
+    ...ispNetworkDeviceColumns(),
     { id: 'status', label: 'Status', field: 'InsStatus', kind: 'status' },
   ],
+  rowActions: [ispSyncNetworkDeviceAction('nas', 'InsUUID', 'InsRevision')],
   fields: [
     { key: 'revision', source: 'InsRevision', label: 'Revision', type: 'number', hidden: true },
     { key: 'status', source: 'InsStatus', label: 'Status', type: 'status', span: 1 },
@@ -91,6 +99,7 @@ const config = defineCrud({
       quickCreate: quickCreateFor('AuthenticationNasAanUUID'),
       span: 1,
     },
+    ispNetworkDeviceField(),
     {
       key: 'notes',
       source: 'InsNotes',
@@ -120,6 +129,7 @@ export class IspNasPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord>
       ...payload,
       status: Number(payload['status']),
       authenticationNasUUID: payload['authenticationNasUUID'] || null,
+      networkDeviceUUID: payload['networkDeviceUUID'] || null,
     };
   }
 }
