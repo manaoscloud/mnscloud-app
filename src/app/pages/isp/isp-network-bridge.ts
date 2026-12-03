@@ -97,11 +97,11 @@ export function withIspNetworkBridge(
   base: ConfigurableCrudConfig,
   kind: LinkKind,
   endpointPrefix: string,
-  actionSuffix: string,
   uuidField: string,
   revisionField: string,
 ): ConfigurableCrudConfig {
   const cfg = LINK_CONFIG[kind];
+  const actionSuffix = kind === 'site' ? 'network-site' : 'network-device';
   const extraCols: ConfigurableCrudColumn[] =
     kind === 'device'
       ? [

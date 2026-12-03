@@ -53,13 +53,7 @@ const config = withIspNetworkBridge(
       rows: 4,
     },
   ],
-  }),
-  'site',
-  'isp/pops',
-  'network-site',
-  'IppUUID',
-  'IppRevision',
-);
+  }), 'site', 'isp/pops', 'IppUUID', 'IppRevision');
 
 @Component({
   selector: 'app-isp-pop',

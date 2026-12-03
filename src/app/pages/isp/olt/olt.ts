@@ -86,13 +86,7 @@ const config = withIspNetworkBridge(
       rows: 4,
     },
   ],
-  }),
-  'device',
-  'isp/olts',
-  'network-device',
-  'IolUUID',
-  'IolRevision',
-);
+  }), 'device', 'isp/olts', 'IolUUID', 'IolRevision');
 
 @Component({
   selector: 'app-isp-olt',

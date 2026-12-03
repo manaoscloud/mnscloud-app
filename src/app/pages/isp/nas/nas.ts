@@ -103,13 +103,7 @@ const config = withIspNetworkBridge(
       rows: 4,
     },
   ],
-  }),
-  'device',
-  'isp/nas',
-  'network-device',
-  'InsUUID',
-  'InsRevision',
-);
+  }), 'device', 'isp/nas', 'InsUUID', 'InsRevision');
 
 @Component({
   selector: 'app-isp-nas',
