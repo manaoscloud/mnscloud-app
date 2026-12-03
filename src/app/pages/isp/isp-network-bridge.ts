@@ -5,82 +5,101 @@ import {
   ConfigurableCrudRowAction,
 } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
 
+const LINK_CONFIG = {
+  site: {
+    key: 'networkSiteUUID',
+    source: 'NetworkSiteNwsUUID',
+    nameField: 'NetworkSiteNwsName',
+    label: 'isp.networkSite',
+    help: 'isp.networkSiteHelp',
+    endpoint: 'network/sites?status=1',
+    uuidField: 'NwsUUID',
+    labelField: 'NwsName',
+    icon: 'hub',
+    syncKey: 'sync-network-site',
+    syncLabel: 'isp.syncNetworkSite',
+    syncTooltip: 'isp.syncNetworkSiteTooltip',
+    syncSuccess: 'isp.networkSiteSynced',
+  },
+  device: {
+    key: 'networkDeviceUUID',
+    source: 'NetworkDeviceNwdUUID',
+    nameField: 'NetworkDeviceNwdName',
+    label: 'isp.networkDevice',
+    help: 'isp.networkDeviceHelp',
+    endpoint: 'network/devices?status=1',
+    uuidField: 'NwdUUID',
+    labelField: 'NwdName',
+    icon: 'router',
+    syncKey: 'sync-network-device',
+    syncLabel: 'isp.syncNetworkDevice',
+    syncTooltip: 'isp.syncNetworkDeviceTooltip',
+    syncSuccess: 'isp.networkDeviceSynced',
+  },
+} as const;
+
+type LinkKind = keyof typeof LINK_CONFIG;
+
 /** True when an ISP record already carries a non-empty link UUID to the Network module. */
 export function hasNetworkLink(row: ConfigurableCrudRecord, uuidField: string): boolean {
   return String(row[uuidField] ?? '').trim().length > 0;
 }
 
-function linkedDisplayName(
-  row: ConfigurableCrudRecord,
-  uuidField: string,
-  nameField: string,
-  translate: (key: string) => string,
-): string {
-  const name = String(row[nameField] ?? '').trim();
+function linkedDisplayName(row: ConfigurableCrudRecord, cfg: (typeof LINK_CONFIG)[LinkKind], t: (k: string) => string): string {
+  const name = String(row[cfg.nameField] ?? '').trim();
   if (name) return name;
-  return hasNetworkLink(row, uuidField) ? translate('isp.networkLinked') : translate('isp.networkNotLinked');
+  return hasNetworkLink(row, cfg.source) ? t('isp.networkLinked') : t('isp.networkNotLinked');
 }
 
-function networkLinkColumn(
-  id: string,
-  label: string,
-  uuidField: string,
-  nameField: string,
-  linkedIcon: string,
-): ConfigurableCrudColumn {
+function makeColumn(kind: LinkKind): ConfigurableCrudColumn {
+  const cfg = LINK_CONFIG[kind];
   return {
-    id,
-    label,
-    field: nameField,
-    icon: (row) => (hasNetworkLink(row, uuidField) ? linkedIcon : 'link_off'),
-    value: (row, t) => linkedDisplayName(row, uuidField, nameField, t),
+    id: kind === 'site' ? 'networkSite' : 'networkDevice',
+    label: cfg.label,
+    field: cfg.nameField,
+    icon: (row) => (hasNetworkLink(row, cfg.source) ? cfg.icon : 'link_off'),
+    value: (row, t) => linkedDisplayName(row, cfg, t),
   };
 }
 
-function networkLinkField(
-  key: string,
-  source: string,
-  label: string,
-  help: string,
-  endpoint: string,
-  uuidField: string,
-  labelField: string,
-  selectedLabelField: string,
-): ConfigurableCrudField {
+function makeField(kind: LinkKind): ConfigurableCrudField {
+  const cfg = LINK_CONFIG[kind];
   return {
-    key,
-    source,
-    label,
-    help,
+    key: cfg.key,
+    source: cfg.source,
+    label: cfg.label,
+    help: cfg.help,
     type: 'search-select',
-    remoteLookup: { endpoint, uuidField, labelField, selectedLabelField },
+    remoteLookup: {
+      endpoint: cfg.endpoint,
+      uuidField: cfg.uuidField,
+      labelField: cfg.labelField,
+      selectedLabelField: cfg.nameField,
+    },
     span: 1,
   };
 }
 
-function syncNetworkAction(
-  key: string,
-  label: string,
-  tooltip: string,
-  linkField: string,
+function makeSyncAction(
+  kind: LinkKind,
   endpointPrefix: string,
   actionSuffix: string,
   uuidField: string,
   revisionField: string,
-  successMessage: string,
 ): ConfigurableCrudRowAction {
+  const cfg = LINK_CONFIG[kind];
   return {
-    key,
-    label,
-    tooltip,
+    key: cfg.syncKey,
+    label: cfg.syncLabel,
+    tooltip: cfg.syncTooltip,
     icon: 'sync',
     inline: true,
-    visible: (row) => !hasNetworkLink(row, linkField),
+    visible: (row) => !hasNetworkLink(row, cfg.source),
     request: {
       method: 'post',
       endpoint: (row) => `${endpointPrefix}/${row[uuidField]}/${actionSuffix}`,
       body: (row) => ({ revision: Number(row[revisionField]) }),
-      successMessage,
+      successMessage: cfg.syncSuccess,
     },
   };
 }
@@ -98,43 +117,19 @@ export function augmentIspNetworkPayload(
 }
 
 /** Table column displaying the linked Network site (or unlinked status) of a POP. */
-export function ispNetworkSiteColumn(): ConfigurableCrudColumn {
-  return networkLinkColumn('networkSite', 'isp.networkSite', 'NetworkSiteNwsUUID', 'NetworkSiteNwsName', 'hub');
-}
+export const ispNetworkSiteColumn = (): ConfigurableCrudColumn => makeColumn('site');
 
 /** Optional searchable FK field linking an ISP POP to a Network site. */
-export function ispNetworkSiteField(): ConfigurableCrudField {
-  return networkLinkField(
-    'networkSiteUUID',
-    'NetworkSiteNwsUUID',
-    'isp.networkSite',
-    'isp.networkSiteHelp',
-    'network/sites?status=1',
-    'NwsUUID',
-    'NwsName',
-    'NetworkSiteNwsName',
-  );
-}
+export const ispNetworkSiteField = (): ConfigurableCrudField => makeField('site');
 
 /** One-click row action creating and linking a Network site from an unlinked POP. */
-export function ispSyncNetworkSiteAction(): ConfigurableCrudRowAction {
-  return syncNetworkAction(
-    'sync-network-site',
-    'isp.syncNetworkSite',
-    'isp.syncNetworkSiteTooltip',
-    'NetworkSiteNwsUUID',
-    'isp/pops',
-    'network-site',
-    'IppUUID',
-    'IppRevision',
-    'isp.networkSiteSynced',
-  );
-}
+export const ispSyncNetworkSiteAction = (): ConfigurableCrudRowAction =>
+  makeSyncAction('site', 'isp/pops', 'network-site', 'IppUUID', 'IppRevision');
 
 /** Table columns displaying the linked Network device and its remote support state. */
 export function ispNetworkDeviceColumns(): ConfigurableCrudColumn[] {
   return [
-    networkLinkColumn('networkDevice', 'isp.networkDevice', 'NetworkDeviceNwdUUID', 'NetworkDeviceNwdName', 'router'),
+    makeColumn('device'),
     {
       id: 'remoteSupport',
       label: 'network.remoteSupport.column',
@@ -155,34 +150,12 @@ export function ispNetworkDeviceColumns(): ConfigurableCrudColumn[] {
 }
 
 /** Optional searchable FK field linking an ISP NAS or OLT to a Network device. */
-export function ispNetworkDeviceField(): ConfigurableCrudField {
-  return networkLinkField(
-    'networkDeviceUUID',
-    'NetworkDeviceNwdUUID',
-    'isp.networkDevice',
-    'isp.networkDeviceHelp',
-    'network/devices?status=1',
-    'NwdUUID',
-    'NwdName',
-    'NetworkDeviceNwdName',
-  );
-}
+export const ispNetworkDeviceField = (): ConfigurableCrudField => makeField('device');
 
 /** One-click row action creating and linking a Network device from an unlinked NAS or OLT. */
-export function ispSyncNetworkDeviceAction(
+export const ispSyncNetworkDeviceAction = (
   resource: 'nas' | 'olts',
   uuidField: 'InsUUID' | 'IolUUID',
   revisionField: 'InsRevision' | 'IolRevision',
-): ConfigurableCrudRowAction {
-  return syncNetworkAction(
-    'sync-network-device',
-    'isp.syncNetworkDevice',
-    'isp.syncNetworkDeviceTooltip',
-    'NetworkDeviceNwdUUID',
-    `isp/${resource}`,
-    'network-device',
-    uuidField,
-    revisionField,
-    'isp.networkDeviceSynced',
-  );
-}
+): ConfigurableCrudRowAction =>
+  makeSyncAction('device', `isp/${resource}`, 'network-device', uuidField, revisionField);

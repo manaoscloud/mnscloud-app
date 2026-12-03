@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "d774b76a5f7d",
+  "version": "e13c6a377dcf",
   "language": "pt-BR",
   "entries": [
     {
@@ -5665,10 +5665,6 @@
           "help": "Vínculo opcional com o NAS do módulo Autenticação que atende este equipamento."
         },
         {
-          "label": "Equipamento de rede",
-          "help": "Vínculo opcional com o equipamento do módulo Rede para suporte remoto e acesso."
-        },
-        {
           "label": "Anotações",
           "help": ""
         }
@@ -5708,10 +5704,6 @@
         {
           "label": "Modelo",
           "help": ""
-        },
-        {
-          "label": "Equipamento de rede",
-          "help": "Vínculo opcional com o equipamento do módulo Rede para suporte remoto e acesso."
         },
         {
           "label": "Anotações",
@@ -5910,10 +5902,6 @@
         {
           "label": "Endereço",
           "help": ""
-        },
-        {
-          "label": "Site de rede",
-          "help": "Vínculo opcional com o site do módulo Rede para este POP."
         },
         {
           "label": "Anotações",
