@@ -88,6 +88,7 @@ export class WebhostImportSession {
         },
         { idempotencyKey: this.key },
       );
+      if (!this.isCurrent()) throw new Error('webhostImport.invalidPreview');
     } finally {
       this.pending = false;
     }

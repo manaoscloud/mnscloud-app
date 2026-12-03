@@ -1,3 +1,4 @@
+import { importPreviewPresentation } from './import-presentation';
 import {
   importAvailable,
   isObservedHost,
@@ -70,6 +71,40 @@ describe('Webhost observation import contract', () => {
     scope = 'tenantA:session2';
     await expectAsync(session.confirm()).toBeRejected();
     expect(post).not.toHaveBeenCalled();
+  });
+  it('rejects a response completed after the session changes', async () => {
+    let complete!: (value: unknown) => void;
+    const post = jasmine.createSpy().and.returnValue(
+      new Promise((resolve) => {
+        complete = resolve;
+      }),
+    );
+    let scope = 'tenant:session1';
+    const session = new WebhostImportSession({ post }, () => scope);
+    session.accept(preview());
+    const pending = session.confirm();
+    scope = 'tenant:session2';
+    complete({});
+    await expectAsync(pending).toBeRejected();
+  });
+  it('renders only summary fields and preserves unknown inventory completeness', () => {
+    const value = preview().data.preview;
+    value.manifest = { ...value.manifest, inventory: { emails: [] } };
+    const shown = importPreviewPresentation(value);
+    const serialized = JSON.stringify(shown);
+    expect(serialized).not.toContain('digest');
+    expect(serialized).not.toContain('customerUUID');
+    expect(serialized).not.toContain('schemaVersion');
+    expect(
+      shown.sections?.[1].table?.rows.find(
+        (row) => row['resource'] === 'webhostImport.resource.emails',
+      ),
+    ).toEqual({
+      resource: 'webhostImport.resource.emails',
+      count: 0,
+      completeness: 'webhostImport.status.unsupported',
+    });
+    expect(shown.sections?.[1].table?.rows[0]['count']).toBe('—');
   });
   it('recognizes canonical and normalized adopted projections without changing ordinary hosts', () => {
     expect(isObservedHost({ HwhOrigin: 'adopted' })).toBeTrue();

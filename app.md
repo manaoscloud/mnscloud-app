@@ -2271,7 +2271,7 @@ The deprecated `showAsyncOperationStatus` Configurable CRUD flag is ignored.
   The API disables this capability in production. Preview shows the normalized mapping, warnings,
   observed inventory and completeness before a separate observation-only confirmation. One
   preview owns one idempotency key across confirmation retries; session/tenant changes invalidate it.
-- Adopted hosts display their origin and immutable observed manifest. They cannot be edited,
+- Adopted hosts display their origin and observation-only summary. Ordinary tenant reads never expose the adoption manifest or key. They cannot be edited,
   deleted (including bulk deletion), provisioned, synchronized, suspended or published by Hosts.
   Dedicated unlink sends the current revision and explicitly preserves the remote account/data.
   API/DB authorization and observation guards remain authoritative.

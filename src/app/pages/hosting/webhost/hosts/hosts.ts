@@ -259,6 +259,7 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
   private readonly importAuth = inject(AuthService);
   private readonly importEnabled = signal(false);
   private importTenant: string | null = null;
+  private importGeneration: number | null = null;
   private readonly customers = signal<CustomerOption[]>([]);
   private readonly plans = signal<PlanCatalogOption[]>([]);
   private readonly registers = signal<HostingDnsRegisterOption[]>([]);
@@ -454,42 +455,14 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
     if (isObservedHost(row)) {
       const session = this.importAuth.sessionGeneration();
       if (action.key === 'observation') {
-        const tenant = readStoredEnvironmentUUID();
-        let detail = row;
-        try {
-          const response = await this.api.get<{ data?: ConfigurableCrudRecord }>(
-            `${this.endpoint()}/${encodeURIComponent(uuid)}`,
-          );
-          if (
-            tenant !== readStoredEnvironmentUUID() ||
-            session !== this.importAuth.sessionGeneration()
-          )
-            return;
-          detail =
-            (response?.data?.['item'] as ConfigurableCrudRecord | undefined) ??
-            response?.data ??
-            row;
-        } catch {
-          this.snack.error(this.t('webhostImport.unavailable'));
-          return;
-        }
         openDataViewerDialog(this.dialog, {
           title: 'webhostImport.observation',
-          description: 'webhostImport.notice',
+          description: 'webhostImport.observationNotice',
           details: [
+            { label: 'Name', value: row['HwhName'] },
+            { label: 'Username', value: row['HwhUsername'] },
+            { label: 'Domain', value: row['DomainLabel'] },
             { label: 'webhostImport.origin', value: 'webhostImport.adopted', translate: true },
-          ],
-          sections: [
-            {
-              title: 'webhostImport.inventory',
-              code: {
-                value:
-                  detail['HwhAdoptionManifest'] ??
-                  detail['adoptionManifest'] ??
-                  this.t('webhostImport.unavailable'),
-                format: 'json',
-              },
-            },
           ],
         });
       }
@@ -514,8 +487,18 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
         this.mutating.set(true);
         try {
           await unlinkObservedHost(this.api, row);
+          if (
+            tenant !== readStoredEnvironmentUUID() ||
+            session !== this.importAuth.sessionGeneration()
+          )
+            return;
           this.refreshList();
         } catch {
+          if (
+            tenant !== readStoredEnvironmentUUID() ||
+            session !== this.importAuth.sessionGeneration()
+          )
+            return;
           this.snack.error(this.t('webhostImport.failed'));
         } finally {
           this.mutating.set(false);
@@ -544,6 +527,7 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
       this.importEnabled() &&
       !!this.importTenant &&
       this.importTenant === readStoredEnvironmentUUID() &&
+      this.importGeneration === this.importAuth.sessionGeneration() &&
       hasEffectivePermission(permissions, 'platform.master.access') &&
       hasEffectivePermission(permissions, 'platform.hosting.webhost.manage')
     );
@@ -559,8 +543,14 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
       !hasEffectivePermission(permissions, 'platform.hosting.webhost.manage')
     )
       return;
+    const generation = this.importAuth.sessionGeneration();
     const enabled = await importAvailable(this.api);
-    if (tenant !== readStoredEnvironmentUUID()) return;
+    if (
+      tenant !== readStoredEnvironmentUUID() ||
+      generation !== this.importAuth.sessionGeneration()
+    )
+      return;
+    this.importGeneration = generation;
     this.importTenant = tenant;
     this.importEnabled.set(enabled);
   }

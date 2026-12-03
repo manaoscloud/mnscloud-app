@@ -11,6 +11,7 @@ import {
   ConfigurableCrudSaveContext,
 } from '../../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { openDataViewerDialog } from '../../../../shared/data-viewer-dialog/data-viewer-dialog';
+import { importPreviewPresentation } from './import-presentation';
 import { ImportPreview, WebhostImportSession } from './import-session';
 
 @Component({
@@ -58,32 +59,38 @@ export class WebhostImportDialog extends ConfigurableCrudPageBase<ConfigurableCr
     this.showPreview(this.session.accept(context.response));
   }
   private showPreview(preview: ImportPreview): void {
+    if (!this.session.isCurrent()) return;
     openDataViewerDialog(this.dialog, {
-      title: 'webhostImport.preview',
-      description: 'webhostImport.notice',
-      sections: [
-        { title: 'webhostImport.mapping', code: { value: preview.mapping, format: 'json' } },
-        { title: 'webhostImport.warnings', code: { value: preview.warnings, format: 'json' } },
-        { title: 'webhostImport.inventory', code: { value: preview.manifest, format: 'json' } },
-      ],
+      ...importPreviewPresentation(preview),
       action: {
         label: 'webhostImport.confirm',
         icon: 'visibility',
         run: async () => {
-          if (
-            !(await this.confirmAction(
-              'webhostImport.confirm',
-              'webhostImport.notice',
-              'webhostImport.confirm',
-            ))
-          )
+          if (!this.session.isCurrent()) return;
+          const confirmed = await this.confirmAction(
+            'webhostImport.confirm',
+            'webhostImport.notice',
+            'webhostImport.confirm',
+          );
+          if (!this.session.isCurrent()) {
+            this.closeDialog();
             return;
+          }
+          if (!confirmed) {
+            this.showPreview(preview);
+            return;
+          }
           this.saving.set(true);
           try {
             await this.session.confirm();
+            if (!this.session.isCurrent()) return;
             this.snack.success(this.t('webhostImport.success'));
             this.closeDialog();
           } catch {
+            if (!this.session.isCurrent()) {
+              this.closeDialog();
+              return;
+            }
             this.snack.error(this.t('webhostImport.failed'));
             this.showPreview(preview);
           } finally {
