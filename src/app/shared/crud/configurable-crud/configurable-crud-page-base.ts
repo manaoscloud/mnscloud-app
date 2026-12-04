@@ -265,6 +265,12 @@ export type ConfigurableCrudField = {
     labelField: string;
     /** Optional secondary line of each option (for example an e-mail). */
     descriptionField?: string;
+    /** Translate or derive the secondary option line. */
+    description?: (row: ConfigurableCrudRecord, translate: (key: string) => string) => string;
+    /** Adapt a polymorphic lookup row to a stable UI identity before rendering. */
+    mapItem?: (row: ConfigurableCrudRecord) => ConfigurableCrudRecord;
+    selectedLabel?: (row: ConfigurableCrudRecord) => string;
+    parameterValue?: (parameter: string, value: unknown) => unknown;
     selectedLabelField?: string;
     /** Query parameter -> parent form field. Waits until all bound values are present. */
     parameters?: Readonly<Record<string, string>>;
@@ -442,6 +448,8 @@ export type ConfigurableCrudAddressSectionView = ConfigurableCrudAddressSection 
 };
 
 export type ConfigurableCrudColumn = {
+  /** Disable sort controls for fields unsupported by the server. */
+  sortable?: boolean;
   id: string;
   label: string;
   field?: string;
@@ -715,6 +723,10 @@ export type ConfigurableCrudConfig = {
   defaultCurrencyScope?: 'master' | 'tenant';
   payload?: (values: ConfigurableCrudRecord, editing: boolean) => ConfigurableCrudRecord;
   endpoint: string;
+  /** Optional read projection; writes keep using endpoint. */
+  listUrl?: string;
+  /** Optional query encoding for APIs with a single sort parameter. */
+  sortQuery?: (field: string, direction: string) => Readonly<Record<string, string>>;
   /** Optional lifecycle endpoint when a resource reads from a projection but creates elsewhere. */
   createEndpoint?: string;
   /** String: base URL with UUID appended. Callback: complete URL, without automatic UUID suffix. */
@@ -781,6 +793,8 @@ export type ConfigurableCrudConfig = {
   /** Optional per-record deletion rule for resources with protected lifecycle states. */
   canEditRow?: (row: ConfigurableCrudRecord) => boolean;
   canDeleteRow?: (row: ConfigurableCrudRecord) => boolean;
+  /** Restricts selection for every bulk action; omitted preserves existing selection behavior. */
+  canSelectRow?: (row: ConfigurableCrudRecord) => boolean;
   /**
    * Bulk delete of the selected rows (on by default). `'per-row'` deletes each selected row through
    * the single delete request (`deleteUrlFor` + `deletePayload`, so per-record revisions apply) when
@@ -973,7 +987,11 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
           .filter((field) => field.remoteLookup)
           .map((field) => [
             field.key,
-            remoteLookupParameters(field.remoteLookup?.parameters, this.formValues()),
+            remoteLookupParameters(
+              field.remoteLookup?.parameters,
+              this.formValues(),
+              field.remoteLookup?.parameterValue,
+            ),
           ]),
       ),
     ),
@@ -1121,7 +1139,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   );
   readonly selectedCount = computed(() => this.selectedUUIDs().size);
   readonly allVisibleSelected = computed(() => {
-    const visible = this.visibleRows();
+    const visible = this.visibleRows().filter((row) => this.canSelectRow(row));
     if (!visible.length) return false;
     const selected = this.selectedUUIDs();
     return visible.every((row) => selected.has(this.recordUUID(row)));
@@ -1582,6 +1600,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   toggleVisibleRows(checked: boolean): void {
     const next = new Set(this.selectedUUIDs());
     for (const row of this.visibleRows()) {
+      if (!this.canSelectRow(row)) continue;
       const uuid = this.recordUUID(row);
       if (checked) {
         next.add(uuid);
@@ -1592,7 +1611,12 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     this.selectedUUIDs.set(next);
   }
 
+  canSelectRow(row: T): boolean {
+    return this.config.canSelectRow?.(row) ?? true;
+  }
+
   toggleRow(row: T, checked: boolean): void {
+    if (checked && !this.canSelectRow(row)) return;
     const next = new Set(this.selectedUUIDs());
     const uuid = this.recordUUID(row);
     if (checked) {
@@ -2665,6 +2689,9 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
             [field.key]: field.multiple ? [] : '',
           }));
           this.selectedRemoteOptions.delete(field.key);
+          // A child created for the previous parent is not an option in the new scope.
+          this.quickCreatedOptions.update((options) => ({ ...options, [field.key]: [] }));
+          this.remoteLookupCache.delete(field.key);
           this.remoteQueries.update((queries) => ({
             ...queries,
             [field.key]: { search: '', offset: 0 },
@@ -3092,18 +3119,23 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     const exclude = new Set(field.remoteLookup?.exclude ?? []);
     const uuidField = field.remoteLookup!.uuidField;
     const accept = field.remoteLookup?.accept;
+    const items = response.data.items.map((item) => field.remoteLookup?.mapItem?.(item) ?? item);
     return exclude.size || accept
-      ? response.data.items.filter(
+      ? items.filter(
           (item) => !exclude.has(String(item[uuidField] ?? '')) && (accept?.(item) ?? true),
         )
-      : response.data.items;
+      : items;
   }
 
   /** Create only: fills `autoSelectAll` relations unless the operator already chose values. */
   private async autoSelectAllRemoteOptions(): Promise<void> {
     for (const field of this.config.fields) {
       if (!field.autoSelectAll || !field.multiple || !field.remoteLookup) continue;
-      const bound = remoteLookupParameters(field.remoteLookup.parameters, this.formValues());
+      const bound = remoteLookupParameters(
+        field.remoteLookup.parameters,
+        this.formValues(),
+        field.remoteLookup.parameterValue,
+      );
       if (!bound.ready) continue;
       let items: ConfigurableCrudRecord[];
       try {
@@ -3143,9 +3175,9 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
           const value = String(r[lookup.uuidField]);
           const label = String(r[lookup.labelField] ?? r[lookup.uuidField]);
           this.remoteOptionLabels.set(`${field.key}:${value}`, label);
-          const description = lookup.descriptionField
-            ? String(r[lookup.descriptionField] ?? '').trim()
-            : '';
+          const description =
+            lookup.description?.(r, (key) => this.t(key)) ??
+            (lookup.descriptionField ? String(r[lookup.descriptionField] ?? '').trim() : '');
           return description ? { value, label, description } : { value, label };
         },
       );
@@ -3165,7 +3197,9 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
               this.remoteOptionLabels.get(`${field.key}:${selected}`) ??
               (field.multiple
                 ? undefined
-                : this.editingRecord()?.[lookup.selectedLabelField ?? lookup.labelField]) ??
+                : lookup.selectedLabel && this.editingRecord()
+                  ? lookup.selectedLabel(this.editingRecord()!)
+                  : this.editingRecord()?.[lookup.selectedLabelField ?? lookup.labelField]) ??
               selected,
           ),
         });
@@ -3927,7 +3961,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   }
 
   protected listEndpoint(): string {
-    return this.config.endpoint;
+    return this.config.listUrl ?? this.config.endpoint;
   }
 
   protected createEndpoint(): string {
@@ -4067,8 +4101,11 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     params.set('offset', String(offset));
     const ordering = filters as ConfigurableCrudListParams;
     if (this.config.serverSideSorting && ordering.sortBy && ordering.sortDirection) {
-      params.set('sortBy', ordering.sortBy);
-      params.set('sortDirection', ordering.sortDirection);
+      const sort = this.config.sortQuery?.(ordering.sortBy, ordering.sortDirection) ?? {
+        sortBy: ordering.sortBy,
+        sortDirection: ordering.sortDirection,
+      };
+      for (const [key, value] of Object.entries(sort)) params.set(key, value);
     }
     if (this.config.searchEnabled !== false && filters.search) params.set('search', filters.search);
     if (this.statusFilterEnabled() && filters.status !== '')

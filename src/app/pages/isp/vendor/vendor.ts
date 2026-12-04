@@ -1,10 +1,23 @@
+import { MatDialog } from '@angular/material/dialog';
+import { openDataViewerDialog } from '../../../shared/data-viewer-dialog/data-viewer-dialog';
+import {
+  equipmentSort,
+  equipmentActions,
+  equipmentColumns,
+  equipmentDetails,
+  equipmentEndpoint,
+  equipmentRow,
+  isTenantEquipment,
+} from '../../network/network-equipment';
 import { AuthService } from '../../../services/auth.service';
 import { hasEffectivePermission } from '../../../core/guards/permission.guard';
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
+  ConfigurableCrudFilters,
+  ConfigurableCrudListParams,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
@@ -12,8 +25,15 @@ import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-cre
 const config = defineCrud({
   endpoint: 'network/vendors',
   uuidField: 'VendorUUID',
+  listUrl: equipmentEndpoint('Vendor'),
+  listQuery: { includeHidden: '1' },
+  serverSideFiltering: true,
+  canEditRow: (row) => isTenantEquipment('Vendor', row),
+  canDeleteRow: (row) => isTenantEquipment('Vendor', row),
+  canSelectRow: (row) => isTenantEquipment('Vendor', row),
   serverSidePagination: true,
   serverSideSorting: true,
+  sortQuery: equipmentSort,
   deletePayload: (row) => ({ revision: Number(row['IveRevision']) }),
   bulkDeletePayload: (rows) => ({
     revisions: Object.fromEntries(
@@ -34,11 +54,19 @@ const config = defineCrud({
     notes: '',
   },
   columns: [
-    { id: 'name', label: 'Name', field: 'VendorName', uuidField: 'VendorUUID', kind: 'identity' },
-    { id: 'supplier', label: 'Supplier', field: 'SupplierName' },
-    { id: 'website', label: 'Website', field: 'VendorWebsite' },
-    { id: 'supportEmail', label: 'Support Email', field: 'VendorSupportEmail' },
-    { id: 'status', label: 'Status', field: 'VendorStatus', kind: 'status' },
+    {
+      id: 'name',
+      label: 'Name',
+      field: 'VendorName',
+      uuidField: 'VendorUUID',
+      kind: 'identity',
+      rowAction: 'system-details',
+    },
+    ...equipmentColumns('Vendor'),
+    { id: 'supplier', sortable: false, label: 'Supplier', field: 'SupplierName' },
+    { id: 'website', sortable: false, label: 'Website', field: 'VendorWebsite' },
+    { id: 'supportEmail', sortable: false, label: 'Support Email', field: 'VendorSupportEmail' },
+    { id: 'status', sortable: false, label: 'Status', field: 'VendorStatus', kind: 'status' },
   ],
   fields: [
     { key: 'revision', source: 'IveRevision', label: 'Revision', type: 'number', hidden: true },
@@ -113,7 +141,62 @@ export class IspVendorPage extends ConfigurableCrudPageBase<ConfigurableCrudReco
     const permissions = inject(AuthService).user()?.permissions ?? [];
     const can = (action: string) =>
       hasEffectivePermission(permissions, `tenant.network.vendors.${action}`);
-    super({ ...config, canCreate: can('write'), canEdit: can('write'), canDelete: can('delete') });
+    const dialog = inject(MatDialog);
+    const destroyRef = inject(DestroyRef);
+    super({
+      ...config,
+      canCreate: can('write'),
+      canEdit: can('write'),
+      canDelete: can('delete'),
+      rowActions: equipmentActions('Vendor', can('write'), (row) => {
+        const binding = openDataViewerDialog(dialog, equipmentDetails('Vendor', row));
+        destroyRef.onDestroy(() => binding.ref.close());
+      }),
+    });
+  }
+
+  protected override async fetchItems(
+    filters: ConfigurableCrudFilters | ConfigurableCrudListParams,
+    signal?: AbortSignal,
+  ): Promise<ConfigurableCrudRecord[]> {
+    return (await super.fetchItems(filters, signal)).map((row) => equipmentRow('Vendor', row));
+  }
+
+  private editGeneration = 0;
+
+  override startCreate(): void {
+    this.editGeneration++;
+    super.startCreate();
+  }
+
+  override startEdit(row: ConfigurableCrudRecord): void {
+    void this.loadForEdit(row);
+  }
+
+  private async loadForEdit(row: ConfigurableCrudRecord): Promise<void> {
+    if (!this.canEditRow(row)) return;
+    const current = this.captureSaveContext();
+    const context = this.parameters.contextKey();
+    const generation = ++this.editGeneration;
+    try {
+      const response = await this.api.get<{ data: { item: ConfigurableCrudRecord } }>(
+        `${this.config.endpoint}/${encodeURIComponent(String(row['VendorUUID']))}`,
+      );
+      if (
+        !current() ||
+        generation !== this.editGeneration ||
+        context !== this.parameters.contextKey()
+      )
+        return;
+      const item = response.data?.item;
+      if (item?.['VendorUUID'] !== row['VendorUUID']) {
+        this.snack.error(this.t('Unable to load records. Use Refresh to try again.'));
+        return;
+      }
+      super.startEdit({ ...item, EquipmentVendorOrigin: 'tenant' });
+    } catch {
+      /* ApiService reports the failed read; never open an incomplete projection. */
+    }
   }
 
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
