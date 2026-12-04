@@ -1,3 +1,5 @@
+import { clampTextScale, phoneTabDefault, PhoneTab, unseenAssistCount } from './remote-console-ux';
+import { RemoteTextSizeComponent } from './remote-text-size';
 import { NetworkDeviceType, shellDialectFor } from '../../network/network-options';
 import {
   REMOTE_CONTEXT,
@@ -18,7 +20,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ComponentType } from '@angular/cdk/portal';
 import { Observable, firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
@@ -108,6 +110,8 @@ type UiState = {
   extra: string[];
   /** Assistant panel open (per browser, all sessions). */
   assistant?: boolean;
+  phoneTab?: PhoneTab;
+  textScale?: number;
   /** Assistant column width in px (wide screens) and bottom sheet height in vh (narrow screens). */
   assistantWidth?: number;
   assistantHeight?: number;
@@ -214,6 +218,8 @@ const EVENT_ICONS: Record<string, string> = {
   standalone: true,
   imports: [
     FormsModule,
+    RouterLink,
+    RemoteTextSizeComponent,
     MatButtonModule,
     MatDialogModule,
     MatIconModule,
@@ -422,12 +428,16 @@ const EVENT_ICONS: Record<string, string> = {
         }
         .workspace.with-assistant > .assistant {
           position: fixed;
-          left: 0;
-          right: 0;
-          bottom: 0;
+          left: auto;
+          right: 12px;
+          bottom: calc(12px + env(safe-area-inset-bottom));
+          width: min(460px, calc(100vw - 24px));
+          box-sizing: border-box;
+          overflow: hidden;
+          overscroll-behavior: contain;
           z-index: 20;
           height: var(--assistant-height, min(70vh, 640px));
-          border-radius: 16px 16px 0 0;
+          border-radius: 16px;
           box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.35);
         }
       }
@@ -738,6 +748,149 @@ const EVENT_ICONS: Record<string, string> = {
         border-radius: 10px;
         background: var(--mat-sys-color-surface-container-highest);
       }
+      .workspace.phone-workspace {
+        position: fixed;
+        inset: 0;
+        height: 100dvh;
+        z-index: 100;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+        background: var(--mat-sys-color-surface);
+        overflow: hidden;
+      }
+      .phone-bar {
+        height: 56px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        padding: 0 4px;
+      }
+      .phone-title {
+        flex: 1;
+        min-width: 0;
+      }
+      .phone-title strong {
+        display: block;
+        font-size: 17px;
+        font-weight: 500;
+      }
+      .phone-title small {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .phone-title .dot {
+        display: inline-block;
+        margin-right: 4px;
+      }
+      .phone-nav {
+        flex: none;
+        display: flex;
+        padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
+        background: var(--mat-sys-color-surface-container);
+      }
+      .phone-nav button {
+        flex: 1;
+        min-height: 56px;
+        border: 0;
+        background: transparent;
+        color: var(--mat-sys-color-on-surface-variant);
+        font: inherit;
+        font-size: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        position: relative;
+        cursor: pointer;
+      }
+      .phone-nav .nav-pill {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 56px;
+        height: 32px;
+        border-radius: 16px;
+      }
+      .phone-nav [aria-pressed='true'] .nav-pill {
+        background: var(--mat-sys-color-secondary-container);
+        color: var(--mat-sys-color-on-secondary-container);
+      }
+      .reply-count {
+        position: absolute;
+        top: 0;
+        left: calc(50% + 10px);
+        border-radius: 10px;
+        padding: 1px 5px;
+        background: var(--mat-sys-color-error);
+        color: var(--mat-sys-color-on-error);
+      }
+      .workspace.phone-workspace > .panel {
+        position: relative;
+        inset: auto;
+        width: auto;
+        height: auto;
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        padding: 12px 16px;
+        background: var(--mat-sys-color-surface);
+      }
+      .workspace.phone-workspace > .assistant {
+        overflow: hidden;
+        padding: 4px 0 8px;
+      }
+      .workspace.phone-workspace > .phone-hidden {
+        display: none;
+      }
+      .phone-workspace .resize {
+        display: none;
+      }
+      @media (min-width: 600px) and (max-width: 900px) {
+        .resize {
+          display: flex;
+        }
+      }
+      .phone-workspace .chips,
+      .phone-workspace .device-actions {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        flex-shrink: 0;
+      }
+      .phone-workspace .chips > *,
+      .phone-workspace .device-actions > * {
+        flex-shrink: 0;
+      }
+      .reply-card {
+        position: absolute;
+        bottom: 72px;
+        left: 12px;
+        right: 12px;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 8px;
+        border-radius: 16px;
+        background: var(--mat-sys-color-surface-container-high);
+        box-shadow: 0 4px 16px color-mix(in srgb, var(--mat-sys-color-on-surface) 24%, transparent);
+      }
+      .reply-card span {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+      }
     `,
   ],
   template: `
@@ -794,12 +947,45 @@ const EVENT_ICONS: Record<string, string> = {
     @if (session(); as current) {
       <div
         class="workspace"
+        [class.phone-workspace]="phone()"
+        [style.height]="phone() && phoneHeight() ? phoneHeight() + 'px' : null"
+        [style.top]="phone() ? phoneTop() + 'px' : null"
         [class.with-assistant]="assistantOpen()"
         [class.assistant-focus]="assistantOpen() && assistantFocus()"
         [style.--assistant-width]="assistantWidth() + 'px'"
         [style.--assistant-height]="assistantHeight() + 'vh'"
       >
-        <section class="panel" [attr.aria-label]="'support.remote.timeline' | transloco">
+        @if (phone()) {
+          <header class="phone-bar">
+            <a
+              mat-icon-button
+              [routerLink]="['/' + context.base + '/sessions']"
+              [attr.aria-label]="'support.remote.phone.back' | transloco"
+              ><mat-icon>arrow_back</mat-icon></a
+            >
+            <div class="phone-title">
+              <strong>{{ 'support.remote.phone.tabs.' + phoneTab() | transloco }}</strong><small
+                ><span class="dot" [class]="stateChip(current['SrsState'])"></span
+                >{{ current['SrsTitle'] }} ·
+                {{ 'support.remote.state.' + current['SrsState'] | transloco }}</small
+              >
+            </div>
+            <mns-remote-text-size [value]="textScale()" (valueChange)="setTextScale($event)" />
+            <button
+              mat-icon-button
+              type="button"
+              [matMenuTriggerFor]="actions"
+              [attr.aria-label]="'support.remote.actions' | transloco"
+            >
+              <mat-icon>more_vert</mat-icon>
+            </button>
+          </header>
+        }
+        <section
+          class="panel"
+          [class.phone-hidden]="phone() && phoneTab() !== 'session'"
+          [attr.aria-label]="'support.remote.timeline' | transloco"
+        >
           <div class="session-head">
             <div class="title-row">
               <h2>{{ current['SrsTitle'] }}</h2>
@@ -958,7 +1144,11 @@ const EVENT_ICONS: Record<string, string> = {
             </div>
           }
         </section>
-        <section class="panel" [attr.aria-label]="'support.remote.terminal' | transloco">
+        <section
+          class="panel"
+          [class.phone-hidden]="phone() && phoneTab() !== 'terminal'"
+          [attr.aria-label]="'support.remote.terminal' | transloco"
+        >
           <div class="chips">
             @for (device of devices(); track device['NetworkDeviceNwdUUID']) {
               <span
@@ -1032,16 +1222,40 @@ const EVENT_ICONS: Record<string, string> = {
                 [sessionUUID]="text(current['SrsUUID'])"
                 [deviceUUID]="activeDevice()"
                 [deviceName]="activeDeviceName()"
+                [fontScale]="textScale()"
+                [keysBar]="phone()"
                 (opened)="refreshAfterOpen()"
               />
             }
           } @else if (devices().length) {
             <div class="empty">{{ 'support.remote.device.pick' | transloco }}</div>
           }
+          @if (
+            phone() &&
+            phoneTab() === 'terminal' &&
+            unseenReplies() &&
+            replyMark() > dismissedReply()
+          ) {
+            <div class="reply-card" role="status">
+              <mat-icon>auto_awesome</mat-icon
+              ><span>{{ 'support.remote.phone.newReply' | transloco }}</span
+              ><button mat-button type="button" (click)="setPhoneTab('assistant')">
+                {{ 'support.remote.phone.view' | transloco }}</button
+              ><button
+                mat-icon-button
+                type="button"
+                (click)="dismissedReply.set(replyMark())"
+                [attr.aria-label]="'support.remote.phone.dismiss' | transloco"
+              >
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+          }
         </section>
-        @if (assistantOpen()) {
+        @if (phone() || assistantOpen()) {
           <section
             class="panel assistant"
+            [class.phone-hidden]="phone() && phoneTab() !== 'assistant'"
             [attr.aria-label]="'support.remote.ai.title' | transloco"
           >
             <div
@@ -1060,6 +1274,9 @@ const EVENT_ICONS: Record<string, string> = {
               (keydown)="resizeByKey($event)"
             ></div>
             <mns-support-remote-assistant
+              [compact]="phone()"
+              [textScale]="textScale()"
+              (textScaleChange)="setTextScale($event)"
               [focusMode]="assistantFocus()"
               (focusToggled)="toggleAssistantFocus()"
               [sessionUUID]="text(current['SrsUUID'])"
@@ -1077,6 +1294,24 @@ const EVENT_ICONS: Record<string, string> = {
               (closeRequested)="toggleAssistant()"
             />
           </section>
+        }
+        @if (phone()) {
+          <nav class="phone-nav" [attr.aria-label]="'support.remote.console.title' | transloco">
+            @for (tab of phoneTabs; track tab.id) {
+              <button
+                type="button"
+                [attr.aria-pressed]="phoneTab() === tab.id"
+                (click)="setPhoneTab(tab.id)"
+              >
+                <span class="nav-pill"
+                  ><mat-icon>{{ tab.icon }}</mat-icon></span
+                >{{ 'support.remote.phone.tabs.' + tab.id | transloco }}
+                @if (tab.id === 'assistant' && unseenReplies()) {
+                  <span class="reply-count">{{ unseenReplies() }}</span>
+                }
+              </button>
+            }
+          </nav>
         }
       </div>
     }
@@ -1116,6 +1351,41 @@ export class SupportRemoteConsolePage {
   readonly resizing = signal(false);
   /** Narrow screens: the assistant is a bottom sheet resized by height. */
   readonly narrow = signal(false);
+  readonly phone = signal(false);
+  readonly phoneHeight = signal<number | null>(null);
+  readonly phoneTop = signal(0);
+  readonly phoneTab = signal<PhoneTab>('terminal');
+  readonly textScale = signal(100);
+  // The existing assistant toggle is available to every session viewer (asking is separately gated).
+  readonly phoneTabs: readonly { id: PhoneTab; icon: string }[] = [
+    { id: 'session', icon: 'forum' },
+    { id: 'terminal', icon: 'terminal' },
+    { id: 'assistant', icon: 'auto_awesome' },
+  ];
+  private readonly seenReplies = signal<Record<string, number>>({});
+  private readonly loadedReplyHistory = new Set<string>();
+  readonly dismissedReply = signal(0);
+  readonly replyMark = computed(() =>
+    Math.max(
+      0,
+      ...this.events()
+        .filter((e) => e.SreKind === 'ai_reply' || e.SreKind === 'ai_error')
+        .map((e) => Number(e.SreSeq) || 0),
+    ),
+  );
+  readonly unseenReplies = computed(() =>
+    unseenAssistCount(this.events(), this.seenReplies()[this.selected()] ?? 0),
+  );
+
+  setPhoneTab(tab: PhoneTab) {
+    this.phoneTab.set(tab);
+    this.saveUi({ phoneTab: tab });
+  }
+  setTextScale(value: number) {
+    const scale = clampTextScale(value);
+    this.textScale.set(scale);
+    this.saveUi({ textScale: scale });
+  }
   private readonly terminalRef = viewChild(SupportRemoteTerminalComponent);
   /** Last assistant event seen per session: a newer one keeps the device terminal from idling. */
   private assistMark = { session: '', seq: 0 };
@@ -1219,6 +1489,48 @@ export class SupportRemoteConsolePage {
     });
     const saved = this.ui();
     this.assistantOpen.set(saved.assistant === true);
+    this.phoneTab.set(phoneTabDefault(saved));
+    this.textScale.set(clampTextScale(saved.textScale ?? 100));
+    const phoneMedia =
+      typeof matchMedia === 'function' ? matchMedia('(max-width: 599.98px)') : null;
+    if (phoneMedia) {
+      this.phone.set(phoneMedia.matches);
+      const changed = (event: MediaQueryListEvent) => this.phone.set(event.matches);
+      phoneMedia.addEventListener('change', changed);
+      this.destroyRef.onDestroy(() => phoneMedia.removeEventListener('change', changed));
+    }
+    const viewport = window.visualViewport;
+    if (viewport) {
+      const resized = () => {
+        this.phoneHeight.set(viewport.height);
+        this.phoneTop.set(viewport.offsetTop);
+      };
+      resized();
+      viewport.addEventListener('resize', resized);
+      viewport.addEventListener('scroll', resized);
+      this.destroyRef.onDestroy(() => {
+        viewport.removeEventListener('resize', resized);
+        viewport.removeEventListener('scroll', resized);
+      });
+    }
+    effect(() => {
+      document.documentElement.classList.toggle(
+        'remote-phone-active',
+        this.phone() && !!this.session(),
+      );
+    });
+    this.destroyRef.onDestroy(() =>
+      document.documentElement.classList.remove('remote-phone-active'),
+    );
+    effect(() => {
+      const uuid = this.selected();
+      const mark = this.replyMark();
+      if (this.phone() ? this.phoneTab() === 'assistant' : this.assistantOpen()) {
+        untracked(() =>
+          this.seenReplies.update((seen) => ({ ...seen, [uuid]: Math.max(seen[uuid] ?? 0, mark) })),
+        );
+      }
+    });
     this.assistantWidth.set(
       clampNumber(
         saved.assistantWidth,
@@ -1292,6 +1604,8 @@ export class SupportRemoteConsolePage {
         devices: raw.devices && typeof raw.devices === 'object' ? raw.devices : {},
         extra: Array.isArray(raw.extra) ? raw.extra.map(text) : [],
         assistant: raw.assistant === true,
+        phoneTab: phoneTabDefault(raw),
+        textScale: clampTextScale(raw.textScale ?? 100),
         assistantWidth: Number(raw.assistantWidth) || undefined,
         assistantHeight: Number(raw.assistantHeight) || undefined,
         assistantFocus: raw.assistantFocus === true,
@@ -1392,6 +1706,7 @@ export class SupportRemoteConsolePage {
     this.feed?.stop();
     this.feed = null;
     this.events.set([]);
+    this.dismissedReply.set(0);
     this.activeDevice.set('');
     if (!uuid) {
       this.detail.set(null);
@@ -1415,6 +1730,11 @@ export class SupportRemoteConsolePage {
       // the feed below still delivers what follows
     }
     if (this.stale(ticket)) return;
+    // Loading history is not a new reply; retain the mark when revisiting this session.
+    if (!this.loadedReplyHistory.has(uuid)) {
+      this.seenReplies.update((seen) => ({ ...seen, [uuid]: lastSeq(all) }));
+      this.loadedReplyHistory.add(uuid);
+    }
     this.events.set(all);
     this.startFeed(uuid, lastSeq(all));
     // The technician lands on a terminal: the one open last in this browser, else the first device
@@ -1613,6 +1933,10 @@ export class SupportRemoteConsolePage {
   }
 
   toggleAssistant() {
+    if (this.phone()) {
+      this.setPhoneTab('assistant');
+      return;
+    }
     const open = !this.assistantOpen();
     this.assistantOpen.set(open);
     this.saveUi({ assistant: open });
@@ -1853,6 +2177,10 @@ export class SupportRemoteConsolePage {
     const deviceUUID = request ? request.deviceUUID : this.activeDevice();
     const device = this.devices().find((d) => text(d['NetworkDeviceNwdUUID']) === deviceUUID);
     if (!device || this.closed()) return;
+    if (this.phone() && request) {
+      this.openDevice(deviceUUID);
+      this.setPhoneTab('terminal');
+    }
     const result = await this.ask<boolean>(SupportRemoteRunDialogComponent, {
       sessionUUID: this.selected(),
       deviceUUID,
@@ -1864,7 +2192,7 @@ export class SupportRemoteConsolePage {
       params: request?.params,
     } satisfies RunRunbookData);
     if (result) {
-      if (!this.assistantOpen()) this.toggleAssistant();
+      if (!this.phone() && !this.assistantOpen()) this.toggleAssistant();
       this.scheduleDetail(this.selected());
     }
   }
@@ -1884,7 +2212,7 @@ export class SupportRemoteConsolePage {
       } satisfies RotateData,
     );
     if (result) {
-      if (!this.assistantOpen()) this.toggleAssistant();
+      if (!this.phone() && !this.assistantOpen()) this.toggleAssistant();
       this.scheduleDetail(this.selected());
     }
   }

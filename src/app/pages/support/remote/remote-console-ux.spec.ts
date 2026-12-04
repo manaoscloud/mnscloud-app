@@ -1,3 +1,10 @@
+import {
+  clampTextScale,
+  pinchScale,
+  ctrlSequence,
+  phoneTabDefault,
+  unseenAssistCount,
+} from './remote-console-ux';
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
@@ -151,5 +158,51 @@ describe('remote console: assistant panel layout', () => {
     scroll.scrollTop = 0;
     expect(scroll.scrollTop).toBe(0);
     host.remove();
+  });
+});
+
+describe('remote console: phone controls', () => {
+  it('clamps and rounds the shared text scale', () => {
+    expect(clampTextScale(NaN)).toBe(100);
+    expect(clampTextScale(undefined)).toBe(100);
+    expect(clampTextScale(84)).toBe(85);
+    expect(clampTextScale(151)).toBe(150);
+    expect(clampTextScale(112)).toBe(110);
+    expect(clampTextScale('118')).toBe(120);
+  });
+  it('scales a pinch from its original distance and handles invalid distances', () => {
+    expect(pinchScale(100, 100, 125)).toBe(125);
+    expect(pinchScale(100, 100, 500)).toBe(150);
+    expect(pinchScale(100, 100, 10)).toBe(85);
+    expect(pinchScale(110, 0, 100)).toBe(110);
+    expect(pinchScale(110, 100, NaN)).toBe(110);
+  });
+  it('maps printable control combinations without changing special sequences', () => {
+    expect(ctrlSequence('c')).toBe('\x03');
+    expect(ctrlSequence('C')).toBe('\x03');
+    expect(ctrlSequence('[')).toBe('\x1b');
+    expect(ctrlSequence('?')).toBeNull();
+    expect(ctrlSequence('ArrowUp')).toBeNull();
+    expect(ctrlSequence('')).toBeNull();
+  });
+  it('restores a valid phone tab before falling back to the assistant preference', () => {
+    for (const phoneTab of ['session', 'terminal', 'assistant'] as const) {
+      expect(phoneTabDefault({ phoneTab, assistant: true })).toBe(phoneTab);
+    }
+    expect(phoneTabDefault({ phoneTab: 'invalid', assistant: true })).toBe('assistant');
+    expect(phoneTabDefault({})).toBe('terminal');
+    expect(phoneTabDefault({ assistant: false })).toBe('terminal');
+  });
+  it('counts only newer replies and errors, regardless of event order', () => {
+    const events = [
+      { SreKind: 'ai_reply', SreSeq: 7 },
+      { SreKind: 'ai_error', SreSeq: '6' },
+      { SreKind: 'ai_reply', SreSeq: 5 },
+      { SreKind: 'ai_request', SreSeq: 8 },
+      { SreKind: 'ai_error', SreSeq: 'invalid' },
+    ];
+    expect(unseenAssistCount(events, 5)).toBe(2);
+    expect(unseenAssistCount(events, 7)).toBe(0);
+    expect(unseenAssistCount([], 0)).toBe(0);
   });
 });

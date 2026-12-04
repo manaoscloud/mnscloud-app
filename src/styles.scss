@@ -1892,3 +1892,9 @@ mns-toast-container:popover-open {
   z-index: 100000 !important;
 }
 
+/* A phone remote session owns its scroll containers; release the lock on navigation. */
+html.remote-phone-active,
+html.remote-phone-active body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}

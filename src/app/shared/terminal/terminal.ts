@@ -1,4 +1,13 @@
-import { Component, DestroyRef, ElementRef, inject, input, output, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 
 import type { FitAddon } from '@xterm/addon-fit';
 import type { Terminal } from '@xterm/xterm';
@@ -61,6 +70,8 @@ export function terminalNoticeMessage(notice: TerminalNotice): string {
   template: `<div class="screen" #screen></div>`,
 })
 export class TerminalComponent {
+  /** Font size in percent of the 14px base (remote console text size). */
+  readonly fontScale = input(100);
   /** Largest paste in UTF-8 bytes. */
   readonly pasteLimit = input(TERMINAL_PASTE_LIMIT_BYTES);
   /** Typed or pasted data, already in terminal form (CR line ends, bracketed when enabled). */
@@ -79,6 +90,13 @@ export class TerminalComponent {
   private destroyed = false;
 
   constructor() {
+    effect(() => {
+      const size = Math.round((14 * this.fontScale()) / 100);
+      if (this.terminal) {
+        this.terminal.options.fontSize = size;
+        this.fit();
+      }
+    });
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       this.teardown?.();
@@ -150,7 +168,7 @@ export class TerminalComponent {
     const host = this.screen().nativeElement;
     const terminal = new Terminal({
       cursorBlink: true,
-      fontSize: 14,
+      fontSize: Math.round((14 * this.fontScale()) / 100),
       convertEol: false,
       scrollback: 5000,
       rightClickSelectsWord: false,
