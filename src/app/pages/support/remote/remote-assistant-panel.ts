@@ -1,3 +1,6 @@
+import { ClipboardModule } from '@angular/cdk/clipboard';
+import { pinchScale } from './remote-console-ux';
+import { RemoteTextSizeComponent } from './remote-text-size';
 import { REMOTE_CONTEXT } from './remote-context';
 import {
   Component,
@@ -101,7 +104,10 @@ export type RunbookRequest = {
   selector: 'mns-support-remote-assistant',
   providers: [RemoteAssistService, RemoteRunbookService],
   standalone: true,
+  host: { '[class.compact]': 'compact()', '[style.--assist-text-scale]': 'textScale()' },
   imports: [
+    ClipboardModule,
+    RemoteTextSizeComponent,
     FormsModule,
     MatButtonModule,
     MatButtonToggleModule,
@@ -122,6 +128,7 @@ export type RunbookRequest = {
         min-height: 0;
         min-width: 0;
         height: 100%;
+        overscroll-behavior: contain;
       }
       /* Only the chat scrolls: the head, the mode switch and the composer keep their size while the
          conversation grows (a flex column shrinks every child by default). */
@@ -453,12 +460,85 @@ export type RunbookRequest = {
         text-align: center;
         font-size: 0.875rem;
       }
+      :host.compact .chat:has(> .start:only-child) {
+        flex: 1;
+      }
+      :host.compact .start {
+        flex: 1;
+        justify-content: center;
+      }
+      .head[hidden] {
+        display: none;
+      }
+      .scroll {
+        touch-action: pan-y;
+        overscroll-behavior: contain;
+        font-size: calc(0.9375rem * var(--assist-text-scale, 100) / 100);
+      }
+      .scroll .meta,
+      .scroll .notice,
+      .scroll .thinking,
+      .scroll .cmd,
+      .scroll .safe,
+      .scroll code,
+      .scroll pre {
+        font-size: 0.93em;
+      }
+      .scroll .when {
+        font-size: 0.75em;
+      }
+      textarea[mnsComposerInput] {
+        font-size: 16px;
+        line-height: 24px;
+        min-height: 48px;
+        max-height: 138px;
+      }
+      :host.compact > :not(.scroll-wrap):not(.head) {
+        margin-left: 16px;
+        margin-right: 16px;
+      }
+      :host.compact .scroll {
+        padding: 12px 16px;
+      }
+      :host.compact .mode {
+        --mat-button-toggle-height: 36px;
+      }
+      :host.compact > .meta {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 12px;
+      }
+      :host.compact .compact-suggestions {
+        width: auto;
+        flex-direction: row;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        scrollbar-width: none;
+        overscroll-behavior: contain;
+      }
+      .compact-suggestions::-webkit-scrollbar {
+        display: none;
+      }
+      .compact-suggestions .suggestion {
+        flex: none;
+        white-space: nowrap;
+        scroll-snap-align: start;
+        min-height: 48px;
+      }
+      :host.compact .mns-composer {
+        margin-top: auto;
+      }
+      :host.compact .mns-composer-foot {
+        display: none;
+      }
     `,
   ],
   template: `
-    <div class="head">
+    <div class="head" [hidden]="compact()">
       <h2><mat-icon>auto_awesome</mat-icon>{{ 'support.remote.ai.title' | transloco }}</h2>
       <span class="head-end">
+        <mns-remote-text-size [value]="textScale()" (valueChange)="textScaleChange.emit($event)" />
         @if (mode() === 'runbook' || !technician() || closed()) {
           <span class="status-pill status-chip chip-skipped">{{
             'support.remote.ai.mode.' + mode() | transloco
@@ -565,11 +645,32 @@ export type RunbookRequest = {
                     proposal.SrpCommands.length
                   }})
                 </summary>
+                <button
+                  mat-button
+                  type="button"
+                  [cdkCopyToClipboard]="proposal.SrpCommands.join('\\n')"
+                >
+                  <mat-icon>content_copy</mat-icon>{{ 'support.remote.copy' | transloco }}
+                </button>
                 <pre data-report-mask>{{ proposal.SrpCommands.join('\\n') }}</pre>
                 <div class="meta">{{ 'support.remote.proposal.verify' | transloco }}</div>
+                <button
+                  mat-button
+                  type="button"
+                  [cdkCopyToClipboard]="proposal.SrpVerify.join('\\n')"
+                >
+                  <mat-icon>content_copy</mat-icon>{{ 'support.remote.copy' | transloco }}
+                </button>
                 <pre data-report-mask>{{ proposal.SrpVerify.join('\\n') }}</pre>
                 @if (proposal.SrpRollback.length) {
                   <div class="meta">{{ 'support.remote.proposal.rollback' | transloco }}</div>
+                  <button
+                    mat-button
+                    type="button"
+                    [cdkCopyToClipboard]="proposal.SrpRollback.join('\\n')"
+                  >
+                    <mat-icon>content_copy</mat-icon>{{ 'support.remote.copy' | transloco }}
+                  </button>
                   <pre data-report-mask>{{ proposal.SrpRollback.join('\\n') }}</pre>
                 }
               </details>
@@ -780,7 +881,18 @@ export type RunbookRequest = {
       </details>
     }
     <div class="scroll-wrap">
-      <div class="scroll" #scroll (scroll)="onScroll()">
+      <div
+        class="scroll"
+        #scroll
+        (scroll)="onScroll()"
+        (pointerdown)="pinchStart($event)"
+        (pointermove)="pinchMove($event)"
+        (pointerup)="pinchEnd($event)"
+        (pointercancel)="pinchEnd($event)"
+        (lostpointercapture)="pinchEnd($event)"
+        (gesturestart)="gestureStart($event)"
+        (gesturechange)="gestureChange($event)"
+      >
         <div class="chat" aria-live="polite">
           @if (!entries().length && !thinking()) {
             <div class="start">
@@ -789,7 +901,7 @@ export type RunbookRequest = {
                 (canAssist() ? 'support.remote.ai.empty' : 'support.remote.ai.emptyReadOnly')
                   | transloco
               }}</span>
-              @if (canAssist() && !closed()) {
+              @if (!compact() && canAssist() && !closed()) {
                 <div class="suggestions">
                   @for (key of suggestions; track key) {
                     <button type="button" class="suggestion" (click)="suggest(key)">
@@ -938,6 +1050,15 @@ export type RunbookRequest = {
       }
     </div>
     @if (canAssist() && !closed()) {
+      @if (compact()) {
+        <div class="suggestions compact-suggestions">
+          @for (key of suggestions; track key) {
+            <button type="button" class="suggestion" (click)="suggest(key)">
+              {{ key | transloco }}
+            </button>
+          }
+        </div>
+      }
       <div class="mns-composer">
         <label class="mns-composer-label" [for]="'remote-ai-' + sessionUUID()">{{
           'support.remote.ai.question' | transloco
@@ -993,6 +1114,14 @@ export type RunbookRequest = {
         @for (command of entry.commands; track $index) {
           <div class="cmd" data-report-mask>
             $ {{ command.command }}
+            <button
+              mat-icon-button
+              type="button"
+              [cdkCopyToClipboard]="command.command"
+              [attr.aria-label]="'support.remote.copy' | transloco"
+            >
+              <mat-icon>content_copy</mat-icon>
+            </button>
             <span class="meta"
               >[{{ command.class }}
               @if (command.exitCode !== null) {
@@ -1007,6 +1136,9 @@ export type RunbookRequest = {
           @if (command.hidden) {
             <div class="meta">{{ 'support.remote.ai.exec.hidden' | transloco }}</div>
           } @else if (command.output) {
+            <button mat-button type="button" [cdkCopyToClipboard]="command.output">
+              <mat-icon>content_copy</mat-icon>{{ 'support.remote.copy' | transloco }}
+            </button>
             <pre data-report-mask>{{ command.output }}</pre>
           }
           @if (command.truncated) {
@@ -1037,6 +1169,50 @@ export type RunbookRequest = {
   `,
 })
 export class SupportRemoteAssistantComponent {
+  readonly compact = input(false);
+  readonly textScale = input(100);
+  readonly textScaleChange = output<number>();
+  private readonly touches = new Map<number, { x: number; y: number }>();
+  private pinchDistance = 0;
+  private pinchInitialScale = 100;
+  private distance() {
+    const [a, b] = [...this.touches.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  }
+  pinchStart(event: PointerEvent) {
+    if (event.pointerType !== 'touch' || this.touches.size >= 2) return;
+    this.touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (this.touches.size === 2) {
+      for (const id of this.touches.keys())
+        (event.currentTarget as HTMLElement).setPointerCapture(id);
+      this.pinchDistance = this.distance();
+      this.pinchInitialScale = this.textScale();
+    }
+  }
+  pinchMove(event: PointerEvent) {
+    if (!this.touches.has(event.pointerId)) return;
+    this.touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (this.touches.size !== 2) return;
+    event.preventDefault();
+    const scale = pinchScale(this.pinchInitialScale, this.pinchDistance, this.distance());
+    if (scale !== this.textScale()) this.textScaleChange.emit(scale);
+  }
+  pinchEnd(event: PointerEvent) {
+    this.touches.delete(event.pointerId);
+  }
+  /** iOS Safari zooms the page on its own gesture events even with touch-action: scale the text instead. */
+  private gestureInitialScale = 100;
+  gestureStart(event: Event) {
+    event.preventDefault();
+    this.gestureInitialScale = this.textScale();
+  }
+  gestureChange(event: Event) {
+    event.preventDefault();
+    const ratio = Number((event as Event & { scale?: number }).scale);
+    if (!Number.isFinite(ratio) || this.touches.size === 2) return;
+    const scale = pinchScale(this.gestureInitialScale, 1, ratio);
+    if (scale !== this.textScale()) this.textScaleChange.emit(scale);
+  }
   readonly context = inject(REMOTE_CONTEXT);
   readonly sessionUUID = input.required<string>();
   readonly session = input<RemoteRecord | null>(null);

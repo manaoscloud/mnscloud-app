@@ -1,3 +1,4 @@
+import { ctrlSequence } from './remote-console-ux';
 import { REMOTE_CONTEXT } from './remote-context';
 import { Component, DestroyRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -41,6 +42,22 @@ export const REATTACH_CODES: ReadonlySet<number> = new Set([1006, 4500, 4504]);
         gap: 8px;
         min-height: 0;
         flex: 1 1 auto;
+      }
+      .keys-bar {
+        display: flex;
+        overflow-x: auto;
+        flex: none;
+        overscroll-behavior: contain;
+        gap: 4px;
+      }
+      .keys-bar button {
+        min-width: 48px;
+        min-height: 48px;
+        flex: none;
+      }
+      .keys-bar [aria-pressed='true'] {
+        background: var(--mat-sys-color-primary-container);
+        color: var(--mat-sys-color-on-primary-container);
       }
       .bar {
         display: flex;
@@ -181,13 +198,53 @@ export const REATTACH_CODES: ReadonlySet<number> = new Set([1006, 4500, 4504]);
     }
     <mns-terminal
       (ready)="terminalReady($event)"
-      (terminalInput)="channel.input($event)"
+      [fontScale]="fontScale()"
+      [style.min-height]="keysBar() ? '0' : null"
+      (terminalInput)="sendInput($event)"
       (resized)="channel.resize($event)"
       (notice)="terminalNotice($event)"
     />
+    @if (keysBar()) {
+      <div class="keys-bar">
+        @for (key of keys; track key.id) {
+          <button
+            mat-button
+            type="button"
+            [disabled]="channel.readOnly()"
+            (pointerdown)="$event.preventDefault()"
+            [attr.aria-pressed]="key.id === 'ctrl' ? ctrlArmed() : null"
+            (click)="key.id === 'ctrl' ? ctrlArmed.set(!ctrlArmed()) : sendInput(key.value)"
+          >
+            {{ 'support.remote.keys.' + key.id | transloco }}
+          </button>
+        }
+      </div>
+    }
   `,
 })
 export class SupportRemoteTerminalComponent {
+  readonly fontScale = input(100);
+  readonly keysBar = input(false);
+  readonly ctrlArmed = signal(false);
+  readonly keys = [
+    { id: 'esc', value: '\x1b' },
+    { id: 'tab', value: '\t' },
+    { id: 'ctrl', value: '' },
+    { id: 'up', value: '\x1b[A' },
+    { id: 'down', value: '\x1b[B' },
+    { id: 'left', value: '\x1b[D' },
+    { id: 'right', value: '\x1b[C' },
+    { id: 'pipe', value: '|' },
+    { id: 'question', value: '?' },
+    { id: 'c', value: 'c' },
+  ];
+  sendInput(value: string) {
+    if (this.ctrlArmed() && value.length === 1 && value.charCodeAt(0) >= 32) {
+      this.ctrlArmed.set(false);
+      value = ctrlSequence(value) ?? value;
+    }
+    this.channel.input(value);
+  }
   readonly context = inject(REMOTE_CONTEXT);
   readonly sessionUUID = input.required<string>();
   readonly deviceUUID = input.required<string>();
