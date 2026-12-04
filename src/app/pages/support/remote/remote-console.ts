@@ -2213,7 +2213,9 @@ export class SupportRemoteConsolePage {
       confirm: 'support.remote.action.closeConfirm',
       text: { label: 'support.remote.field.summary', required: true, max: 4000 },
       // Draft from the AI copilot; the technician reviews it before closing.
-      aiSummary: this.canAssist() ? (language) => this.assist.summary(this.selected(), language) : undefined,
+      aiSummary: this.canAssist()
+        ? (language) => this.assist.summary(this.selected(), language)
+        : undefined,
     });
     if (!result) return;
     await this.api.post(`${this.context.base}/sessions/${this.selected()}/close`, {

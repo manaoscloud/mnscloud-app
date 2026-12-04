@@ -8,7 +8,7 @@ import { SnackbarService } from '../../../services/snackbar.service';
 import { ReportProblemButtonComponent } from '../../../shared/support-report-dialog/report-problem-button';
 import { PromptData, SupportRemotePromptDialogComponent } from './remote-dialogs';
 
- describe('remote summary language dialog', () => {
+describe('remote summary language dialog', () => {
   const language = signal<AppLanguage>('pt-BR');
   let aiSummary: jasmine.Spy;
   let close: jasmine.Spy;
@@ -18,20 +18,36 @@ import { PromptData, SupportRemotePromptDialogComponent } from './remote-dialogs
     language.set('pt-BR');
     aiSummary = jasmine.createSpy('aiSummary').and.resolveTo('Rascunho');
     close = jasmine.createSpy('close');
-    data = { title: 'Title', confirm: 'Close', text: { label: 'Summary', required: true, max: 4000 }, aiSummary };
+    data = {
+      title: 'Title',
+      confirm: 'Close',
+      text: { label: 'Summary', required: true, max: 4000 },
+      aiSummary,
+    };
     TestBed.configureTestingModule({
-      imports: [SupportRemotePromptDialogComponent, TranslocoTestingModule.forRoot({
-        langs: { 'pt-BR': {
-          'support.remote.ai.summaryLanguageSystem': 'Sistema ({{language}})',
-          'support.remote.ai.summaryLanguage': 'Idioma do resumo',
-          'support.remote.ai.summaryGeneratedIn': 'Rascunho gerado pela IA em {{language}}. Revise antes de encerrar.',
-          'support.remote.ai.summaryLanguageChanged': 'O resumo atual está em {{from}}.',
-          'support.remote.ai.summaryRegenerate': 'Gerar de novo em {{to}}',
-        } },
-        translocoConfig: { availableLangs: ['pt-BR'], defaultLang: 'pt-BR', missingHandler: { logMissingKey: false } },
-        preloadLangs: true,
-      })],
-      providers: [provideZonelessChangeDetection(),
+      imports: [
+        SupportRemotePromptDialogComponent,
+        TranslocoTestingModule.forRoot({
+          langs: {
+            'pt-BR': {
+              'support.remote.ai.summaryLanguageSystem': 'Sistema ({{language}})',
+              'support.remote.ai.summaryLanguage': 'Idioma do resumo',
+              'support.remote.ai.summaryGeneratedIn':
+                'Rascunho gerado pela IA em {{language}}. Revise antes de encerrar.',
+              'support.remote.ai.summaryLanguageChanged': 'O resumo atual está em {{from}}.',
+              'support.remote.ai.summaryRegenerate': 'Gerar de novo em {{to}}',
+            },
+          },
+          translocoConfig: {
+            availableLangs: ['pt-BR'],
+            defaultLang: 'pt-BR',
+            missingHandler: { logMissingKey: false },
+          },
+          preloadLangs: true,
+        }),
+      ],
+      providers: [
+        provideZonelessChangeDetection(),
         { provide: MAT_DIALOG_DATA, useValue: data },
         { provide: MatDialogRef, useValue: { close } },
         { provide: AppI18nService, useValue: { language } },
@@ -53,7 +69,9 @@ import { PromptData, SupportRemotePromptDialogComponent } from './remote-dialogs
 
   it('defaults to the app language and returns it without AI', async () => {
     const fixture = await open();
-    expect(fixture.nativeElement.querySelector('.summary-language').textContent).toContain('Sistema (Português)');
+    expect(fixture.nativeElement.querySelector('.summary-language').textContent).toContain(
+      'Sistema (Português)',
+    );
     await fixture.componentInstance.generate();
     expect(aiSummary).toHaveBeenCalledWith('pt-BR');
     fixture.componentInstance.submit();
@@ -75,12 +93,16 @@ import { PromptData, SupportRemotePromptDialogComponent } from './remote-dialogs
     fixture.nativeElement.querySelector('.summary-language').click();
     await fixture.whenStable();
     const overlay = TestBed.inject(OverlayContainer).getContainerElement();
-    const options = Array.from(overlay.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]'));
+    const options = Array.from(
+      overlay.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]'),
+    );
     expect(options[0].getAttribute('aria-checked')).toBe('true');
-    options.find(item => item.textContent?.trim() === 'English')!.click();
+    options.find((item) => item.textContent?.trim() === 'English')!.click();
     await fixture.whenStable();
     expect(fixture.componentInstance.body()).toBe('Rascunho');
-    expect(fixture.nativeElement.querySelector('.summary-language-manual').textContent).toContain('English');
+    expect(fixture.nativeElement.querySelector('.summary-language-manual').textContent).toContain(
+      'English',
+    );
     const warning = fixture.nativeElement.querySelector('.summary-language-warning');
     expect(warning.textContent).toContain('O resumo atual está em Português.');
     expect(warning.textContent).toContain('Gerar de novo em English');
@@ -90,7 +112,9 @@ import { PromptData, SupportRemotePromptDialogComponent } from './remote-dialogs
     expect(aiSummary).toHaveBeenCalledWith('en-US');
     expect(fixture.componentInstance.body()).toBe('New draft');
     expect(fixture.nativeElement.querySelector('.summary-language-warning')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.summary-generated').textContent).toContain('English');
+    expect(fixture.nativeElement.querySelector('.summary-generated').textContent).toContain(
+      'English',
+    );
     fixture.componentInstance.submit();
     expect(close).toHaveBeenCalledWith({ uuid: '', text: 'New draft', language: 'en-US' });
     fixture.destroy();
@@ -99,7 +123,11 @@ import { PromptData, SupportRemotePromptDialogComponent } from './remote-dialogs
 
   it('disables the chip during generation and records the language at request time', async () => {
     let resolve!: (value: string) => void;
-    aiSummary.and.returnValue(new Promise<string>(done => { resolve = done; }));
+    aiSummary.and.returnValue(
+      new Promise<string>((done) => {
+        resolve = done;
+      }),
+    );
     const fixture = await open();
     const pending = fixture.componentInstance.generate();
     await fixture.whenStable();

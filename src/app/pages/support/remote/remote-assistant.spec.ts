@@ -130,14 +130,20 @@ for (const platform of [false, true]) {
     for (const language of ['pt-BR', 'en-US', 'es-ES'] as SummaryLanguage[]) {
       it(`posts the selected ${language} language`, async () => {
         const post = jasmine.createSpy('post').and.resolveTo({ summary: ' Draft ' });
-        TestBed.configureTestingModule({ providers: [RemoteAssistService,
-          { provide: ApiService, useValue: { post } },
-          { provide: REMOTE_CONTEXT, useValue: remoteContext(platform) },
-        ] });
-        expect(await TestBed.inject(RemoteAssistService).summary('session-a', language)).toBe('Draft');
+        TestBed.configureTestingModule({
+          providers: [
+            RemoteAssistService,
+            { provide: ApiService, useValue: { post } },
+            { provide: REMOTE_CONTEXT, useValue: remoteContext(platform) },
+          ],
+        });
+        expect(await TestBed.inject(RemoteAssistService).summary('session-a', language)).toBe(
+          'Draft',
+        );
         expect(post).toHaveBeenCalledOnceWith(
           `${remoteContext(platform).base}/sessions/session-a/assist/summary`,
-          { language }, { silent: true },
+          { language },
+          { silent: true },
         );
       });
     }

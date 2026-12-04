@@ -1,6 +1,6 @@
 import { AppI18nService } from '../../../services/app-i18n.service';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatDividerModule } from '@angular/material/divider';
+import { MNS_MENU } from '../../../shared/menu/mns-menu';
 import { MnsSearchSelectFieldComponent } from '../../../shared/forms/mns-search-select-field/mns-search-select-field';
 import { REMOTE_CONTEXT, REMOTE_DIALOG_CONTEXT, RemoteLaunch, canRemote } from './remote-context';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -200,17 +200,36 @@ export type PromptResult = { uuid: string; text: string; language: SummaryLangua
     MatIconModule,
     MatInputModule,
     MatMenuModule,
-    MatDividerModule,
+    ...MNS_MENU,
     RemoteLookupComponent,
     ReportProblemButtonComponent,
     TranslocoPipe,
   ],
-  styles: [DIALOG_STYLES, `
-    .summary-actions, .summary-language-warning { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .summary-language-manual, .summary-language-warning { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
-    .summary-language-warning { padding: 8px; border-radius: 8px; }
-    .summary-generated { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); }
-  `],
+  styles: [
+    DIALOG_STYLES,
+    `
+      .summary-actions,
+      .summary-language-warning {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .summary-language-manual,
+      .summary-language-warning {
+        background: var(--mat-sys-tertiary-container);
+        color: var(--mat-sys-on-tertiary-container);
+      }
+      .summary-language-warning {
+        padding: 8px;
+        border-radius: 8px;
+      }
+      .summary-generated {
+        color: var(--mat-sys-on-surface-variant);
+        font: var(--mat-sys-body-small);
+      }
+    `,
+  ],
   template: `
     <div class="crud-dialog">
       <header class="dialog-header">
@@ -266,39 +285,80 @@ export type PromptResult = { uuid: string; text: string; language: SummaryLangua
                       ) | transloco
                     }}
                   </button>
-                  <button mat-stroked-button type="button" class="summary-language"
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    class="summary-language"
                     [class.summary-language-manual]="languageChoice() !== 'system'"
-                    [matMenuTriggerFor]="languageMenu" [disabled]="generating()"
-                    [attr.aria-label]="'support.remote.ai.summaryLanguage' | transloco">
+                    [matMenuTriggerFor]="languageMenu"
+                    [disabled]="generating()"
+                    [attr.aria-label]="'support.remote.ai.summaryLanguage' | transloco"
+                  >
                     <mat-icon>translate</mat-icon>
                     @if (languageChoice() === 'system') {
-                      {{ 'support.remote.ai.summaryLanguageSystem' | transloco: { language: languageNames[appLanguage()] } }}
-                    } @else { {{ languageNames[resolvedLanguage()] }} }
+                      {{
+                        'support.remote.ai.summaryLanguageSystem'
+                          | transloco: { language: languageNames[appLanguage()] }
+                      }}
+                    } @else {
+                      {{ languageNames[resolvedLanguage()] }}
+                    }
                     <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
                   </button>
-                  <mat-menu #languageMenu="matMenu">
-                    <button mat-menu-item type="button" role="menuitemradio"
-                      [attr.aria-checked]="languageChoice() === 'system'" (click)="languageChoice.set('system')">
-                      @if (languageChoice() === 'system') { <mat-icon>check</mat-icon> }
-                      {{ 'support.remote.ai.summaryLanguageSystem' | transloco: { language: languageNames[appLanguage()] } }}
+                  <mat-menu #languageMenu="matMenu" class="mns-menu mns-menu-compact">
+                    <mns-menu-title>{{
+                      'support.remote.ai.summaryLanguage' | transloco
+                    }}</mns-menu-title>
+                    <button
+                      mat-menu-item
+                      mnsMenuItem
+                      type="button"
+                      selection="radio"
+                      [checked]="languageChoice() === 'system'"
+                      (click)="languageChoice.set('system')"
+                    >
+                      <mns-menu-label>{{
+                        'support.remote.ai.summaryLanguageSystem'
+                          | transloco: { language: languageNames[appLanguage()] }
+                      }}</mns-menu-label>
                     </button>
-                    <mat-divider />
                     @for (option of languageOptions; track option.code) {
-                      <button mat-menu-item type="button" role="menuitemradio"
-                        [attr.aria-checked]="languageChoice() === option.code" (click)="languageChoice.set(option.code)">
-                        @if (languageChoice() === option.code) { <mat-icon>check</mat-icon> }
-                        {{ option.nativeName }}
+                      <button
+                        mat-menu-item
+                        mnsMenuItem
+                        type="button"
+                        selection="radio"
+                        [checked]="languageChoice() === option.code"
+                        (click)="languageChoice.set(option.code)"
+                      >
+                        <mns-menu-label>{{ option.nativeName }}</mns-menu-label>
                       </button>
                     }
                   </mat-menu>
                 </div>
                 @if (generatedIn(); as language) {
-                  <p class="summary-generated">{{ 'support.remote.ai.summaryGeneratedIn' | transloco: { language: languageNames[language] } }}</p>
+                  <p class="summary-generated">
+                    {{
+                      'support.remote.ai.summaryGeneratedIn'
+                        | transloco: { language: languageNames[language] }
+                    }}
+                  </p>
                   @if (language !== resolvedLanguage()) {
                     <div class="summary-language-warning" role="status">
-                      <span>{{ 'support.remote.ai.summaryLanguageChanged' | transloco: { from: languageNames[language] } }}</span>
-                      <button mat-button type="button" [disabled]="generating()" (click)="generate()">
-                        {{ 'support.remote.ai.summaryRegenerate' | transloco: { to: languageNames[resolvedLanguage()] } }}
+                      <span>{{
+                        'support.remote.ai.summaryLanguageChanged'
+                          | transloco: { from: languageNames[language] }
+                      }}</span>
+                      <button
+                        mat-button
+                        type="button"
+                        [disabled]="generating()"
+                        (click)="generate()"
+                      >
+                        {{
+                          'support.remote.ai.summaryRegenerate'
+                            | transloco: { to: languageNames[resolvedLanguage()] }
+                        }}
                       </button>
                     </div>
                   }
@@ -356,8 +416,7 @@ export class SupportRemotePromptDialogComponent {
       if (summary) {
         this.body.set(summary.slice(0, this.data.text?.max ?? 4000));
         this.generatedIn.set(language);
-      }
-      else this.snack.error('support.remote.ai.summaryEmpty', 6000);
+      } else this.snack.error('support.remote.ai.summaryEmpty', 6000);
     } catch (error) {
       this.snack.error(assistRequestErrorKey(error) || 'support.remote.ai.summaryFailed', 6000);
     } finally {
@@ -369,6 +428,10 @@ export class SupportRemotePromptDialogComponent {
     this.touched.set(true);
     if (this.data.lookup && !this.uuid()) return;
     if (this.data.text?.required && !this.body().trim()) return;
-    this.ref.close({ uuid: this.uuid(), text: this.body().trim(), language: this.resolvedLanguage() });
+    this.ref.close({
+      uuid: this.uuid(),
+      text: this.body().trim(),
+      language: this.resolvedLanguage(),
+    });
   }
 }
