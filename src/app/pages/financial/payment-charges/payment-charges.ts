@@ -23,7 +23,7 @@ const money = (value: unknown): number => {
 };
 /** Paid amount that was not refunded yet. */
 const refundableAmount = (row: ConfigurableCrudRecord): number =>
-  Math.max(0, Math.round((money(row['PaidAmount']) - money(row['RefundedAmount'])) * 100) / 100);
+  Math.max(0, Math.round((money(row['PaidAmount']) - money(row['ReversedAmount'])) * 100) / 100);
 
 const refundForm = (row: ConfigurableCrudRecord): ConfigurableCrudConfig => {
   const remaining = refundableAmount(row);
@@ -73,7 +73,10 @@ export class PaymentChargeRefundDialog extends ConfigurableCrudCollectionDialog 
     const value = Number(payload['value']);
     const max = Number(this.formValues()['maxValue']);
     if (!Number.isFinite(value) || value <= 0 || (Number.isFinite(max) && value > max)) {
-      return this.rejectField('value', 'The refund amount must be greater than zero and not exceed the refundable amount.');
+      return this.rejectField(
+        'value',
+        'The refund amount must be greater than zero and not exceed the refundable amount.',
+      );
     }
     return true;
   }
@@ -268,7 +271,9 @@ export class FinancialPaymentChargePage extends ConfigurableCrudPageBase<Configu
 
   protected override openFormOnlyDialog(
     config: ConfigurableCrudConfig,
-    component?: Parameters<ConfigurableCrudPageBase<ConfigurableCrudRecord>['openFormOnlyDialog']>[1],
+    component?: Parameters<
+      ConfigurableCrudPageBase<ConfigurableCrudRecord>['openFormOnlyDialog']
+    >[1],
   ): Promise<void> {
     return super.openFormOnlyDialog(
       config,
