@@ -169,7 +169,11 @@ export class IspVendorPage extends ConfigurableCrudPageBase<ConfigurableCrudReco
     super.startCreate();
   }
 
-  override async startEdit(row: ConfigurableCrudRecord): Promise<void> {
+  override startEdit(row: ConfigurableCrudRecord): void {
+    void this.loadForEdit(row);
+  }
+
+  private async loadForEdit(row: ConfigurableCrudRecord): Promise<void> {
     if (!this.canEditRow(row)) return;
     const current = this.captureSaveContext();
     const context = this.parameters.contextKey();

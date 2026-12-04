@@ -801,13 +801,19 @@ test('tenant forms read canonical item before edit and system rows never request
       path,
       (node) => ts.isClassDeclaration(node) && node.name?.text === className,
     );
-    const method = found[0].members.find(
-      (node) => ts.isMethodDeclaration(node) && node.name.getText(source) === 'startEdit',
+    // startEdit stays void (base contract) and delegates to the async loader under test.
+    const methods = found[0].members.filter(
+      (node) =>
+        ts.isMethodDeclaration(node) &&
+        ['startEdit', 'loadForEdit'].includes(node.name.getText(source)),
     );
-    const js = ts.transpile(
-      `class Harness extends Base { ${method.getText(source).replace(/\boverride\s+/g, '')} }`,
-      { target: ts.ScriptTarget.ES2022 },
-    );
+    assert.equal(methods.length, 2);
+    const body = methods
+      .map((node) => node.getText(source).replace(/\b(override|private)\s+/g, ''))
+      .join('\n');
+    const js = ts.transpile(`class Harness extends Base { ${body} }`, {
+      target: ts.ScriptTarget.ES2022,
+    });
     const opened = [];
     const Harness = Function(
       'Base',
@@ -843,21 +849,21 @@ test('tenant forms read canonical item before edit and system rows never request
         return { data: { item: canonical } };
       },
     };
-    await h.startEdit({ ...row, [`Equipment${kind}Origin`]: 'system' });
+    await h.loadForEdit({ ...row, [`Equipment${kind}Origin`]: 'system' });
     assert.deepEqual(calls, []);
-    await h.startEdit(row);
+    await h.loadForEdit(row);
     assert.deepEqual(calls, [`${h.config.endpoint}/id`]);
     assert.deepEqual(opened, [{ ...canonical, [`Equipment${kind}Origin`]: 'tenant' }]);
     h.api.get = async () => {
       throw new Error('Failed');
     };
-    await h.startEdit(row);
+    await h.loadForEdit(row);
     assert.equal(opened.length, 1);
     h.api.get = async () => {
       h.editGeneration++;
       return { data: { item: canonical } };
     };
-    await h.startEdit(row);
+    await h.loadForEdit(row);
     assert.equal(opened.length, 1);
   }
 });
