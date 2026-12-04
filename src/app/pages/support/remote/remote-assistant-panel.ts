@@ -500,8 +500,16 @@ export type RunbookRequest = {
       :host.compact .scroll {
         padding: 12px 16px;
       }
-      :host.compact .mode {
+      :host.compact mat-button-toggle-group.mode {
         --mat-button-toggle-height: 36px;
+        --mat-button-toggle-selected-state-background-color: color-mix(
+          in srgb,
+          var(--mat-sys-color-primary) 14%,
+          transparent
+        );
+        --mat-button-toggle-selected-state-text-color: var(--mat-sys-color-on-surface);
+        width: auto;
+        box-sizing: border-box;
       }
       :host.compact > .meta {
         white-space: nowrap;

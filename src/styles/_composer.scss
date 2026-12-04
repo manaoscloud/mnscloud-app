@@ -226,3 +226,10 @@
 .mns-composer-action {
   margin-left: auto;
 }
+
+/* iOS zooms the whole page when a field under 16px gets focus: touch screens use 16px. */
+@media (pointer: coarse) {
+  .mns-composer-row textarea {
+    font-size: 16px;
+  }
+}

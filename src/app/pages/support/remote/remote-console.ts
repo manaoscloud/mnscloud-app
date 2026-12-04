@@ -816,9 +816,13 @@ const EVENT_ICONS: Record<string, string> = {
         height: 32px;
         border-radius: 16px;
       }
+      .phone-nav [aria-pressed='true'] {
+        color: var(--mat-sys-color-on-surface);
+        font-weight: 500;
+      }
       .phone-nav [aria-pressed='true'] .nav-pill {
-        background: var(--mat-sys-color-secondary-container);
-        color: var(--mat-sys-color-on-secondary-container);
+        background: color-mix(in srgb, var(--mat-sys-color-primary) 18%, transparent);
+        color: var(--mat-sys-color-primary);
       }
       .reply-count {
         position: absolute;
@@ -859,13 +863,11 @@ const EVENT_ICONS: Record<string, string> = {
           display: flex;
         }
       }
-      .phone-workspace .chips,
       .phone-workspace .device-actions {
         flex-wrap: nowrap;
         overflow-x: auto;
         flex-shrink: 0;
       }
-      .phone-workspace .chips > *,
       .phone-workspace .device-actions > * {
         flex-shrink: 0;
       }
