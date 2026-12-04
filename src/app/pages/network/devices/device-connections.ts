@@ -16,7 +16,7 @@ import {
 import { optionColumn, optionLabel } from '../network-options';
 
 /**
- * Console connections of a device (Rede › Equipamentos › Conexões): history, timeline, recording
+ * Console connections of a device (Rede › Inventário › Conexões): history, timeline, recording
  * and the "Testar acesso" result. Everything comes from `/network/connections*` (or the platform
  * twin): the API owns scope, states and the signed recording URLs.
  */

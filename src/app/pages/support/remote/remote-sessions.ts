@@ -170,7 +170,7 @@ export function remoteSessionsConfig(
   });
 }
 
-/** Support sessions that used a Network device (Rede › Equipamentos › Sessões de suporte). */
+/** Support sessions that used a Network device (Rede › Inventário › Sessões de suporte). */
 export function deviceSupportSessionsConfig(
   deviceUUID: string,
   platform = false,
