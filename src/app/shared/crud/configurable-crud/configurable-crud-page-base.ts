@@ -279,6 +279,11 @@ export type ConfigurableCrudField = {
      * target receives the item's value; values typed by the operator are never overwritten.
      */
     fill?: Readonly<Record<string, string>>;
+    /**
+     * On create only, a target still equal to its `initialValues` default counts as automatic and
+     * may receive the item's value; typed values and records being edited are never overwritten.
+     */
+    fillReplacesCreateDefault?: boolean;
     searchParam?: string;
     /** `false` when the endpoint ignores `search`: the lookup filters the loaded options locally. */
     searchEnabled?: boolean;
@@ -2656,7 +2661,11 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       const next = item[source];
       if (next === null || next === undefined || next === '') continue;
       const current = String(this.formValues()[target] ?? '');
-      if (current && current !== this.remoteFilledValues.get(target)) continue;
+      const createDefault =
+        lookup.fillReplacesCreateDefault &&
+        !this.editingRecord() &&
+        current === String(this.config.initialValues?.[target] ?? '');
+      if (current && !createDefault && current !== this.remoteFilledValues.get(target)) continue;
       this.remoteFilledValues.set(target, String(next));
       this.formValues.update((values) => ({ ...values, [target]: next }));
     }

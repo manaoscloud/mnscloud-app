@@ -88,8 +88,14 @@ export function tenantDeviceCatalogFields(): ConfigurableCrudField[] {
         endpoint: 'network/equipment-models?status=1',
         uuidField: 'EquipmentSelection',
         labelField: 'EquipmentModelName',
+        fill: { vendorType: 'SuggestedVendorType' },
+        fillReplacesCreateDefault: true,
         mapItem: (row) => ({
           ...row,
+          SuggestedVendorType:
+            row['EquipmentModelOrigin'] === 'system'
+              ? row['EquipmentModelDefaultVendorType']
+              : null,
           EquipmentSelection:
             row['EquipmentModelOrigin'] === 'system'
               ? `system:${row['EquipmentModelUUID']}`

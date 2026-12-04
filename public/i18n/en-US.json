@@ -17142,5 +17142,12 @@
   "A boleto is refunded in full. The payer receives a link to inform the bank account that will receive the refund.": "A boleto is refunded in full. The payer receives a link to inform the bank account that will receive the refund.",
   "Refund request link": "Refund request link",
   "Send this link to the payer. They will inform the bank account that receives the refund.": "Send this link to the payer. They will inform the bank account that receives the refund.",
-  "Copy link": "Copy link"
+  "Copy link": "Copy link",
+  "network.model.partNumber": "Part number",
+  "network.model.defaultVendorType": "Default adapter",
+  "network.model.endOfSale": "End of sale",
+  "network.model.endOfSupport": "End of support",
+  "network.model.discoveryAliases": "Discovery aliases",
+  "network.model.discoveryAliasesHelp": "One match string per line (up to 20 lines and 1000 characters).",
+  "network.model.eol": "EOL"
 }

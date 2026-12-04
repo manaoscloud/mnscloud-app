@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "507c50f1f079",
+  "version": "591740a7ff69",
   "language": "pt-BR",
   "entries": [
     {
@@ -11449,6 +11449,26 @@
         {
           "label": "TR-069",
           "help": ""
+        },
+        {
+          "label": "Número de peça",
+          "help": ""
+        },
+        {
+          "label": "Adaptador padrão",
+          "help": ""
+        },
+        {
+          "label": "Fim de venda",
+          "help": ""
+        },
+        {
+          "label": "Fim de suporte",
+          "help": ""
+        },
+        {
+          "label": "Identificadores de descoberta",
+          "help": "Um identificador por linha (até 20 linhas e 1000 caracteres)."
         },
         {
           "label": "Anotações",

@@ -36,6 +36,23 @@ export function equipmentColumns(kind: EquipmentKind): ConfigurableCrudColumn[] 
         t(isTenantEquipment(kind, row) ? 'network.equipment.tenant' : 'network.equipment.system'),
       chipClass: () => 'chip-queued',
     },
+    ...(kind === 'Model'
+      ? [
+          {
+            id: 'endOfSupport',
+            label: 'network.model.endOfSupport',
+            field: 'EquipmentModelEndOfSupport',
+            sortable: false,
+            kind: 'status' as const,
+            value: (row: ConfigurableCrudRecord, t: (key: string) => string) =>
+              equipmentModelEol(row)
+                ? t('network.model.eol')
+                : String(row['EquipmentModelEndOfSupport'] ?? '—'),
+            chipClass: (_value: unknown, row: ConfigurableCrudRecord) =>
+              equipmentModelEol(row) ? 'chip-failed' : 'chip-queued',
+          },
+        ]
+      : []),
     {
       id: 'visibility',
       sortable: false,
@@ -67,6 +84,16 @@ export function equipmentDetails(
         ? [{ label: 'Website', value: row['EquipmentVendorWebsite'] }]
         : [
             { label: 'Vendor', value: row['EquipmentVendorName'] },
+            ...[
+              'PartNumber',
+              'DefaultVendorType',
+              'EndOfSale',
+              'EndOfSupport',
+              'DiscoveryAliases',
+            ].map((field) => ({
+              label: `network.model.${field[0].toLowerCase()}${field.slice(1)}`,
+              value: row[`EquipmentModel${field}`] ?? row[`Icm${field}`],
+            })),
             {
               label: 'Type',
               value: `network.modelType.${row['EquipmentModelType']}`,
@@ -105,4 +132,11 @@ export function equipmentActions(
 /** These union endpoints order globally by name or origin, never just within the current page. */
 export function equipmentSort(field: string, direction: string): Readonly<Record<string, string>> {
   return { sort: field.endsWith('Origin') ? 'origin' : 'name', sortDirection: direction };
+}
+
+/** Date-only lifecycle values are compared with today's local calendar date. */
+export function equipmentModelEol(row: ConfigurableCrudRecord, today = new Date()): boolean {
+  const date = String(row['EquipmentModelEndOfSupport'] ?? '');
+  const localDay = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && date < localDay;
 }

@@ -2880,3 +2880,5 @@ for read projections with restricted global sorting. Defaults preserve existing 
 Remote lookups may adapt rows with `mapItem`, format translated `description`, retain a
 `selectedLabel(row)` and transform bound query values with `parameterValue`. Parent changes
 still clear dependent selections/search/page; raw page length is counted before client filters.
+
+Master model forms expose part number, API adapter, sale/support dates and newline-separated discovery aliases. Tenant system-model details read the catalog item for aliases; expired support dates show an EOL chip. Picking a system model fills an empty device adapter only, preserving any existing choice. Remote lookup `fillOnlyEmpty` opts out of replacing earlier automatic fills.
