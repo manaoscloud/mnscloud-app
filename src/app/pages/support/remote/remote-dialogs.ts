@@ -1,3 +1,6 @@
+import { AppI18nService } from '../../../services/app-i18n.service';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatDividerModule } from '@angular/material/divider';
 import { MnsSearchSelectFieldComponent } from '../../../shared/forms/mns-search-select-field/mns-search-select-field';
 import { REMOTE_CONTEXT, REMOTE_DIALOG_CONTEXT, RemoteLaunch, canRemote } from './remote-context';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -12,7 +15,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService } from '../../../services/auth.service';
 import { SnackbarService } from '../../../services/snackbar.service';
 import { ReportProblemButtonComponent } from '../../../shared/support-report-dialog/report-problem-button';
-import { assistRequestErrorKey } from './remote-assistant';
+import { SummaryLanguage, assistRequestErrorKey } from './remote-assistant';
 import { REMOTE_LEVELS, text } from './remote-session';
 import { remoteLookups, RemoteLookupComponent, RemoteLookupSpec } from './remote-lookup';
 
@@ -181,9 +184,9 @@ export type PromptData = {
   lookup?: { label: string; spec: RemoteLookupSpec; exclude?: readonly string[] };
   text?: { label: string; required: boolean; max: number };
   /** Draft of the text field by the AI copilot (close dialog); fills the field, never submits. */
-  aiSummary?: () => Promise<string>;
+  aiSummary?: (language: SummaryLanguage) => Promise<string>;
 };
-export type PromptResult = { uuid: string; text: string };
+export type PromptResult = { uuid: string; text: string; language: SummaryLanguage };
 
 /** One lookup and/or one text: transfer, add supervisor, add device, close with summary. */
 @Component({
@@ -196,11 +199,18 @@ export type PromptResult = { uuid: string; text: string };
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatMenuModule,
+    MatDividerModule,
     RemoteLookupComponent,
     ReportProblemButtonComponent,
     TranslocoPipe,
   ],
-  styles: [DIALOG_STYLES],
+  styles: [DIALOG_STYLES, `
+    .summary-actions, .summary-language-warning { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .summary-language-manual, .summary-language-warning { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
+    .summary-language-warning { padding: 8px; border-radius: 8px; }
+    .summary-generated { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); }
+  `],
   template: `
     <div class="crud-dialog">
       <header class="dialog-header">
@@ -241,7 +251,7 @@ export type PromptResult = { uuid: string; text: string };
                 }
               </mat-form-field>
               @if (data.aiSummary) {
-                <div>
+                <div class="summary-actions">
                   <button
                     mat-stroked-button
                     type="button"
@@ -256,7 +266,43 @@ export type PromptResult = { uuid: string; text: string };
                       ) | transloco
                     }}
                   </button>
+                  <button mat-stroked-button type="button" class="summary-language"
+                    [class.summary-language-manual]="languageChoice() !== 'system'"
+                    [matMenuTriggerFor]="languageMenu" [disabled]="generating()"
+                    [attr.aria-label]="'support.remote.ai.summaryLanguage' | transloco">
+                    <mat-icon>translate</mat-icon>
+                    @if (languageChoice() === 'system') {
+                      {{ 'support.remote.ai.summaryLanguageSystem' | transloco: { language: languageNames[appLanguage()] } }}
+                    } @else { {{ languageNames[resolvedLanguage()] }} }
+                    <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
+                  </button>
+                  <mat-menu #languageMenu="matMenu">
+                    <button mat-menu-item type="button" role="menuitemradio"
+                      [attr.aria-checked]="languageChoice() === 'system'" (click)="languageChoice.set('system')">
+                      @if (languageChoice() === 'system') { <mat-icon>check</mat-icon> }
+                      {{ 'support.remote.ai.summaryLanguageSystem' | transloco: { language: languageNames[appLanguage()] } }}
+                    </button>
+                    <mat-divider />
+                    @for (option of languageOptions; track option.code) {
+                      <button mat-menu-item type="button" role="menuitemradio"
+                        [attr.aria-checked]="languageChoice() === option.code" (click)="languageChoice.set(option.code)">
+                        @if (languageChoice() === option.code) { <mat-icon>check</mat-icon> }
+                        {{ option.nativeName }}
+                      </button>
+                    }
+                  </mat-menu>
                 </div>
+                @if (generatedIn(); as language) {
+                  <p class="summary-generated">{{ 'support.remote.ai.summaryGeneratedIn' | transloco: { language: languageNames[language] } }}</p>
+                  @if (language !== resolvedLanguage()) {
+                    <div class="summary-language-warning" role="status">
+                      <span>{{ 'support.remote.ai.summaryLanguageChanged' | transloco: { from: languageNames[language] } }}</span>
+                      <button mat-button type="button" [disabled]="generating()" (click)="generate()">
+                        {{ 'support.remote.ai.summaryRegenerate' | transloco: { to: languageNames[resolvedLanguage()] } }}
+                      </button>
+                    </div>
+                  }
+                }
               }
             }
           </div>
@@ -285,15 +331,32 @@ export class SupportRemotePromptDialogComponent {
   readonly body = signal('');
   readonly touched = signal(false);
   readonly generating = signal(false);
+  readonly appLanguage = inject(AppI18nService).language;
+  readonly languageChoice = signal<'system' | SummaryLanguage>('system');
+  readonly resolvedLanguage = computed(() => {
+    const choice = this.languageChoice();
+    return !this.data.aiSummary || choice === 'system' ? this.appLanguage() : choice;
+  });
+  readonly generatedIn = signal<SummaryLanguage | null>(null);
+  readonly languageNames = { 'pt-BR': 'Português', 'en-US': 'English', 'es-ES': 'Español' };
+  readonly languageOptions: { code: SummaryLanguage; nativeName: string }[] = [
+    { code: 'pt-BR', nativeName: 'Português (Brasil)' },
+    { code: 'en-US', nativeName: 'English' },
+    { code: 'es-ES', nativeName: 'Español' },
+  ];
   private readonly snack = inject(SnackbarService);
 
   async generate() {
     const draft = this.data.aiSummary;
     if (!draft || this.generating()) return;
+    const language = this.resolvedLanguage();
     this.generating.set(true);
     try {
-      const summary = await draft();
-      if (summary) this.body.set(summary.slice(0, this.data.text?.max ?? 4000));
+      const summary = await draft(language);
+      if (summary) {
+        this.body.set(summary.slice(0, this.data.text?.max ?? 4000));
+        this.generatedIn.set(language);
+      }
       else this.snack.error('support.remote.ai.summaryEmpty', 6000);
     } catch (error) {
       this.snack.error(assistRequestErrorKey(error) || 'support.remote.ai.summaryFailed', 6000);
@@ -306,6 +369,6 @@ export class SupportRemotePromptDialogComponent {
     this.touched.set(true);
     if (this.data.lookup && !this.uuid()) return;
     if (this.data.text?.required && !this.body().trim()) return;
-    this.ref.close({ uuid: this.uuid(), text: this.body().trim() });
+    this.ref.close({ uuid: this.uuid(), text: this.body().trim(), language: this.resolvedLanguage() });
   }
 }

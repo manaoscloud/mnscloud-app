@@ -1,3 +1,7 @@
+import { TestBed } from '@angular/core/testing';
+import { ApiService } from '../../../services/api.service';
+import { REMOTE_CONTEXT, remoteContext } from './remote-context';
+import { RemoteAssistService, SummaryLanguage } from './remote-assistant';
 import {
   aiErrorKey,
   safeChangeKey,
@@ -120,3 +124,22 @@ describe('second-wave protection labels', () => {
     expect(safeChangeKey(null)).toBe('support.remote.proposal.safe.unknown');
   });
 });
+
+for (const platform of [false, true]) {
+  describe(`remote summary request (platform=${platform})`, () => {
+    for (const language of ['pt-BR', 'en-US', 'es-ES'] as SummaryLanguage[]) {
+      it(`posts the selected ${language} language`, async () => {
+        const post = jasmine.createSpy('post').and.resolveTo({ summary: ' Draft ' });
+        TestBed.configureTestingModule({ providers: [RemoteAssistService,
+          { provide: ApiService, useValue: { post } },
+          { provide: REMOTE_CONTEXT, useValue: remoteContext(platform) },
+        ] });
+        expect(await TestBed.inject(RemoteAssistService).summary('session-a', language)).toBe('Draft');
+        expect(post).toHaveBeenCalledOnceWith(
+          `${remoteContext(platform).base}/sessions/session-a/assist/summary`,
+          { language }, { silent: true },
+        );
+      });
+    }
+  });
+}
