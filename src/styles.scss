@@ -1898,3 +1898,16 @@ html.remote-phone-active body {
   overflow: hidden;
   overscroll-behavior: none;
 }
+
+/* The phone console is a full-screen layer: the App bars would sit above it, because the page
+   container keeps the enter animation's transform (a stacking context below the sticky bars) on
+   iOS Safari. Hide the App chrome and drop the transform while the layer is shown. */
+html.remote-phone-active .content-area > .topbar,
+html.remote-phone-active .content-area > app-breadcrumb,
+html.remote-phone-active .content-area > .footer {
+  display: none !important;
+}
+html.remote-phone-active .content-area > .page-content {
+  transform: none !important;
+  animation: none !important;
+}
