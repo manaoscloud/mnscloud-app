@@ -1,3 +1,5 @@
+import { IspAccountSelectorComponent } from '../../isp/isp-account-selector';
+import { ispAccountApi } from './isp-account-api';
 import { crudUpdateUrl } from './crud-update-url';
 import { buildCsv, csvFilename, downloadCsv } from '../../export/csv';
 import { printHtml, printListHtml } from '../../print/print-html';
@@ -147,6 +149,7 @@ import {
 } from '../../upload/file-upload-progress';
 
 export const CONFIGURABLE_CRUD_IMPORTS = [
+  IspAccountSelectorComponent,
   FieldInvalidDirective,
   FieldHelpComponent,
   ReportProblemButtonComponent,
@@ -825,6 +828,9 @@ export type ConfigurableCrudConfig = {
     | (() => Readonly<Record<string, string>> | Promise<Readonly<Record<string, string>>>);
   /** Captured request scope inherited by embedded collections and canonical quick-create. */
   requestApi?: ApiService;
+  /** Capture an explicit scope chosen in a one-shot form. */
+  requestApiForSave?: (values: ConfigurableCrudRecord, api: ApiService) => ApiService;
+  createMethod?: 'post' | 'put';
   /** Opt-in list toolbar actions "Export CSV" and "Print" of the filtered list. */
   listExport?: boolean;
   /** Uses the API list envelope total/limit/offset instead of slicing a local in-memory page. */
@@ -948,6 +954,11 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   private readonly embeddedReloads = new Map<string, () => void>();
   private readonly pageInjector = inject(Injector);
   readonly postalLookupLoadingKey = signal<string | null>(null);
+  readonly ispAccountPage = computed(
+    () =>
+      this.config.endpoint.startsWith('isp/') &&
+      !/^isp\/accounts([/?]|$)/.test(this.config.endpoint),
+  );
   readonly editingRecord = signal<T | null>(null);
   readonly formValues = signal<ConfigurableCrudRecord>({});
   /**
@@ -1363,6 +1374,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   protected constructor(config: ConfigurableCrudConfig) {
     this.api =
       config.requestApi ??
+      ispAccountApi(config.endpoint) ??
       commerceAccountApi(config.endpoint) ??
       registryWorkspaceApi(config.endpoint);
     this.registryWorkspaceUUID.set(this.api.registryWorkspaceUUID);
@@ -1709,9 +1721,10 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     try {
       const payload = this.augmentPayload(formPayload);
       const current = this.editingRecord();
+      const requestApi = this.config.requestApiForSave?.(this.formValues(), this.api) ?? this.api;
       let response: unknown;
       if (current) {
-        response = await this.api.put(
+        response = await requestApi.put(
           this.updateUrlFor(current),
           payload,
           this.saveRequestOptions(),
@@ -1719,7 +1732,11 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       } else if (this.config.createUpload) {
         response = await this.uploadCreate(formPayload, this.config.createUpload);
       } else {
-        response = await this.api.post(this.createEndpoint(), payload, this.saveRequestOptions());
+        response = await requestApi[this.config.createMethod ?? 'post'](
+          this.createEndpoint(),
+          payload,
+          this.saveRequestOptions(),
+        );
       }
       if (!saveContextIsCurrent()) return;
       const asynchronous = this.trackOperation(response);

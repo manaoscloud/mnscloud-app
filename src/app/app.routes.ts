@@ -2006,6 +2006,14 @@ export const routes: Routes = [
 
               // ISP
               {
+                path: 'isp/accounts',
+                loadComponent: () =>
+                  import('./pages/isp/accounts/accounts').then((m) => m.IspAccountsPage),
+                title: 'ISP • Accounts | mnscloud',
+                canActivate: [permissionGuard],
+                data: { permission: 'tenant.isp.accounts.read' },
+              },
+              {
                 path: 'isp/plans',
                 loadComponent: () => import('./pages/isp/plans/plans').then((m) => m.IspPlansPage),
                 title: 'ISP • Plans | mnscloud',

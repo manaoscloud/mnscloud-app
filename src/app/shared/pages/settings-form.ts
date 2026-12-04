@@ -8,6 +8,7 @@ import { injectRevealInvalidFields } from '../forms/reveal-invalid-fields';
 export interface SettingsFormOptions<F extends object, K extends string> {
   /** API endpoint read with GET and saved with PUT (`data.item` in both answers). */
   endpoint: string;
+  requestApi?: ApiService;
   /** Form value before the first load. */
   initial: F;
   /** Maps the API item to the form value. */
@@ -33,7 +34,7 @@ export function settingsErrorMessage(error: unknown, fallback: string): string {
 export function injectSettingsForm<F extends object, K extends string>(
   options: SettingsFormOptions<F, K>,
 ) {
-  const api = inject(ApiService);
+  const api = options.requestApi ?? inject(ApiService);
   const revealInvalid = injectRevealInvalidFields();
 
   const form = signal<F>(options.initial);

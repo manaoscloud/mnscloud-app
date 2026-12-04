@@ -1,3 +1,5 @@
+import { IspAccountSelectorComponent } from '../../../shared/isp/isp-account-selector';
+import { ispAccountApi } from '../../../shared/crud/configurable-crud/isp-account-api';
 import { Component, ViewEncapsulation, inject, resource } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -39,6 +41,7 @@ export function validReduceAfterDays(value: string): boolean {
   selector: 'app-isp-settings',
   standalone: true,
   imports: [
+    IspAccountSelectorComponent,
     SettingsPageComponent,
     MnsSearchSelectFieldComponent,
     FieldHelpComponent,
@@ -48,6 +51,7 @@ export function validReduceAfterDays(value: string): boolean {
     TranslocoPipe,
   ],
   template: `
+    <mns-isp-account-selector />
     <mns-settings-page
       [title]="'Parameters'"
       [description]="'Delinquency policy of your subscriptions: reduction stage, block profile and trust unlock.'"
@@ -140,9 +144,10 @@ export function validReduceAfterDays(value: string): boolean {
   host: { class: 'app-fade-in-host' },
 })
 export class IspSettingsPage {
-  private readonly api = inject(ApiService);
+  private readonly api = ispAccountApi('isp/settings') ?? inject(ApiService);
   private readonly settings = injectSettingsForm<IspSettingsForm, FieldKey>({
     endpoint: ENDPOINT,
+    requestApi: this.api,
     initial: {
       revision: null,
       reduceAfterDays: '',

@@ -2645,6 +2645,26 @@ item has no metric field: the payload sends `commerce.active_terminals`, the onl
 A shop without an open item gets 402 `COMMERCE_ACCOUNT_CONTRACT_REQUIRED` on terminal or device
 creation, translated by `commerceAccountErrorMessage` (`commerceAccount.contractRequired`).
 
+## ISP account request scope
+
+`isp/accounts` (ISP › Revenda › Contas) uses `resaleAccountCrud` with an immutable customer
+Registry workspace, exact string revisions, portal publication and operator membership.
+The internal account cannot be deleted or suspended. Account creation/deletion and member
+administration require `tenant.isp.accounts.all` in addition to the operation's RBAC.
+
+Every operational ISP page has the shared paginated, remote-search account selector. It opens
+that page with `accountUUID`; changing accounts recreates the page so captured clients and open
+forms cannot migrate between accounts. Missing selection keeps the internal account. Dialogs
+show their captured account as a fixed context and never quick-create accounts.
+`ispAccountApi` and `ApiService.withIspAccount` capture tenant/session and send
+`X-Isp-Account-UUID` only to ISP resources (account administration excluded), Registry customer
+lookups/quick-create, and Network site/device ISP-link operations. The API resolves subscriber
+workspaces from the selected account; the browser never infers ownership from a workspace query.
+Nested CRUDs, subscription actions and CGNAT script dialogs inherit the same client. Settings and
+reports also use that client. Network ISP-link forms explicitly select an account before saving.
+`requestApiForSave` captures a form-selected scope for one-shot mutations; `createMethod` supports
+PUT-only one-shot actions such as ISP portal publication. Defaults preserve existing POST forms.
+
 ## HR account request scope
 
 `hr/accounts` (RH › Revenda › Contas) manages one HR account per Registry workspace: the internal
