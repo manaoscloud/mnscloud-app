@@ -41,6 +41,13 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
     return payload;
   },
   fields: [
+    // Form-only account metadata; the explicit payload above never submits it.
+    {
+      key: 'IanIsLegacy',
+      source: 'IanIsLegacy',
+      label: 'Status',
+      hiddenWhen: () => true,
+    },
     {
       key: 'status',
       source: 'IanStatus',
