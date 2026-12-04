@@ -748,6 +748,9 @@ const EVENT_ICONS: Record<string, string> = {
         border-radius: 10px;
         background: var(--mat-sys-color-surface-container-highest);
       }
+    `,
+    /* Phone layout (< 600px): full-screen tabs; kept apart from the base styles. */
+    `
       .workspace.phone-workspace {
         position: fixed;
         inset: 0;
@@ -863,13 +866,64 @@ const EVENT_ICONS: Record<string, string> = {
           display: flex;
         }
       }
+      /* Phone: device chips and device actions are single swipeable rows (no visible scrollbars),
+         bleeding to the screen edges like a native chip bar; the terminal takes the rest. */
+      .phone-workspace .chips,
       .phone-workspace .device-actions {
+        flex: none;
         flex-wrap: nowrap;
         overflow-x: auto;
-        flex-shrink: 0;
+        overflow-y: hidden;
+        touch-action: pan-x;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        margin: 0 -16px;
+        padding: 2px 16px;
+        scroll-padding: 0 16px;
       }
+      .phone-workspace .chips::-webkit-scrollbar,
+      .phone-workspace .device-actions::-webkit-scrollbar {
+        display: none;
+      }
+      .phone-workspace .chips > *,
       .phone-workspace .device-actions > * {
-        flex-shrink: 0;
+        flex: none;
+        scroll-snap-align: start;
+      }
+      .phone-workspace .chips > .meta {
+        flex: 1 0 100%;
+        white-space: normal;
+      }
+      .phone-workspace .chips:has(> .meta) {
+        flex-wrap: wrap;
+        overflow-x: visible;
+      }
+      .phone-workspace .device-actions > .meta {
+        display: none;
+      }
+      .phone-workspace .device-actions button {
+        height: 36px;
+        border-radius: 18px;
+      }
+      .phone-workspace .chip {
+        max-width: 75vw;
+        height: 36px;
+        border-radius: 18px;
+      }
+      .phone-workspace .chip.active {
+        background: color-mix(in srgb, var(--mat-sys-color-primary) 14%, transparent);
+        color: var(--mat-sys-color-on-surface);
+        border-color: color-mix(in srgb, var(--mat-sys-color-primary) 40%, transparent);
+      }
+      .phone-workspace .chip.active mat-icon:first-child {
+        color: var(--mat-sys-color-primary);
+      }
+      .workspace.phone-workspace > .panel.terminal-panel {
+        overflow: hidden;
+        gap: 8px;
+        padding-bottom: 0;
       }
       .reply-card {
         position: absolute;
@@ -1147,7 +1201,7 @@ const EVENT_ICONS: Record<string, string> = {
           }
         </section>
         <section
-          class="panel"
+          class="panel terminal-panel"
           [class.phone-hidden]="phone() && phoneTab() !== 'terminal'"
           [attr.aria-label]="'support.remote.terminal' | transloco"
         >
