@@ -98,6 +98,7 @@ test('aliases are exact and never broaden unrelated Network or ISP rights', () =
     for (const action of ['read', 'write', 'delete']) {
       assert.deepEqual(networkCatalogPermissionAliases(`tenant.network.${resource}.${action}`), [
         `tenant.isp.${resource}.${action}`,
+        'platform.master.access',
       ]);
     }
   assert.deepEqual(networkCatalogPermissionAliases('platform.network.manage'), [
@@ -129,7 +130,8 @@ test('legacy routes redirect and canonical routes retain existing page component
     ['isp/catalog-models', 'system/network/catalog-models'],
   ]) {
     const route = routes.find((r) => value(r, 'path')?.text === legacy);
-    assert.equal(value(route, 'redirectTo').text, `/${canonical}`);
+    assert.equal(value(route, 'redirectTo').expression.text, 'networkCatalogRedirect');
+    assert.equal(value(route, 'redirectTo').arguments[0].text, `/${canonical}`);
     assert.equal(value(route, 'pathMatch').text, 'full');
   }
   for (const path of [
@@ -326,4 +328,169 @@ test('ONU and CPE classes are additive and the ISP bridge retains NAS and OLT fi
   assert.match(bridge, /authenticationNasUUID/);
   assert.match(bridge, /'NAS'/);
   assert.match(bridge, /'OLT'/);
+});
+
+function sourceFunction(path, name, bindings = {}) {
+  const { source, found } = expressions(
+    path,
+    (node) => ts.isFunctionDeclaration(node) && node.name?.text === name,
+  );
+  const js = ts.transpile(found[0].getText(source).replace(/^export /, ''), {
+    target: ts.ScriptTarget.ES2022,
+  });
+  return Function(...Object.keys(bindings), `${js}; return ${name};`)(...Object.values(bindings));
+}
+
+test('effective catalog permissions accept selected-tenant master and legacy wildcards only within catalog rights', () => {
+  const effective = sourceFunction(
+    'src/app/core/guards/permission.guard.ts',
+    'hasEffectivePermission',
+    {
+      networkCatalogPermissionAliases,
+    },
+  );
+  for (const resource of ['vendors', 'vendor-models']) {
+    for (const action of ['read', 'write', 'delete']) {
+      const required = `tenant.network.${resource}.${action}`;
+      for (const grant of [
+        'platform.master.access',
+        'tenant.isp.*',
+        `tenant.isp.${resource}.*`,
+        required,
+      ])
+        assert.equal(effective([grant], required), true);
+      assert.equal(effective(['tenant.network.devices.write'], required), false);
+    }
+  }
+  assert.equal(effective(['platform.master.access'], 'tenant.network.devices.write'), false);
+  assert.equal(
+    effective(['tenant.isp.vendors.write'], 'tenant.network.vendor-models.write'),
+    false,
+  );
+  const selectedTenantMenu = visibleNavigation([network], {
+    permitted: (item) =>
+      (item.permissions ?? []).every((p) => effective(['platform.master.access'], p)),
+    entitled: () => true,
+    context: (item) => item.scope === 'tenant',
+  });
+  assert.ok(selectedTenantMenu[0].children.some((item) => item.id === 'network/vendors'));
+});
+
+test('compatibility redirect delegates query arrays and fragment intact to Router UrlTree', () => {
+  const calls = [];
+  const router = {
+    createUrlTree: (...args) => {
+      calls.push(args);
+      return { tree: args };
+    },
+  };
+  const redirect = sourceFunction(
+    'src/app/core/navigation/network-catalog-redirect.ts',
+    'networkCatalogRedirect',
+    {
+      inject: () => router,
+      Router: Symbol('Router'),
+    },
+  );
+  const queryParams = { search: 'Acme & Sons', tag: ['one', 'two'] };
+  const tree = redirect('/network/vendors')({ queryParams, fragment: 'selected' });
+  assert.deepEqual(calls, [[['/network/vendors'], { queryParams, fragment: 'selected' }]]);
+  assert.deepEqual(tree.tree, calls[0]);
+  redirect('/network/vendors')({ queryParams: {}, fragment: null });
+  assert.deepEqual(calls[1], [['/network/vendors'], { queryParams: {}, fragment: undefined }]);
+});
+
+test('real lookup loader retains pagination before model filtering, cache, previous and search reset', async () => {
+  const path = 'src/app/shared/crud/configurable-crud/configurable-crud-page-base.ts';
+  const source = parse(path);
+  const methods = [
+    'remoteLookupUrl',
+    'remoteLookupItems',
+    'remoteHasNext',
+    'remoteHasPrevious',
+    'remotePageChanged',
+    'remoteSearchChanged',
+  ];
+  const selected = [];
+  let loader;
+  function visit(node) {
+    if (ts.isMethodDeclaration(node) && methods.includes(node.name.getText(source)))
+      selected.push(node.getText(source).replace(/^private /, ''));
+    if (ts.isPropertyDeclaration(node) && node.name.getText(source) === 'remoteLookups')
+      loader = node.initializer.arguments[0].properties.find(
+        (p) => p.name?.getText(source) === 'loader',
+      ).initializer;
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+  const js = ts.transpile(
+    `class Harness { ${selected.join('\n')} loader = ${loader.getText(source)}; }`,
+    { target: ts.ScriptTarget.ES2022 },
+  );
+  const Harness = Function(`${js}; return Harness;`)();
+  const harness = new Harness();
+  let queries = {},
+    page = {},
+    requests = 0;
+  harness.remoteQueries = Object.assign(() => queries, {
+    update: (fn) => {
+      queries = fn(queries);
+    },
+  });
+  harness.remoteLookups = { value: () => page };
+  harness.remoteLookupCache = new Map();
+  const model = deviceCatalogFields(false)[1];
+  const first = Array.from({ length: 50 }, (_, i) => ({
+    VendorModelUUID: String(i),
+    VendorModelType: i === 0 ? 'SPLITTER' : 'ROUTER',
+  }));
+  harness.api = {
+    get: async (url) => {
+      requests++;
+      const query = new URL(url, 'https://example.invalid').searchParams;
+      assert.equal(query.get('vendorUUID'), 'vendor');
+      return {
+        data: {
+          items: query.get('search')
+            ? [{ VendorModelUUID: 'searched', VendorModelType: 'SWITCH' }]
+            : query.get('offset') === '50'
+              ? [{ VendorModelUUID: 'later', VendorModelType: 'AP' }]
+              : first,
+        },
+      };
+    },
+  };
+  const load = async () => {
+    page = await harness.loader({
+      params: {
+        fields: [model],
+        queries,
+        boundParameters: JSON.stringify({
+          [model.key]: { ready: true, query: 'vendorUUID=vendor' },
+        }),
+      },
+    });
+  };
+  await load();
+  assert.equal(page[model.key].items.length, 49);
+  assert.equal(harness.remoteHasNext(model), true);
+  await load();
+  assert.equal(requests, 1);
+  assert.equal(harness.remoteHasNext(model), true);
+  harness.remotePageChanged(model, 1);
+  await load();
+  assert.equal(page[model.key].items[0].VendorModelUUID, 'later');
+  assert.equal(harness.remoteHasNext(model), false);
+  assert.equal(harness.remoteHasPrevious(model), true);
+  harness.remotePageChanged(model, -1);
+  await load();
+  assert.equal(harness.remoteHasPrevious(model), false);
+  harness.remotePageChanged(model, 1);
+  harness.remoteSearchChanged(model, 'switch');
+  assert.deepEqual(queries[model.key], { search: 'switch', offset: 0 });
+  await load();
+  assert.equal(page[model.key].items[0].VendorModelUUID, 'searched');
+  assert.equal(harness.remoteHasNext(model), false);
+  page = { [model.key]: { items: first, error: false } };
+  assert.equal(harness.remoteHasNext(model), true);
 });

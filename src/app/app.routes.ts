@@ -1,3 +1,4 @@
+import { networkCatalogRedirect } from './core/navigation/network-catalog-redirect';
 import {
   cyberSecurityDelegatedRoutes,
   cyberSecurityRouteData,
@@ -2040,11 +2041,19 @@ export const routes: Routes = [
               },
               {
                 path: 'isp/vendor',
-                redirectTo: '/network/vendors',
+                redirectTo: networkCatalogRedirect('/network/vendors'),
                 pathMatch: 'full',
               },
-              { path: 'isp/vendor/registry', redirectTo: '/network/vendors', pathMatch: 'full' },
-              { path: 'isp/vendor/model', redirectTo: '/network/vendor-models', pathMatch: 'full' },
+              {
+                path: 'isp/vendor/registry',
+                redirectTo: networkCatalogRedirect('/network/vendors'),
+                pathMatch: 'full',
+              },
+              {
+                path: 'isp/vendor/model',
+                redirectTo: networkCatalogRedirect('/network/vendor-models'),
+                pathMatch: 'full',
+              },
               {
                 path: 'network/vendors',
                 loadComponent: () =>
@@ -2059,7 +2068,7 @@ export const routes: Routes = [
               },
               {
                 path: 'isp/vendor-model',
-                redirectTo: '/network/vendor-models',
+                redirectTo: networkCatalogRedirect('/network/vendor-models'),
                 pathMatch: 'full',
               },
               {
@@ -3975,7 +3984,7 @@ export const routes: Routes = [
               },
               {
                 path: 'isp/catalog-vendors',
-                redirectTo: '/system/network/catalog-vendors',
+                redirectTo: networkCatalogRedirect('/system/network/catalog-vendors'),
                 pathMatch: 'full',
               },
               {
@@ -3994,7 +4003,7 @@ export const routes: Routes = [
               },
               {
                 path: 'isp/catalog-models',
-                redirectTo: '/system/network/catalog-models',
+                redirectTo: networkCatalogRedirect('/system/network/catalog-models'),
                 pathMatch: 'full',
               },
               {

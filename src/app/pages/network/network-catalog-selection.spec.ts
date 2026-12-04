@@ -78,6 +78,7 @@ describe('Network catalog selection compatibility', () => {
   it('accepts only the documented permission aliases', () => {
     expect(networkCatalogPermissionAliases('tenant.network.vendors.write')).toEqual([
       'tenant.isp.vendors.write',
+      'platform.master.access',
     ]);
     expect(networkCatalogPermissionAliases('tenant.network.devices.write')).toEqual([]);
     expect(networkCatalogPermissionAliases('platform.network.manage')).toEqual([

@@ -984,7 +984,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
    */
   private readonly remoteLookupCache = new Map<
     string,
-    { url: string; result: { items: ConfigurableCrudRecord[]; error: boolean } }
+    { url: string; result: { items: ConfigurableCrudRecord[]; error: boolean; rawCount?: number } }
   >();
   readonly remoteLookups = resource({
     params: () => ({
@@ -992,7 +992,10 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       boundParameters: this.remoteBoundParameters(),
       fields: this.config.fields.filter((f) => f.remoteLookup),
     }),
-    defaultValue: {} as Record<string, { items: ConfigurableCrudRecord[]; error: boolean }>,
+    defaultValue: {} as Record<
+      string,
+      { items: ConfigurableCrudRecord[]; error: boolean; rawCount?: number }
+    >,
     loader: async ({ params }) =>
       Object.fromEntries(
         await Promise.all(
@@ -1010,7 +1013,11 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
               const response = await this.api.get<{ data: { items: ConfigurableCrudRecord[] } }>(
                 url,
               );
-              const result = { items: this.remoteLookupItems(field, response), error: false };
+              const result = {
+                items: this.remoteLookupItems(field, response),
+                rawCount: response.data.items.length,
+                error: false,
+              };
               this.remoteLookupCache.set(field.key, { url, result });
               return [field.key, result];
             } catch {
@@ -2162,8 +2169,9 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       await this.handleRowAction(action, row);
       return;
     }
-    const { ConfigurableCrudCollectionDialog } =
-      await import('./configurable-crud-collection-dialog');
+    const { ConfigurableCrudCollectionDialog } = await import(
+      './configurable-crud-collection-dialog'
+    );
     const formOnly = Boolean(action.form);
     if (!formOnly) {
       const binding = openCrudTemplateDialog(
@@ -3320,7 +3328,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     }));
   }
   remoteHasNext(field: ConfigurableCrudField): boolean {
-    return (this.remoteLookups.value()[field.key]?.items.length ?? 0) === 50;
+    const page = this.remoteLookups.value()[field.key];
+    return (page?.rawCount ?? page?.items.length ?? 0) === 50;
   }
   remoteHasPrevious(field: ConfigurableCrudField): boolean {
     return (this.remoteQueries()[field.key]?.offset ?? 0) > 0;
@@ -4684,7 +4693,8 @@ function optionText(value: unknown): string | null {
 function quickCreateResponseRecord(response: unknown): ConfigurableCrudRecord | null {
   const value = response as { data?: unknown; item?: unknown; record?: unknown } | null | undefined;
   const data = value?.data as
-    { item?: unknown; record?: unknown; data?: unknown; items?: unknown } | undefined;
+    | { item?: unknown; record?: unknown; data?: unknown; items?: unknown }
+    | undefined;
   const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
   const candidates = [data?.item, data?.record, data?.data, items[0], value?.data, value?.item];
   for (const candidate of candidates) {
