@@ -17107,5 +17107,19 @@
   "network.modelType.ROUTER": "Router",
   "network.modelType.SWITCH": "Switch",
   "network.modelType.FIREWALL": "Firewall",
-  "network.modelType.AP": "Access point"
+  "network.modelType.AP": "Access point",
+  "network.equipment.origin": "Origin",
+  "network.equipment.system": "System",
+  "network.equipment.tenant": "Own",
+  "network.equipment.visibility": "Visibility",
+  "network.equipment.hidden": "Hidden",
+  "network.equipment.visible": "Visible",
+  "network.equipment.hide": "Hide",
+  "network.equipment.show": "Show",
+  "network.equipment.visibilitySaved": "Visibility updated.",
+  "network.equipment.help": "System records come from the platform catalog and cannot be changed or deleted. Hiding only removes them from selectors; devices already linked are not affected.",
+  "identity": "Identity",
+  "version": "Version",
+  "board": "Board",
+  "uptime": "Uptime"
 }

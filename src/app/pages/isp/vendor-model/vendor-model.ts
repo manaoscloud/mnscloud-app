@@ -1,10 +1,25 @@
+import { ActivatedRoute } from '@angular/router';
+import { ACTIVE_MODEL_TYPES } from '../../network/network-catalog-selection';
+import { MatDialog } from '@angular/material/dialog';
+import { openDataViewerDialog } from '../../../shared/data-viewer-dialog/data-viewer-dialog';
+import {
+  equipmentSort,
+  equipmentActions,
+  equipmentColumns,
+  equipmentDetails,
+  equipmentEndpoint,
+  equipmentRow,
+  isTenantEquipment,
+} from '../../network/network-equipment';
 import { AuthService } from '../../../services/auth.service';
 import { hasEffectivePermission } from '../../../core/guards/permission.guard';
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
+  ConfigurableCrudFilters,
+  ConfigurableCrudListParams,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
@@ -26,8 +41,15 @@ const modelTypes = [
 const config = defineCrud({
   endpoint: 'network/vendor-models',
   uuidField: 'VendorModelUUID',
+  listUrl: equipmentEndpoint('Model'),
+  listQuery: { includeHidden: '1' },
+  serverSideFiltering: true,
+  canEditRow: (row) => isTenantEquipment('Model', row),
+  canDeleteRow: (row) => isTenantEquipment('Model', row),
+  canSelectRow: (row) => isTenantEquipment('Model', row),
   serverSidePagination: true,
   serverSideSorting: true,
+  sortQuery: equipmentSort,
   deletePayload: (row) => ({ revision: Number(row['IvmRevision']) }),
   bulkDeletePayload: (rows) => ({
     revisions: Object.fromEntries(
@@ -52,15 +74,18 @@ const config = defineCrud({
       field: 'VendorModelName',
       uuidField: 'VendorModelUUID',
       kind: 'identity',
+      rowAction: 'system-details',
     },
+    ...equipmentColumns('Model'),
     {
       id: 'type',
+      sortable: false,
       label: 'Type',
       field: 'VendorModelType',
       value: (row, t) => t(`network.modelType.${row['VendorModelType']}`),
     },
-    { id: 'vendor', label: 'Vendor', field: 'VendorName' },
-    { id: 'status', label: 'Status', field: 'VendorModelStatus', kind: 'status' },
+    { id: 'vendor', sortable: false, label: 'Vendor', field: 'VendorName' },
+    { id: 'status', sortable: false, label: 'Status', field: 'VendorModelStatus', kind: 'status' },
   ],
   fields: [
     { key: 'revision', source: 'IvmRevision', label: 'Revision', type: 'number', hidden: true },
@@ -132,7 +157,74 @@ export class IspVendorModelPage extends ConfigurableCrudPageBase<ConfigurableCru
     const permissions = inject(AuthService).user()?.permissions ?? [];
     const can = (action: string) =>
       hasEffectivePermission(permissions, `tenant.network.vendor-models.${action}`);
-    super({ ...config, canCreate: can('write'), canEdit: can('write'), canDelete: can('delete') });
+    const activeEquipmentOnly =
+      inject(ActivatedRoute).snapshot.data['activeEquipmentOnly'] === true;
+    const dialog = inject(MatDialog);
+    const destroyRef = inject(DestroyRef);
+    super({
+      ...config,
+      fields: activeEquipmentOnly
+        ? config.fields.map((field) => {
+            if (field.key === 'vendorUUID' || field.key === 'status')
+              return { ...field, disabledWhen: () => true };
+            if (field.key === 'type')
+              return {
+                ...field,
+                options: modelTypes.filter((option) =>
+                  ACTIVE_MODEL_TYPES.some((type) => type === option.value),
+                ),
+              };
+            return field;
+          })
+        : config.fields,
+      canCreate: can('write'),
+      canEdit: can('write'),
+      canDelete: can('delete'),
+      rowActions: equipmentActions('Model', can('write'), (row) => {
+        const binding = openDataViewerDialog(dialog, equipmentDetails('Model', row));
+        destroyRef.onDestroy(() => binding.ref.close());
+      }),
+    });
+  }
+
+  protected override async fetchItems(
+    filters: ConfigurableCrudFilters | ConfigurableCrudListParams,
+    signal?: AbortSignal,
+  ): Promise<ConfigurableCrudRecord[]> {
+    return (await super.fetchItems(filters, signal)).map((row) => equipmentRow('Model', row));
+  }
+
+  private editGeneration = 0;
+
+  override startCreate(): void {
+    this.editGeneration++;
+    super.startCreate();
+  }
+
+  override async startEdit(row: ConfigurableCrudRecord): Promise<void> {
+    if (!this.canEditRow(row)) return;
+    const current = this.captureSaveContext();
+    const context = this.parameters.contextKey();
+    const generation = ++this.editGeneration;
+    try {
+      const response = await this.api.get<{ data: { item: ConfigurableCrudRecord } }>(
+        `${this.config.endpoint}/${encodeURIComponent(String(row['VendorModelUUID']))}`,
+      );
+      if (
+        !current() ||
+        generation !== this.editGeneration ||
+        context !== this.parameters.contextKey()
+      )
+        return;
+      const item = response.data?.item;
+      if (item?.['VendorModelUUID'] !== row['VendorModelUUID']) {
+        this.snack.error(this.t('Unable to load records. Use Refresh to try again.'));
+        return;
+      }
+      super.startEdit({ ...item, EquipmentModelOrigin: 'tenant' });
+    } catch {
+      /* ApiService reports the failed read; never open an incomplete projection. */
+    }
   }
 
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
