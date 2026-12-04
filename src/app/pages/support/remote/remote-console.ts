@@ -748,6 +748,9 @@ const EVENT_ICONS: Record<string, string> = {
         border-radius: 10px;
         background: var(--mat-sys-color-surface-container-highest);
       }
+    `,
+    /* Phone layout (< 600px): full-screen tabs; kept apart from the base styles. */
+    `
       .workspace.phone-workspace {
         position: fixed;
         inset: 0;
