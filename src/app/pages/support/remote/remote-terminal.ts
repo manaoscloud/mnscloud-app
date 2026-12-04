@@ -206,16 +206,16 @@ export const REATTACH_CODES: ReadonlySet<number> = new Set([1006, 4500, 4504]);
     />
     @if (keysBar()) {
       <div class="keys-bar">
-        @for (key of keys; track key.label) {
+        @for (key of keys; track key.id) {
           <button
             mat-button
             type="button"
             [disabled]="channel.readOnly()"
             (pointerdown)="$event.preventDefault()"
-            [attr.aria-pressed]="key.label === 'ctrl' ? ctrlArmed() : null"
-            (click)="key.label === 'ctrl' ? ctrlArmed.set(!ctrlArmed()) : sendInput(key.value)"
+            [attr.aria-pressed]="key.id === 'ctrl' ? ctrlArmed() : null"
+            (click)="key.id === 'ctrl' ? ctrlArmed.set(!ctrlArmed()) : sendInput(key.value)"
           >
-            {{ 'support.remote.keys.' + key.label | transloco }}
+            {{ 'support.remote.keys.' + key.id | transloco }}
           </button>
         }
       </div>
@@ -227,16 +227,16 @@ export class SupportRemoteTerminalComponent {
   readonly keysBar = input(false);
   readonly ctrlArmed = signal(false);
   readonly keys = [
-    { label: 'esc', value: '\x1b' },
-    { label: 'tab', value: '\t' },
-    { label: 'ctrl', value: '' },
-    { label: 'up', value: '\x1b[A' },
-    { label: 'down', value: '\x1b[B' },
-    { label: 'left', value: '\x1b[D' },
-    { label: 'right', value: '\x1b[C' },
-    { label: 'pipe', value: '|' },
-    { label: 'question', value: '?' },
-    { label: 'c', value: 'c' },
+    { id: 'esc', value: '\x1b' },
+    { id: 'tab', value: '\t' },
+    { id: 'ctrl', value: '' },
+    { id: 'up', value: '\x1b[A' },
+    { id: 'down', value: '\x1b[B' },
+    { id: 'left', value: '\x1b[D' },
+    { id: 'right', value: '\x1b[C' },
+    { id: 'pipe', value: '|' },
+    { id: 'question', value: '?' },
+    { id: 'c', value: 'c' },
   ];
   sendInput(value: string) {
     if (this.ctrlArmed() && value.length === 1 && value.charCodeAt(0) >= 32) {
