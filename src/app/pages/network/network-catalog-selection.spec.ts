@@ -87,3 +87,39 @@ describe('Network catalog selection compatibility', () => {
     ]);
   });
 });
+
+describe('Unified tenant device catalog', () => {
+  it('saves a system choice using only the catalog pair', () => {
+    expect(
+      deviceCatalogPayload(
+        { equipmentVendor: 'system:v', equipmentModel: 'system:m' },
+        false,
+        null,
+      ),
+    ).toEqual({
+      catalogVendorUUID: 'v',
+      catalogModelUUID: 'm',
+      vendorUUID: null,
+      vendorModelUUID: null,
+    });
+  });
+
+  it('preserves an unchanged hidden system link and explicitly clears it on removal', () => {
+    const original = { IspCatalogVendorIcvUUID: 'v', IspCatalogModelIcmUUID: 'm' };
+    expect(
+      deviceCatalogPayload(
+        { equipmentVendor: 'system:v', equipmentModel: 'system:m' },
+        false,
+        original,
+      ),
+    ).toEqual({});
+    expect(
+      deviceCatalogPayload({ equipmentVendor: '', equipmentModel: '' }, false, original),
+    ).toEqual({
+      catalogVendorUUID: null,
+      catalogModelUUID: null,
+      vendorUUID: null,
+      vendorModelUUID: null,
+    });
+  });
+});

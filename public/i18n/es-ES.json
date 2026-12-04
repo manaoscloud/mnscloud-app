@@ -17110,5 +17110,19 @@
   "network.modelType.ROUTER": "Enrutador",
   "network.modelType.SWITCH": "Switch",
   "network.modelType.FIREWALL": "Firewall",
-  "network.modelType.AP": "Punto de acceso"
+  "network.modelType.AP": "Punto de acceso",
+  "network.equipment.origin": "Origen",
+  "network.equipment.system": "Sistema",
+  "network.equipment.tenant": "Propio",
+  "network.equipment.visibility": "Visibilidad",
+  "network.equipment.hidden": "Oculto",
+  "network.equipment.visible": "Visible",
+  "network.equipment.hide": "Ocultar",
+  "network.equipment.show": "Mostrar",
+  "network.equipment.visibilitySaved": "Visibilidad actualizada.",
+  "network.equipment.help": "Los registros del sistema provienen del catálogo de la plataforma y no se pueden modificar ni eliminar. Ocultarlos solo los quita de los selectores; los equipos ya vinculados no se ven afectados.",
+  "identity": "Identidad",
+  "version": "Versión",
+  "board": "Placa",
+  "uptime": "Tiempo activo"
 }

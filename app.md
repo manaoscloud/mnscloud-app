@@ -2860,3 +2860,23 @@ The media list uses the global CRUD file column to show `No audio` for empty rec
 validated before metadata creation (50 MiB); the API remains authoritative. Uploads whose page
 owns error feedback use `postFormWithProgress(..., { handledErrors: true })`: diagnostics and
 session expiration remain active, while only the page displays the failure toast.
+
+## Unified Network equipment catalog
+
+Tenant Vendors and Models read the paginated `network/equipment-vendors` and
+`network/equipment-models` projections with `includeHidden=1`. System rows show origin and
+visibility, open the shared read-only data viewer, and cannot be edited, deleted or selected.
+Visibility actions use the resource write permission and only change the tenant preference;
+existing device links survive. Tenant creates, detail reads, edits and deletes retain the
+canonical `network/vendors` and `network/vendor-models` endpoints and revisions.
+
+Tenant devices use one vendor/model pair of remote selectors, excluding hidden records and
+binding models to the vendor UUID and origin. UI identities carry origin; plain quick-created
+UUIDs identify tenant rows. Saving a changed pair clears the opposite pair explicitly; unchanged
+hidden or inactive links are preserved. Platform devices keep catalog-only fields.
+
+The generic CRUD supports optional `listUrl`, `sortQuery`, `canSelectRow`, and column `sortable`
+for read projections with restricted global sorting. Defaults preserve existing consumers.
+Remote lookups may adapt rows with `mapItem`, format translated `description`, retain a
+`selectedLabel(row)` and transform bound query values with `parameterValue`. Parent changes
+still clear dependent selections/search/page; raw page length is counted before client filters.

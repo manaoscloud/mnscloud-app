@@ -2,10 +2,11 @@
 export function remoteLookupParameters(
   bindings: Readonly<Record<string, string>> | undefined,
   values: Readonly<Record<string, unknown>>,
+  mapValue?: (parameter: string, value: unknown) => unknown,
 ): { ready: boolean; query: string } {
   const query = new URLSearchParams();
   for (const [parameter, field] of Object.entries(bindings ?? {})) {
-    const value = values[field];
+    const value = mapValue ? mapValue(parameter, values[field]) : values[field];
     if (value === undefined || value === null || value === '') return { ready: false, query: '' };
     query.set(parameter, String(value));
   }
