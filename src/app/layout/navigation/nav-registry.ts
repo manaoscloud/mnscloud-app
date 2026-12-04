@@ -3189,15 +3189,6 @@ export const NAV_ITEMS: NavItem[] = [
         permissions: ['tenant.network.sites.read'],
       },
       {
-        id: 'network/devices',
-        label: 'nav.network.devices',
-        icon: 'router',
-        route: '/network/devices',
-        requiresEnvironment: true,
-        entitlementCode: 'module.network.devices',
-        permissions: ['tenant.network.devices.read'],
-      },
-      {
         id: 'network/connectors',
         label: 'nav.network.connectors',
         icon: 'settings_ethernet',
@@ -3205,6 +3196,16 @@ export const NAV_ITEMS: NavItem[] = [
         requiresEnvironment: true,
         entitlementCode: 'module.network.*',
         permissions: ['tenant.network.connectors.read'],
+      },
+      {
+        id: 'network/devices',
+        label: 'nav.network.devices',
+        icon: 'router',
+        category: 'equipment',
+        route: '/network/devices',
+        requiresEnvironment: true,
+        entitlementCode: 'module.network.devices',
+        permissions: ['tenant.network.devices.read'],
       },
       {
         id: 'network/vendors',

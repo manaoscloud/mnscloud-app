@@ -774,7 +774,7 @@ result panel, is rendered by it. Pick the surface by where the rows live:
   for cell text, `afterRelatedCollectionRowAdded` and `reloadRelatedCollection`. Never render a
   plain `<table>` or an inline add form for child records again.
 - A related collection whose dialog flow needs more than declared fields (values written to a
-  vault through queued operations, such as Rede › Equipamentos › Credenciais) declares
+  vault through queued operations, such as Rede › Inventário › Credenciais) declares
   `config: (parentUUID) => ConfigurableCrudConfig` plus `component: () => import(...)` of a class
   that extends `ConfigurableCrudEmbeddedCollection` with the shared template: the tab still renders
   the global table, and the class overrides only hooks (`saveRequestOptions` for a per-dialog
@@ -1618,7 +1618,7 @@ onClosed?)` (`src/app/shared/install-command-dialog/open-install-command-dialog.
   output as typed keys (bracketed paste when the remote enabled it). Control characters are
   removed and a paste above 64 KiB is refused with a notice, never truncated. Plain Ctrl+V and
   Ctrl+C stay control keys for the remote; Ctrl+Shift+C / Cmd+C copy the selection.
-- Network device console (Rede › Equipamentos › Abrir console, `tenant.network.devices.console`):
+- Network device console (Rede › Inventário › Abrir console, `tenant.network.devices.console`):
   `POST <network base>/devices/{uuid}/console` returns the relay URL and a single-use ticket; the
   browser connects to `relayUrl?ticket=` (mnscloud-access-gateway `docs/runtime-api.md`). Output is
   always a `0:` frame and control is `3:<json>`, so device text never reaches the screen as

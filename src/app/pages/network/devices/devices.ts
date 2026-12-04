@@ -429,7 +429,7 @@ function accessDialogConfig(
   });
 }
 
-/** Network devices (Rede › Equipamentos): what they are, where they live and how to reach them. */
+/** Network devices (Rede › Inventário): what they are, where they live and how to reach them. */
 export function deviceConfig(
   platform: boolean,
   can: (permission: string) => boolean,

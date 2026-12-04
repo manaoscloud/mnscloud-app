@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "53abd193bf48",
+  "version": "507c50f1f079",
   "language": "pt-BR",
   "entries": [
     {
@@ -6021,7 +6021,7 @@
     },
     {
       "route": "/network/devices",
-      "menuPath": "Rede › Equipamentos",
+      "menuPath": "Rede › Inventário",
       "scope": "tenant",
       "title": "Equipamentos",
       "description": "Roteadores, switches, OLTs, servidores e demais equipamentos de rede, com o site onde ficam e as formas de acesso.",
@@ -11413,7 +11413,7 @@
     },
     {
       "route": "/system/network/catalog-models",
-      "menuPath": "Rede › Modelos padrão",
+      "menuPath": "Rede › Modelos",
       "scope": "platform",
       "title": "Catálogo de modelos",
       "description": "Modelos de equipamentos de cada fabricante do catálogo da plataforma. Os provedores os vinculam aos seus próprios modelos.",
@@ -11458,7 +11458,7 @@
     },
     {
       "route": "/system/network/catalog-vendors",
-      "menuPath": "Rede › Catálogo",
+      "menuPath": "Rede › Fabricantes",
       "scope": "platform",
       "title": "Catálogo de fabricantes",
       "description": "Fabricantes de equipamentos de rede mantidos pela plataforma. Os provedores os vinculam aos seus próprios fabricantes.",
