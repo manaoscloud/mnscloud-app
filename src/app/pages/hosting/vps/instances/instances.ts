@@ -465,7 +465,7 @@ const HOSTING_VPS_INSTANCE_CONFIG: ConfigurableCrudConfig = {
       field: 'PublicIpv4',
       copyable: true,
     },
-    instanceStatusColumn('HviStatus', 'HviBillingPowerState'),
+    instanceStatusColumn('HviStatus', 'HviBillingPowerState', 'HviCustomerPowerState'),
     {
       id: 'portal',
       label: 'hostingVps.portalColumn',
@@ -1304,11 +1304,16 @@ export class HostingVpsInstancesPage extends ConfigurableCrudPageBase<Configurab
   }
 
   /**
-   * Power actions the current status allows. None while billing holds the power (overdue balance)
-   * or while another power action runs.
+   * Power actions the current status allows. None while billing holds the power (the tenant's
+   * overdue balance or its customer's overdue contract) or while another power action runs.
    */
   private powerActions(row: ConfigurableCrudRecord): ConfigurableCrudRowAction[] {
-    if (row['HviBillingPowerState'] || Number(row['HviIsActive'] ?? 0) !== 1) return [];
+    if (
+      row['HviBillingPowerState'] ||
+      row['HviCustomerPowerState'] ||
+      Number(row['HviIsActive'] ?? 0) !== 1
+    )
+      return [];
     const status = String(row['HviStatus'] ?? '')
       .trim()
       .toLowerCase();

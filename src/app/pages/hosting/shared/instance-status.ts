@@ -101,11 +101,37 @@ const billingStates: Record<string, InstanceStatus> = {
   },
 };
 
-export function instanceStatus(value: unknown, billingState?: unknown): InstanceStatus {
-  const billing = String(billingState ?? '')
+// The tenant's own collection of its customer (customer billing) holds the power after the
+// platform: a server the platform holds shows the platform reason first.
+const customerStates: Record<string, InstanceStatus> = {
+  STOP_PENDING: {
+    ...states['stopping'],
+    label: 'hostingInstanceStatus.customerStopping',
+    chipClass: 'chip-billing',
+  },
+  STOPPED: {
+    ...states['stopped'],
+    label: 'hostingInstanceStatus.customerStopped',
+    chipClass: 'chip-billing',
+    icon: 'pause_circle_outline',
+  },
+  START_PENDING: { ...states['starting'], label: 'hostingInstanceStatus.customerStarting' },
+};
+
+const upper = (value: unknown) =>
+  String(value ?? '')
     .trim()
     .toUpperCase();
+
+export function instanceStatus(
+  value: unknown,
+  billingState?: unknown,
+  customerState?: unknown,
+): InstanceStatus {
+  const billing = upper(billingState);
   if (Object.hasOwn(billingStates, billing)) return billingStates[billing];
+  const customer = upper(customerState);
+  if (Object.hasOwn(customerStates, customer)) return customerStates[customer];
   const raw = String(value ?? '').trim();
   const normalized = raw.toLowerCase();
   const key = Object.hasOwn(aliases, normalized) ? aliases[normalized] : normalized;
@@ -114,9 +140,17 @@ export function instanceStatus(value: unknown, billingState?: unknown): Instance
   return { ...states['unknown'], label: raw || states['unknown'].label };
 }
 
-export function instanceStatusColumn(field: string, billingField?: string): ConfigurableCrudColumn {
+export function instanceStatusColumn(
+  field: string,
+  billingField?: string,
+  customerField?: string,
+): ConfigurableCrudColumn {
   const presentation = (row: Record<string, unknown>) =>
-    instanceStatus(row[field], billingField ? row[billingField] : undefined);
+    instanceStatus(
+      row[field],
+      billingField ? row[billingField] : undefined,
+      customerField ? row[customerField] : undefined,
+    );
   return {
     id: 'runtimeStatus',
     label: 'Situation',
