@@ -99,13 +99,13 @@ describe('Network explicit ISP integration', () => {
       const vendor = form.fields.find((field) => field.key === 'vendorUUID')!;
       const model = form.fields.find((field) => field.key === 'vendorModelUUID')!;
       expect(vendor.remoteLookup).toEqual({
-        endpoint: 'isp/vendors?status=1',
+        endpoint: 'network/vendors?status=1',
         uuidField: 'VendorUUID',
         labelField: 'VendorName',
       });
       expect(vendor.quickCreate).toBeTruthy();
       expect(model.remoteLookup).toEqual({
-        endpoint: `isp/vendor-models?type=${type}&status=1`,
+        endpoint: `network/vendor-models?type=${type}&status=1`,
         uuidField: 'VendorModelUUID',
         labelField: 'VendorModelName',
         parameters: { vendorUUID: 'vendorUUID' },

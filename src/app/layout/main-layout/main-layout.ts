@@ -1,3 +1,4 @@
+import { networkCatalogPermissionAliases } from '../../core/guards/network-catalog-permissions';
 import { visibleNavigation } from '../navigation/nav-visibility';
 import { MatDialog } from '@angular/material/dialog';
 // ==========================================================
@@ -938,6 +939,8 @@ export class MainLayout {
   }
 
   private hasPermission(required: string): boolean {
+    if (networkCatalogPermissionAliases(required).some((alias) => this.hasPermission(alias)))
+      return true;
     const normalizedRequired = required.toLowerCase();
     const permissions = this.user()?.permissions ?? [];
     return permissions.some((permission) => {

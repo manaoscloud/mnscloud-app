@@ -1,3 +1,4 @@
+import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
 import { Component } from '@angular/core';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
@@ -13,12 +14,22 @@ import {
   ispCatalogPayload,
 } from '../catalog-crud';
 
-const modelTypes = ['OLT', 'ONU', 'NAS', 'CPE', 'OPTICAL_CABLE', 'UTP_CABLE', 'SPLITTER'].map(
-  (value) => ({ value, label: value }),
-);
+const modelTypes = [
+  'OLT',
+  'ONU',
+  'NAS',
+  'CPE',
+  'OPTICAL_CABLE',
+  'UTP_CABLE',
+  'SPLITTER',
+  'ROUTER',
+  'SWITCH',
+  'FIREWALL',
+  'AP',
+].map((value) => ({ value, label: `network.modelType.${value}` }));
 
 const config = defineCrud({
-  endpoint: 'system/isp/catalog-models',
+  endpoint: 'system/network/catalog-models',
   uuidField: 'IcmUUID',
   ...ispCatalogListOptions('Icm'),
   pageTitle: 'isp.catalogModels',
@@ -41,7 +52,12 @@ const config = defineCrud({
   columns: [
     { id: 'name', label: 'Model', field: 'IcmName', uuidField: 'IcmUUID', kind: 'identity' },
     { id: 'code', label: 'Code', field: 'IcmCode', translateValue: false },
-    { id: 'type', label: 'Type', field: 'IcmType', translateValue: false },
+    {
+      id: 'type',
+      label: 'Type',
+      field: 'IcmType',
+      value: (row, t) => t(`network.modelType.${row['IcmType']}`),
+    },
     { id: 'vendor', label: 'Vendor', field: 'IcvName' },
     { id: 'status', label: 'Status', field: 'IcmStatus', kind: 'status' },
   ],
@@ -54,13 +70,11 @@ const config = defineCrud({
       type: 'search-select',
       required: true,
       remoteLookup: {
-        endpoint: 'system/isp/catalog-vendors',
+        endpoint: 'system/network/catalog-vendors',
         uuidField: 'IcvUUID',
         labelField: 'IcvName',
       },
-      quickCreate: false,
-      quickCreateExemptReason:
-        'Catalog vendors are platform data managed in the ISP catalog page itself.',
+      quickCreate: quickCreateFor('IspCatalogVendorIcvUUID'),
       span: 1,
       disabledWhen: ({ editing }) => editing,
     },
@@ -73,6 +87,7 @@ const config = defineCrud({
       type: 'select',
       required: true,
       options: modelTypes,
+      translateOptions: true,
       span: 1,
     },
     { key: 'oltDriver', source: 'IcmOltDriver', label: 'isp.oltDriver', span: 1 },

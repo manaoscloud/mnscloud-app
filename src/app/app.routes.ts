@@ -1784,8 +1784,22 @@ export const routes: Routes = [
               },
 
               // Sale
-              { path: 'sale/targets', loadComponent: () => import('./pages/sales/targets/targets').then((m) => m.SaleTargetsPage), title: 'Sale • Targets | mnscloud', canActivate: [permissionGuard], data: { permission: 'tenant.sale.targets.read' } },
-              { path: 'sale/teams', loadComponent: () => import('./pages/sales/teams/teams').then((m) => m.SaleTeamsPage), title: 'Sale • Teams | mnscloud', canActivate: [permissionGuard], data: { permission: 'tenant.sale.teams.read' } },
+              {
+                path: 'sale/targets',
+                loadComponent: () =>
+                  import('./pages/sales/targets/targets').then((m) => m.SaleTargetsPage),
+                title: 'Sale • Targets | mnscloud',
+                canActivate: [permissionGuard],
+                data: { permission: 'tenant.sale.targets.read' },
+              },
+              {
+                path: 'sale/teams',
+                loadComponent: () =>
+                  import('./pages/sales/teams/teams').then((m) => m.SaleTeamsPage),
+                title: 'Sale • Teams | mnscloud',
+                canActivate: [permissionGuard],
+                data: { permission: 'tenant.sale.teams.read' },
+              },
               {
                 path: 'sale/commission-rules',
                 loadComponent: () =>
@@ -1837,7 +1851,8 @@ export const routes: Routes = [
               },
               {
                 path: 'sale/seller-ai',
-                loadComponent: () => import('./pages/sales/seller-ai/seller-ai').then(m => m.SaleSellerAiPage),
+                loadComponent: () =>
+                  import('./pages/sales/seller-ai/seller-ai').then((m) => m.SaleSellerAiPage),
                 title: 'Sale • AI analysis | mnscloud',
                 canActivate: [permissionGuard],
                 data: { permission: 'tenant.sale.sellers.report.read' },
@@ -2025,15 +2040,39 @@ export const routes: Routes = [
               },
               {
                 path: 'isp/vendor',
+                redirectTo: '/network/vendors',
+                pathMatch: 'full',
+              },
+              { path: 'isp/vendor/registry', redirectTo: '/network/vendors', pathMatch: 'full' },
+              { path: 'isp/vendor/model', redirectTo: '/network/vendor-models', pathMatch: 'full' },
+              {
+                path: 'network/vendors',
                 loadComponent: () =>
                   import('./pages/isp/vendor/vendor').then((m) => m.IspVendorPage),
-                title: 'ISP • IspVendor | mnscloud',
+                title: 'Network',
+                canActivate: [permissionGuard],
+                data: {
+                  scope: 'tenant',
+                  permission: 'tenant.network.vendors.read',
+                  breadcrumb: 'network.vendors',
+                },
               },
               {
                 path: 'isp/vendor-model',
+                redirectTo: '/network/vendor-models',
+                pathMatch: 'full',
+              },
+              {
+                path: 'network/vendor-models',
                 loadComponent: () =>
                   import('./pages/isp/vendor-model/vendor-model').then((m) => m.IspVendorModelPage),
-                title: 'ISP • IspVendor Model | mnscloud',
+                title: 'Network',
+                canActivate: [permissionGuard],
+                data: {
+                  scope: 'tenant',
+                  permission: 'tenant.network.vendor-models.read',
+                  breadcrumb: 'network.vendorModels',
+                },
               },
               {
                 path: 'isp/pool-ip/pool-ipv4',
@@ -3936,21 +3975,41 @@ export const routes: Routes = [
               },
               {
                 path: 'isp/catalog-vendors',
+                redirectTo: '/system/network/catalog-vendors',
+                pathMatch: 'full',
+              },
+              {
+                path: 'network/catalog-vendors',
                 loadComponent: () =>
                   import('./pages/isp/catalog-vendors/catalog-vendors').then(
                     (m) => m.IspCatalogVendorsPage,
                   ),
-                title: 'ISP • Catalog vendors | mnscloud',
-                data: { scope: 'master', breadcrumb: 'isp.catalogVendors' },
+                title: 'Network',
+                canActivate: [permissionGuard],
+                data: {
+                  scope: 'master',
+                  permission: 'platform.network.manage',
+                  breadcrumb: 'isp.catalogVendors',
+                },
               },
               {
                 path: 'isp/catalog-models',
+                redirectTo: '/system/network/catalog-models',
+                pathMatch: 'full',
+              },
+              {
+                path: 'network/catalog-models',
                 loadComponent: () =>
                   import('./pages/isp/catalog-models/catalog-models').then(
                     (m) => m.IspCatalogModelsPage,
                   ),
-                title: 'ISP • Catalog models | mnscloud',
-                data: { scope: 'master', breadcrumb: 'isp.catalogModels' },
+                title: 'Network',
+                canActivate: [permissionGuard],
+                data: {
+                  scope: 'master',
+                  permission: 'platform.network.manage',
+                  breadcrumb: 'isp.catalogModels',
+                },
               },
               {
                 path: 'authentication/servers',

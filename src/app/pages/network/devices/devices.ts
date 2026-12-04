@@ -1,3 +1,9 @@
+import { deviceCatalogFields } from '../network-catalog-fields';
+import {
+  deviceCatalogPayload,
+  deviceVendorLabel,
+  deviceModelLabel,
+} from '../network-catalog-selection';
 import { networkDeviceIspActions } from '../network-isp-bridge';
 import { Router } from '@angular/router';
 import { remoteLaunchLink } from '../../support/remote/remote-context';
@@ -137,6 +143,7 @@ function deviceFields(
   const sites = `${networkBase(platform)}/sites?status=1`;
   return [
     statusField('Nwd'),
+    ...deviceCatalogFields(platform),
     {
       key: 'name',
       source: 'NwdName',
@@ -182,7 +189,7 @@ function deviceFields(
       required: true,
       span: 1,
     },
-    { key: 'model', source: 'NwdModel', label: 'Model', span: 1 },
+    { key: 'model', source: 'NwdModel', label: 'network.legacyModel', span: 1 },
     {
       key: 'osVersion',
       source: 'NwdOsVersion',
@@ -526,7 +533,13 @@ export function deviceConfig(
         value: (row: ConfigurableCrudRecord) =>
           typeOf(row['NwdVendorType'])?.label ?? String(row['NwdVendorType'] ?? ''),
       },
-      { id: 'model', label: 'Model', field: 'NwdModel', optional: true },
+      {
+        id: 'manufacturer',
+        label: 'network.manufacturer',
+        field: 'IveName',
+        value: deviceVendorLabel,
+      },
+      { id: 'model', label: 'Model', field: 'NwdModel', value: deviceModelLabel, optional: true },
       { id: 'osVersion', label: 'network.osVersion', field: 'NwdOsVersion', optional: true },
       { id: 'managementHost', label: 'network.managementHost', field: 'NwdManagementHost' },
       optionColumn(
@@ -756,6 +769,13 @@ export class NetworkDevicesPage extends ConfigurableCrudPageBase<ConfigurableCru
     this.platform = platform;
     this.can = can;
     page = this;
+  }
+
+  protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
+    return {
+      ...super.augmentPayload(payload),
+      ...deviceCatalogPayload(payload, this.platform, this.editingRecord()),
+    };
   }
 
   private readonly can: (permission: string) => boolean;

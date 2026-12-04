@@ -1,4 +1,6 @@
-import { Component } from '@angular/core';
+import { AuthService } from '../../../services/auth.service';
+import { hasEffectivePermission } from '../../../core/guards/permission.guard';
+import { Component, inject } from '@angular/core';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudPageBase,
@@ -8,7 +10,7 @@ import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
 
 const config = defineCrud({
-  endpoint: 'isp/vendors',
+  endpoint: 'network/vendors',
   uuidField: 'VendorUUID',
   serverSidePagination: true,
   serverSideSorting: true,
@@ -18,8 +20,8 @@ const config = defineCrud({
       rows.map((row) => [String(row['VendorUUID']), Number(row['IveRevision'])]),
     ),
   }),
-  pageTitle: 'Vendors',
-  pageDescription: 'Equipment vendors linked to ISP inventory.',
+  pageTitle: 'network.vendors',
+  pageDescription: 'network.vendorsDescription',
   bulkDelete: true,
   initialValues: {
     status: 1,
@@ -62,14 +64,14 @@ const config = defineCrud({
       help: 'isp.catalogVendorHelp',
       type: 'search-select',
       remoteLookup: {
-        endpoint: 'isp/catalog-vendors',
+        endpoint: 'network/catalog-vendors',
         uuidField: 'IcvUUID',
         labelField: 'IcvName',
         selectedLabelField: 'CatalogVendorName',
       },
       quickCreate: false,
       quickCreateExemptReason:
-        'The ISP catalog is platform data managed by the master in the platform area.',
+        'The Network catalog is platform data managed by the master in the platform area.',
       span: 1,
     },
     { key: 'website', source: 'VendorWebsite', label: 'Website', span: 1 },
@@ -108,7 +110,10 @@ const config = defineCrud({
 })
 export class IspVendorPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   constructor() {
-    super(config);
+    const permissions = inject(AuthService).user()?.permissions ?? [];
+    const can = (action: string) =>
+      hasEffectivePermission(permissions, `tenant.network.vendors.${action}`);
+    super({ ...config, canCreate: can('write'), canEdit: can('write'), canDelete: can('delete') });
   }
 
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
