@@ -1,4 +1,4 @@
-import { Directive, DoCheck, ElementRef, inject, input, output } from '@angular/core';
+import { DestroyRef, Directive, DoCheck, ElementRef, inject, input, output } from '@angular/core';
 
 /**
  * The textarea of a `.mns-composer` (styles in `src/styles/_composer.scss`): grows with its text up
@@ -21,6 +21,18 @@ export class MnsComposerInputDirective implements DoCheck {
 
   private readonly element = inject<ElementRef<HTMLTextAreaElement>>(ElementRef).nativeElement;
   private lastValue: string | null = null;
+  private lastWidth = 0;
+
+  constructor() {
+    // A composer inside a hidden tab or panel cannot be measured: fit it again once it is shown.
+    if (typeof ResizeObserver !== 'function') return;
+    const observer = new ResizeObserver(() => {
+      const width = this.element.clientWidth;
+      if (width && width !== this.lastWidth) this.resize();
+    });
+    observer.observe(this.element);
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
+  }
 
   /** A value set by the page (cleared after sending, a quick reply) resizes too. */
   ngDoCheck(): void {
@@ -30,6 +42,12 @@ export class MnsComposerInputDirective implements DoCheck {
   resize(): void {
     const area = this.element;
     this.lastValue = area.value;
+    this.lastWidth = area.clientWidth;
+    // Hidden (display: none): scrollHeight is 0, keep the stylesheet height until it is shown.
+    if (!area.clientWidth) {
+      area.style.height = '';
+      return;
+    }
     area.style.height = 'auto';
     // scrollHeight counts the padding but not the border: convert it to the box-sizing in use.
     const style = getComputedStyle(area);
