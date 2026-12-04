@@ -58,6 +58,7 @@ import {
   effect,
   inject,
   resource,
+  runInInjectionContext,
   signal,
   untracked,
   viewChild,
@@ -1970,7 +1971,12 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     collection: ConfigurableCrudRelatedCollection,
     parentUUID: string,
   ): ConfigurableCrudConfig {
-    if (collection.config) return collection.config(parentUUID);
+    // Built lazily from the template (relatedCollectionInjector), outside any injection context:
+    // run the page's own config factory in the page injector so it may call inject().
+    if (collection.config) {
+      const factory = collection.config;
+      return runInInjectionContext(this.pageInjector, () => factory(parentUUID));
+    }
     const [path, query = ''] = collection.endpoint(parentUUID).split('?', 2);
     const updateEndpoint = collection.updateEndpoint?.(parentUUID);
     return {
