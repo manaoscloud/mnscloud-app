@@ -285,8 +285,65 @@ describe('ConversationsInboxPage', () => {
     expect(apiMock.post).toHaveBeenCalledWith('conversations/C1/messages', {
       kind: 'text',
       body: 'Olá! Como posso ajudar você?',
+      clientMessageId: jasmine.any(String),
     });
     expect(page.replyText()).toBe('');
+  });
+
+  it('reloads the lists and open conversation when the event cursor expires', async () => {
+    let resolveEvents!: (response: unknown) => void;
+    // Preserve the normal list/message responses while controlling the first poll.
+    apiMock.get.withArgs('conversations/events', jasmine.anything()).and.returnValue(
+      new Promise((resolve) => (resolveEvents = resolve)),
+    );
+    const page = createPage();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await page.selectConversation(page.conversations()[1]);
+    apiMock.get.calls.reset();
+    resolveEvents({ data: { cursor: '50', items: [], resync: true } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(apiMock.get).toHaveBeenCalledWith('conversations?limit=100');
+    expect(apiMock.get).toHaveBeenCalledWith('conversations/C2/messages?limit=100');
+    expect(apiMock.get).toHaveBeenCalledWith(
+      'conversations/events?after=50&wait=25',
+      jasmine.anything(),
+    );
+  });
+
+  it('reuses the client message ID after failure and renews it after success', async () => {
+    const page = createPage();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await page.selectConversation(page.conversations()[1]);
+    page.replyText.set('Retry this reply');
+    apiMock.post.and.rejectWith(new Error('Network failure'));
+    await page.sendMessage();
+    const firstPayload = apiMock.post.calls.mostRecent().args[1];
+    expect(firstPayload.clientMessageId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(page.replyText()).toBe('Retry this reply');
+    apiMock.post.and.resolveTo({ data: {} });
+    await page.sendMessage();
+    expect(apiMock.post.calls.mostRecent().args[1]).toEqual(firstPayload);
+    page.replyText.set('Retry this reply');
+    await page.sendMessage();
+    expect(apiMock.post.calls.mostRecent().args[1].clientMessageId)
+      .not.toBe(firstPayload.clientMessageId);
+  });
+
+  it('renews the client message ID when the failed draft changes', async () => {
+    const page = createPage();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await page.selectConversation(page.conversations()[1]);
+    apiMock.post.and.rejectWith(new Error('Network failure'));
+    page.replyText.set('First reply');
+    await page.sendMessage();
+    const firstId = apiMock.post.calls.mostRecent().args[1].clientMessageId;
+    page.replyText.set('Edited reply');
+    await page.sendMessage();
+    const editedId = apiMock.post.calls.mostRecent().args[1].clientMessageId;
+    expect(editedId).not.toBe(firstId);
+    page.replyKind.set('note');
+    await page.sendMessage();
+    expect(apiMock.post.calls.mostRecent().args[1].clientMessageId).not.toBe(editedId);
   });
 
   it('takes a conversation assigning to current user', async () => {

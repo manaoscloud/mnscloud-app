@@ -2,7 +2,9 @@ import { DestroyRef } from '@angular/core';
 import { ApiService } from '../../services/api.service';
 
 export type ConversationChange = { ConversationCnvUUID: string; kind: 'conversation' | 'message' };
-type EventsResponse = { data?: { cursor?: string; items?: ConversationChange[]; more?: boolean } };
+type EventsResponse = {
+  data?: { cursor?: string; items?: ConversationChange[]; more?: boolean; resync?: boolean };
+};
 
 const RETRY_MIN_MS = 5_000;
 const RETRY_MAX_MS = 60_000;
@@ -15,6 +17,7 @@ export function watchConversationChanges(
   api: ApiService,
   destroyRef: DestroyRef,
   onChange: (changes: ConversationChange[]) => void,
+  onResync?: () => void,
 ): void {
   let stopped = false;
   destroyRef.onDestroy(() => (stopped = true));
@@ -34,6 +37,7 @@ export function watchConversationChanges(
         );
         if (stopped) return;
         const data = response?.data;
+        if (data?.resync === true) onResync?.();
         if (cursor !== null && data?.items?.length) onChange(data.items);
         cursor = String(data?.cursor ?? cursor ?? '0');
         retry = RETRY_MIN_MS;
