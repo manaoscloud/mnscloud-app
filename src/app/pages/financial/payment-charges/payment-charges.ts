@@ -46,12 +46,12 @@ const refundForm = (row: ConfigurableCrudRecord): ConfigurableCrudConfig => {
         span: 1,
         help: 'Defaults to the remaining refundable amount; it cannot be greater than that.',
       },
+      // business-description: refund reason sent to the payment gateway with the refund request.
       {
         key: 'description',
         label: 'Description',
         type: 'textarea',
         span: 4,
-        // notes-tab-exempt: the description is the only optional input of this action dialog.
       },
     ],
     columns: [],
