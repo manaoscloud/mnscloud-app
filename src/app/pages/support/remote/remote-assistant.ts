@@ -1,3 +1,4 @@
+import { AppLanguage } from '../../../services/app-i18n.service';
 import { REMOTE_CONTEXT } from './remote-context';
 /**
  * Support remote AI copilot (ST-F): REST contract of the assistant routes of `/support/remote/*`
@@ -456,6 +457,8 @@ export function sessionMode(session: RemoteRecord | null | undefined): AssistMod
   return mode === 'copilot' || mode === 'runbook' ? mode : 'manual';
 }
 
+export type SummaryLanguage = AppLanguage;
+
 /** Calls of the assistant routes. Kept in one place so a route change is a one-line edit. */
 @Injectable()
 export class RemoteAssistService {
@@ -470,10 +473,10 @@ export class RemoteAssistService {
     );
   }
 
-  async summary(sessionUUID: string): Promise<string> {
+  async summary(sessionUUID: string, language: SummaryLanguage): Promise<string> {
     const response = await this.api.post<unknown>(
       `${this.context.base}/sessions/${sessionUUID}/assist/summary`,
-      {},
+      { language },
       { silent: true },
     );
     return text(unwrap<{ summary?: string }>(response)?.summary).trim();
