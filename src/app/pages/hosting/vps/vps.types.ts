@@ -317,6 +317,8 @@ export type HostingVpsInstance = {
   HviIsActive: number;
   HviBillingPowerState?: 'STOP_PENDING' | 'STOPPED' | 'START_PENDING' | 'DESTROY_PENDING' | null;
   HviBillingPowerError?: string | null;
+  /** Power held by the tenant's collection of its customer (customer billing contract). */
+  HviCustomerPowerState?: 'STOP_PENDING' | 'STOPPED' | 'START_PENDING' | null;
   HostingVpsProviderHvrUUID: string;
   ProviderName?: string | null;
   ProviderCode?: string | null;
