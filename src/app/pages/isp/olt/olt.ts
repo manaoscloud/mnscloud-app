@@ -58,7 +58,11 @@ const config = defineCrud({
       label: 'Vendor',
       type: 'search-select',
       required: true,
-      remoteLookup: { endpoint: 'isp/vendors', uuidField: 'VendorUUID', labelField: 'VendorName' },
+      remoteLookup: {
+        endpoint: 'network/vendors',
+        uuidField: 'VendorUUID',
+        labelField: 'VendorName',
+      },
       span: 1,
     },
     {
@@ -69,7 +73,7 @@ const config = defineCrud({
       required: true,
       remoteLookup: {
         parameters: { vendorUUID: 'vendorUUID' },
-        endpoint: 'isp/vendor-models?type=OLT',
+        endpoint: 'network/vendor-models?type=OLT',
         uuidField: 'VendorModelUUID',
         labelField: 'VendorModelName',
       },

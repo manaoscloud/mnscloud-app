@@ -18,7 +18,7 @@ const radiusDictionaries = ['mikrotik', 'huawei', 'juniper', 'cisco', 'accel-ppp
 );
 
 const config = defineCrud({
-  endpoint: 'system/isp/catalog-vendors',
+  endpoint: 'system/network/catalog-vendors',
   uuidField: 'IcvUUID',
   ...ispCatalogListOptions('Icv'),
   pageTitle: 'isp.catalogVendors',

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "fe599f556521",
+  "version": "53abd193bf48",
   "language": "pt-BR",
   "entries": [
     {
@@ -5832,88 +5832,6 @@
       ]
     },
     {
-      "route": "/isp/vendor",
-      "menuPath": "ISP › Fabricantes",
-      "scope": "tenant",
-      "title": "Fornecedores",
-      "description": "Fornecedores de equipamentos vinculados ao inventário do ISP.",
-      "fields": [
-        {
-          "label": "Revisão",
-          "help": ""
-        },
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "Nome",
-          "help": ""
-        },
-        {
-          "label": "Fornecedor",
-          "help": ""
-        },
-        {
-          "label": "Fabricante do catálogo",
-          "help": "Vínculo opcional com o catálogo da plataforma."
-        },
-        {
-          "label": "Website",
-          "help": ""
-        },
-        {
-          "label": "E-mail de suporte",
-          "help": ""
-        },
-        {
-          "label": "Telefone de suporte",
-          "help": ""
-        },
-        {
-          "label": "Anotações",
-          "help": ""
-        }
-      ]
-    },
-    {
-      "route": "/isp/vendor-model",
-      "menuPath": "ISP › Modelos",
-      "scope": "tenant",
-      "title": "Modelos de fornecedores",
-      "description": "Mapeie os modelos de equipamentos do fornecedor para o inventário do seu ISP.",
-      "fields": [
-        {
-          "label": "Revisão",
-          "help": ""
-        },
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "Fornecedor",
-          "help": ""
-        },
-        {
-          "label": "Modelo",
-          "help": ""
-        },
-        {
-          "label": "Tipo",
-          "help": ""
-        },
-        {
-          "label": "Modelo do catálogo",
-          "help": "Vínculo opcional com o catálogo da plataforma. Deve ter o mesmo tipo do modelo."
-        },
-        {
-          "label": "Anotações",
-          "help": ""
-        }
-      ]
-    },
-    {
       "route": "/logs/accounts",
       "menuPath": "Logs › Contas",
       "scope": "tenant",
@@ -6113,6 +6031,14 @@
           "help": ""
         },
         {
+          "label": "Fabricante",
+          "help": ""
+        },
+        {
+          "label": "Modelo do equipamento",
+          "help": ""
+        },
+        {
           "label": "Nome",
           "help": ""
         },
@@ -6121,15 +6047,15 @@
           "help": "Site onde o equipamento fica; o equipamento pertence ao dono do site."
         },
         {
-          "label": "Tipo de equipamento",
-          "help": "Fabricante e sistema do equipamento; definem as formas de acesso aceitas."
+          "label": "Adaptador",
+          "help": "Adaptador de acesso e sistema operacional; independente do fabricante do equipamento."
         },
         {
           "label": "Classe",
           "help": ""
         },
         {
-          "label": "Modelo",
+          "label": "Modelo legado",
           "help": ""
         },
         {
@@ -6227,6 +6153,88 @@
         },
         {
           "label": "Revisão",
+          "help": ""
+        },
+        {
+          "label": "Anotações",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/network/vendor-models",
+      "menuPath": "Rede › Modelos",
+      "scope": "tenant",
+      "title": "Modelos de fabricantes",
+      "description": "Gerencie modelos de equipamentos ativos e infraestrutura passiva por fabricante.",
+      "fields": [
+        {
+          "label": "Revisão",
+          "help": ""
+        },
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Fornecedor",
+          "help": ""
+        },
+        {
+          "label": "Modelo",
+          "help": ""
+        },
+        {
+          "label": "Tipo",
+          "help": ""
+        },
+        {
+          "label": "Modelo do catálogo",
+          "help": "Vínculo opcional com o catálogo da plataforma. Deve ter o mesmo tipo do modelo."
+        },
+        {
+          "label": "Anotações",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/network/vendors",
+      "menuPath": "Rede › Fabricantes",
+      "scope": "tenant",
+      "title": "Fabricantes",
+      "description": "Gerencie fabricantes de equipamentos do inventário de rede.",
+      "fields": [
+        {
+          "label": "Revisão",
+          "help": ""
+        },
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Fornecedor",
+          "help": ""
+        },
+        {
+          "label": "Fabricante do catálogo",
+          "help": "Vínculo opcional com o catálogo da plataforma."
+        },
+        {
+          "label": "Website",
+          "help": ""
+        },
+        {
+          "label": "E-mail de suporte",
+          "help": ""
+        },
+        {
+          "label": "Telefone de suporte",
           "help": ""
         },
         {
@@ -11109,92 +11117,6 @@
       ]
     },
     {
-      "route": "/system/isp/catalog-models",
-      "menuPath": "ISP › Modelos padrão",
-      "scope": "platform",
-      "title": "Catálogo de modelos",
-      "description": "Modelos de equipamentos de cada fabricante do catálogo da plataforma. Os provedores os vinculam aos seus próprios modelos.",
-      "fields": [
-        {
-          "label": "Revisão",
-          "help": ""
-        },
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "Fornecedor",
-          "help": ""
-        },
-        {
-          "label": "Código",
-          "help": "Identificador em minúsculas (letras, números e hífen). Não pode ser alterado depois de criado."
-        },
-        {
-          "label": "Modelo",
-          "help": ""
-        },
-        {
-          "label": "Tipo",
-          "help": ""
-        },
-        {
-          "label": "Driver da OLT",
-          "help": ""
-        },
-        {
-          "label": "TR-069",
-          "help": ""
-        },
-        {
-          "label": "Anotações",
-          "help": ""
-        }
-      ]
-    },
-    {
-      "route": "/system/isp/catalog-vendors",
-      "menuPath": "ISP › Catálogo",
-      "scope": "platform",
-      "title": "Catálogo de fabricantes",
-      "description": "Fabricantes de equipamentos de rede mantidos pela plataforma. Os provedores os vinculam aos seus próprios fabricantes.",
-      "fields": [
-        {
-          "label": "Revisão",
-          "help": ""
-        },
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "Código",
-          "help": "Identificador em minúsculas (letras, números e hífen). Não pode ser alterado depois de criado."
-        },
-        {
-          "label": "Nome",
-          "help": ""
-        },
-        {
-          "label": "Website",
-          "help": ""
-        },
-        {
-          "label": "Dicionário RADIUS",
-          "help": ""
-        },
-        {
-          "label": "Ordem",
-          "help": ""
-        },
-        {
-          "label": "Anotações",
-          "help": ""
-        }
-      ]
-    },
-    {
       "route": "/system/logs/clusters",
       "menuPath": "Logs › Clusters",
       "scope": "platform",
@@ -11490,6 +11412,92 @@
       ]
     },
     {
+      "route": "/system/network/catalog-models",
+      "menuPath": "Rede › Modelos padrão",
+      "scope": "platform",
+      "title": "Catálogo de modelos",
+      "description": "Modelos de equipamentos de cada fabricante do catálogo da plataforma. Os provedores os vinculam aos seus próprios modelos.",
+      "fields": [
+        {
+          "label": "Revisão",
+          "help": ""
+        },
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Fornecedor",
+          "help": ""
+        },
+        {
+          "label": "Código",
+          "help": "Identificador em minúsculas (letras, números e hífen). Não pode ser alterado depois de criado."
+        },
+        {
+          "label": "Modelo",
+          "help": ""
+        },
+        {
+          "label": "Tipo",
+          "help": ""
+        },
+        {
+          "label": "Driver da OLT",
+          "help": ""
+        },
+        {
+          "label": "TR-069",
+          "help": ""
+        },
+        {
+          "label": "Anotações",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/system/network/catalog-vendors",
+      "menuPath": "Rede › Catálogo",
+      "scope": "platform",
+      "title": "Catálogo de fabricantes",
+      "description": "Fabricantes de equipamentos de rede mantidos pela plataforma. Os provedores os vinculam aos seus próprios fabricantes.",
+      "fields": [
+        {
+          "label": "Revisão",
+          "help": ""
+        },
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Código",
+          "help": "Identificador em minúsculas (letras, números e hífen). Não pode ser alterado depois de criado."
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Website",
+          "help": ""
+        },
+        {
+          "label": "Dicionário RADIUS",
+          "help": ""
+        },
+        {
+          "label": "Ordem",
+          "help": ""
+        },
+        {
+          "label": "Anotações",
+          "help": ""
+        }
+      ]
+    },
+    {
       "route": "/system/network/devices",
       "menuPath": "Rede › Equipamentos",
       "scope": "platform",
@@ -11501,6 +11509,14 @@
           "help": ""
         },
         {
+          "label": "Fabricante",
+          "help": ""
+        },
+        {
+          "label": "Modelo do equipamento",
+          "help": ""
+        },
+        {
           "label": "Nome",
           "help": ""
         },
@@ -11509,15 +11525,15 @@
           "help": "Site onde o equipamento fica; o equipamento pertence ao dono do site."
         },
         {
-          "label": "Tipo de equipamento",
-          "help": "Fabricante e sistema do equipamento; definem as formas de acesso aceitas."
+          "label": "Adaptador",
+          "help": "Adaptador de acesso e sistema operacional; independente do fabricante do equipamento."
         },
         {
           "label": "Classe",
           "help": ""
         },
         {
-          "label": "Modelo",
+          "label": "Modelo legado",
           "help": ""
         },
         {

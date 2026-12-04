@@ -1,3 +1,4 @@
+import { networkCatalogPermissionAliases } from './network-catalog-permissions';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
@@ -18,6 +19,12 @@ export const permissionGuard: CanActivateFn = (route) => {
 
 /** Effective permission match shared by route guards and in-page actions (wildcards, master). */
 export function hasEffectivePermission(permissions: readonly unknown[], required: string): boolean {
+  if (
+    networkCatalogPermissionAliases(required).some((alias) =>
+      hasEffectivePermission(permissions, alias),
+    )
+  )
+    return true;
   const normalizedRequired = required.toLowerCase();
   return permissions.some((currentPermission) => {
     const normalizedPermission = String(currentPermission ?? '').toLowerCase();

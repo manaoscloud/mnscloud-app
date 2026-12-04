@@ -36,7 +36,7 @@ export const PLATFORM_SITE_KIND_OPTIONS: readonly ConfigurableCrudOption[] =
 
 export const DEVICE_CLASS_OPTIONS: readonly ConfigurableCrudOption[] = enumOptions(
   'network.deviceClass',
-  ['router', 'switch', 'olt', 'firewall', 'server', 'hypervisor', 'ap', 'other'],
+  ['router', 'switch', 'olt', 'firewall', 'server', 'hypervisor', 'ap', 'other', 'onu', 'cpe'],
 );
 
 export const NETWORK_PATH_OPTIONS: readonly ConfigurableCrudOption[] = enumOptions('network.path', [

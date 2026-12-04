@@ -1,4 +1,6 @@
-import { Component } from '@angular/core';
+import { AuthService } from '../../../services/auth.service';
+import { hasEffectivePermission } from '../../../core/guards/permission.guard';
+import { Component, inject } from '@angular/core';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudPageBase,
@@ -7,12 +9,22 @@ import {
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
 
-const modelTypes = ['OLT', 'ONU', 'NAS', 'CPE', 'OPTICAL_CABLE', 'UTP_CABLE', 'SPLITTER'].map(
-  (value) => ({ value, label: value }),
-);
+const modelTypes = [
+  'OLT',
+  'ONU',
+  'NAS',
+  'CPE',
+  'OPTICAL_CABLE',
+  'UTP_CABLE',
+  'SPLITTER',
+  'ROUTER',
+  'SWITCH',
+  'FIREWALL',
+  'AP',
+].map((value) => ({ value, label: `network.modelType.${value}` }));
 
 const config = defineCrud({
-  endpoint: 'isp/vendor-models',
+  endpoint: 'network/vendor-models',
   uuidField: 'VendorModelUUID',
   serverSidePagination: true,
   serverSideSorting: true,
@@ -22,8 +34,8 @@ const config = defineCrud({
       rows.map((row) => [String(row['VendorModelUUID']), Number(row['IvmRevision'])]),
     ),
   }),
-  pageTitle: 'Vendor Models',
-  pageDescription: 'Map vendor equipment models to your ISP inventory.',
+  pageTitle: 'network.vendorModels',
+  pageDescription: 'network.vendorModelsDescription',
   bulkDelete: true,
   initialValues: {
     status: 1,
@@ -41,7 +53,12 @@ const config = defineCrud({
       uuidField: 'VendorModelUUID',
       kind: 'identity',
     },
-    { id: 'type', label: 'Type', field: 'VendorModelType', translateValue: false },
+    {
+      id: 'type',
+      label: 'Type',
+      field: 'VendorModelType',
+      value: (row, t) => t(`network.modelType.${row['VendorModelType']}`),
+    },
     { id: 'vendor', label: 'Vendor', field: 'VendorName' },
     { id: 'status', label: 'Status', field: 'VendorModelStatus', kind: 'status' },
   ],
@@ -54,7 +71,11 @@ const config = defineCrud({
       label: 'Vendor',
       type: 'search-select',
       required: true,
-      remoteLookup: { endpoint: 'isp/vendors', uuidField: 'VendorUUID', labelField: 'VendorName' },
+      remoteLookup: {
+        endpoint: 'network/vendors',
+        uuidField: 'VendorUUID',
+        labelField: 'VendorName',
+      },
       quickCreate: quickCreateFor('IspVendorIveUUID'),
       span: 1,
     },
@@ -66,6 +87,7 @@ const config = defineCrud({
       type: 'select',
       required: true,
       options: modelTypes,
+      translateOptions: true,
       span: 1,
     },
     {
@@ -76,14 +98,14 @@ const config = defineCrud({
       type: 'search-select',
       remoteLookup: {
         parameters: { type: 'type' },
-        endpoint: 'isp/catalog-models',
+        endpoint: 'network/catalog-models',
         uuidField: 'IcmUUID',
         labelField: 'IcmName',
         selectedLabelField: 'CatalogModelName',
       },
       quickCreate: false,
       quickCreateExemptReason:
-        'The ISP catalog is platform data managed by the master in the platform area.',
+        'The Network catalog is platform data managed by the master in the platform area.',
       span: 1,
     },
     {
@@ -107,7 +129,10 @@ const config = defineCrud({
 })
 export class IspVendorModelPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   constructor() {
-    super(config);
+    const permissions = inject(AuthService).user()?.permissions ?? [];
+    const can = (action: string) =>
+      hasEffectivePermission(permissions, `tenant.network.vendor-models.${action}`);
+    super({ ...config, canCreate: can('write'), canEdit: can('write'), canDelete: can('delete') });
   }
 
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {

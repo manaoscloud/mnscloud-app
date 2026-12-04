@@ -38,7 +38,11 @@ const MASTER_PERMISSION = 'platform.master.access';
  * Entries load the routed page lazily, so registering a resource never pulls it into every bundle.
  */
 export const QUICK_CREATE_REGISTRY = {
-  SaleTeamSltUUID: { label: 'New team', loadComponent: () => import('../../../pages/sales/teams/teams').then((m) => m.SaleTeamsPage), permission: 'tenant.sale.teams.write' },
+  SaleTeamSltUUID: {
+    label: 'New team',
+    loadComponent: () => import('../../../pages/sales/teams/teams').then((m) => m.SaleTeamsPage),
+    permission: 'tenant.sale.teams.write',
+  },
   SaleSellerSslUUID: {
     label: 'New seller',
     loadComponent: () => import('../../../pages/sales/seller/seller').then((m) => m.SaleSellerPage),
@@ -629,11 +633,33 @@ export const QUICK_CREATE_REGISTRY = {
     loadComponent: () => import('../../../pages/isp/plans/plans').then((m) => m.IspPlansPage),
     permission: 'tenant.isp.plans.write',
   },
+  IspCatalogVendorIcvUUID: {
+    label: 'Create vendor',
+    loadComponent: () =>
+      import('../../../pages/isp/catalog-vendors/catalog-vendors').then(
+        (m) => m.IspCatalogVendorsPage,
+      ),
+    permission: 'platform.network.manage',
+    routeData: { scope: 'master' },
+  },
+  IspCatalogModelIcmUUID: {
+    label: 'Create vendor model',
+    loadComponent: () =>
+      import('../../../pages/isp/catalog-models/catalog-models').then(
+        (m) => m.IspCatalogModelsPage,
+      ),
+    permission: 'platform.network.manage',
+    routeData: { scope: 'master' },
+  },
   IspVendorIveUUID: {
+    permission: 'tenant.network.vendors.write',
+    routeData: { scope: 'tenant' },
     label: 'Create vendor',
     loadComponent: () => import('../../../pages/isp/vendor/vendor').then((m) => m.IspVendorPage),
   },
   IspVendorModelIvmUUID: {
+    permission: 'tenant.network.vendor-models.write',
+    routeData: { scope: 'tenant' },
     label: 'Create vendor model',
     loadComponent: () =>
       import('../../../pages/isp/vendor-model/vendor-model').then((m) => m.IspVendorModelPage),

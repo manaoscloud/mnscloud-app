@@ -104,7 +104,7 @@ export function networkDeviceIspActions(platform: boolean, can: Can): Configurab
             type: 'search-select',
             required: true,
             remoteLookup: {
-              endpoint: 'isp/vendors?status=1',
+              endpoint: 'network/vendors?status=1',
               uuidField: 'VendorUUID',
               labelField: 'VendorName',
             },
@@ -116,7 +116,7 @@ export function networkDeviceIspActions(platform: boolean, can: Can): Configurab
             type: 'search-select',
             required: true,
             remoteLookup: {
-              endpoint: `isp/vendor-models?type=${type}&status=1`,
+              endpoint: `network/vendor-models?type=${type}&status=1`,
               uuidField: 'VendorModelUUID',
               labelField: 'VendorModelName',
               parameters: { vendorUUID: 'vendorUUID' },
