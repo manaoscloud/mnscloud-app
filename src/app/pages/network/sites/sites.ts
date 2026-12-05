@@ -1,28 +1,30 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { networkSiteIspActions } from '../network-isp-bridge';
 
 import { injectPlatformScope } from '../../../core/scope/route-scope';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudConfig,
+  ConfigurableCrudField,
+  ConfigurableCrudOption,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import {
-  PLATFORM_SITE_KIND_OPTIONS,
-  SITE_KIND_OPTIONS,
   crudRights,
   crudTexts,
+  enumColumn,
   formText,
   formTexts,
   injectNetworkPermission,
   networkBase,
-  optionColumn,
   recordState,
   stateFields,
   statusField,
 } from '../network-options';
+import { siteKindOptions } from '../network-taxonomy';
+import { NetworkTaxonomyService } from '../network-taxonomy.service';
 
 /**
  * Where network devices live: the tenant's own network, customer premises, data centers, POPs
@@ -32,7 +34,6 @@ function siteConfig(
   platform: boolean,
   can: (permission: string) => boolean,
 ): ConfigurableCrudConfig {
-  const kinds = platform ? PLATFORM_SITE_KIND_OPTIONS : SITE_KIND_OPTIONS;
   return defineCrud({
     endpoint: `${networkBase(platform)}/sites`,
     uuidField: 'NwsUUID',
@@ -49,7 +50,6 @@ function siteConfig(
         paramKey: 'kind',
         type: 'select',
         span: 1,
-        options: [{ value: '', label: 'All' }, ...kinds],
         translateOptions: true,
       },
     ],
@@ -80,7 +80,6 @@ function siteConfig(
         source: 'NwsKind',
         label: 'network.siteKindLabel',
         type: 'select',
-        options: kinds,
         required: true,
         span: 1,
         help: platform ? 'network.platformSiteKindHelp' : 'network.siteKindHelp',
@@ -122,9 +121,9 @@ function siteConfig(
     ],
     columns: [
       { id: 'name', label: 'Name', kind: 'identity', field: 'NwsName', uuidField: 'NwsUUID' },
-      optionColumn(
+      enumColumn(
         { id: 'kind', label: 'network.siteKindLabel', field: 'NwsKind' },
-        SITE_KIND_OPTIONS,
+        'network.siteKind',
       ),
       ...(platform
         ? []
@@ -173,5 +172,22 @@ export class NetworkSitesPage extends ConfigurableCrudPageBase<ConfigurableCrudR
   constructor() {
     const platform = injectPlatformScope();
     super(siteConfig(platform, injectNetworkPermission(platform)));
+    this.platform = platform;
+    void this.taxonomyService.ensure(platform);
+  }
+
+  private readonly platform: boolean;
+  private readonly taxonomyService = inject(NetworkTaxonomyService);
+
+  override fieldLoading(field: ConfigurableCrudField): boolean {
+    return field.key === 'kind'
+      ? this.taxonomyService.loading(this.platform)
+      : super.fieldLoading(field);
+  }
+
+  protected override lookupOptions(key: string): readonly ConfigurableCrudOption[] {
+    return key === 'kind'
+      ? siteKindOptions(this.taxonomyService.taxonomy(this.platform), this.platform)
+      : [];
   }
 }

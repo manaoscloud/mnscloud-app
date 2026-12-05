@@ -26,9 +26,6 @@ import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import {
   ACCESS_COLUMNS,
   ACCESS_INITIAL_VALUES,
-  DEVICE_CLASS_OPTIONS,
-  LIFECYCLE_OPTIONS,
-  NETWORK_PATH_OPTIONS,
   NetworkDeviceType,
   NetworkDeviceTypeCatalog,
   YES_NO_OPTIONS,
@@ -43,11 +40,20 @@ import {
   formTexts,
   injectNetworkPermission,
   networkBase,
-  optionColumn,
+  enumColumn,
   recordState,
   stateFields,
   statusField,
 } from '../network-options';
+import {
+  accessMethodOptions,
+  deviceClassOptions,
+  lifecycleOptions,
+  networkPathOptions,
+  orderAdaptersByVendor,
+  type NetworkTaxonomy,
+} from '../network-taxonomy';
+import { NetworkTaxonomyService } from '../network-taxonomy.service';
 import { credentialCollectionConfig } from '../network-credentials';
 import {
   ConnectionActions,
@@ -139,11 +145,12 @@ function deviceFields(
   platform: boolean,
   translate: Translate,
   hasMgmtAddresses: () => boolean,
+  taxonomy: () => NetworkTaxonomy | undefined,
 ): ConfigurableCrudField[] {
   const sites = `${networkBase(platform)}/sites?status=1`;
   return [
     statusField('Nwd'),
-    ...deviceCatalogFields(platform),
+    ...deviceCatalogFields(platform, taxonomy),
     {
       key: 'name',
       source: 'NwdName',
@@ -185,7 +192,6 @@ function deviceFields(
       source: 'NwdDeviceClass',
       label: 'network.deviceClassLabel',
       type: 'select',
-      options: DEVICE_CLASS_OPTIONS,
       required: true,
       span: 1,
     },
@@ -203,7 +209,6 @@ function deviceFields(
       source: 'NwdLifecycle',
       label: 'network.lifecycleLabel',
       type: 'select',
-      options: LIFECYCLE_OPTIONS,
       required: true,
       span: 1,
     },
@@ -246,7 +251,6 @@ function deviceFields(
       source: 'NwdNetworkPath',
       label: 'network.pathLabel',
       type: 'select',
-      options: NETWORK_PATH_OPTIONS,
       required: true,
       tab: 'network',
       span: 1,
@@ -438,6 +442,7 @@ export function deviceConfig(
   connections: ConnectionActions,
   hasMgmtAddresses: () => boolean,
   openSupportSession: (row: ConfigurableCrudRecord) => void,
+  taxonomy: () => NetworkTaxonomy | undefined = () => undefined,
 ): ConfigurableCrudConfig {
   const base = networkBase(platform);
   const canWrite = can('tenant.network.devices.write');
@@ -475,7 +480,6 @@ export function deviceConfig(
         paramKey: 'deviceClass',
         type: 'select',
         span: 1,
-        options: [{ value: '', label: 'All' }, ...DEVICE_CLASS_OPTIONS],
         translateOptions: true,
       },
     ],
@@ -501,7 +505,7 @@ export function deviceConfig(
       revision: null,
       notes: '',
     },
-    fields: deviceFields(platform, translate, hasMgmtAddresses),
+    fields: deviceFields(platform, translate, hasMgmtAddresses, taxonomy),
     columns: [
       {
         id: 'name',
@@ -521,9 +525,9 @@ export function deviceConfig(
       ...(platform
         ? []
         : [{ id: 'customer', label: 'Customer', field: 'CustomerName', optional: true }]),
-      optionColumn(
+      enumColumn(
         { id: 'class', label: 'network.deviceClassLabel', field: 'NwdDeviceClass' },
-        DEVICE_CLASS_OPTIONS,
+        'network.deviceClass',
       ),
       {
         id: 'vendorType',
@@ -542,9 +546,9 @@ export function deviceConfig(
       { id: 'model', label: 'Model', field: 'NwdModel', value: deviceModelLabel, optional: true },
       { id: 'osVersion', label: 'network.osVersion', field: 'NwdOsVersion', optional: true },
       { id: 'managementHost', label: 'network.managementHost', field: 'NwdManagementHost' },
-      optionColumn(
+      enumColumn(
         { id: 'path', label: 'network.pathLabel', field: 'NwdNetworkPath', optional: true },
-        NETWORK_PATH_OPTIONS,
+        'network.path',
       ),
       {
         id: 'connector',
@@ -552,9 +556,9 @@ export function deviceConfig(
         field: 'AccessConnectorName',
         optional: true,
       },
-      optionColumn(
+      enumColumn(
         { id: 'lifecycle', label: 'network.lifecycleLabel', field: 'NwdLifecycle', optional: true },
-        LIFECYCLE_OPTIONS,
+        'network.lifecycle',
       ),
       { id: 'access', label: 'network.accessMethods', field: 'AccessCount', kind: 'number' },
       { id: 'credentials', label: 'network.credentials', field: 'CredentialCount', kind: 'number' },
@@ -763,12 +767,36 @@ export class NetworkDevicesPage extends ConfigurableCrudPageBase<ConfigurableCru
           const link = remoteConsoleLink(row['SrsUUID'], platform);
           void router.navigate([link.path], { queryParams: link.query });
         },
+        () => page?.taxonomyService.taxonomy(platform),
       ),
     );
     this.base = networkBase(platform);
     this.platform = platform;
     this.can = can;
     page = this;
+    void this.taxonomyService.ensure(platform);
+  }
+
+  readonly taxonomyService = inject(NetworkTaxonomyService);
+
+  /** Catalog code of the selected system vendor (tenant union list or platform catalog list). */
+  private selectedVendorCode(): string {
+    const values = this.formValues();
+    const lookups = this.remoteLookups.hasValue() ? this.remoteLookups.value() : {};
+    const sources = [
+      { field: 'equipmentVendor', uuid: 'EquipmentSelection', code: 'EquipmentVendorCode' },
+      { field: 'catalogVendorUUID', uuid: 'IcvUUID', code: 'IcvCode' },
+    ];
+    for (const source of sources) {
+      const selected = String(values[source.field] ?? '');
+      if (!selected) continue;
+      const row = (lookups[source.field]?.items ?? []).find(
+        (item: ConfigurableCrudRecord) => String(item[source.uuid] ?? '') === selected,
+      );
+      const code = row?.[source.code] ?? row?.['IcvCode'];
+      if (code) return String(code);
+    }
+    return '';
   }
 
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
@@ -867,16 +895,27 @@ export class NetworkDevicesPage extends ConfigurableCrudPageBase<ConfigurableCru
 
   override fieldLoading(field: ConfigurableCrudField): boolean {
     if (field.key === 'mgmtVpnAddress') return this.mgmtAddresses.isLoading();
+    if (['deviceClass', 'lifecycle', 'networkPath'].includes(field.key))
+      return this.taxonomyService.loading(this.platform);
     return field.key === 'vendorType' ? this.typeCatalog.isLoading() : super.fieldLoading(field);
   }
 
   protected override lookupOptions(key: string): readonly ConfigurableCrudOption[] {
-    if (key === 'vendorType') return this.typeOptions();
+    const taxonomy = this.taxonomyService.taxonomy(this.platform);
+    if (key === 'vendorType')
+      return orderAdaptersByVendor(this.typeOptions(), taxonomy, this.selectedVendorCode());
+    if (key === 'deviceClass') return deviceClassOptions(taxonomy);
+    if (key === 'lifecycle') return lifecycleOptions(taxonomy);
+    if (key === 'networkPath') return networkPathOptions(taxonomy);
     if (key === 'mgmtVpnAddress') return this.mgmtAddressOptions();
     // Access methods of the device being edited (its type and major OS version).
     if (key === 'method') {
       const values = this.formValues();
-      return accessMethodsFor(this.typeOf(values['vendorType']), values['osVersion']);
+      return accessMethodsFor(
+        this.typeOf(values['vendorType']),
+        values['osVersion'],
+        accessMethodOptions(taxonomy),
+      );
     }
     return [];
   }

@@ -20,41 +20,6 @@ export function networkBase(platform: boolean): string {
   return platform ? 'system/network' : 'network';
 }
 
-/** Static options whose labels are the `<prefix>.<value>` translation keys. */
-function enumOptions(prefix: string, values: readonly string[]): readonly ConfigurableCrudOption[] {
-  return values.map((value) => ({ value, label: `${prefix}.${value}` }));
-}
-
-export const SITE_KIND_OPTIONS: readonly ConfigurableCrudOption[] = enumOptions(
-  'network.siteKind',
-  ['internal', 'customer', 'datacenter', 'pop', 'partner_pop', 'office'],
-);
-
-/** Platform sites never belong to a customer. */
-export const PLATFORM_SITE_KIND_OPTIONS: readonly ConfigurableCrudOption[] =
-  SITE_KIND_OPTIONS.filter((option) => option.value !== 'customer');
-
-export const DEVICE_CLASS_OPTIONS: readonly ConfigurableCrudOption[] = enumOptions(
-  'network.deviceClass',
-  ['router', 'switch', 'olt', 'firewall', 'server', 'hypervisor', 'ap', 'other', 'onu', 'cpe'],
-);
-
-export const NETWORK_PATH_OPTIONS: readonly ConfigurableCrudOption[] = enumOptions('network.path', [
-  'public',
-  'mgmt_vpn',
-  'connector',
-]);
-
-export const LIFECYCLE_OPTIONS: readonly ConfigurableCrudOption[] = enumOptions(
-  'network.lifecycle',
-  ['planned', 'active', 'retired'],
-);
-
-export const ACCESS_METHOD_OPTIONS: readonly ConfigurableCrudOption[] = enumOptions(
-  'network.method',
-  ['ssh', 'routeros_api', 'telnet', 'winrm', 'https_api', 'snmp_ro'],
-);
-
 export const YES_NO_OPTIONS: readonly ConfigurableCrudOption[] = [
   { value: 1, label: 'Yes' },
   { value: 0, label: 'No' },
@@ -157,6 +122,26 @@ export function optionColumn<C extends { id: string; field?: string }>(
 }
 
 /**
+ * Column showing the translated `<prefix>.<code>` label of a taxonomy code (the code itself while
+ * the translation is missing); the codes come from the API taxonomy, never from a list here.
+ */
+export function enumColumn<C extends { id: string; field?: string }>(
+  column: C,
+  prefix: string,
+): C & { value: (row: ConfigurableCrudRecord, translate: (key: string) => string) => string } {
+  const field = column.field ?? column.id;
+  return {
+    ...column,
+    value: (row, translate) => {
+      const code = String(row[field] ?? '');
+      if (!code) return '';
+      const label = translate(`${prefix}.${code}`);
+      return label === `${prefix}.${code}` ? code : label;
+    },
+  };
+}
+
+/**
  * Permission check of a Network page; call in an injection context. Platform pages are master
  * only (route guard); tenant actions follow the permissions. UX only: the API authorizes.
  */
@@ -234,11 +219,12 @@ function majorVersion(osVersion: unknown): string | null {
 export function accessMethodsFor(
   type: NetworkDeviceType | undefined,
   osVersion: unknown,
+  fallback: readonly ConfigurableCrudOption[] = [],
 ): readonly ConfigurableCrudOption[] {
-  if (!type) return ACCESS_METHOD_OPTIONS;
+  if (!type) return fallback;
   const major = majorVersion(osVersion);
   const methods = (major && type.versionAccess?.[major]?.methods) || type.access.methods;
-  return ACCESS_METHOD_OPTIONS.filter((option) => methods.includes(String(option.value)));
+  return methods.map((method) => ({ value: method, label: `network.method.${method}` }));
 }
 
 /** Shell dialect of the device type (version specific when the catalog says so), '' when unknown. */
@@ -328,10 +314,7 @@ export function accessPayload(values: ConfigurableCrudRecord): ConfigurableCrudR
 }
 
 export const ACCESS_COLUMNS: ConfigurableCrudRelatedCollectionColumn[] = [
-  optionColumn(
-    { id: 'method', label: 'network.accessMethod', field: 'NweMethod' },
-    ACCESS_METHOD_OPTIONS,
-  ),
+  enumColumn({ id: 'method', label: 'network.accessMethod', field: 'NweMethod' }, 'network.method'),
   { id: 'port', label: 'network.port', field: 'NwePort', kind: 'number' },
   { id: 'host', label: 'network.accessHost', field: 'EffectiveHost' },
   {
