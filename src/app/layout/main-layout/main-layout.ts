@@ -31,6 +31,9 @@ import { PhoneDock } from '../../shared/phone-dock/phone-dock';
 import { PhoneDockButton } from '../../shared/phone-dock/phone-dock-button';
 import { openAssistantDialog, type AssistantScreen } from '../../shared/assistant/assistant-dialog';
 import { PhoneDockService } from '../../shared/phone-dock/phone-dock.service';
+import { ConversationsDock } from '../../shared/conversations-dock/conversations-dock';
+import { ConversationsDockButton } from '../../shared/conversations-dock/conversations-dock-button';
+import { ConversationsDockService } from '../../shared/conversations-dock/conversations-dock.service';
 import { isSignedStorageUrl } from '../../shared/storage/signed-url';
 import { NavigationLoadingService } from '../../shared/route-loader/navigation-loading.service';
 import { AsyncOperationActivityComponent } from '../../shared/operations/async-operation-activity';
@@ -154,6 +157,8 @@ interface UserAccessResponse {
     AsyncOperationActivityComponent,
     PhoneDock,
     PhoneDockButton,
+    ConversationsDock,
+    ConversationsDockButton,
     HelpVideoButtonComponent,
     MatBadgeModule,
     MatIconModule,
@@ -183,6 +188,7 @@ export class MainLayout {
   private readonly api = inject(ApiService);
   private readonly i18n = inject(AppI18nService);
   readonly phoneDock = inject(PhoneDockService);
+  readonly conversationsDock = inject(ConversationsDockService);
   private readonly runtimeVersion = inject(RuntimeVersionService);
   private readonly parameters = inject(SystemParameterService);
   private readonly billing = inject(BillingService);
@@ -321,6 +327,20 @@ export class MainLayout {
     });
     effect(() => {
       this.phoneDock.environmentChanged(this.activeEnvironmentId());
+    });
+
+    // Conversations dock: tenants with the Conversas module and `tenant.conversations.read`.
+    effect(() => {
+      this.conversationsDock.setAvailable(
+        this.auth.isLoggedIn() &&
+          Boolean(this.activeEnvironmentId()) &&
+          this.effectiveContextMode() !== 'master' &&
+          this.hasPermission('tenant.conversations.read') &&
+          this.hasCommercialEntitlement('module.conversations.*'),
+      );
+    });
+    effect(() => {
+      this.conversationsDock.environmentChanged(this.activeEnvironmentId());
     });
 
     effect(() => {
@@ -1289,6 +1309,7 @@ export class MainLayout {
   async logout() {
     if (this.isLoggingOut()) return;
     this.isLoggingOut.set(true);
+    this.conversationsDock.signOut();
     await this.phoneDock.signOut();
     this.commercialEntitlements.set([]);
     this.activeEnvironmentId.set(null);

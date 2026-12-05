@@ -1,5 +1,5 @@
 import { IspAccountSelectorComponent } from '../../isp/isp-account-selector';
-import { ispAccountApi } from './isp-account-api';
+import { ispAccountApi } from '../../isp/isp-account-context';
 import { crudUpdateUrl } from './crud-update-url';
 import { buildCsv, csvFilename, downloadCsv } from '../../export/csv';
 import { printHtml, printListHtml } from '../../print/print-html';
@@ -282,6 +282,11 @@ export type ConfigurableCrudField = {
      * target receives the item's value; values typed by the operator are never overwritten.
      */
     fill?: Readonly<Record<string, string>>;
+    /**
+     * On create only, a target still equal to its `initialValues` default counts as automatic and
+     * may receive the item's value; typed values and records being edited are never overwritten.
+     */
+    fillReplacesCreateDefault?: boolean;
     searchParam?: string;
     /** `false` when the endpoint ignores `search`: the lookup filters the loaded options locally. */
     searchEnabled?: boolean;
@@ -2663,6 +2668,12 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     this.setFieldValue(key, input.files?.[0] ?? null);
   }
 
+  private scalarText(value: unknown): string {
+    return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+      ? String(value)
+      : '';
+  }
+
   private fillFromRemoteSelection(field: ConfigurableCrudField, value: unknown): void {
     const lookup = field.remoteLookup!;
     const item = (this.remoteLookups.value()[field.key]?.items ?? []).find(
@@ -2673,7 +2684,11 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       const next = item[source];
       if (next === null || next === undefined || next === '') continue;
       const current = String(this.formValues()[target] ?? '');
-      if (current && current !== this.remoteFilledValues.get(target)) continue;
+      const createDefault =
+        lookup.fillReplacesCreateDefault &&
+        !this.editingRecord() &&
+        current === this.scalarText(this.config.initialValues?.[target]);
+      if (current && !createDefault && current !== this.remoteFilledValues.get(target)) continue;
       this.remoteFilledValues.set(target, String(next));
       this.formValues.update((values) => ({ ...values, [target]: next }));
     }

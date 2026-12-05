@@ -7,10 +7,14 @@ import {
   deviceVendorLabel,
   deviceModelLabel,
 } from './network-catalog-selection';
+import { suggestedDeviceClass, type NetworkTaxonomy } from './network-taxonomy';
 
 /** Explicit route scope, including quick-create; platform devices never query tenant catalogs. */
-export function deviceCatalogFields(platform: boolean): ConfigurableCrudField[] {
-  if (!platform) return tenantDeviceCatalogFields();
+export function deviceCatalogFields(
+  platform: boolean,
+  taxonomy: () => NetworkTaxonomy | undefined = () => undefined,
+): ConfigurableCrudField[] {
+  if (!platform) return tenantDeviceCatalogFields(taxonomy);
   const vendorKey = 'catalogVendorUUID';
   return [
     {
@@ -39,6 +43,12 @@ export function deviceCatalogFields(platform: boolean): ConfigurableCrudField[] 
         labelField: 'IcmName',
         selectedLabelField: 'IcmName',
         parameters: { vendorUUID: vendorKey },
+        fill: { deviceClass: 'SuggestedDeviceClass' },
+        fillReplacesCreateDefault: true,
+        mapItem: (row) => ({
+          ...row,
+          SuggestedDeviceClass: suggestedDeviceClass(taxonomy(), row['IcmType']),
+        }),
         accept: (row) => ACTIVE_MODEL_TYPES.some((type) => type === row['IcmType']),
       },
       quickCreate: {
@@ -50,7 +60,9 @@ export function deviceCatalogFields(platform: boolean): ConfigurableCrudField[] 
   ];
 }
 
-export function tenantDeviceCatalogFields(): ConfigurableCrudField[] {
+export function tenantDeviceCatalogFields(
+  taxonomy: () => NetworkTaxonomy | undefined = () => undefined,
+): ConfigurableCrudField[] {
   return [
     {
       key: 'equipmentVendor',
@@ -88,8 +100,15 @@ export function tenantDeviceCatalogFields(): ConfigurableCrudField[] {
         endpoint: 'network/equipment-models?status=1',
         uuidField: 'EquipmentSelection',
         labelField: 'EquipmentModelName',
+        fill: { vendorType: 'SuggestedVendorType', deviceClass: 'SuggestedDeviceClass' },
+        fillReplacesCreateDefault: true,
         mapItem: (row) => ({
           ...row,
+          SuggestedDeviceClass: suggestedDeviceClass(taxonomy(), row['EquipmentModelType']),
+          SuggestedVendorType:
+            row['EquipmentModelOrigin'] === 'system'
+              ? row['EquipmentModelDefaultVendorType']
+              : null,
           EquipmentSelection:
             row['EquipmentModelOrigin'] === 'system'
               ? `system:${row['EquipmentModelUUID']}`

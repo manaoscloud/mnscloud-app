@@ -1,5 +1,5 @@
 import { IspAccountSelectorComponent } from '../../../shared/isp/isp-account-selector';
-import { ispAccountApi } from '../../../shared/crud/configurable-crud/isp-account-api';
+import { injectIspAccountApi } from '../../../shared/isp/isp-account-context';
 import { Component, computed, inject, resource, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +11,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { PageShellComponent } from '../../../shared/pages/page-shell';
-import { ApiService } from '../../../services/api.service';
 import { SnackbarService } from '../../../services/snackbar.service';
 import {
   GlobalTableComponent,
@@ -152,7 +151,7 @@ export interface AnatelSummaryData {
   `,
 })
 export class IspAnatelPage {
-  private readonly api = ispAccountApi('isp/anatel') ?? inject(ApiService);
+  private readonly api = injectIspAccountApi('isp/anatel');
   private readonly snackbar = inject(SnackbarService);
 
   readonly exporting = signal(false);

@@ -2494,6 +2494,33 @@ server-side validation. Existing fields retain their configured/default length.
   add page-local tel: links or call buttons. The dock records every call at `/voip/phone/calls`
   (VoIP › PhoneWeb › Chamadas, wrap-up there) and shows who is calling from the E.164 index.
 
+## Conversations dock (Conversas client inside the App)
+
+- `mns-conversations-dock` lives in `main-layout` next to the phone dock (outside the router
+  outlet) and frames the Conversations client at `/conversations-app/?embed=app` (same origin,
+  same HttpOnly App session: no token or handoff ever crosses the bridge). The topbar `forum`
+  button shows only with `tenant.conversations.read` and the Conversas module
+  (`module.conversations.*`), never in master context.
+- `ConversationsDockService` (`shared/conversations-dock/`) keeps state `closed | open |
+  minimized` (minimizing hides the panel without destroying the frame) and a single owner across
+  App tabs (Web Lock + BroadcastChannel `mnscloud-conversations-dock`, same pattern as the phone
+  dock; other tabs offer "Usar nesta aba"). "Abrir em janela" pops the client out to
+  `/conversations-app/?embed=popout`: the iframe closes and the bridge talks to that window.
+  The tab that owns the client is busy work for `AppUpdateService`; sign-out closes the dock;
+  an environment switch sends `environment` to the client. On phones the dock is a full-screen
+  sheet with a focus trap.
+- Bridge `mnscloud-conversations` v1 (`conversations-bridge.ts`, strict validation: exact origin,
+  source window = dock iframe or pop-out, channel, version, known type, validated payload; never
+  a token, cookie, CSRF value or message text). App → client: `open-conversation`, `focus`,
+  `environment`. Client → App: `ready`, `unread` (topbar badge = `assignedUnread +
+  unassignedOpen`), `assignment` (brief button highlight), `open-in-app` (lead →
+  `/crm/relationships/leads/:uuid`; CRM contact → `/crm/contacts?search=`; customer →
+  `/registry/customers?search=`), `call` (`^\+?[0-9]{3,20}$`, forwarded to `PhoneDockService.dial`,
+  snackbar when the user has no phone) and `minimize`.
+- While the client is not reporting (never opened, or owned by another tab) the App polls
+  `GET /conversations/unread-summary` every 60 s while the tab is visible. The App inbox page
+  stays; it has no dock action.
+
 ## Themed access experience
 
 - `shared/auth-shell` owns the responsive split/compact layout, brand panel, accessible links,
@@ -2900,3 +2927,5 @@ for read projections with restricted global sorting. Defaults preserve existing 
 Remote lookups may adapt rows with `mapItem`, format translated `description`, retain a
 `selectedLabel(row)` and transform bound query values with `parameterValue`. Parent changes
 still clear dependent selections/search/page; raw page length is counted before client filters.
+
+Master model forms expose part number, API adapter, sale/support dates and newline-separated discovery aliases. Tenant system-model details read the catalog item for aliases; expired support dates show an EOL chip. Picking a system model fills an empty device adapter only, preserving any existing choice. Remote lookup `fillOnlyEmpty` opts out of replacing earlier automatic fills.

@@ -4280,6 +4280,15 @@ export const routes: Routes = [
                 data: { scope: 'master', context: 'system' },
               },
               {
+                path: 'pay/bank-releases',
+                loadComponent: () =>
+                  import('./pages/system/pay/bank-releases/bank-releases').then(
+                    (m) => m.SystemPayBankReleasesPage,
+                  ),
+                title: 'System • Pay • Bank Release | mnscloud',
+                data: { scope: 'master', context: 'system' },
+              },
+              {
                 path: 'pay/fee-plans',
                 loadComponent: () =>
                   import('./pages/system/pay/fee-plans/fee-plans').then(

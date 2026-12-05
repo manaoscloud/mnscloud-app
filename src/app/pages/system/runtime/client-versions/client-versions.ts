@@ -13,6 +13,7 @@ const CLIENT_LABELS: Record<string, string> = {
   'mnscloud-customer-portal': 'Customer portal',
   'mnscloud-pulse': 'Pulse',
   'mnscloud-phoneweb': 'PhoneWeb',
+  'mnscloud-conversations-app': 'Atendimento',
 };
 
 const config = defineCrud({

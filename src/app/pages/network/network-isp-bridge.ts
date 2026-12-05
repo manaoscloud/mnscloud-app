@@ -1,3 +1,4 @@
+import { ispAccountField, ispAccountApiForSave } from '../../shared/isp/isp-account-context';
 import type {
   ConfigurableCrudConfig,
   ConfigurableCrudField,
@@ -42,25 +43,9 @@ function actionForm(
     canEdit: false,
     canDelete: false,
     columns: [],
-    fields: [
-      {
-        key: 'ispAccountUUID',
-        label: 'ispAccount.context',
-        help: 'ispAccount.contextHelp',
-        type: 'search-select',
-        required: true,
-        remoteLookup: {
-          endpoint: 'isp/accounts?status=1',
-          uuidField: 'IanUUID',
-          labelField: 'IanName',
-        },
-        quickCreate: false,
-        quickCreateExemptReason: 'ISP accounts are administered in ISP resale accounts.',
-      },
-      ...fields,
-    ],
+    fields: [ispAccountField(), ...fields],
     initialValues: { ...initialValues, ispAccountUUID: '' },
-    requestApiForSave: (values, api) => api.withIspAccount(String(values['ispAccountUUID'])),
+    requestApiForSave: ispAccountApiForSave,
     payload: (values) => ({ ...payload(values), revision }),
   });
 }

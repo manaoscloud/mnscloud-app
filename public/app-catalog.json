@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "936497603772",
+  "version": "2f34d6ecf948",
   "language": "pt-BR",
   "entries": [
     {
@@ -11488,6 +11488,26 @@
           "help": ""
         },
         {
+          "label": "Número de peça",
+          "help": ""
+        },
+        {
+          "label": "Adaptador padrão",
+          "help": ""
+        },
+        {
+          "label": "Fim de venda",
+          "help": ""
+        },
+        {
+          "label": "Fim de suporte",
+          "help": ""
+        },
+        {
+          "label": "Identificadores de descoberta",
+          "help": "Um identificador por linha (até 20 linhas e 1000 caracteres)."
+        },
+        {
           "label": "Anotações",
           "help": ""
         }
@@ -12046,6 +12066,14 @@
       "menuPath": "Pay › Bancos parceiros",
       "scope": "platform",
       "title": "Bancos parceiros",
+      "description": "",
+      "fields": []
+    },
+    {
+      "route": "/system/pay/bank-releases",
+      "menuPath": "Pay › Liberação de bancos",
+      "scope": "platform",
+      "title": "Liberação de bancos",
       "description": "",
       "fields": []
     },

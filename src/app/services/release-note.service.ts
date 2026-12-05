@@ -82,6 +82,7 @@ export function productLabel(product: string): string {
     phoneweb: 'PhoneWeb',
     pos: 'POS',
     pulse: 'Pulse',
+    'conversations-app': 'Atendimento',
   };
   return known[name] ?? name.charAt(0).toUpperCase() + name.slice(1);
 }

@@ -9,9 +9,18 @@ import {
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import {
   resaleAccountCrud,
+  resaleAccountFields,
   conventionalResaleAccountRowActions,
 } from '../../../shared/crud/configurable-crud/account-resale-actions';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
+
+const accountFields = resaleAccountFields({
+  statusField: 'IanStatus',
+  nameField: 'IanName',
+  notesField: 'IanNotes',
+  revField: 'IanRevision',
+  statusDisabledWhen: ({ editing, values }) => editing && Number(values['IanIsLegacy']) === 1,
+});
 
 export const ISP_ACCOUNTS_CONFIG = defineCrud({
   ...resaleAccountCrud({
@@ -48,15 +57,9 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
       label: 'Status',
       hiddenWhen: () => true,
     },
-    {
-      key: 'status',
-      source: 'IanStatus',
-      label: 'Status',
-      type: 'status',
-      span: 1,
-      disabledWhen: ({ editing, values }) => editing && Number(values['IanIsLegacy']) === 1,
-    },
-    { key: 'name', source: 'IanName', label: 'Name', required: true, span: 1 },
+    ...accountFields.filter((field) => field.key === 'status'),
+    // Keep labels visible to the static app catalog when selecting shared fields.
+    { ...accountFields.find((field) => field.key === 'name')!, label: 'Name' },
     {
       key: 'workspaceUUID',
       source: 'RegWorkspaceRwkUUID',
@@ -73,14 +76,7 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
         selectedLabelField: 'WorkspaceName',
       },
     },
-    {
-      key: 'notes',
-      source: 'IanNotes',
-      label: 'Notes',
-      type: 'textarea',
-      tab: 'notes',
-      span: 4,
-    },
+    { ...accountFields.find((field) => field.key === 'notes')!, label: 'Notes' },
     {
       key: 'anatelGrant',
       source: 'IanAnatelGrant',
@@ -93,7 +89,7 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
       label: 'ispAccount.hqIbgeCode',
       help: 'ispAccount.hqIbgeCodeHelp',
     },
-    { key: 'revision', source: 'IanRevision', label: 'documents.revision', hiddenWhen: () => true },
+    { ...accountFields.find((field) => field.key === 'revision')!, label: 'documents.revision' },
   ],
   columns: [
     { id: 'name', field: 'IanName', label: 'Name', kind: 'identity' },

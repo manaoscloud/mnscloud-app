@@ -1,3 +1,4 @@
+import { ISP_ACCOUNT_LOOKUP } from './isp-account-context';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Component, computed, inject, input, resource, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -64,7 +65,7 @@ export class IspAccountSelectorComponent {
     loader: async ({ params }) =>
       (
         await this.api.get<{ data: { items: Account[]; total: number } }>(
-          `isp/accounts?status=1&limit=50&offset=${params.offset}&search=${encodeURIComponent(params.search)}`,
+          `${ISP_ACCOUNT_LOOKUP.endpoint}&limit=50&offset=${params.offset}&search=${encodeURIComponent(params.search)}`,
         )
       ).data,
   });
@@ -82,11 +83,14 @@ export class IspAccountSelectorComponent {
     this.language();
     const rows = [...this.accountPage().items];
     const current = this.current.hasValue() ? this.current.value() : null;
-    if (current && !rows.some((row) => row['IanUUID'] === current['IanUUID']))
+    if (current && !rows.some((row) => row[ISP_ACCOUNT_LOOKUP.uuidField] === current['IanUUID']))
       rows.unshift(current);
     return [
       { value: '', label: this.i18n.translate('ispAccount.internal') },
-      ...rows.map((row) => ({ value: String(row['IanUUID']), label: String(row['IanName']) })),
+      ...rows.map((row) => ({
+        value: String(row[ISP_ACCOUNT_LOOKUP.uuidField]),
+        label: String(row[ISP_ACCOUNT_LOOKUP.labelField]),
+      })),
     ];
   });
   page(direction: number) {

@@ -1,11 +1,10 @@
 import { IspAccountSelectorComponent } from '../../../shared/isp/isp-account-selector';
-import { ispAccountApi } from '../../../shared/crud/configurable-crud/isp-account-api';
+import { injectIspAccountApi } from '../../../shared/isp/isp-account-context';
 import { Component, ViewEncapsulation, inject, resource } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { ApiService } from '../../../services/api.service';
 import { FieldHelpComponent } from '../../../shared/forms/field-help';
 import { FieldInvalidDirective } from '../../../shared/forms/field-invalid.directive';
 import { MnsSearchSelectFieldComponent } from '../../../shared/forms/mns-search-select-field/mns-search-select-field';
@@ -144,7 +143,7 @@ export function validReduceAfterDays(value: string): boolean {
   host: { class: 'app-fade-in-host' },
 })
 export class IspSettingsPage {
-  private readonly api = ispAccountApi('isp/settings') ?? inject(ApiService);
+  private readonly api = injectIspAccountApi('isp/settings');
   private readonly settings = injectSettingsForm<IspSettingsForm, FieldKey>({
     endpoint: ENDPOINT,
     requestApi: this.api,

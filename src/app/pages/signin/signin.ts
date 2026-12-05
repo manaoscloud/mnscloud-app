@@ -16,7 +16,7 @@ import {
 
 import { FormField, email, form, minLength, required } from '@angular/forms/signals';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
-import { RETURN_URL_PARAM, safeReturnUrl } from '../../core/navigation/return-url';
+import { RETURN_URL_PARAM, openReturnUrl, safeReturnUrl } from '../../core/navigation/return-url';
 
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -212,7 +212,10 @@ export class Signin {
         });
       } else {
         // E-mail links send users here with the page they asked for; only App paths are honoured.
-        await this.router.navigateByUrl(this.returnUrlFromUrl ?? '/dashboard');
+        // Web clients (e.g. /conversations-app/) are not Angular routes: full page load.
+        if (!openReturnUrl(this.returnUrlFromUrl)) {
+          await this.router.navigateByUrl(this.returnUrlFromUrl ?? '/dashboard');
+        }
       }
     } catch (err: any) {
       const notVerified = err?.error?.code === 'EMAIL_NOT_VERIFIED';

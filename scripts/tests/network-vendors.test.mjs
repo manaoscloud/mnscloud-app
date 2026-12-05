@@ -12,6 +12,7 @@ import {
 } from '../../src/app/pages/network/network-catalog-selection.ts';
 import {
   equipmentRow,
+  equipmentModelEol,
   equipmentColumns,
   equipmentActions,
   equipmentDetails,
@@ -19,6 +20,7 @@ import {
   isTenantEquipment,
   equipmentSort,
 } from '../../src/app/pages/network/network-equipment.ts';
+import { suggestedDeviceClass } from '../../src/app/pages/network/network-taxonomy.ts';
 import { remoteLookupParameters } from '../../src/app/shared/crud/configurable-crud/remote-lookup-parameters.ts';
 import { networkCatalogPermissionAliases } from '../../src/app/core/guards/network-catalog-permissions.ts';
 import { NAV_ITEMS } from '../../src/app/layout/navigation/nav-registry.ts';
@@ -82,14 +84,21 @@ const tenantDeviceCatalogFields = sourceFunction(
     equipmentSelectionFromRecord,
     deviceVendorLabel,
     deviceModelLabel,
+    suggestedDeviceClass,
   },
 );
 const deviceCatalogFields = Function(
   'quickCreateFor',
   'ACTIVE_MODEL_TYPES',
   'tenantDeviceCatalogFields',
+  'suggestedDeviceClass',
   `${factoryJs}; return deviceCatalogFields;`,
-)((key) => registryEntries.get(key), ACTIVE_MODEL_TYPES, tenantDeviceCatalogFields);
+)(
+  (key) => registryEntries.get(key),
+  ACTIVE_MODEL_TYPES,
+  tenantDeviceCatalogFields,
+  suggestedDeviceClass,
+);
 
 const network = NAV_ITEMS.find((item) => item.id === 'network');
 
@@ -333,25 +342,10 @@ test('effective permission checks grant canonical or exact legacy rights, never 
 });
 
 test('ONU and CPE classes are additive and the ISP bridge retains NAS and OLT filters', () => {
-  const { source, found } = expressions(
-    'src/app/pages/network/network-options.ts',
-    (n) => ts.isVariableDeclaration(n) && n.name.getText() === 'DEVICE_CLASS_OPTIONS',
-  );
-  const classes = evaluate(found[0].initializer, source, {
-    enumOptions: (_prefix, values) => values,
-  });
-  assert.deepEqual(classes, [
-    'router',
-    'switch',
-    'olt',
-    'firewall',
-    'server',
-    'hypervisor',
-    'ap',
-    'other',
-    'onu',
-    'cpe',
-  ]);
+  // E3: classes come from GET network/devices/taxonomy; no static class list remains in the App.
+  const options = read('src/app/pages/network/network-options.ts');
+  assert.doesNotMatch(options, /'hypervisor'/);
+  assert.doesNotMatch(options, /'onu',\s*'cpe'/);
   const bridge = read('src/app/pages/network/network-isp-bridge.ts');
   assert.match(bridge, /network\/vendor-models\?type=\$\{type\}&status=1/);
   assert.match(bridge, /authenticationNasUUID/);
@@ -971,4 +965,176 @@ test('device model quick-create stays in the selected tenant vendor and active m
     }),
     config.fields,
   );
+});
+
+test('model lifecycle details and EOL chip preserve date-only boundaries', () => {
+  const today = new Date(2030, 0, 2, 23, 59);
+  assert.equal(equipmentModelEol({ EquipmentModelEndOfSupport: '2030-01-01' }, today), true);
+  assert.equal(equipmentModelEol({ EquipmentModelEndOfSupport: '2030-01-02' }, today), false);
+  assert.equal(equipmentModelEol({ EquipmentModelEndOfSupport: null }, today), false);
+  const past = {
+    EquipmentModelEndOfSupport: '2000-01-01',
+    EquipmentModelPartNumber: 'P-1',
+    IcmDiscoveryAliases: 'one\ntwo',
+  };
+  const column = equipmentColumns('Model').find((c) => c.id === 'endOfSupport');
+  assert.equal(
+    column.value(past, (key) => key),
+    'network.model.eol',
+  );
+  assert.equal(
+    column.value({ EquipmentModelEndOfSupport: '2999-01-01' }, (key) => key),
+    '2999-01-01',
+  );
+  assert.equal(
+    column.value({}, (key) => key),
+    '—',
+  );
+  const details = equipmentDetails('Model', past).details;
+  assert.equal(details.find((d) => d.label === 'network.model.partNumber').value, 'P-1');
+  assert.equal(details.find((d) => d.label === 'network.model.discoveryAliases').value, 'one\ntwo');
+});
+
+test('system model adapter suggestion replaces the create default or its own suggestion only', () => {
+  const field = deviceCatalogFields(false)[1];
+  const Harness = methodHarness(
+    'src/app/shared/crud/configurable-crud/configurable-crud-page-base.ts',
+    'ConfigurableCrudPageBase',
+    ['fillFromRemoteSelection', 'scalarText'],
+  );
+  const h = new Harness();
+  h.remoteFilledValues = new Map();
+  h.config = { initialValues: { vendorType: 'mikrotik_routeros' } };
+  let editing = null;
+  h.editingRecord = () => editing;
+  let values = { vendorType: 'mikrotik_routeros' };
+  h.formValues = Object.assign(() => values, {
+    update: (fn) => {
+      values = fn(values);
+    },
+  });
+  const row = (origin, code) =>
+    field.remoteLookup.mapItem({
+      EquipmentModelUUID: 'id',
+      EquipmentModelOrigin: origin,
+      EquipmentModelDefaultVendorType: code,
+    });
+  let item = row('system', 'huawei_vrp');
+  h.remoteLookups = { value: () => ({ equipmentModel: { items: [item] } }) };
+  // Create: the form default is automatic, so the model suggestion replaces it.
+  h.fillFromRemoteSelection(field, 'system:id');
+  assert.equal(values.vendorType, 'huawei_vrp');
+  // Another system model replaces the previous automatic suggestion.
+  item = row('system', 'juniper_junos');
+  h.fillFromRemoteSelection(field, 'system:id');
+  assert.equal(values.vendorType, 'juniper_junos');
+  // A value the operator chose is never overwritten.
+  values.vendorType = 'linux';
+  item = row('system', 'huawei_vrp');
+  h.fillFromRemoteSelection(field, 'system:id');
+  assert.equal(values.vendorType, 'linux');
+  // Tenant models and models without a suggestion never fill.
+  values.vendorType = '';
+  item = row('tenant', 'huawei_vrp');
+  h.fillFromRemoteSelection(field, 'id');
+  assert.equal(values.vendorType, '');
+  item = row('system', null);
+  h.fillFromRemoteSelection(field, 'system:id');
+  assert.equal(values.vendorType, '');
+  // Editing: a stored adapter equal to the create default is the device's own value.
+  editing = { NwdUUID: 'x' };
+  h.remoteFilledValues = new Map();
+  values.vendorType = 'mikrotik_routeros';
+  item = row('system', 'huawei_vrp');
+  h.fillFromRemoteSelection(field, 'system:id');
+  assert.equal(values.vendorType, 'mikrotik_routeros');
+});
+
+test('master model lifecycle fields map API reads and write nullable JSON names', () => {
+  const path = 'src/app/pages/isp/catalog-models/catalog-models.ts';
+  const { source, found } = expressions(
+    path,
+    (n) => ts.isVariableDeclaration(n) && n.name.getText() === 'config',
+  );
+  const config = evaluate(found[0].initializer, source, {
+    defineCrud: (v) => v,
+    ispCatalogListOptions: () => ({}),
+    ispCatalogHeadFields: () => [],
+    ispCatalogCodeField: () => ({}),
+    ispCatalogNotesField: () => ({}),
+    ispCatalogPayload: sourceFunction('src/app/pages/isp/catalog-crud.ts', 'ispCatalogPayload'),
+    quickCreateFor: () => ({}),
+    modelTypes: [],
+  });
+  const names = [
+    'partNumber',
+    'defaultVendorType',
+    'endOfSale',
+    'endOfSupport',
+    'discoveryAliases',
+  ];
+  for (const key of names) {
+    assert.equal(
+      config.fields.find((f) => f.key === key).source,
+      `Icm${key[0].toUpperCase()}${key.slice(1)}`,
+    );
+    assert.equal(config.payload(config.initialValues, false)[key], null);
+  }
+  const values = {
+    ...config.initialValues,
+    partNumber: 'P-1',
+    defaultVendorType: 'linux',
+    endOfSale: '2030-01-01',
+    endOfSupport: '2031-01-01',
+    discoveryAliases: 'one\ntwo',
+  };
+  for (const key of names) assert.equal(config.payload(values, true)[key], values[key]);
+  assert.equal(
+    config.fields.find((f) => f.key === 'defaultVendorType').remoteLookup.endpoint,
+    'system/network/device-types',
+  );
+  for (const lang of ['pt-BR', 'en-US', 'es-ES']) {
+    const dictionary = JSON.parse(read(`public/i18n/${lang}.json`));
+    for (const key of [...names, 'discoveryAliasesHelp', 'eol'])
+      assert.ok(dictionary[`network.model.${key}`]);
+  }
+});
+
+test('system model details fetch tenant catalog aliases and discard stale context responses', async () => {
+  const opened = [];
+  const Harness = methodHarness(
+    'src/app/pages/isp/vendor-model/vendor-model.ts',
+    'IspVendorModelPage',
+    ['showSystemDetails'],
+    {
+      equipmentDetails,
+      openDataViewerDialog: (_dialog, data) => {
+        opened.push(data);
+        return { ref: { close() {} } };
+      },
+    },
+  );
+  const h = new Harness();
+  let context = 'first';
+  h.parameters = { contextKey: () => context };
+  h.captureSaveContext = () => () => true;
+  h.api = {
+    get: async (url) => {
+      assert.equal(url, 'network/catalog-models/model');
+      return { data: { item: { IcmUUID: 'model', IcmDiscoveryAliases: 'alias' } } };
+    },
+  };
+  const row = { EquipmentModelUUID: 'model', EquipmentModelOrigin: 'system' };
+  const destroyRef = { destroyed: false, onDestroy() {} };
+  await h.showSystemDetails(row, {}, destroyRef);
+  assert.equal(
+    opened[0].details.find((d) => d.label === 'network.model.discoveryAliases').value,
+    'alias',
+  );
+  h.api.get = async () => {
+    context = 'second';
+    return { data: { item: { IcmUUID: 'model' } } };
+  };
+  await h.showSystemDetails(row, {}, destroyRef);
+  assert.equal(opened.length, 1);
 });

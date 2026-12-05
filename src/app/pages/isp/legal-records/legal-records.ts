@@ -1,5 +1,5 @@
 import { IspAccountSelectorComponent } from '../../../shared/isp/isp-account-selector';
-import { ispAccountApi } from '../../../shared/crud/configurable-crud/isp-account-api';
+import { injectIspAccountApi } from '../../../shared/isp/isp-account-context';
 import { Component, computed, inject, resource, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -14,7 +14,6 @@ import { MatChipsModule } from '@angular/material/chips';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { PageShellComponent } from '../../../shared/pages/page-shell';
-import { ApiService } from '../../../services/api.service';
 import { SnackbarService } from '../../../services/snackbar.service';
 import {
   GlobalTableComponent,
@@ -333,7 +332,7 @@ export interface LegalRecordAuditItem {
   `,
 })
 export class IspLegalRecordsPage {
-  private readonly api = ispAccountApi('isp/legal-records') ?? inject(ApiService);
+  private readonly api = injectIspAccountApi('isp/legal-records');
   private readonly snackbar = inject(SnackbarService);
 
   readonly submitting = signal(false);
