@@ -17149,5 +17149,30 @@
   "network.model.endOfSupport": "End of support",
   "network.model.discoveryAliases": "Discovery aliases",
   "network.model.discoveryAliasesHelp": "One match string per line (up to 20 lines and 1000 characters).",
-  "network.model.eol": "EOL"
+  "network.model.eol": "EOL",
+  "conversationsDock": {
+    "title": "Conversations",
+    "buttonWithUnread": "Open Conversations ({{count}} pending)",
+    "unread": "{{count}} pending",
+    "close": "Close",
+    "minimize": "Minimize",
+    "popOut": "Open in its own window",
+    "dockBack": "Back to the panel",
+    "showWindow": "Show the Conversations window",
+    "useHere": "Use in this tab",
+    "elsewhereHint": "Conversations is open in another tab of this browser.",
+    "poppedOutHint": "Conversations is open in its own window.",
+    "popupBlocked": "The browser blocked the Conversations window. Allow pop-ups for this site.",
+    "starting": "Starting…",
+    "noPhone": "No phone available to call.",
+    "updateOpenWork": "Conversations is open in this tab. Updating now may lose a draft."
+  },
+  "Generate withdrawal validation URL": "Generate withdrawal validation URL",
+  "Withdrawal validation URL": "Withdrawal validation URL",
+  "Paste the URL and the token in the Asaas panel (User menu > Integrations > Security mechanisms > withdrawal validation via webhook), then enable \"Enable withdrawal authorization for Pix refunds\". The token is shown only now.": "Paste the URL and the token in the Asaas panel (User menu > Integrations > Security mechanisms > withdrawal validation via webhook), then enable \"Enable withdrawal authorization for Pix refunds\". The token is shown only now.",
+  "Validation URL": "Validation URL",
+  "Header token": "Header token",
+  "Copy URL": "Copy URL",
+  "This replaces the previous validation URL and token. Update them in the Asaas panel afterwards, or Pix refunds will be refused.": "This replaces the previous validation URL and token. Update them in the Asaas panel afterwards, or Pix refunds will be refused.",
+  "Unexpected response from the server.": "Unexpected response from the server."
 }
