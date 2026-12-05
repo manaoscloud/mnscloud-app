@@ -16062,6 +16062,7 @@
   "Only a paid charge can be refunded.": "Solo se puede reembolsar un cobro pagado.",
   "This payment gateway does not support refunds.": "Esta pasarela de pago no admite reembolsos.",
   "The bank rejected the refund.": "El banco rechazó el reembolso.",
+  "A boleto refund needs a valid mobile phone of the customer: the bank sends the refund link by SMS. Update the customer and try again.": "El reembolso de boleto requiere un celular válido del cliente: el banco envía el enlace del reembolso por SMS. Actualice el cliente e intente de nuevo.",
   "64 hexadecimal characters": "64 caracteres hexadecimales",
   "A person of the team must approve each use of this tool before it runs.": "Una persona del equipo debe aprobar cada uso de esta herramienta antes de ejecutarla.",
   "A slower answer counts as a failure (1000 to 30000 ms).": "Una respuesta más lenta cuenta como fallo (1000 a 30000 ms).",

@@ -16062,6 +16062,7 @@
   "Only a paid charge can be refunded.": "Only a paid charge can be refunded.",
   "This payment gateway does not support refunds.": "This payment gateway does not support refunds.",
   "The bank rejected the refund.": "The bank rejected the refund.",
+  "A boleto refund needs a valid mobile phone of the customer: the bank sends the refund link by SMS. Update the customer and try again.": "A boleto refund needs a valid mobile phone of the customer: the bank sends the refund link by SMS. Update the customer and try again.",
   "64 hexadecimal characters": "64 hexadecimal characters",
   "A person of the team must approve each use of this tool before it runs.": "A person of the team must approve each use of this tool before it runs.",
   "A slower answer counts as a failure (1000 to 30000 ms).": "A slower answer counts as a failure (1000 to 30000 ms).",

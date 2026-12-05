@@ -16063,6 +16063,7 @@
   "Only a paid charge can be refunded.": "Somente uma cobrança paga pode ser estornada.",
   "This payment gateway does not support refunds.": "Este gateway de pagamento não suporta estornos.",
   "The bank rejected the refund.": "O banco recusou o estorno.",
+  "A boleto refund needs a valid mobile phone of the customer: the bank sends the refund link by SMS. Update the customer and try again.": "O estorno de boleto exige um celular válido do cliente: o banco envia o link do estorno por SMS. Atualize o cliente e tente de novo.",
   "64 hexadecimal characters": "64 caracteres hexadecimais",
   "A person of the team must approve each use of this tool before it runs.": "Uma pessoa da equipe precisa aprovar cada uso desta ferramenta antes de ela rodar.",
   "A slower answer counts as a failure (1000 to 30000 ms).": "Uma resposta mais lenta conta como falha (1000 a 30000 ms).",
