@@ -78,6 +78,7 @@ import {
   DEVICE_INITIAL_VALUES,
   deviceActions,
   deviceColumns,
+  loadVendorOptions,
   deviceFields,
   deviceFindingsCollection,
   deviceFindingView,
@@ -1370,6 +1371,7 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
     const auth = inject(AuthService);
     this.cyberSection = section;
     this.platformScope = data['scope'] === 'master';
+    if (section === 'network') void loadVendorOptions(this.api);
     remediationDialog = (finding) => this.showRemediation(finding);
     aiExplainDialog = (finding) => this.explainFinding(finding);
     patchRunDialog = (run) => this.showPatchRun(run);
