@@ -1,5 +1,4 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 
 import { ApiService } from '../../services/api.service';
@@ -7,7 +6,6 @@ import { AppUpdateService } from '../../services/app-update.service';
 import { SnackbarService } from '../../services/snackbar.service';
 import { PhoneDockService } from '../phone-dock/phone-dock.service';
 import {
-  CONVERSATIONS_FRAME_PATH,
   CONVERSATIONS_POPOUT_PATH,
   ConversationsClientEvent,
   ConversationsCommandType,
@@ -47,7 +45,6 @@ export class ConversationsDockService {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly snackbar = inject(SnackbarService);
-  private readonly sanitizer = inject(DomSanitizer);
   private readonly phoneDock = inject(PhoneDockService);
 
   /** The user may use Conversas in this tenant (set by the layout). */
@@ -63,9 +60,6 @@ export class ConversationsDockService {
   readonly unread = signal<UnreadSummary | null>(null);
   /** Brief highlight of the topbar button after a new assignment. */
   readonly highlighted = signal(false);
-  readonly frameUrl: SafeResourceUrl = this.sanitizer.bypassSecurityTrustResourceUrl(
-    CONVERSATIONS_FRAME_PATH,
-  );
 
   readonly visible = computed(() => this.state() === 'open');
   /** Topbar badge: assigned unread plus unassigned open. */
