@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "2f34d6ecf948",
+  "version": "2b232f126563",
   "language": "pt-BR",
   "entries": [
     {
@@ -255,6 +255,10 @@
         {
           "label": "Nome",
           "help": ""
+        },
+        {
+          "label": "Equipamento de Rede",
+          "help": "Opcional. Vincula o NAS ao equipamento de Rede e sugere o dicionário RADIUS do fabricante."
         },
         {
           "label": "IP de origem",
