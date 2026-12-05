@@ -404,6 +404,12 @@ export const bankPartnersConfig = defineCrud({
   rowActions: [
     { key: 'validate', label: 'Validate connection', icon: 'verified' },
     { key: 'webhook', label: 'Register settlement webhook', icon: 'webhook' },
+    {
+      key: 'withdrawal-validation',
+      label: 'Generate withdrawal validation URL',
+      icon: 'key',
+      visible: (row) => String(row['PbcPurpose'] ?? '') === 'PAY_SPLIT',
+    },
     duplicateAction('PAY_SPLIT', 'Duplicate for MNSCloud Pay split', 'call_split'),
     duplicateAction('TENANT_BILLING', 'Duplicate for tenant billing (Pix/Boleto)', 'content_copy'),
     duplicateAction('TENANT_BILLING_CARD', 'Duplicate for tenant billing (card)', 'credit_card'),

@@ -17167,5 +17167,13 @@
     "starting": "Iniciando…",
     "noPhone": "Nenhum telefone disponível para ligar.",
     "updateOpenWork": "Conversas está aberto nesta aba. Atualizar agora pode perder um rascunho."
-  }
+  },
+  "Generate withdrawal validation URL": "Gerar URL de validação de saque",
+  "Withdrawal validation URL": "URL de validação de saque",
+  "Paste the URL and the token in the Asaas panel (User menu > Integrations > Security mechanisms > withdrawal validation via webhook), then enable \"Enable withdrawal authorization for Pix refunds\". The token is shown only now.": "Cole a URL e o token no painel do Asaas (Menu do usuário > Integrações > Mecanismos de segurança > validação de saque via webhook) e depois ative \"Ativar autorização de saque para estornos Pix\". O token é exibido somente agora.",
+  "Validation URL": "URL de validação",
+  "Header token": "Token do cabeçalho",
+  "Copy URL": "Copiar URL",
+  "This replaces the previous validation URL and token. Update them in the Asaas panel afterwards, or Pix refunds will be refused.": "Isto substitui a URL e o token anteriores. Atualize-os depois no painel do Asaas, ou os estornos Pix serão recusados.",
+  "Unexpected response from the server.": "Resposta inesperada do servidor."
 }
