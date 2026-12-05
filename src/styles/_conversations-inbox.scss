@@ -1142,3 +1142,38 @@
     flex-basis: 86%;
   }
 }
+
+.presence-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--mat-sys-color-outline);
+
+  &[data-status='available'] {
+    background: #2e9e5b;
+  }
+
+  &[data-status='busy'] {
+    background: #d64545;
+  }
+
+  &[data-status='away'] {
+    background: #e0a21b;
+  }
+}
+
+.inbox-offer-chip {
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--mat-sys-color-tertiary-container);
+  color: var(--mat-sys-color-on-tertiary-container);
+}
+
+.inbox-offer-accept {
+  margin: 0 12px 8px;
+}
