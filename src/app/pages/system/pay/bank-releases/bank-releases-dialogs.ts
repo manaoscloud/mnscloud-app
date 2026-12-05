@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -229,7 +229,7 @@ type ReleaseEvent = Record<string, unknown>;
     '.release-table { width: 100%; border-collapse: collapse; } .release-table th, .release-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--mat-sys-outline-variant, #ccc); }',
   ],
 })
-export class BankReleaseHistoryDialog implements OnInit {
+export class BankReleaseHistoryDialog {
   private readonly data = inject<BankReleaseDialogData>(MAT_DIALOG_DATA);
   private readonly api = inject(ApiService);
   private readonly snack = inject(SnackbarService);
@@ -243,7 +243,11 @@ export class BankReleaseHistoryDialog implements OnInit {
     return value ? stateLabel(value) : '-';
   }
 
-  async ngOnInit(): Promise<void> {
+  constructor() {
+    void this.load();
+  }
+
+  private async load(): Promise<void> {
     try {
       const response = await this.api.get<ApiItems<ReleaseEvent>>(
         `${RELEASE_ENDPOINT}/${encodeURIComponent(this.data.provider)}/events`,
@@ -370,7 +374,7 @@ type TenantOption = { uuid: string; label: string };
     '.release-table { width: 100%; border-collapse: collapse; } .release-table th, .release-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--mat-sys-outline-variant, #ccc); }',
   ],
 })
-export class BankReleaseTenantsDialog implements OnInit {
+export class BankReleaseTenantsDialog {
   private readonly data = inject<BankReleaseDialogData>(MAT_DIALOG_DATA);
   private readonly api = inject(ApiService);
   private readonly billing = inject(BillingService);
@@ -402,7 +406,11 @@ export class BankReleaseTenantsDialog implements OnInit {
     );
   }
 
-  async ngOnInit(): Promise<void> {
+  constructor() {
+    void this.init();
+  }
+
+  private async init(): Promise<void> {
     await Promise.all([this.load(), this.loadTenants()]);
   }
 

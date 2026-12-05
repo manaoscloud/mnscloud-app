@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "591740a7ff69",
+  "version": "1cd4922e636e",
   "language": "pt-BR",
   "entries": [
     {
@@ -12029,6 +12029,14 @@
       "menuPath": "Pay › Bancos parceiros",
       "scope": "platform",
       "title": "Bancos parceiros",
+      "description": "",
+      "fields": []
+    },
+    {
+      "route": "/system/pay/bank-releases",
+      "menuPath": "Pay › Liberação de bancos",
+      "scope": "platform",
+      "title": "Liberação de bancos",
       "description": "",
       "fields": []
     },
