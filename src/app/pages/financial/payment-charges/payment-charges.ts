@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ReportProblemButtonComponent } from '../../../shared/support-report-dialog/report-problem-button';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudConfig,
@@ -71,7 +72,14 @@ const refundForm = (row: ConfigurableCrudRecord): ConfigurableCrudConfig => {
 @Component({
   selector: 'mns-payment-charge-refund-link-dialog',
   standalone: true,
-  imports: [ClipboardModule, MatButtonModule, MatDialogModule, MatIconModule, TranslocoPipe],
+  imports: [
+    ClipboardModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatIconModule,
+    ReportProblemButtonComponent,
+    TranslocoPipe,
+  ],
   template: `
     <div class="crud-dialog">
       <header class="dialog-header">
@@ -84,6 +92,7 @@ const refundForm = (row: ConfigurableCrudRecord): ConfigurableCrudConfig => {
             }}
           </p>
         </div>
+        <div class="header-actions"><mns-report-problem-button /></div>
       </header>
       <mat-dialog-content class="dialog-content">
         <pre class="refund-link" data-report-mask><code>{{ data.url }}</code></pre>
