@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -13,6 +12,10 @@ import { BillingService } from '../../../billing/shared/billing.service';
 import { FieldInvalidDirective } from '../../../../shared/forms/field-invalid.directive';
 import { injectRevealInvalidFields } from '../../../../shared/forms/reveal-invalid-fields';
 import { ReportProblemButtonComponent } from '../../../../shared/support-report-dialog/report-problem-button';
+import {
+  GlobalTableComponent,
+  defineGlobalTable,
+} from '../../../../shared/crud/configurable-crud/global-table';
 import {
   RELEASE_ENDPOINT,
   RELEASED,
@@ -43,6 +46,7 @@ const providerLabel = (value: string): string =>
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    GlobalTableComponent,
     ReportProblemButtonComponent,
     TranslocoPipe,
   ],
@@ -171,7 +175,7 @@ type ReleaseEvent = Record<string, unknown>;
   selector: 'mns-pay-bank-release-history-dialog',
   standalone: true,
   imports: [
-    DatePipe,
+    GlobalTableComponent,
     MatButtonModule,
     MatDialogModule,
     ReportProblemButtonComponent,
@@ -187,34 +191,7 @@ type ReleaseEvent = Record<string, unknown>;
         <div class="header-actions"><mns-report-problem-button /></div>
       </header>
       <mat-dialog-content class="dialog-content">
-        @if (loading()) {
-          <p>{{ 'Loading...' | transloco }}</p>
-        } @else if (!events().length) {
-          <p>{{ 'No events found.' | transloco }}</p>
-        } @else {
-          <table class="release-table">
-            <thead>
-              <tr>
-                <th>{{ 'Date' | transloco }}</th>
-                <th>{{ 'Previous state' | transloco }}</th>
-                <th>{{ 'New state' | transloco }}</th>
-                <th>{{ 'Reason' | transloco }}</th>
-                <th>{{ 'Actor' | transloco }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (event of events(); track $index) {
-                <tr>
-                  <td>{{ event['createdAt'] | date: 'short' }}</td>
-                  <td>{{ label(event['fromState']) | transloco }}</td>
-                  <td>{{ label(event['toState']) | transloco }}</td>
-                  <td>{{ event['reason'] }}</td>
-                  <td>{{ event['actor'] }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        }
+        <mns-global-table [config]="historyTable" [rows]="historyRows()" [loading]="loading()" />
       </mat-dialog-content>
       <mat-dialog-actions class="form-actions">
         <div class="secondary-actions">
@@ -225,9 +202,6 @@ type ReleaseEvent = Record<string, unknown>;
       </mat-dialog-actions>
     </div>
   `,
-  styles: [
-    '.release-table { width: 100%; border-collapse: collapse; } .release-table th, .release-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--mat-sys-outline-variant, #ccc); }',
-  ],
 })
 export class BankReleaseHistoryDialog {
   private readonly data = inject<BankReleaseDialogData>(MAT_DIALOG_DATA);
@@ -237,6 +211,28 @@ export class BankReleaseHistoryDialog {
 
   protected readonly bank = providerLabel(this.data.provider);
   protected readonly events = signal<ReleaseEvent[]>([]);
+  protected readonly historyTable = defineGlobalTable({
+    key: 'system/pay/bank-releases/history',
+    uuidField: 'id',
+    emptyLabel: 'No events found.',
+    columns: [
+      { id: 'date', label: 'Date', field: 'createdAt', kind: 'datetime' },
+      { id: 'from', label: 'Previous state', field: 'from', translateValue: true },
+      { id: 'to', label: 'New state', field: 'to', translateValue: true },
+      { id: 'reason', label: 'Reason', field: 'reason' },
+      { id: 'actor', label: 'Actor', field: 'actor' },
+    ],
+  });
+  protected readonly historyRows = computed(() =>
+    this.events().map((event, index) => ({
+      id: String(index),
+      createdAt: event['createdAt'],
+      from: this.label(event['fromState']),
+      to: this.label(event['toState']),
+      reason: event['reason'],
+      actor: event['actor'],
+    })),
+  );
   protected readonly loading = signal(true);
 
   protected label(value: unknown): string {
@@ -336,30 +332,7 @@ type TenantOption = { uuid: string; label: string };
           <mat-icon>save</mat-icon>{{ 'Apply' | transloco }}
         </button>
         <h3>{{ 'Current exceptions' | transloco }}</h3>
-        @if (loading()) {
-          <p>{{ 'Loading...' | transloco }}</p>
-        } @else if (!items().length) {
-          <p>{{ 'No tenant exceptions.' | transloco }}</p>
-        } @else {
-          <table class="release-table">
-            <thead>
-              <tr>
-                <th>{{ 'Tenant' | transloco }}</th>
-                <th>{{ 'Access' | transloco }}</th>
-                <th>{{ 'Reason' | transloco }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of items(); track $index) {
-                <tr>
-                  <td>{{ tenantName(item) }}</td>
-                  <td>{{ (item['allowed'] ? 'Allowed' : 'Revoked') | transloco }}</td>
-                  <td>{{ item['reason'] }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        }
+        <mns-global-table [config]="accessTable" [rows]="accessRows()" [loading]="loading()" />
       </mat-dialog-content>
       <mat-dialog-actions class="form-actions">
         <div class="secondary-actions">
@@ -370,9 +343,6 @@ type TenantOption = { uuid: string; label: string };
       </mat-dialog-actions>
     </div>
   `,
-  styles: [
-    '.release-table { width: 100%; border-collapse: collapse; } .release-table th, .release-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--mat-sys-outline-variant, #ccc); }',
-  ],
 })
 export class BankReleaseTenantsDialog {
   private readonly data = inject<BankReleaseDialogData>(MAT_DIALOG_DATA);
@@ -385,6 +355,24 @@ export class BankReleaseTenantsDialog {
 
   protected readonly bank = providerLabel(this.data.provider);
   protected readonly items = signal<TenantAccess[]>([]);
+  protected readonly accessTable = defineGlobalTable({
+    key: 'system/pay/bank-releases/tenants',
+    uuidField: 'id',
+    emptyLabel: 'No tenant exceptions.',
+    columns: [
+      { id: 'tenant', label: 'Tenant', field: 'tenant' },
+      { id: 'access', label: 'Access', field: 'access', translateValue: true },
+      { id: 'reason', label: 'Reason', field: 'reason' },
+    ],
+  });
+  protected readonly accessRows = computed(() =>
+    this.items().map((item, index) => ({
+      id: String(index),
+      tenant: this.tenantName(item),
+      access: item['allowed'] ? 'Allowed' : 'Revoked',
+      reason: item['reason'],
+    })),
+  );
   protected readonly tenantOptions = signal<TenantOption[]>([]);
   protected readonly tenant = signal('');
   protected readonly allowed = signal(true);
