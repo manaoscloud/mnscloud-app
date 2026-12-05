@@ -1,4 +1,9 @@
-import { Component } from '@angular/core';
+import { ClipboardModule } from '@angular/cdk/clipboard';
+import { Component, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { TranslocoPipe } from '@jsverse/transloco';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudConfig,
@@ -27,11 +32,15 @@ const refundableAmount = (row: ConfigurableCrudRecord): number =>
 
 const refundForm = (row: ConfigurableCrudRecord): ConfigurableCrudConfig => {
   const remaining = refundableAmount(row);
+  // A boleto refund is always full: the payer informs the bank account through a link.
+  const boleto = row['BillingType'] === 'BOLETO';
   return defineCrud({
     endpoint: `financial/payment-charges/${String(row['FinPayChargeUUID'] ?? '')}/refund`,
     uuidField: 'FinPayChargeUUID',
     pageTitle: 'Refund charge',
-    pageDescription: 'Return the amount received to the payer through the payment gateway.',
+    pageDescription: boleto
+      ? 'A boleto is refunded in full. The payer receives a link to inform the bank account that will receive the refund.'
+      : 'Return the amount received to the payer through the payment gateway.',
     createTitle: 'Refund charge',
     savedMessage: 'Refund requested.',
     initialValues: { value: remaining, description: '', maxValue: remaining },
@@ -44,6 +53,7 @@ const refundForm = (row: ConfigurableCrudRecord): ConfigurableCrudConfig => {
         type: 'currency',
         required: true,
         span: 1,
+        hiddenWhen: () => boleto,
         help: 'Defaults to the remaining refundable amount; it cannot be greater than that.',
       },
       // business-description: refund reason sent to the payment gateway with the refund request.
@@ -58,6 +68,47 @@ const refundForm = (row: ConfigurableCrudRecord): ConfigurableCrudConfig => {
   });
 };
 
+@Component({
+  selector: 'mns-payment-charge-refund-link-dialog',
+  standalone: true,
+  imports: [ClipboardModule, MatButtonModule, MatDialogModule, MatIconModule, TranslocoPipe],
+  template: `
+    <div class="crud-dialog">
+      <header class="dialog-header">
+        <div>
+          <h2>{{ 'Refund request link' | transloco }}</h2>
+          <p>
+            {{
+              'Send this link to the payer. They will inform the bank account that receives the refund.'
+                | transloco
+            }}
+          </p>
+        </div>
+      </header>
+      <mat-dialog-content class="dialog-content">
+        <pre class="refund-link" data-report-mask><code>{{ data.url }}</code></pre>
+      </mat-dialog-content>
+      <mat-dialog-actions class="form-actions">
+        <div class="secondary-actions">
+          <button mat-stroked-button type="button" mat-dialog-close>
+            {{ 'Close' | transloco }}
+          </button>
+        </div>
+        <div class="primary-actions">
+          <button mat-flat-button color="primary" type="button" [cdkCopyToClipboard]="data.url">
+            <mat-icon>content_copy</mat-icon>
+            {{ 'Copy link' | transloco }}
+          </button>
+        </div>
+      </mat-dialog-actions>
+    </div>
+  `,
+  styles: ['.refund-link { white-space: pre-wrap; word-break: break-all; }'],
+})
+export class PaymentChargeRefundLinkDialog {
+  protected readonly data = inject<{ url: string }>(MAT_DIALOG_DATA);
+}
+
 /** One-shot refund dialog: the amount must be above zero and within the refundable balance. */
 @Component({
   selector: 'mns-payment-charge-refund-dialog',
@@ -68,6 +119,18 @@ const refundForm = (row: ConfigurableCrudRecord): ConfigurableCrudConfig => {
   host: { '[class.collection-dialog-host]': '!config.formOnly' },
 })
 export class PaymentChargeRefundDialog extends ConfigurableCrudCollectionDialog {
+  protected override afterSave(context: { response: unknown }): void {
+    const body = context.response as { data?: { refundRequestUrl?: unknown } } | null;
+    const url = body?.data?.refundRequestUrl;
+    if (typeof url === 'string' && url) {
+      this.dialog.open(PaymentChargeRefundLinkDialog, {
+        data: { url },
+        panelClass: 'crud-form-dialog',
+        width: '560px',
+        maxWidth: '95vw',
+      });
+    }
+  }
   protected override validatePayload(payload: ConfigurableCrudRecord): boolean {
     if (!super.validatePayload(payload)) return false;
     const value = Number(payload['value']);
