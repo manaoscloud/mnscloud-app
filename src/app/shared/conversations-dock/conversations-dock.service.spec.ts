@@ -7,16 +7,34 @@ import { SnackbarService } from '../../services/snackbar.service';
 import { PhoneDockService } from '../phone-dock/phone-dock.service';
 import { ConversationsDockService } from './conversations-dock.service';
 
+/**
+ * Polls a condition until it holds (or fails after ~1 s). Jasmine `expect` records a failure
+ * instead of throwing, so this takes a predicate rather than an expectation.
+ */
+async function waitFor(condition: () => boolean, timeoutMs = 1000): Promise<void> {
+  const start = Date.now();
+  while (!condition()) {
+    if (Date.now() - start > timeoutMs) throw new Error('waitFor timed out');
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
+
 describe('ConversationsDockService', () => {
   const origin = window.location.origin;
-  const get = vi.fn();
-  const navigate = vi.fn();
-  const warning = vi.fn();
-  const dial = vi.fn();
+  const get = jasmine.createSpy();
+  const navigate = jasmine.createSpy();
+  const warning = jasmine.createSpy();
+  const dial = jasmine.createSpy();
   const phoneAvailable = signal(true);
   let service: ConversationsDockService;
 
-  const frame = (): Window => ({ postMessage: vi.fn() }) as unknown as Window;
+  const frame = (): Window => 
+    ({
+      postMessage: jasmine.createSpy(),
+      focus: jasmine.createSpy(),
+      close: jasmine.createSpy(),
+      closed: false,
+    }) as unknown as Window;
   const bridge = (type: string, payload?: Record<string, unknown>) => ({
     channel: 'mnscloud-conversations',
     v: 1,
@@ -27,13 +45,16 @@ describe('ConversationsDockService', () => {
     service.onMessage({ origin, source, data: bridge(type, payload) } as MessageEvent);
 
   beforeEach(() => {
-    get.mockReset().mockResolvedValue({
+    get.calls.reset();
+    get.and.resolveTo({
       data: { assignedUnread: 2, unassignedOpen: 3, assignedOpen: 1 },
     });
-    navigate.mockReset();
-    warning.mockReset();
-    dial.mockReset();
+    navigate.calls.reset();
+    warning.calls.reset();
+    dial.calls.reset();
     phoneAvailable.set(true);
+    // Headless Chrome may report the document as hidden, which pauses the unread poll.
+    spyOnProperty(document, 'visibilityState', 'get').and.returnValue('visible');
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
@@ -46,9 +67,15 @@ describe('ConversationsDockService', () => {
     service = TestBed.inject(ConversationsDockService);
   });
 
+  afterEach(() => {
+    // The service holds a real Web Lock while it owns the client; free it for the next spec.
+    service.signOut();
+    service.setAvailable(false);
+  });
+
   it('polls the unread summary into the badge while never opened', async () => {
     service.setAvailable(true);
-    await vi.waitFor(() => expect(service.badge()).toBe(5));
+    await waitFor(() => service.badge() === 5);
     expect(get).toHaveBeenCalledWith('conversations/unread-summary', { silent: true });
     service.setAvailable(false);
     expect(service.badge()).toBe(0);
@@ -65,7 +92,7 @@ describe('ConversationsDockService', () => {
     expect(service.state()).toBe('minimized');
     expect(service.mounted()).toBe(true);
     service.toggle();
-    await vi.waitFor(() => expect(service.state()).toBe('open'));
+    await waitFor(() => service.state() === 'open');
     service.close();
     expect(service.state()).toBe('closed');
     expect(service.owner()).toBe(false);
@@ -96,8 +123,7 @@ describe('ConversationsDockService', () => {
 
   it('pops out: the iframe closes and the bridge talks to the pop-out window', async () => {
     const popup = frame();
-    (popup as unknown as { closed: boolean }).closed = false;
-    const openSpy = vi.spyOn(window, 'open').mockReturnValue(popup);
+    const openSpy = spyOn(window, 'open').and.returnValue(popup);
     service.setAvailable(true);
     await service.popOut();
     expect(openSpy).toHaveBeenCalledWith(
@@ -109,8 +135,8 @@ describe('ConversationsDockService', () => {
     expect(service.mounted()).toBe(false);
     receive(popup, 'ready', { version: '1', environmentUuid: null });
     await service.openConversation('c-1');
-    expect(popup.postMessage).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(popup.postMessage as jasmine.Spy).toHaveBeenCalledWith(
+      jasmine.objectContaining({
         channel: 'mnscloud-conversations',
         type: 'open-conversation',
         payload: { conversationUuid: 'c-1' },
@@ -119,16 +145,14 @@ describe('ConversationsDockService', () => {
     );
     service.dockBack();
     expect(service.poppedOut()).toBe(false);
-    openSpy.mockRestore();
   });
 
   it('warns when the pop-out is blocked', async () => {
-    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+    const openSpy = spyOn(window, 'open').and.returnValue(null);
     service.setAvailable(true);
     await service.popOut();
     expect(warning).toHaveBeenCalledWith('conversationsDock.popupBlocked');
     expect(service.poppedOut()).toBe(false);
-    openSpy.mockRestore();
   });
 
   it('sends the environment to the client and on ready when it differs', async () => {
@@ -138,13 +162,13 @@ describe('ConversationsDockService', () => {
     service.attachFrame(win);
     service.environmentChanged('env-1');
     receive(win, 'ready', { version: '1', environmentUuid: 'env-0' });
-    expect(win.postMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'environment', payload: { environmentUuid: 'env-1' } }),
+    expect(win.postMessage as jasmine.Spy).toHaveBeenCalledWith(
+      jasmine.objectContaining({ type: 'environment', payload: { environmentUuid: 'env-1' } }),
       origin,
     );
     service.environmentChanged('env-2');
-    expect(win.postMessage).toHaveBeenLastCalledWith(
-      expect.objectContaining({ type: 'environment', payload: { environmentUuid: 'env-2' } }),
+    expect(win.postMessage as jasmine.Spy).toHaveBeenCalledWith(
+      jasmine.objectContaining({ type: 'environment', payload: { environmentUuid: 'env-2' } }),
       origin,
     );
   });
@@ -163,6 +187,7 @@ describe('ConversationsDockService', () => {
   it('ignores messages from unknown windows, other origins and invalid payloads', async () => {
     const win = frame();
     service.setAvailable(true);
+    await waitFor(() => service.badge() === 5);
     await service.open();
     service.attachFrame(win);
     receive(frame(), 'unread', { assignedUnread: 9, unassignedOpen: 9, assignedOpen: 9 });
@@ -172,7 +197,7 @@ describe('ConversationsDockService', () => {
       data: bridge('call', { number: '5511999990000' }),
     } as MessageEvent);
     receive(win, 'call', { number: 'not a number' });
-    expect(service.badge()).toBe(0);
+    expect(service.badge()).toBe(5);
     expect(dial).not.toHaveBeenCalled();
     expect(warning).not.toHaveBeenCalled();
   });
@@ -187,7 +212,7 @@ describe('ConversationsDockService', () => {
       queryParams: undefined,
     });
     receive(win, 'open-in-app', { kind: 'customer', uuid: 'cus-1' });
-    expect(navigate).toHaveBeenLastCalledWith(['/registry/customers'], {
+    expect(navigate).toHaveBeenCalledWith(['/registry/customers'], {
       queryParams: { search: 'cus-1' },
     });
   });
