@@ -265,6 +265,7 @@ type TenantOption = { uuid: string; label: string };
   standalone: true,
   imports: [
     FieldInvalidDirective,
+    GlobalTableComponent,
     MatButtonModule,
     MatDialogModule,
     MatFormFieldModule,
