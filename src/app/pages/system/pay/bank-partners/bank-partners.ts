@@ -173,13 +173,13 @@ export class SystemPayBankPartnersPage extends ConfigurableCrudPageBase<Configur
         );
         if (!confirmed) return;
         const response = await this.api.post<{
-          data?: { url?: string; token?: string; validationUrl?: string; authToken?: string };
+          data?: { url?: string; headerToken?: string };
         }>(`${this.config.endpoint}/${uuid}/withdrawal-validation`, {
           baseUrl: window.location.origin,
         });
         const body = response?.data;
-        const url = body?.url ?? body?.validationUrl ?? '';
-        const token = body?.token ?? body?.authToken ?? '';
+        const url = body?.url ?? '';
+        const token = body?.headerToken ?? '';
         if (!url || !token) throw new Error('Unexpected response from the server.');
         this.dialog.open(PayWithdrawalValidationDialog, {
           data: { url, token },
