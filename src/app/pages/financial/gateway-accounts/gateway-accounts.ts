@@ -148,9 +148,7 @@ export class FinancialPaymentGatewayPage extends ConfigurableCrudPageBase<Config
 
   private async registerWebhook(row: ConfigurableCrudRecord): Promise<void> {
     try {
-      await this.api.post(`${this.config.endpoint}/${this.recordUUID(row)}/webhook`, {
-        baseUrl: window.location.origin,
-      });
+      await this.api.post(`${this.config.endpoint}/${this.recordUUID(row)}/webhook`, {});
       this.snack.success(this.t('Webhook registered.'));
     } catch (error) {
       this.snack.error(this.t(this.errorMessage(error)));

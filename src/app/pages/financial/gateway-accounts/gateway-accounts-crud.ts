@@ -413,7 +413,9 @@ export const paymentGatewayConfig = defineCrud({
       sortable: false,
       value: (row, translate) =>
         hasWebhook(row)
-          ? translate(WEBHOOK_LABELS[String(row['webhookStatus'] ?? 'none')] ?? WEBHOOK_LABELS['none'])
+          ? translate(
+              WEBHOOK_LABELS[String(row['webhookStatus'] ?? 'none')] ?? WEBHOOK_LABELS['none'],
+            )
           : '-',
       chipClass: (_value, row) => {
         if (!hasWebhook(row)) return 'chip-skipped';
