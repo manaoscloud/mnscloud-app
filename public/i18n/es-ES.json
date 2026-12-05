@@ -17149,5 +17149,22 @@
   "network.model.endOfSupport": "Fin de soporte",
   "network.model.discoveryAliases": "Identificadores de descubrimiento",
   "network.model.discoveryAliasesHelp": "Un identificador por línea (hasta 20 líneas y 1000 caracteres).",
-  "network.model.eol": "EOL"
+  "network.model.eol": "EOL",
+  "conversationsDock": {
+    "title": "Conversaciones",
+    "buttonWithUnread": "Abrir Conversaciones ({{count}} pendientes)",
+    "unread": "{{count}} pendientes",
+    "close": "Cerrar",
+    "minimize": "Minimizar",
+    "popOut": "Abrir en una ventana propia",
+    "dockBack": "Volver al panel",
+    "showWindow": "Mostrar la ventana de Conversaciones",
+    "useHere": "Usar en esta pestaña",
+    "elsewhereHint": "Conversaciones está abierto en otra pestaña de este navegador.",
+    "poppedOutHint": "Conversaciones está abierto en una ventana propia.",
+    "popupBlocked": "El navegador bloqueó la ventana de Conversaciones. Permite ventanas emergentes para este sitio.",
+    "starting": "Iniciando…",
+    "noPhone": "No hay teléfono disponible para llamar.",
+    "updateOpenWork": "Conversaciones está abierto en esta pestaña. Actualizar ahora puede perder un borrador."
+  }
 }
