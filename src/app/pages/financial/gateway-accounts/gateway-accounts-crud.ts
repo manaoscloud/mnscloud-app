@@ -60,6 +60,18 @@ const isAsaas = ({ values }: { values: ConfigurableCrudRecord }) =>
 const isMnscloudPay = ({ values }: { values: ConfigurableCrudRecord }) =>
   String(values['provider'] ?? '') === MNSCLOUD_PAY;
 
+/** Own-bank gateways (Inter, Asaas) receive payment webhooks; MNSCloud Pay manages its own. */
+export const hasWebhook = (row: ConfigurableCrudRecord): boolean => {
+  const provider = String(row['FgaProvider'] ?? '');
+  return provider === INTER_OWN_ACCOUNT || provider === ASAAS_OWN_ACCOUNT;
+};
+
+const WEBHOOK_LABELS: Record<string, string> = {
+  registered: 'Webhook active',
+  failed: 'Webhook failed',
+  none: 'No webhook',
+};
+
 const hideUnlessInter = (context: { values: ConfigurableCrudRecord }) => !isInter(context);
 const hideUnlessAsaas = (context: { values: ConfigurableCrudRecord }) => !isAsaas(context);
 const hideUnlessSupportedGateway = (context: { values: ConfigurableCrudRecord }) =>
@@ -393,10 +405,33 @@ export const paymentGatewayConfig = defineCrud({
       field: 'FgaCertificateExpiresAt',
       kind: 'date',
     },
+    {
+      id: 'webhook',
+      label: 'Webhook',
+      field: 'webhookStatus',
+      kind: 'status',
+      sortable: false,
+      value: (row, translate) =>
+        hasWebhook(row)
+          ? translate(WEBHOOK_LABELS[String(row['webhookStatus'] ?? 'none')] ?? WEBHOOK_LABELS['none'])
+          : '-',
+      chipClass: (_value, row) => {
+        if (!hasWebhook(row)) return 'chip-skipped';
+        const status = String(row['webhookStatus'] ?? 'none');
+        return status === 'registered'
+          ? 'chip-success'
+          : status === 'failed'
+            ? 'chip-failed'
+            : 'chip-skipped';
+      },
+    },
     { id: 'default', label: 'Default for boletos', field: 'FgaIsDefault', kind: 'boolean' },
     { id: 'status', label: 'Status', field: 'FgaIsActive', kind: 'status' },
   ],
-  rowActions: [{ key: 'validate', label: 'Validate connection', icon: 'verified' }],
+  rowActions: [
+    { key: 'validate', label: 'Validate connection', icon: 'verified' },
+    { key: 'webhook', label: 'Register webhook', icon: 'webhook', visible: hasWebhook },
+  ],
   payload: (values, editing) => {
     const provider = text(values['provider']);
     if (provider === MNSCLOUD_PAY) {
