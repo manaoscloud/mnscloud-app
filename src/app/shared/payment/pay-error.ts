@@ -64,6 +64,13 @@ const messages: Record<string, string> = {
     'This receivable already has an open charge. Cancel it before issuing another one.',
   PAY_CHARGE_NOT_ISSUED: 'This charge was not issued at a bank.',
   PAY_REQUEST_REJECTED: 'Pay request could not be completed.',
+  PAY_REFUND_NOT_PAID: 'Only a paid charge can be refunded.',
+  PAY_REFUND_AMOUNT:
+    'The refund amount must be greater than zero and not exceed the refundable amount.',
+  PAY_REFUND_UNSUPPORTED: 'This payment gateway does not support refunds.',
+  PAY_REFUND_REJECTED: 'The bank rejected the refund.',
+  PAY_REFUND_PAYER_PHONE_REQUIRED:
+    'A boleto refund needs a valid mobile phone of the customer: the bank sends the refund link by SMS. Update the customer and try again.',
 };
 
 /** Stable API codes, never arbitrary server text, select translated Pay errors. */
