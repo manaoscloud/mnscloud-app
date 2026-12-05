@@ -1,0 +1,97 @@
+@if (dock.state() !== 'closed') {
+  <section
+    class="conversations-dock"
+    [class.is-hidden]="!dock.visible()"
+    [class.is-handset]="handset()"
+    role="region"
+    [attr.aria-label]="'conversationsDock.title' | transloco"
+    [attr.aria-hidden]="!dock.visible()"
+    [cdkTrapFocus]="handset() && dock.visible()"
+    [cdkTrapFocusAutoCapture]="handset() && dock.visible()"
+  >
+    <header class="conversations-dock-header">
+      <mat-icon aria-hidden="true">forum</mat-icon>
+      <div class="conversations-dock-title">
+        <strong>{{ 'conversationsDock.title' | transloco }}</strong>
+        @if (dock.badge() > 0) {
+          <span class="conversations-dock-count" aria-live="polite">{{
+            'conversationsDock.unread' | transloco: { count: dock.badge() }
+          }}</span>
+        }
+      </div>
+      @if (dock.poppedOut()) {
+        <button
+          mat-icon-button
+          type="button"
+          (click)="dock.dockBack()"
+          [matTooltip]="'conversationsDock.dockBack' | transloco"
+          [attr.aria-label]="'conversationsDock.dockBack' | transloco"
+        >
+          <mat-icon>dock_to_right</mat-icon>
+        </button>
+      } @else {
+        <button
+          mat-icon-button
+          type="button"
+          (click)="dock.popOut()"
+          [matTooltip]="'conversationsDock.popOut' | transloco"
+          [attr.aria-label]="'conversationsDock.popOut' | transloco"
+        >
+          <mat-icon>open_in_new</mat-icon>
+        </button>
+      }
+      <button
+        mat-icon-button
+        type="button"
+        (click)="dock.minimize()"
+        [matTooltip]="'conversationsDock.minimize' | transloco"
+        [attr.aria-label]="'conversationsDock.minimize' | transloco"
+      >
+        <mat-icon>{{ handset() ? 'expand_more' : 'remove' }}</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        type="button"
+        (click)="dock.close()"
+        [matTooltip]="'conversationsDock.close' | transloco"
+        [attr.aria-label]="'conversationsDock.close' | transloco"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    </header>
+
+    <div class="conversations-dock-body">
+      @if (dock.mounted() && !dock.poppedOut()) {
+        <iframe
+          #frame
+          class="conversations-dock-frame"
+          [src]="dock.frameUrl"
+          allow="microphone"
+          [title]="'conversationsDock.title' | transloco"
+          (load)="onFrameLoad()"
+        ></iframe>
+      } @else if (dock.opening()) {
+        <div class="conversations-dock-message">
+          <mat-spinner diameter="32" />
+          <p>{{ 'conversationsDock.starting' | transloco }}</p>
+        </div>
+      } @else if (dock.elsewhere()) {
+        <div class="conversations-dock-message">
+          <mat-icon aria-hidden="true">tab</mat-icon>
+          <p>{{ 'conversationsDock.elsewhereHint' | transloco }}</p>
+          <button mat-stroked-button type="button" (click)="dock.takeOver()">
+            {{ 'conversationsDock.useHere' | transloco }}
+          </button>
+        </div>
+      } @else if (dock.poppedOut()) {
+        <div class="conversations-dock-message">
+          <mat-icon aria-hidden="true">open_in_new</mat-icon>
+          <p>{{ 'conversationsDock.poppedOutHint' | transloco }}</p>
+          <button mat-stroked-button type="button" (click)="dock.open()">
+            {{ 'conversationsDock.showWindow' | transloco }}
+          </button>
+        </div>
+      }
+    </div>
+  </section>
+}

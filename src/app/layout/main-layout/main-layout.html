@@ -332,6 +332,10 @@
           </div>
         }
 
+        @if (conversationsDock.available()) {
+          <mns-conversations-dock-button />
+        }
+
         @if (phoneDock.available()) {
           <mns-phone-dock-button />
         }
@@ -759,4 +763,8 @@
 
 @if (phoneDock.available() || phoneDock.mounted()) {
   <mns-phone-dock [handset]="isHandset()" />
+}
+
+@if (conversationsDock.available()) {
+  <mns-conversations-dock [handset]="isHandset()" />
 }
