@@ -2440,6 +2440,14 @@ export const NAV_ITEMS: NavItem[] = [
         permissions: ['tenant.isp.settings.read'],
       },
       {
+        id: 'isp/accounts',
+        label: 'nav.isp.accounts',
+        icon: 'storefront',
+        category: 'resale',
+        route: '/isp/accounts',
+        permissions: ['tenant.isp.accounts.read'],
+      },
+      {
         id: 'isp/subscriptions',
         label: 'nav.isp.subscriptions',
         icon: 'wifi',
@@ -3961,6 +3969,12 @@ export const NAV_ITEMS: NavItem[] = [
         label: 'nav.system.pay.bank-partners',
         icon: 'account_balance',
         masterRoute: '/system/pay/bank-partners',
+      },
+      {
+        id: 'system/pay/bank-releases',
+        label: 'nav.system.pay.bank-releases',
+        icon: 'verified_user',
+        masterRoute: '/system/pay/bank-releases',
       },
       {
         id: 'system/pay/subaccounts',

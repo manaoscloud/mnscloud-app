@@ -12,6 +12,7 @@ import { SnackbarService } from '../../../services/snackbar.service';
 import { ReportProblemButtonComponent } from '../../../shared/support-report-dialog/report-problem-button';
 
 export interface CgnatScriptDialogData {
+  requestApi?: ApiService;
   profileUUID: string;
   name: string;
   vendor: string;
@@ -33,9 +34,14 @@ export interface CgnatScriptDialogData {
   ],
   template: `
     <div class="crud-dialog" style="min-width: 600px; max-width: 800px; padding: 1.5rem;">
-      <div class="dialog-header" style="display: flex; justify-content: space-between; align-items: flex-start;">
+      <div
+        class="dialog-header"
+        style="display: flex; justify-content: space-between; align-items: flex-start;"
+      >
         <div>
-          <h2 style="margin: 0 0 0.5rem 0;">{{ 'isp.cgnat.scriptTitle' | transloco }} - {{ data.name }}</h2>
+          <h2 style="margin: 0 0 0.5rem 0;">
+            {{ 'isp.cgnat.scriptTitle' | transloco }} - {{ data.name }}
+          </h2>
           <p style="margin: 0; color: var(--mat-sys-outline, #757575);">
             {{ 'isp.cgnat.scriptDescription' | transloco }} ({{ data.vendor }})
           </p>
@@ -47,15 +53,23 @@ export interface CgnatScriptDialogData {
         @if (scriptResource.isLoading()) {
           <mat-progress-bar mode="indeterminate" />
         } @else if (scriptResource.error()) {
-          <p class="error-text" style="color: var(--mat-sys-error, #ba1a1a);">{{ errorMessage() }}</p>
+          <p class="error-text" style="color: var(--mat-sys-error, #ba1a1a);">
+            {{ errorMessage() }}
+          </p>
         } @else {
           <div style="position: relative;">
-            <pre style="background: var(--mat-sys-surface-container, #f3f3f3); padding: 1rem; border-radius: 6px; font-family: monospace; font-size: 0.85rem; white-space: pre-wrap; word-break: break-all;"><code>{{ script() }}</code></pre>
+            <pre
+              style="background: var(--mat-sys-surface-container, #f3f3f3); padding: 1rem; border-radius: 6px; font-family: monospace; font-size: 0.85rem; white-space: pre-wrap; word-break: break-all;"
+            ><code>{{ script() }}</code></pre>
           </div>
         }
       </div>
 
-      <div mat-dialog-actions align="end" style="padding: 1rem 0 0 0; display: flex; justify-content: flex-end; gap: 0.5rem;">
+      <div
+        mat-dialog-actions
+        align="end"
+        style="padding: 1rem 0 0 0; display: flex; justify-content: flex-end; gap: 0.5rem;"
+      >
         <button mat-button (click)="dialogRef.close()">
           {{ 'Close' | transloco }}
         </button>
@@ -76,7 +90,7 @@ export interface CgnatScriptDialogData {
 export class IspCgnatScriptDialogComponent {
   readonly dialogRef = inject(MatDialogRef<IspCgnatScriptDialogComponent>);
   readonly data: CgnatScriptDialogData = inject(MAT_DIALOG_DATA);
-  private readonly api = inject(ApiService);
+  private readonly api = this.data.requestApi ?? inject(ApiService);
   private readonly snackbar = inject(SnackbarService);
 
   readonly scriptResource = resource({

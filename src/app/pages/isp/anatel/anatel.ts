@@ -1,3 +1,5 @@
+import { IspAccountSelectorComponent } from '../../../shared/isp/isp-account-selector';
+import { injectIspAccountApi } from '../../../shared/isp/isp-account-context';
 import { Component, computed, inject, resource, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +11,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { PageShellComponent } from '../../../shared/pages/page-shell';
-import { ApiService } from '../../../services/api.service';
 import { SnackbarService } from '../../../services/snackbar.service';
 import {
   GlobalTableComponent,
@@ -36,6 +37,7 @@ export interface AnatelSummaryData {
   selector: 'app-isp-anatel',
   standalone: true,
   imports: [
+    IspAccountSelectorComponent,
     CommonModule,
     FormsModule,
     MatCardModule,
@@ -48,6 +50,7 @@ export interface AnatelSummaryData {
     GlobalTableComponent,
   ],
   template: `
+    <mns-isp-account-selector />
     <mns-page-shell
       [title]="'isp.anatel.title'"
       [description]="'isp.anatel.description'"
@@ -57,7 +60,9 @@ export interface AnatelSummaryData {
       <div style="padding: 1.5rem 0;">
         <!-- Filters and Actions Card -->
         <mat-card appearance="outlined" style="padding: 1.5rem; margin-bottom: 1.5rem;">
-          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+          <div
+            style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;"
+          >
             <div style="display: flex; gap: 1rem; align-items: center;">
               <mat-form-field appearance="outline" style="width: 140px;">
                 <mat-label>{{ 'isp.anatel.year' | transloco }}</mat-label>
@@ -72,7 +77,7 @@ export interface AnatelSummaryData {
                 <mat-label>{{ 'isp.anatel.month' | transloco }}</mat-label>
                 <mat-select [ngModel]="selectedMonth()" (ngModelChange)="selectedMonth.set($event)">
                   @for (m of months; track m.value) {
-                    <mat-option [value]="m.value">{{ m.label }}</mat-option>
+                    <mat-option [value]="m.value">{{ m.label | transloco }}</mat-option>
                   }
                 </mat-select>
               </mat-form-field>
@@ -99,27 +104,39 @@ export interface AnatelSummaryData {
 
         <!-- Summary KPIs -->
         @if (summary(); as data) {
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+          <div
+            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;"
+          >
             <mat-card appearance="outlined" style="padding: 1.25rem;">
-              <span style="font-size: 0.85rem; color: #666;">{{ 'isp.anatel.totalAccesses' | transloco }}</span>
-              <h2 style="margin: 0.5rem 0 0 0; font-size: 2rem; color: var(--mat-sys-primary, #006a6a);">
+              <span style="font-size: 0.85rem; color: #666;">{{
+                'isp.anatel.totalAccesses' | transloco
+              }}</span>
+              <h2
+                style="margin: 0.5rem 0 0 0; font-size: 2rem; color: var(--mat-sys-primary, #006a6a);"
+              >
                 {{ data.totalAcessos | number }}
               </h2>
             </mat-card>
 
             <mat-card appearance="outlined" style="padding: 1.25rem;">
-              <span style="font-size: 0.85rem; color: #666;">{{ 'isp.anatel.byPersonType' | transloco }}</span>
+              <span style="font-size: 0.85rem; color: #666;">{{
+                'isp.anatel.byPersonType' | transloco
+              }}</span>
               <div style="margin-top: 0.5rem; font-size: 0.95rem;">
-                <div>PF: <strong>{{ getCountByPerson('F') | number }}</strong></div>
-                <div>PJ: <strong>{{ getCountByPerson('J') | number }}</strong></div>
+                <div>
+                  PF: <strong>{{ getCountByPerson('F') | number }}</strong>
+                </div>
+                <div>
+                  PJ: <strong>{{ getCountByPerson('J') | number }}</strong>
+                </div>
               </div>
             </mat-card>
 
             <mat-card appearance="outlined" style="padding: 1.25rem;">
-              <span style="font-size: 0.85rem; color: #666;">{{ 'isp.anatel.period' | transloco }}</span>
-              <h3 style="margin: 0.5rem 0 0 0;">
-                {{ selectedMonth() }}/{{ selectedYear() }}
-              </h3>
+              <span style="font-size: 0.85rem; color: #666;">{{
+                'isp.anatel.period' | transloco
+              }}</span>
+              <h3 style="margin: 0.5rem 0 0 0;">{{ selectedMonth() }}/{{ selectedYear() }}</h3>
             </mat-card>
           </div>
 
@@ -134,7 +151,7 @@ export interface AnatelSummaryData {
   `,
 })
 export class IspAnatelPage {
-  private readonly api = inject(ApiService);
+  private readonly api = injectIspAccountApi('isp/anatel');
   private readonly snackbar = inject(SnackbarService);
 
   readonly exporting = signal(false);
@@ -148,18 +165,18 @@ export class IspAnatelPage {
   ];
 
   readonly months = [
-    { value: 1, label: '01 - Janeiro' },
-    { value: 2, label: '02 - Fevereiro' },
-    { value: 3, label: '03 - Março' },
-    { value: 4, label: '04 - Abril' },
-    { value: 5, label: '05 - Maio' },
-    { value: 6, label: '06 - Junho' },
-    { value: 7, label: '07 - Julho' },
-    { value: 8, label: '08 - Agosto' },
-    { value: 9, label: '09 - Setembro' },
-    { value: 10, label: '10 - Outubro' },
-    { value: 11, label: '11 - Novembro' },
-    { value: 12, label: '12 - Dezembro' },
+    { value: 1, label: 'isp.anatel.month1' },
+    { value: 2, label: 'isp.anatel.month2' },
+    { value: 3, label: 'isp.anatel.month3' },
+    { value: 4, label: 'isp.anatel.month4' },
+    { value: 5, label: 'isp.anatel.month5' },
+    { value: 6, label: 'isp.anatel.month6' },
+    { value: 7, label: 'isp.anatel.month7' },
+    { value: 8, label: 'isp.anatel.month8' },
+    { value: 9, label: 'isp.anatel.month9' },
+    { value: 10, label: 'isp.anatel.month10' },
+    { value: 11, label: 'isp.anatel.month11' },
+    { value: 12, label: 'isp.anatel.month12' },
   ];
 
   readonly selectedYear = signal(this.currentYear);
@@ -188,7 +205,12 @@ export class IspAnatelPage {
       { id: 'personType', label: 'isp.anatel.colPersonType', field: 'TipoPessoa' },
       { id: 'technology', label: 'isp.anatel.colTechnology', field: 'Tecnologia' },
       { id: 'speed', label: 'isp.anatel.colSpeed', field: 'FaixaVelocidade' },
-      { id: 'accesses', label: 'isp.anatel.colAccesses', field: 'QuantidadeAcessos', kind: 'number' },
+      {
+        id: 'accesses',
+        label: 'isp.anatel.colAccesses',
+        field: 'QuantidadeAcessos',
+        kind: 'number',
+      },
     ],
   });
 
@@ -208,9 +230,7 @@ export class IspAnatelPage {
     try {
       const year = this.selectedYear();
       const month = this.selectedMonth();
-      const blob = await this.api.getBlob(
-        `isp/anatel/export?year=${year}&month=${month}`,
-      );
+      const blob = await this.api.getBlob(`isp/anatel/export?year=${year}&month=${month}`);
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;

@@ -2006,6 +2006,14 @@ export const routes: Routes = [
 
               // ISP
               {
+                path: 'isp/accounts',
+                loadComponent: () =>
+                  import('./pages/isp/accounts/accounts').then((m) => m.IspAccountsPage),
+                title: 'ISP • Accounts | mnscloud',
+                canActivate: [permissionGuard],
+                data: { permission: 'tenant.isp.accounts.read' },
+              },
+              {
                 path: 'isp/plans',
                 loadComponent: () => import('./pages/isp/plans/plans').then((m) => m.IspPlansPage),
                 title: 'ISP • Plans | mnscloud',
@@ -4269,6 +4277,15 @@ export const routes: Routes = [
                     (m) => m.SystemPayBankPartnersPage,
                   ),
                 title: 'System • Pay • Bank Partners | mnscloud',
+                data: { scope: 'master', context: 'system' },
+              },
+              {
+                path: 'pay/bank-releases',
+                loadComponent: () =>
+                  import('./pages/system/pay/bank-releases/bank-releases').then(
+                    (m) => m.SystemPayBankReleasesPage,
+                  ),
+                title: 'System • Pay • Bank Release | mnscloud',
                 data: { scope: 'master', context: 'system' },
               },
               {
