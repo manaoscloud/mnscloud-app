@@ -17142,5 +17142,12 @@
   "A boleto is refunded in full. The payer receives a link to inform the bank account that will receive the refund.": "El boleto se reembolsa siempre por completo. El pagador recibe un enlace para indicar la cuenta bancaria que recibirá el reembolso.",
   "Refund request link": "Enlace de solicitud de reembolso",
   "Send this link to the payer. They will inform the bank account that receives the refund.": "Envíe este enlace al pagador. Indicará la cuenta bancaria que recibirá el reembolso.",
-  "Copy link": "Copiar enlace"
+  "Copy link": "Copiar enlace",
+  "network.model.partNumber": "Número de pieza",
+  "network.model.defaultVendorType": "Adaptador predeterminado",
+  "network.model.endOfSale": "Fin de venta",
+  "network.model.endOfSupport": "Fin de soporte",
+  "network.model.discoveryAliases": "Identificadores de descubrimiento",
+  "network.model.discoveryAliasesHelp": "Un identificador por línea (hasta 20 líneas y 1000 caracteres).",
+  "network.model.eol": "EOL"
 }

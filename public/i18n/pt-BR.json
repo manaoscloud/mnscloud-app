@@ -17143,5 +17143,12 @@
   "A boleto is refunded in full. The payer receives a link to inform the bank account that will receive the refund.": "Estorno de boleto é sempre total. O pagador recebe um link para informar a conta bancária que receberá o estorno.",
   "Refund request link": "Link de solicitação de estorno",
   "Send this link to the payer. They will inform the bank account that receives the refund.": "Envie este link ao pagador. Ele informará a conta bancária que receberá o estorno.",
-  "Copy link": "Copiar link"
+  "Copy link": "Copiar link",
+  "network.model.partNumber": "Número de peça",
+  "network.model.defaultVendorType": "Adaptador padrão",
+  "network.model.endOfSale": "Fim de venda",
+  "network.model.endOfSupport": "Fim de suporte",
+  "network.model.discoveryAliases": "Identificadores de descoberta",
+  "network.model.discoveryAliasesHelp": "Um identificador por linha (até 20 linhas e 1000 caracteres).",
+  "network.model.eol": "EOL"
 }

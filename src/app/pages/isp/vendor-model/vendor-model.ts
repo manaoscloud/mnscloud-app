@@ -181,8 +181,7 @@ export class IspVendorModelPage extends ConfigurableCrudPageBase<ConfigurableCru
       canEdit: can('write'),
       canDelete: can('delete'),
       rowActions: equipmentActions('Model', can('write'), (row) => {
-        const binding = openDataViewerDialog(dialog, equipmentDetails('Model', row));
-        destroyRef.onDestroy(() => binding.ref.close());
+        void this.showSystemDetails(row, dialog, destroyRef);
       }),
     });
   }
@@ -192,6 +191,27 @@ export class IspVendorModelPage extends ConfigurableCrudPageBase<ConfigurableCru
     signal?: AbortSignal,
   ): Promise<ConfigurableCrudRecord[]> {
     return (await super.fetchItems(filters, signal)).map((row) => equipmentRow('Model', row));
+  }
+
+  private async showSystemDetails(
+    row: ConfigurableCrudRecord,
+    dialog: MatDialog,
+    destroyRef: DestroyRef,
+  ): Promise<void> {
+    const current = this.captureSaveContext();
+    const context = this.parameters.contextKey();
+    try {
+      const response = await this.api.get<{ data: { item: ConfigurableCrudRecord } }>(
+        `network/catalog-models/${encodeURIComponent(String(row['EquipmentModelUUID']))}`,
+      );
+      if (!current() || context !== this.parameters.contextKey() || destroyRef.destroyed) return;
+      const item = response.data?.item;
+      if (!item || item['IcmUUID'] !== row['EquipmentModelUUID']) return;
+      const binding = openDataViewerDialog(dialog, equipmentDetails('Model', { ...row, ...item }));
+      destroyRef.onDestroy(() => binding.ref.close());
+    } catch {
+      /* ApiService reports failed reads. */
+    }
   }
 
   private editGeneration = 0;
