@@ -101,16 +101,6 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
       label: 'ispAccount.portalEnabled',
       kind: 'boolean',
     },
-    {
-      id: 'contract',
-      field: 'IanContractStatus',
-      label: 'ispAccount.contractStatus',
-      options: [
-        { value: 'open', label: 'ispAccount.contractOpen' },
-        { value: 'suspended', label: 'ispAccount.contractSuspended' },
-        { value: 'none', label: 'ispAccount.contractNone' },
-      ],
-    },
     { id: 'status', field: 'IanStatus', label: 'Status', kind: 'status' },
   ],
 });

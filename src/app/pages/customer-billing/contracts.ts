@@ -441,11 +441,11 @@ const config = defineCrud({
           requiredWhen: ({ values }) => isIspAccountItem(values),
           // Read on every lookup request: only customer accounts of the contract customer.
           remoteLookup: {
-            get endpoint() {
-              const customer =
-                contractForm.customerUUID() || '00000000-0000-0000-0000-000000000000';
-              return `isp/accounts?status=1&kind=customer&customerUUID=${encodeURIComponent(customer)}`;
-            },
+            endpoint: 'isp/accounts?status=1&kind=customer',
+            // The API has no customer filter: keep only the contract customer's accounts.
+            accept: (row: Record<string, unknown>) =>
+              !!contractForm.customerUUID() &&
+              row['RegCustomerRcuUUID'] === contractForm.customerUUID(),
             uuidField: 'IanUUID',
             labelField: 'IanName',
             descriptionField: 'CustomerName',
