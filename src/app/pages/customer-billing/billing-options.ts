@@ -39,6 +39,15 @@ export const CYBER_SECURITY_METRICS = [
   { value: 'cyber_security.vaults', label: 'cyberSecurity.metricVaults' },
 ];
 
+/** What an ISP contract item bills: a subscriber connection or a whole customer ISP account. */
+export const ISP_RESOURCE_KINDS = [
+  { value: 'subscription', label: 'isp.resourceKindSubscription' },
+  { value: 'account', label: 'isp.resourceKindAccount' },
+];
+
+/** Single usage metric of an ISP customer account: subscriptions active in the closed month. */
+export const ISP_ACCOUNT_METRIC = 'isp.active_subscriptions';
+
 /** Single usage metric of managed support: devices with remote support on in the customer's sites. */
 export const SUPPORT_REMOTE_METRIC = 'support_remote.managed_devices';
 

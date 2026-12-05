@@ -13,6 +13,8 @@ import {
   CONTRACT_STATUSES,
   ITEM_KINDS,
   CYBER_SECURITY_METRICS,
+  ISP_ACCOUNT_METRIC,
+  ISP_RESOURCE_KINDS,
   SUPPORT_REMOTE_METRIC,
   CONTRACT_USAGE_METRICS,
   ITEM_NATURES,
@@ -44,10 +46,16 @@ const RESOURCE_FIELD_BY_MODULE: Readonly<Record<string, string | null>> = {
 };
 
 /** Resource of the item: the module specific picker, or the free resource UUID. */
+const isIspAccountItem = (values: ConfigurableCrudRecord) =>
+  values['module'] === 'isp' && values['ispResourceKind'] === 'account';
+
 const resourceOf = (values: ConfigurableCrudRecord) => {
   const module = String(values['module'] ?? '');
-  const key =
-    module in RESOURCE_FIELD_BY_MODULE ? RESOURCE_FIELD_BY_MODULE[module] : 'resourceUUID';
+  const key = isIspAccountItem(values)
+    ? 'ispAccountUUID'
+    : module in RESOURCE_FIELD_BY_MODULE
+      ? RESOURCE_FIELD_BY_MODULE[module]
+      : 'resourceUUID';
   return (key ? values[key] : null) || null;
 };
 
@@ -254,6 +262,7 @@ const config = defineCrud({
       initialValues: {
         status: 1,
         module: 'manual',
+        ispResourceKind: 'subscription',
         resourceUUID: '',
         productUUID: '',
         description: '',
@@ -388,13 +397,22 @@ const config = defineCrud({
           quickCreateExemptReason: 'Customer accounts manage contract accounts.',
         },
         {
+          key: 'ispResourceKind',
+          label: 'isp.resourceKind',
+          type: 'select',
+          options: ISP_RESOURCE_KINDS,
+          help: 'isp.resourceKindHelp',
+          hiddenWhen: ({ values }) => values['module'] !== 'isp',
+          span: 1,
+        },
+        {
           key: 'ispSubscriptionUUID',
           source: 'BciSourceResourceUUID',
           label: 'isp.subscription',
           type: 'search-select',
           help: 'isp.contractItemHelp',
-          hiddenWhen: ({ values }) => values['module'] !== 'isp',
-          requiredWhen: ({ values }) => values['module'] === 'isp',
+          hiddenWhen: ({ values }) => values['module'] !== 'isp' || isIspAccountItem(values),
+          requiredWhen: ({ values }) => values['module'] === 'isp' && !isIspAccountItem(values),
           // Read on every lookup request: the customer comes from the contract form.
           remoteLookup: {
             get endpoint() {
@@ -412,6 +430,29 @@ const config = defineCrud({
           quickCreate: false,
           quickCreateExemptReason:
             'Subscriptions of the customer are created in ISP › Subscriptions.',
+        },
+        {
+          key: 'ispAccountUUID',
+          source: 'BciSourceResourceUUID',
+          label: 'isp.customerAccount',
+          type: 'search-select',
+          help: 'isp.contractItemAccountHelp',
+          hiddenWhen: ({ values }) => !isIspAccountItem(values),
+          requiredWhen: ({ values }) => isIspAccountItem(values),
+          // Read on every lookup request: only customer accounts of the contract customer.
+          remoteLookup: {
+            endpoint: 'isp/accounts?status=1&kind=customer',
+            // The API has no customer filter: keep only the contract customer's accounts.
+            accept: (row: Record<string, unknown>) =>
+              !!contractForm.customerUUID() &&
+              row['RegCustomerRcuUUID'] === contractForm.customerUUID(),
+            uuidField: 'IanUUID',
+            labelField: 'IanName',
+            descriptionField: 'CustomerName',
+          },
+          quickCreate: false,
+          quickCreateExemptReason:
+            'ISP customer accounts are created by account administrators in ISP › Resale › Accounts.',
         },
         {
           key: 'productUUID',
@@ -467,6 +508,7 @@ const config = defineCrud({
           // filled in by the payload; Cyber Security reports two fixed metrics, chosen below.
           hiddenWhen: ({ values }) =>
             values['kind'] !== 'usage' ||
+            isIspAccountItem(values) ||
             values['module'] === 'hr' ||
             values['module'] === 'commerce' ||
             values['module'] === 'cyber_security' ||
@@ -474,6 +516,7 @@ const config = defineCrud({
             values['module'] === 'support_remote',
           requiredWhen: ({ values }) =>
             values['kind'] === 'usage' &&
+            !isIspAccountItem(values) &&
             values['module'] !== 'hr' &&
             values['module'] !== 'commerce' &&
             values['module'] !== 'cyber_security' &&
@@ -544,7 +587,9 @@ const config = defineCrud({
         metric:
           values['kind'] !== 'usage'
             ? null
-            : values['module'] === 'hr'
+            : isIspAccountItem(values)
+              ? ISP_ACCOUNT_METRIC
+              : values['module'] === 'hr'
               ? 'hr.active_employees'
               : values['module'] === 'commerce'
                 ? 'commerce.active_terminals'
