@@ -17166,5 +17166,13 @@
     "starting": "Iniciando…",
     "noPhone": "No hay teléfono disponible para llamar.",
     "updateOpenWork": "Conversaciones está abierto en esta pestaña. Actualizar ahora puede perder un borrador."
-  }
+  },
+  "Generate withdrawal validation URL": "Generar URL de validación de retiro",
+  "Withdrawal validation URL": "URL de validación de retiro",
+  "Paste the URL and the token in the Asaas panel (User menu > Integrations > Security mechanisms > withdrawal validation via webhook), then enable \"Enable withdrawal authorization for Pix refunds\". The token is shown only now.": "Pegue la URL y el token en el panel de Asaas (Menú de usuario > Integraciones > Mecanismos de seguridad > validación de retiro vía webhook) y luego active \"Activar autorización de retiro para reembolsos Pix\". El token se muestra solo ahora.",
+  "Validation URL": "URL de validación",
+  "Header token": "Token del encabezado",
+  "Copy URL": "Copiar URL",
+  "This replaces the previous validation URL and token. Update them in the Asaas panel afterwards, or Pix refunds will be refused.": "Esto reemplaza la URL y el token anteriores. Actualícelos después en el panel de Asaas, o los reembolsos Pix serán rechazados.",
+  "Unexpected response from the server.": "Respuesta inesperada del servidor."
 }
