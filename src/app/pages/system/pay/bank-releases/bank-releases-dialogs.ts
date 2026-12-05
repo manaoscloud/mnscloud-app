@@ -410,9 +410,9 @@ export class BankReleaseTenantsDialog implements OnInit {
     try {
       const tenants = await this.billing.searchTenants('');
       this.tenantOptions.set(
-        tenants.map((t) => ({
-          uuid: t.EnvironmentUUID,
-          label: t.EnvironmentName || t.TenantEmail || t.EnvironmentUUID,
+        tenants.map((tenant) => ({
+          uuid: tenant.EnvironmentUUID,
+          label: tenant.EnvironmentName || tenant.TenantEmail || tenant.EnvironmentUUID,
         })),
       );
     } catch (error) {

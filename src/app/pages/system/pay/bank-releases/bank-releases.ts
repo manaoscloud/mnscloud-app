@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudPageBase,
@@ -36,19 +37,17 @@ export class SystemPayBankReleasesPage extends ConfigurableCrudPageBase<Configur
     };
     const panel = { panelClass: 'crud-form-dialog', width: '720px', maxWidth: '95vw', data };
     if (action.key === 'state') {
-      this.dialog
-        .open(BankReleaseStateDialog, panel)
-        .afterClosed()
-        .subscribe((saved) => {
-          if (saved) this.itemsResource.reload();
-        });
+      const saved = await firstValueFrom(
+        this.dialog.open(BankReleaseStateDialog, panel).afterClosed(),
+      );
+      if (saved) this.itemsResource.reload();
     } else if (action.key === 'history') {
       this.dialog.open(BankReleaseHistoryDialog, { ...panel, width: '900px' });
     } else if (action.key === 'tenants') {
-      this.dialog
-        .open(BankReleaseTenantsDialog, { ...panel, width: '900px' })
-        .afterClosed()
-        .subscribe(() => this.itemsResource.reload());
+      await firstValueFrom(
+        this.dialog.open(BankReleaseTenantsDialog, { ...panel, width: '900px' }).afterClosed(),
+      );
+      this.itemsResource.reload();
     }
   }
 }
