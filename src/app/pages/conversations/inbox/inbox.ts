@@ -140,6 +140,7 @@ export interface MessageMedia {
   sha256?: string;
   durationMs?: number | null;
   voice?: number;
+  kind?: string;
 }
 
 /** Parses `CnmMediaJson` (object or JSON text); null when absent or malformed. */
@@ -175,9 +176,25 @@ export function attachmentErrorKey(code: unknown): string | null {
       return 'conversations.fileTooLarge';
     case 'DOCUMENT_SCAN_UNAVAILABLE':
       return 'conversations.scanUnavailable';
+    case 'FILE_SCAN_REJECTED':
+      return 'conversations.fileRejected';
     default:
       return null;
   }
+}
+
+/** API error code of an HttpErrorResponse (`error.code`, or `error.error.code`). */
+export function apiErrorCode(err: unknown): string | null {
+  if (!err || typeof err !== 'object') return null;
+  const body = (err as { error?: unknown }).error;
+  if (body && typeof body === 'object') {
+    const direct = (body as { code?: unknown }).code;
+    if (typeof direct === 'string') return direct;
+    const nested = (body as { error?: { code?: unknown } }).error;
+    if (nested && typeof nested === 'object' && typeof nested.code === 'string') return nested.code;
+  }
+  const own = (err as { code?: unknown }).code;
+  return typeof own === 'string' ? own : null;
 }
 
 export const MEDIA_MAX_BYTES = 16 * 1024 * 1024;
@@ -385,6 +402,7 @@ export class ConversationsInboxPage {
   readonly attachment = signal<{ file: File; progress: number } | null>(null);
   readonly mediaUrls = signal<Record<string, string>>({});
   private readonly mediaRequested = new Set<string>();
+  private readonly mediaBlobUrls = new Set<string>();
   private pendingMessage: {
     conversationUUID: string;
     body: string;
@@ -573,6 +591,7 @@ export class ConversationsInboxPage {
     this.destroyRef.onDestroy(() => {
       clearInterval(heartbeat);
       clearInterval(tick);
+      this.revokeMediaUrls();
       if (typeof document !== 'undefined') {
         document.removeEventListener('visibilitychange', onVisibility);
       }
@@ -949,6 +968,7 @@ export class ConversationsInboxPage {
   /** Closes the open conversation and returns to the empty chat state. */
   private clearSelection(): void {
     this.pendingMessage = null;
+    this.revokeMediaUrls();
     this.selectedConversation.set(null);
     this.messages.set([]);
     this.replyText.set('');
@@ -958,6 +978,7 @@ export class ConversationsInboxPage {
 
   async selectConversation(conv: ConversationItem): Promise<void> {
     this.pendingMessage = null;
+    if (this.selectedConversation()?.CnvUUID !== conv.CnvUUID) this.revokeMediaUrls();
     this.selectedConversation.set(conv);
     this.mobilePane.set('chat');
     this.replyText.set('');
@@ -1055,8 +1076,16 @@ export class ConversationsInboxPage {
 
   /** Label of a failed media import: blocked by the antivirus, too large or plain unavailable. */
   mediaFailedKey(msg: MessageItem): string {
-    if (msg.CnmError === 'infected') return 'conversations.fileInfected';
-    if (msg.CnmError === 'media_too_large') return 'conversations.fileTooLarge';
+    switch (msg.CnmError) {
+      case 'file_too_large':
+      case 'media_too_large':
+        return 'conversations.fileTooLarge';
+      case 'infected':
+        return 'conversations.fileInfected';
+      case 'rejected':
+      case 'media_invalid':
+        return 'conversations.fileRejected';
+    }
     return 'conversations.mediaUnavailable';
   }
 
@@ -1082,6 +1111,14 @@ export class ConversationsInboxPage {
     return 'file';
   }
 
+  /** Revokes every object URL created for conversation media and forgets the cache. */
+  private revokeMediaUrls(): void {
+    for (const url of this.mediaBlobUrls) URL.revokeObjectURL(url);
+    this.mediaBlobUrls.clear();
+    this.mediaRequested.clear();
+    this.mediaUrls.set({});
+  }
+
   /** Loads image/audio bytes through the proxy with credentials and caches an object URL. */
   async ensureMediaUrl(msg: MessageItem, conversationUUID?: string): Promise<void> {
     const convUUID = conversationUUID ?? this.selectedConversation()?.CnvUUID;
@@ -1092,6 +1129,12 @@ export class ConversationsInboxPage {
     try {
       const blob = await this.api.getBlob(this.attachmentEndpoint(convUUID, msg.CnmUUID));
       const url = URL.createObjectURL(blob);
+      const previous = this.mediaUrls()[msg.CnmUUID];
+      if (previous) {
+        URL.revokeObjectURL(previous);
+        this.mediaBlobUrls.delete(previous);
+      }
+      this.mediaBlobUrls.add(url);
       this.mediaUrls.update((urls) => ({ ...urls, [msg.CnmUUID]: url }));
     } catch {
       this.mediaRequested.delete(msg.CnmUUID);
@@ -1141,12 +1184,27 @@ export class ConversationsInboxPage {
     return 'document';
   }
 
+  /** Message kind from the upload response (`media.kind`, else the server content type). */
+  mediaKindOfUpload(
+    media: MessageMedia,
+    file: File,
+  ): 'image' | 'audio' | 'video' | 'document' {
+    const declared = String((media as { kind?: unknown }).kind ?? '').toLowerCase();
+    if (['image', 'audio', 'video', 'document'].includes(declared)) {
+      return declared as 'image' | 'audio' | 'video' | 'document';
+    }
+    const type = String(media.contentType || '').toLowerCase();
+    if (type.startsWith('image/')) return 'image';
+    if (type.startsWith('audio/')) return 'audio';
+    if (type.startsWith('video/')) return 'video';
+    return type ? 'document' : this.mediaKindOfFile(file);
+  }
+
   async sendAttachment(): Promise<void> {
     const sel = this.selectedConversation();
     const att = this.attachment();
     if (!sel || !att || this.sendingMessage()) return;
     const caption = this.replyText().trim();
-    const kind = this.mediaKindOfFile(att.file);
     if (this.pendingMessage?.conversationUUID !== sel.CnvUUID) {
       this.pendingMessage = {
         conversationUUID: sel.CnvUUID,
@@ -1178,12 +1236,17 @@ export class ConversationsInboxPage {
             error: reject,
           });
       });
-      await this.api.post(`conversations/${sel.CnvUUID}/messages`, {
-        kind,
-        media,
-        body: caption,
-        clientMessageId: pending.clientMessageId,
-      });
+      const kind = this.mediaKindOfUpload(media, att.file);
+      await this.api.post(
+        `conversations/${sel.CnvUUID}/messages`,
+        {
+          kind,
+          media,
+          body: caption,
+          clientMessageId: pending.clientMessageId,
+        },
+        { silent: true },
+      );
       if (this.pendingMessage === pending) this.pendingMessage = null;
       this.attachment.set(null);
       this.replyText.set('');
@@ -1195,8 +1258,7 @@ export class ConversationsInboxPage {
       await this.loadMessages(sel.CnvUUID, true);
       await this.loadConversations(true);
     } catch (err: unknown) {
-      const code = err && typeof err === 'object' ? (err as { code?: unknown }).code : null;
-      const codeKey = attachmentErrorKey(code);
+      const codeKey = attachmentErrorKey(apiErrorCode(err));
       const message = codeKey
         ? this.t(codeKey)
         : err && typeof err === 'object' && 'message' in err

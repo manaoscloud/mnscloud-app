@@ -63,12 +63,23 @@ const config = defineCrud({
   ],
   fields: [
     {
+      key: 'scope',
+      source: 'scope',
+      label: 'Scope',
+      type: 'select',
+      options: scopes,
+      requiredWhen: ({ editing }) => !editing,
+      disabledWhen: ({ editing }) => editing,
+      span: 1,
+    },
+    {
       key: 'module',
       source: 'module',
       label: 'Module',
       type: 'select',
       options: FILE_PROTECTION_MODULES,
-      required: true,
+      requiredWhen: ({ editing, values }) => !editing && values['scope'] !== 'global',
+      hiddenWhen: ({ values }) => values['scope'] === 'global',
       disabledWhen: ({ editing }) => editing,
       span: 1,
     },
@@ -135,7 +146,8 @@ export class CyberSecurityFileProtectionPoliciesPage extends ConfigurableCrudPag
   }
 
   protected override createEndpoint(): string {
-    return policyUrl(this.formValues()['module']);
+    const values = this.formValues();
+    return policyUrl(values['scope'] === 'global' ? null : values['module']);
   }
 
   protected override deleteUrlFor(row: ConfigurableCrudRecord): string {
@@ -143,9 +155,10 @@ export class CyberSecurityFileProtectionPoliciesPage extends ConfigurableCrudPag
   }
 
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
-    const module = String(payload['module'] ?? '');
+    const global = payload['scope'] === 'global';
+    const module = global ? '' : String(payload['module'] ?? '');
     return {
-      scope: module ? 'module' : 'global',
+      scope: global ? 'global' : 'module',
       module: module || null,
       antivirusMode: payload['antivirusMode'],
       maxBytes: Number(payload['maxBytes']),

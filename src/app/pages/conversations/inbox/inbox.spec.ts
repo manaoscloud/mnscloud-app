@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
@@ -7,6 +8,7 @@ import { AuthService } from '../../../services/auth.service';
 import { PhoneDialer } from '../../../shared/phone-dock/phone-dialer';
 import { TenantService } from '../../../services/tenant.service';
 import {
+  apiErrorCode,
   attachmentErrorKey,
   ConversationsInboxPage,
   ConversationItem,
@@ -21,7 +23,7 @@ import {
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 const QUICK_REPLIES = [
   {
@@ -750,6 +752,88 @@ describe('ConversationsInboxPage', () => {
       );
       expect(page.attachment()).toBeNull();
     });
+
+    it('uses the kind of the upload response, not File.type', async () => {
+      const audioMedia = { ...media, contentType: 'audio/ogg' };
+      apiMock.postFormWithProgress = jasmine.createSpy('postFormWithProgress').and.returnValue(
+        of({
+          phase: 'completed',
+          percent: 100,
+          loadedBytes: 1,
+          totalBytes: 1,
+          speedBytesPerSecond: null,
+          remainingSeconds: null,
+          response: { data: { media: audioMedia } },
+        }),
+      );
+      const page = createPage();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await page.selectConversation(page.conversations()[0]);
+      page.attachment.set({ file: new File(['abc'], 'x.bin', { type: '' }), progress: 0 });
+      await page.sendMessage();
+      const call = apiMock.post.calls
+        .allArgs()
+        .find((a: unknown[]) => a[0] === 'conversations/C1/messages');
+      expect((call?.[1] as { kind: string }).kind).toBe('audio');
+      expect(call?.[2]).toEqual({ silent: true });
+    });
+
+    it('shows one contract message for a real HttpErrorResponse of the upload', async () => {
+      apiMock.postFormWithProgress = jasmine
+        .createSpy('postFormWithProgress')
+        .and.returnValue(
+          throwError(
+            () => new HttpErrorResponse({ status: 422, error: { code: 'FILE_SCAN_INFECTED' } }),
+          ),
+        );
+      const page = createPage();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await page.selectConversation(page.conversations()[0]);
+      page.attachment.set({ file: new File(['abc'], 'a.pdf'), progress: 0 });
+      snackBarMock.open.calls.reset();
+      await page.sendMessage();
+      expect(snackBarMock.open).toHaveBeenCalledTimes(1);
+      expect(snackBarMock.open.calls.mostRecent().args[0]).toContain('fileInfected');
+    });
+
+    it('maps failed media errors and revokes object URLs on conversation change', async () => {
+      const page = createPage();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const key = (e: string) => page.mediaFailedKey({ CnmError: e } as never);
+      expect(key('file_too_large')).toBe('conversations.fileTooLarge');
+      expect(key('media_too_large')).toBe('conversations.fileTooLarge');
+      expect(key('infected')).toBe('conversations.fileInfected');
+      expect(key('rejected')).toBe('conversations.fileRejected');
+      expect(key('media_invalid')).toBe('conversations.fileRejected');
+      expect(key('other')).toBe('conversations.mediaUnavailable');
+      apiMock.getBlob = jasmine
+        .createSpy('getBlob')
+        .and.returnValue(Promise.resolve(new Blob(['x'], { type: 'image/png' })));
+      const revoke = spyOn(URL, 'revokeObjectURL');
+      await page.selectConversation(page.conversations()[0]);
+      await page.ensureMediaUrl(
+        {
+          CnmUUID: 'M9',
+          CnmKind: 'image',
+          CnmMediaJson: { ...media, contentType: 'image/png' },
+        } as never,
+        'C1',
+      );
+      const url = page.mediaUrls()['M9'];
+      expect(url).toMatch(/^blob:/);
+      (page as unknown as { clearSelection(): void }).clearSelection();
+      expect(revoke).toHaveBeenCalledWith(url);
+      expect(page.mediaUrls()['M9']).toBeUndefined();
+    });
+  });
+});
+
+describe('apiErrorCode / mediaFailedKey', () => {
+  it('reads the code from a real HttpErrorResponse', () => {
+    const err = new HttpErrorResponse({ status: 422, error: { code: 'FILE_SCAN_REJECTED' } });
+    expect(apiErrorCode(err)).toBe('FILE_SCAN_REJECTED');
+    expect(attachmentErrorKey(apiErrorCode(err))).toBe('conversations.fileRejected');
+    expect(apiErrorCode(new HttpErrorResponse({ status: 500 }))).toBeNull();
   });
 });
 

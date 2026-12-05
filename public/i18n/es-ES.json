@@ -17303,5 +17303,6 @@
   "nav.cyber-security.platform.file-protection": "Antivirus",
   "conversations.fileInfected": "Archivo bloqueado por el antivirus",
   "conversations.fileTooLarge": "Archivo demasiado grande",
-  "conversations.scanUnavailable": "Verificación de seguridad no disponible, inténtelo de nuevo"
+  "conversations.scanUnavailable": "Verificación de seguridad no disponible, inténtelo de nuevo",
+  "conversations.fileRejected": "Archivo rechazado por la verificación de seguridad"
 }
