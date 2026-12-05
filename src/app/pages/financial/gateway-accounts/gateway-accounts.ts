@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
+  ConfigurableCrudColumn,
   ConfigurableCrudOption,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
@@ -9,6 +10,7 @@ import {
 import {
   defaultGatewayOptions,
   GATEWAY_PEM_FIELDS,
+  hasWebhook,
   MNSCLOUD_PAY,
   paymentGatewayConfig,
 } from './gateway-accounts-crud';
@@ -139,10 +141,29 @@ export class FinancialPaymentGatewayPage extends ConfigurableCrudPageBase<Config
     return this.pemFileNames.get(key) ?? super.fieldFileName(key);
   }
 
+  override statusChipTooltip(row: ConfigurableCrudRecord, column: ConfigurableCrudColumn): string {
+    if (column.id !== 'webhook' || !hasWebhook(row) || row['webhookStatus'] !== 'failed') return '';
+    return String(row['webhookError'] ?? '').trim();
+  }
+
+  private async registerWebhook(row: ConfigurableCrudRecord): Promise<void> {
+    try {
+      await this.api.post(`${this.config.endpoint}/${this.recordUUID(row)}/webhook`, {});
+      this.snack.success(this.t('Webhook registered.'));
+    } catch (error) {
+      this.snack.error(this.t(this.errorMessage(error)));
+    }
+    this.itemsResource.reload();
+  }
+
   override async handleRowAction(
     action: ConfigurableCrudRowAction,
     row: ConfigurableCrudRecord,
   ): Promise<void> {
+    if (action.key === 'webhook') {
+      await this.registerWebhook(row);
+      return;
+    }
     if (action.key !== 'validate') return;
     try {
       if (String(row['FgaProvider'] ?? '') === MNSCLOUD_PAY) {
