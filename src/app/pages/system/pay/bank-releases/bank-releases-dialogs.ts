@@ -57,7 +57,7 @@ const providerLabel = (value: string): string =>
       </header>
       <mat-dialog-content class="dialog-content">
         <div class="form-grid">
-          <mat-form-field appearance="outline" class="span-2">
+          <mat-form-field appearance="outline" class="span-1">
             <mat-label>{{ 'Release state' | transloco }}*</mat-label>
             <mat-select [value]="state()" (selectionChange)="state.set($event.value)">
               @for (option of stateOptions; track option.value) {
@@ -65,7 +65,7 @@ const providerLabel = (value: string): string =>
               }
             </mat-select>
           </mat-form-field>
-          <mat-form-field appearance="outline" class="span-2">
+          <mat-form-field appearance="outline" class="span-1">
             <mat-label>
               {{ 'Checklist reference' | transloco }}{{ isReleased() ? '*' : '' }}
             </mat-label>
@@ -290,7 +290,7 @@ type TenantOption = { uuid: string; label: string };
       </header>
       <mat-dialog-content class="dialog-content">
         <div class="form-grid">
-          <mat-form-field appearance="outline" class="span-2">
+          <mat-form-field appearance="outline" class="span-1">
             <mat-label>{{ 'Tenant' | transloco }}*</mat-label>
             <mat-select
               [value]="tenant()"
@@ -303,7 +303,7 @@ type TenantOption = { uuid: string; label: string };
             </mat-select>
             <mat-error>{{ 'form.validation.required' | transloco }}</mat-error>
           </mat-form-field>
-          <mat-form-field appearance="outline" class="span-2">
+          <mat-form-field appearance="outline" class="span-1">
             <mat-label>{{ 'Access' | transloco }}*</mat-label>
             <mat-select [value]="allowed()" (selectionChange)="allowed.set($event.value)">
               <mat-option [value]="true">{{ 'Allowed' | transloco }}</mat-option>
