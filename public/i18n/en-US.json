@@ -17137,5 +17137,9 @@
   "identity": "Identity",
   "version": "Version",
   "board": "Board",
-  "uptime": "Uptime"
+  "uptime": "Uptime",
+  "A boleto is refunded in full. The payer receives a link to inform the bank account that will receive the refund.": "A boleto is refunded in full. The payer receives a link to inform the bank account that will receive the refund.",
+  "Refund request link": "Refund request link",
+  "Send this link to the payer. They will inform the bank account that receives the refund.": "Send this link to the payer. They will inform the bank account that receives the refund.",
+  "Copy link": "Copy link"
 }

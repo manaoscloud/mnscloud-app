@@ -17138,5 +17138,9 @@
   "identity": "Identidade",
   "version": "Versão",
   "board": "Placa",
-  "uptime": "Tempo ativo"
+  "uptime": "Tempo ativo",
+  "A boleto is refunded in full. The payer receives a link to inform the bank account that will receive the refund.": "Estorno de boleto é sempre total. O pagador recebe um link para informar a conta bancária que receberá o estorno.",
+  "Refund request link": "Link de solicitação de estorno",
+  "Send this link to the payer. They will inform the bank account that receives the refund.": "Envie este link ao pagador. Ele informará a conta bancária que receberá o estorno.",
+  "Copy link": "Copiar link"
 }
