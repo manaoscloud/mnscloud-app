@@ -13191,6 +13191,7 @@
   "network.deviceClass.ap": "Access point",
   "network.deviceClass.other": "Other",
   "network.osVersion": "OS version",
+  "network.detectedOs": "Detected OS (Agent)",
   "network.osVersionHelp": "Installed version, for example 7.16; the major version adjusts the access methods (RouterOS 6 has no REST API).",
   "network.lifecycleLabel": "Lifecycle",
   "network.lifecycle.planned": "Planned",

@@ -13192,6 +13192,7 @@
   "network.deviceClass.ap": "Ponto de acesso",
   "network.deviceClass.other": "Outro",
   "network.osVersion": "Versão do sistema",
+  "network.detectedOs": "SO detectado (Agent)",
   "network.osVersionHelp": "Versão instalada, por exemplo 7.16; a versão principal ajusta as formas de acesso (o RouterOS 6 não tem API REST).",
   "network.lifecycleLabel": "Ciclo de vida",
   "network.lifecycle.planned": "Planejado",
