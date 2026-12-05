@@ -284,6 +284,12 @@ export class ConversationsInboxPage {
   readonly channelFilter = signal<string>('all');
   readonly replyKind = signal<'text' | 'note'>('text');
   readonly replyText = signal('');
+  private pendingMessage: {
+    conversationUUID: string;
+    body: string;
+    kind: 'text' | 'note';
+    clientMessageId: string;
+  } | null = null;
   readonly showContactDetails = signal(true);
   readonly draggedConversation = signal<ConversationItem | null>(null);
 
@@ -423,8 +429,16 @@ export class ConversationsInboxPage {
       void this.loadConversations();
       void this.loadQuickReplies();
     });
-    watchConversationChanges(this.api, this.destroyRef, (changes) =>
-      this.handleRealtimeChanges(changes),
+    watchConversationChanges(
+      this.api,
+      this.destroyRef,
+      (changes) => this.handleRealtimeChanges(changes),
+      () => {
+        void this.loadConversations(true).then(() => {
+          const current = this.selectedConversation();
+          if (current) void this.loadMessages(current.CnvUUID, true);
+        });
+      },
     );
     afterNextRender(() => this.observeWidth());
   }
@@ -697,6 +711,7 @@ export class ConversationsInboxPage {
 
   /** Closes the open conversation and returns to the empty chat state. */
   private clearSelection(): void {
+    this.pendingMessage = null;
     this.selectedConversation.set(null);
     this.messages.set([]);
     this.replyText.set('');
@@ -705,6 +720,7 @@ export class ConversationsInboxPage {
   }
 
   async selectConversation(conv: ConversationItem): Promise<void> {
+    this.pendingMessage = null;
     this.selectedConversation.set(conv);
     this.mobilePane.set('chat');
     this.replyText.set('');
@@ -756,14 +772,29 @@ export class ConversationsInboxPage {
     const text = this.replyText().trim();
     if (!sel || !text || this.sendingMessage()) return;
 
-    this.sendingMessage.set(true);
     const kind = this.replyKind();
+    if (
+      this.pendingMessage?.conversationUUID !== sel.CnvUUID ||
+      this.pendingMessage.body !== text ||
+      this.pendingMessage.kind !== kind
+    ) {
+      this.pendingMessage = {
+        conversationUUID: sel.CnvUUID,
+        body: text,
+        kind,
+        clientMessageId: crypto.randomUUID(),
+      };
+    }
+    const pending = this.pendingMessage;
+    this.sendingMessage.set(true);
 
     try {
       await this.api.post(`conversations/${sel.CnvUUID}/messages`, {
         kind,
         body: text,
+        clientMessageId: pending.clientMessageId,
       });
+      if (this.pendingMessage === pending) this.pendingMessage = null;
       this.replyText.set('');
       const input = this.composerInput()?.nativeElement;
       if (input) {
