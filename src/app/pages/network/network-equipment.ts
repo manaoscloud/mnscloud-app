@@ -47,7 +47,7 @@ export function equipmentColumns(kind: EquipmentKind): ConfigurableCrudColumn[] 
             value: (row: ConfigurableCrudRecord, t: (key: string) => string) =>
               equipmentModelEol(row)
                 ? t('network.model.eol')
-                : String(row['EquipmentModelEndOfSupport'] ?? '—'),
+                : textValue(row['EquipmentModelEndOfSupport']) || '—',
             chipClass: (_value: unknown, row: ConfigurableCrudRecord) =>
               equipmentModelEol(row) ? 'chip-failed' : 'chip-queued',
           },
@@ -136,7 +136,12 @@ export function equipmentSort(field: string, direction: string): Readonly<Record
 
 /** Date-only lifecycle values are compared with today's local calendar date. */
 export function equipmentModelEol(row: ConfigurableCrudRecord, today = new Date()): boolean {
-  const date = String(row['EquipmentModelEndOfSupport'] ?? '');
+  const date = textValue(row['EquipmentModelEndOfSupport']);
   const localDay = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   return /^\d{4}-\d{2}-\d{2}$/.test(date) && date < localDay;
+}
+
+/** Scalar API values as text; objects never stringify to "[object Object]". */
+function textValue(value: unknown): string {
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 }

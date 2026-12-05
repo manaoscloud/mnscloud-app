@@ -1007,7 +1007,7 @@ test('system model adapter suggestion replaces the create default or its own sug
   const Harness = methodHarness(
     'src/app/shared/crud/configurable-crud/configurable-crud-page-base.ts',
     'ConfigurableCrudPageBase',
-    ['fillFromRemoteSelection'],
+    ['fillFromRemoteSelection', 'scalarText'],
   );
   const h = new Harness();
   h.remoteFilledValues = new Map();

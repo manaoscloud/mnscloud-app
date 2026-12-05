@@ -2651,6 +2651,12 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     this.setFieldValue(key, input.files?.[0] ?? null);
   }
 
+  private scalarText(value: unknown): string {
+    return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+      ? String(value)
+      : '';
+  }
+
   private fillFromRemoteSelection(field: ConfigurableCrudField, value: unknown): void {
     const lookup = field.remoteLookup!;
     const item = (this.remoteLookups.value()[field.key]?.items ?? []).find(
@@ -2664,7 +2670,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       const createDefault =
         lookup.fillReplacesCreateDefault &&
         !this.editingRecord() &&
-        current === String(this.config.initialValues?.[target] ?? '');
+        current === this.scalarText(this.config.initialValues?.[target]);
       if (current && !createDefault && current !== this.remoteFilledValues.get(target)) continue;
       this.remoteFilledValues.set(target, String(next));
       this.formValues.update((values) => ({ ...values, [target]: next }));
