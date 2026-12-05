@@ -125,7 +125,45 @@ export interface MessageItem {
   CnmBody: string;
   CnmKind: 'text' | 'note' | 'image' | 'audio' | 'video' | 'document' | 'template';
   CnmDelivery: 'received' | 'queued' | 'sent' | 'delivered' | 'read' | 'failed';
+  CnmMediaJson?: MessageMedia | string | null;
+  CnmMediaImportState?: 'none' | 'pending' | 'done' | 'failed' | null;
 }
+
+/** Shape of `CnmMediaJson` (never a URL; files are read through the authenticated proxy). */
+export interface MessageMedia {
+  storageBucketUUID: string;
+  key: string;
+  fileName: string;
+  contentType: string;
+  size: number;
+  sha256?: string;
+  durationMs?: number | null;
+  voice?: 0 | 1;
+}
+
+/** Parses `CnmMediaJson` (object or JSON text); null when absent or malformed. */
+export function messageMedia(msg: Pick<MessageItem, 'CnmMediaJson'>): MessageMedia | null {
+  let raw: unknown = msg.CnmMediaJson;
+  if (typeof raw === 'string') {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!raw || typeof raw !== 'object') return null;
+  const media = raw as MessageMedia;
+  return typeof media.key === 'string' && media.key ? media : null;
+}
+
+export function formatFileSize(bytes?: number | null): string {
+  const n = Number(bytes) || 0;
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export const MEDIA_MAX_BYTES = 16 * 1024 * 1024;
 
 export type InboxLayout = 'wide' | 'medium' | 'phone';
 
@@ -327,6 +365,9 @@ export class ConversationsInboxPage {
   readonly channelFilter = signal<string>('all');
   readonly replyKind = signal<'text' | 'note'>('text');
   readonly replyText = signal('');
+  readonly attachment = signal<{ file: File; progress: number } | null>(null);
+  readonly mediaUrls = signal<Record<string, string>>({});
+  private readonly mediaRequested = new Set<string>();
   private pendingMessage: {
     conversationUUID: string;
     body: string;
@@ -927,6 +968,7 @@ export class ConversationsInboxPage {
       const list = [...(resp.data?.items ?? [])].reverse();
       const grew = list.length !== this.messages().length;
       this.messages.set(list);
+      for (const msg of list) void this.ensureMediaUrl(msg, conversationUUID);
       if (!silent || grew) this.scrollToBottom();
     } catch {
       if (!silent) {
@@ -947,6 +989,7 @@ export class ConversationsInboxPage {
   }
 
   async sendMessage(): Promise<void> {
+    if (this.attachment()) return this.sendAttachment();
     const sel = this.selectedConversation();
     const text = this.replyText().trim();
     if (!sel || !text || this.sendingMessage()) return;
@@ -987,6 +1030,154 @@ export class ConversationsInboxPage {
         err && typeof err === 'object' && 'message' in err
           ? String((err as { message: unknown }).message)
           : this.t('conversations.sendFailed');
+      this.snackBar.open(message, 'OK', { duration: 3500 });
+    } finally {
+      this.sendingMessage.set(false);
+    }
+  }
+
+  formatSize(bytes?: number | null): string {
+    return formatFileSize(bytes);
+  }
+
+  /** Proxy endpoint of a message attachment (authenticated; never a storage URL). */
+  attachmentEndpoint(conversationUUID: string, messageUUID: string): string {
+    return `conversations/${conversationUUID}/messages/${messageUUID}/attachment`;
+  }
+
+  media(msg: MessageItem): MessageMedia | null {
+    return messageMedia(msg);
+  }
+
+  mediaKind(msg: MessageItem): 'image' | 'audio' | 'file' | null {
+    const media = messageMedia(msg);
+    if (!media) return null;
+    const type = String(media.contentType || '').toLowerCase();
+    if (msg.CnmKind === 'image' || type.startsWith('image/')) return 'image';
+    if (msg.CnmKind === 'audio' || type.startsWith('audio/')) return 'audio';
+    return 'file';
+  }
+
+  /** Loads image/audio bytes through the proxy with credentials and caches an object URL. */
+  async ensureMediaUrl(msg: MessageItem, conversationUUID?: string): Promise<void> {
+    const convUUID = conversationUUID ?? this.selectedConversation()?.CnvUUID;
+    const kind = this.mediaKind(msg);
+    if (!convUUID || (kind !== 'image' && kind !== 'audio')) return;
+    if (this.mediaRequested.has(msg.CnmUUID)) return;
+    this.mediaRequested.add(msg.CnmUUID);
+    try {
+      const blob = await this.api.getBlob(this.attachmentEndpoint(convUUID, msg.CnmUUID));
+      const url = URL.createObjectURL(blob);
+      this.mediaUrls.update((urls) => ({ ...urls, [msg.CnmUUID]: url }));
+    } catch {
+      this.mediaRequested.delete(msg.CnmUUID);
+    }
+  }
+
+  async downloadMedia(msg: MessageItem): Promise<void> {
+    const sel = this.selectedConversation();
+    const media = messageMedia(msg);
+    if (!sel || !media) return;
+    try {
+      const blob = await this.api.getBlob(this.attachmentEndpoint(sel.CnvUUID, msg.CnmUUID));
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = media.fileName || 'file';
+      a.rel = 'noopener';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch {
+      this.snackBar.open(this.t('conversations.mediaUnavailable'), 'OK', { duration: 3500 });
+    }
+  }
+
+  onFilePicked(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    input.value = '';
+    if (!file) return;
+    if (file.size <= 0 || file.size > MEDIA_MAX_BYTES) {
+      this.snackBar.open(this.t('conversations.attachTooLarge'), 'OK', { duration: 3500 });
+      return;
+    }
+    this.attachment.set({ file, progress: 0 });
+    this.pendingMessage = null;
+  }
+
+  clearAttachment(): void {
+    if (!this.sendingMessage()) this.attachment.set(null);
+  }
+
+  mediaKindOfFile(file: File): 'image' | 'audio' | 'video' | 'document' {
+    const type = (file.type || '').toLowerCase();
+    if (type.startsWith('image/')) return 'image';
+    if (type.startsWith('audio/')) return 'audio';
+    if (type.startsWith('video/')) return 'video';
+    return 'document';
+  }
+
+  async sendAttachment(): Promise<void> {
+    const sel = this.selectedConversation();
+    const att = this.attachment();
+    if (!sel || !att || this.sendingMessage()) return;
+    const caption = this.replyText().trim();
+    const kind = this.mediaKindOfFile(att.file);
+    if (this.pendingMessage?.conversationUUID !== sel.CnvUUID) {
+      this.pendingMessage = {
+        conversationUUID: sel.CnvUUID,
+        body: caption,
+        kind: 'text',
+        clientMessageId: crypto.randomUUID(),
+      };
+    }
+    const pending = this.pendingMessage;
+    this.sendingMessage.set(true);
+    try {
+      const form = new FormData();
+      form.append('file', att.file, att.file.name);
+      const media = await new Promise<MessageMedia>((resolve, reject) => {
+        this.api
+          .postFormWithProgress<{ data: { media: MessageMedia } }>(
+            `conversations/${sel.CnvUUID}/attachments`,
+            form,
+            { handledErrors: true },
+          )
+          .subscribe({
+            next: (state) => {
+              this.attachment.update((a) =>
+                a ? { ...a, progress: Number(state.percent ?? 0) } : a,
+              );
+              const found = state.response?.data?.media;
+              if (found) resolve(found);
+            },
+            error: reject,
+          });
+      });
+      await this.api.post(`conversations/${sel.CnvUUID}/messages`, {
+        kind,
+        media,
+        body: caption,
+        clientMessageId: pending.clientMessageId,
+      });
+      if (this.pendingMessage === pending) this.pendingMessage = null;
+      this.attachment.set(null);
+      this.replyText.set('');
+      const input = this.composerInput()?.nativeElement;
+      if (input) {
+        input.value = '';
+        this.autoGrow(input);
+      }
+      await this.loadMessages(sel.CnvUUID, true);
+      await this.loadConversations(true);
+    } catch (err: unknown) {
+      const code = err && typeof err === 'object' ? (err as { code?: unknown }).code : null;
+      const message =
+        code === 'CONVERSATION_STORAGE_UNAVAILABLE'
+          ? this.t('conversations.storageUnavailable')
+          : err && typeof err === 'object' && 'message' in err
+            ? String((err as { message: unknown }).message)
+            : this.t('conversations.sendFailed');
       this.snackBar.open(message, 'OK', { duration: 3500 });
     } finally {
       this.sendingMessage.set(false);

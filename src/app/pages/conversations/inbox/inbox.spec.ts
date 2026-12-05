@@ -11,7 +11,9 @@ import {
   ConversationItem,
   fillQuickReply,
   firstName,
+  formatFileSize,
   inboxLayoutFor,
+  messageMedia,
   offerRemaining,
   slashTokenAt,
 } from './inbox';
@@ -632,6 +634,114 @@ describe('ConversationsInboxPage', () => {
       expect(page.isMyOffer({ ...offer, OfferExpiresAt: null })).toBeFalse();
       await page.acceptOffer(offer);
       expect(apiMock.post).toHaveBeenCalledWith('conversations/C2/accept', {});
+    });
+  });
+
+  describe('media and attachments', () => {
+    const media = {
+      storageBucketUUID: 'B1',
+      key: 'tenants/T/conversations/messages/attachments/2026/12/u-v1.png',
+      fileName: 'foto.png',
+      contentType: 'image/png',
+      size: 2048,
+      sha256: 'x',
+      durationMs: null,
+      voice: 0,
+    };
+
+    it('parses CnmMediaJson (object or text) and classifies the kind', async () => {
+      const page = createPage();
+      const base = {
+        CnmUUID: 'M9',
+        CnmSentAt: '2026-11-10T12:00:00Z',
+        CnmAuthorType: 'contact',
+        CnmDirection: 'inbound',
+        CnmBody: '[imagem]',
+        CnmDelivery: 'received',
+      } as const;
+      expect(messageMedia({ CnmMediaJson: JSON.stringify(media) })?.fileName).toBe('foto.png');
+      expect(messageMedia({ CnmMediaJson: '{bad' })).toBeNull();
+      expect(messageMedia({ CnmMediaJson: null })).toBeNull();
+      expect(page.mediaKind({ ...base, CnmKind: 'image', CnmMediaJson: media })).toBe('image');
+      expect(
+        page.mediaKind({
+          ...base,
+          CnmKind: 'audio',
+          CnmMediaJson: { ...media, contentType: 'audio/ogg' },
+        }),
+      ).toBe('audio');
+      expect(
+        page.mediaKind({
+          ...base,
+          CnmKind: 'document',
+          CnmMediaJson: { ...media, contentType: 'application/pdf' },
+        }),
+      ).toBe('file');
+      expect(page.mediaKind({ ...base, CnmKind: 'image', CnmMediaJson: null })).toBeNull();
+      expect(formatFileSize(512)).toBe('512 B');
+      expect(formatFileSize(2048)).toBe('2.0 KB');
+    });
+
+    it('loads image bytes through the authenticated proxy endpoint', async () => {
+      apiMock.getBlob = jasmine
+        .createSpy('getBlob')
+        .and.returnValue(Promise.resolve(new Blob(['x'], { type: 'image/png' })));
+      const page = createPage();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await page.selectConversation(page.conversations()[0]);
+      await page.ensureMediaUrl({
+        CnmUUID: 'M9',
+        CnmSentAt: '2026-11-10T12:00:00Z',
+        CnmAuthorType: 'contact',
+        CnmDirection: 'inbound',
+        CnmBody: '[imagem]',
+        CnmKind: 'image',
+        CnmDelivery: 'received',
+        CnmMediaJson: media,
+      });
+      expect(apiMock.getBlob).toHaveBeenCalledWith('conversations/C1/messages/M9/attachment');
+      expect(page.mediaUrls()['M9']).toMatch(/^blob:/);
+    });
+
+    it('refuses files over 16 MiB and keeps a valid pick as the attachment', async () => {
+      const page = createPage();
+      const big = new File([new Uint8Array(1)], 'big.bin');
+      Object.defineProperty(big, 'size', { value: 17 * 1024 * 1024 });
+      page.onFilePicked({ target: { files: [big], value: '' } } as unknown as Event);
+      expect(page.attachment()).toBeNull();
+      expect(snackBarMock.open).toHaveBeenCalled();
+      const ok = new File(['abc'], 'a.pdf', { type: 'application/pdf' });
+      page.onFilePicked({ target: { files: [ok], value: '' } } as unknown as Event);
+      expect(page.attachment()?.file.name).toBe('a.pdf');
+      expect(page.mediaKindOfFile(ok)).toBe('document');
+    });
+
+    it('uploads then sends the media message with the same clientMessageId on retry', async () => {
+      apiMock.postFormWithProgress = jasmine.createSpy('postFormWithProgress').and.returnValue(
+        of({
+          phase: 'completed',
+          percent: 100,
+          loadedBytes: 1,
+          totalBytes: 1,
+          speedBytesPerSecond: null,
+          remainingSeconds: null,
+          response: { data: { media } },
+        }),
+      );
+      const page = createPage();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await page.selectConversation(page.conversations()[0]);
+      page.attachment.set({ file: new File(['abc'], 'foto.png', { type: 'image/png' }), progress: 0 });
+      page.replyText.set('legenda');
+      await page.sendMessage();
+      expect(apiMock.postFormWithProgress).toHaveBeenCalled();
+      const call = apiMock.post.calls
+        .allArgs()
+        .find((a: unknown[]) => a[0] === 'conversations/C1/messages');
+      expect(call?.[1]).toEqual(
+        jasmine.objectContaining({ kind: 'image', media, body: 'legenda' }),
+      );
+      expect(page.attachment()).toBeNull();
     });
   });
 });

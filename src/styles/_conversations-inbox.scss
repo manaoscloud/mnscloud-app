@@ -525,6 +525,47 @@
   white-space: pre-wrap;
 }
 
+.inbox-media-image {
+  max-width: min(260px, 100%);
+  max-height: 220px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.inbox-media-audio {
+  max-width: 100%;
+}
+
+.inbox-media-chip,
+.inbox-attachment-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--mat-sys-outline-variant, rgba(128, 128, 128, 0.4));
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.inbox-media-state {
+  font-size: 12px;
+  opacity: 0.75;
+
+  &.is-failed {
+    color: var(--mat-sys-error, #b3261e);
+  }
+}
+
 .inbox-msg-meta {
   display: flex;
   align-items: center;
