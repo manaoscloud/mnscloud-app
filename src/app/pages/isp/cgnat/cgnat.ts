@@ -6,10 +6,7 @@ import {
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
-import {
-  IspCgnatScriptDialogComponent,
-  CgnatScriptDialogData,
-} from './cgnat-script-dialog';
+import { IspCgnatScriptDialogComponent, CgnatScriptDialogData } from './cgnat-script-dialog';
 
 const VENDORS = [
   { value: 'MIKROTIK', label: 'MikroTik RouterOS' },
@@ -149,6 +146,7 @@ export class IspCgnatPage extends ConfigurableCrudPageBase<ConfigurableCrudRecor
   private openScriptModal(row: ConfigurableCrudRecord) {
     this.dialog.open(IspCgnatScriptDialogComponent, {
       data: {
+        requestApi: this.api,
         profileUUID: String(row['IcpUUID']),
         name: String(row['IcpName'] ?? 'CGNAT'),
         vendor: String(row['IcpVendor'] ?? 'MIKROTIK'),

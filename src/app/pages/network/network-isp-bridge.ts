@@ -1,3 +1,4 @@
+import { ispAccountField, ispAccountApiForSave } from '../../shared/isp/isp-account-context';
 import type {
   ConfigurableCrudConfig,
   ConfigurableCrudField,
@@ -42,8 +43,9 @@ function actionForm(
     canEdit: false,
     canDelete: false,
     columns: [],
-    fields,
-    initialValues,
+    fields: [ispAccountField(), ...fields],
+    initialValues: { ...initialValues, ispAccountUUID: '' },
+    requestApiForSave: ispAccountApiForSave,
     payload: (values) => ({ ...payload(values), revision }),
   });
 }
@@ -57,6 +59,7 @@ export function networkSiteIspActions(platform: boolean, can: Can): Configurable
       label: 'network.ispLink.action',
       icon: 'link',
       visible: (row) =>
+        can('tenant.isp.accounts.read') &&
         can('tenant.network.sites.write') &&
         can('tenant.isp.pops.write') &&
         row['NwsKind'] === 'pop' &&
@@ -87,6 +90,7 @@ export function networkDeviceIspActions(platform: boolean, can: Can): Configurab
       label: 'network.ispLink.action',
       icon: 'link',
       visible: (row) =>
+        can('tenant.isp.accounts.read') &&
         can('tenant.network.devices.write') &&
         Number(row['ManagedByHosting'] ?? 0) !== 1 &&
         alive(row['NwdStatus']) &&

@@ -545,6 +545,17 @@ export function deviceConfig(
       },
       { id: 'model', label: 'Model', field: 'NwdModel', value: deviceModelLabel, optional: true },
       { id: 'osVersion', label: 'network.osVersion', field: 'NwdOsVersion', optional: true },
+      {
+        id: 'detectedOs',
+        label: 'network.detectedOs',
+        field: 'DetectedOsName',
+        sortable: false,
+        optional: true,
+        value: (row: ConfigurableCrudRecord) =>
+          [row['DetectedOsName'], row['DetectedOsVersion']]
+            .filter((part) => typeof part === 'string' && part.trim())
+            .join(' ') || '—',
+      },
       { id: 'managementHost', label: 'network.managementHost', field: 'NwdManagementHost' },
       enumColumn(
         { id: 'path', label: 'network.pathLabel', field: 'NwdNetworkPath', optional: true },

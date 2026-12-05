@@ -8,6 +8,9 @@ import {
 } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../shared/crud/configurable-crud/define-crud';
 import type { DataViewerDialogData } from '../../shared/data-viewer-dialog/data-viewer-dialog';
+import { signal } from '@angular/core';
+import { ApiService } from '../../services/api.service';
+import { equipmentModelEol } from '../network/network-equipment';
 import { priorities, priorityTone } from './cyber-priority';
 
 /**
@@ -22,21 +25,68 @@ export const devicesEndpoint = 'cyber-security/network-devices';
 const deviceEndpoint = (row: ConfigurableCrudRecord, action = '') =>
   `${devicesEndpoint}/${encodeURIComponent(String(row['deviceUUID']))}${action ? `/${action}` : ''}`;
 
-export const VENDORS = [
-  'mikrotik_routeros',
-  'fortinet_fortios',
-  'cisco_iosxe',
-  'cisco_asa',
-  'juniper_junos',
-  'paloalto_panos',
-  'sonicwall_sonicos',
-  'other',
-] as const;
+/** Vendor codes of the API enum (same as the stored `vendor`); the labels come from the Network adapter catalog. */
+export type NetworkVendor = string;
 
-export const vendorOptions: ConfigurableCrudOption[] = VENDORS.map((value) => ({
-  value,
-  label: `cyberSecurity.network.vendor.${value}`,
-}));
+export const vendorsEndpoint = `${devicesEndpoint}/vendors`;
+
+/** Labels of the vendors served by the API, shared by the page; empty until loaded. */
+const vendorLabels = signal<Record<string, string>>({});
+
+/** Label of a vendor: the existing i18n key when the translation exists, else the API label, else the code. */
+export function vendorLabel(code: string, t: (key: string) => string): string {
+  const key = `cyberSecurity.network.vendor.${code}`;
+  const translated = t(key);
+  if (translated && translated !== key) return translated;
+  return vendorLabels()[code] ?? code;
+}
+
+/** Vendor options of the loaded catalog (value = code, label = i18n key or the API label). */
+export function vendorOptions(): ConfigurableCrudOption[] {
+  return Object.keys(vendorLabels()).map((value) => ({
+    value,
+    label: `cyberSecurity.network.vendor.${value}`,
+  }));
+}
+
+/** Loads the vendor options once from GET cyber-security/network-devices/vendors; a failure is retried by the next call. */
+let vendorsRequested = false;
+export async function loadVendorOptions(api: Pick<ApiService, 'get'>): Promise<void> {
+  if (vendorsRequested) return;
+  vendorsRequested = true;
+  try {
+    const response = await api.get<{ data?: { items?: { code: string; label: string }[] } }>(
+      vendorsEndpoint,
+    );
+    const items = response?.data?.items ?? [];
+    if (!items.length) {
+      vendorsRequested = false;
+      return;
+    }
+    vendorLabels.set(Object.fromEntries(items.map((item) => [item.code, item.label])));
+  } catch {
+    vendorsRequested = false;
+  }
+}
+
+/** Test seam: forget the loaded vendors. */
+export function resetVendorOptions(): void {
+  vendorLabels.set({});
+  vendorsRequested = false;
+}
+
+const text0 = (value: unknown) => (typeof value === 'string' ? value : '');
+
+/** Linked Network equipment columns (C2): device, vendor, model and EOL of the catalog model. */
+function equipmentValue(row: ConfigurableCrudRecord, camel: string): string {
+  const pascal = camel.charAt(0).toUpperCase() + camel.slice(1);
+  return text0(row[camel]) || text0(row[pascal]);
+}
+
+const isEndOfSupport = (row: ConfigurableCrudRecord) =>
+  equipmentModelEol({
+    EquipmentModelEndOfSupport: equipmentValue(row, 'equipmentModelEndOfSupport'),
+  });
 
 export const snmpVersionOptions: ConfigurableCrudOption[] = [
   { value: 'v2c', label: 'cyberSecurity.network.snmp.v2c' },
@@ -331,9 +381,36 @@ export const deviceColumns: ConfigurableCrudColumn[] = [
     label: 'cyberSecurity.network.system',
     field: 'vendor',
     kind: 'status',
-    options: vendorOptions,
+    value: (row, t) => vendorLabel(String(row['vendor'] ?? ''), t),
   },
   { id: 'model', label: 'cyberSecurity.network.model', field: 'model', translateValue: false },
+  {
+    id: 'networkDevice',
+    label: 'cyberSecurity.network.registryDevice',
+    field: 'networkDeviceName',
+    sortable: false,
+    value: (row) => equipmentValue(row, 'networkDeviceName') || '—',
+  },
+  {
+    id: 'equipmentVendor',
+    label: 'network.manufacturer',
+    field: 'equipmentVendorName',
+    sortable: false,
+    value: (row) => equipmentValue(row, 'equipmentVendorName') || '—',
+  },
+  {
+    id: 'equipmentModel',
+    label: 'cyberSecurity.network.model',
+    field: 'equipmentModelName',
+    sortable: false,
+    kind: 'status',
+    value: (row, t) => {
+      const name = equipmentValue(row, 'equipmentModelName');
+      if (!name) return '—';
+      return isEndOfSupport(row) ? `${name} · ${t('network.model.eol')}` : name;
+    },
+    chipClass: (_value, row) => (isEndOfSupport(row) ? 'chip-failed' : 'chip-queued'),
+  },
   {
     id: 'firmware',
     label: 'cyberSecurity.network.firmware',

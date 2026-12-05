@@ -41,6 +41,33 @@ export class ApiService {
     return this.registryScope?.uuid ?? null;
   }
 
+  private ispScope?: Readonly<{ uuid: string; environment: string | null; session: number }>;
+
+  withIspAccount(uuid: string): ApiService {
+    const normalized = normalizeEnvironmentUUID(uuid);
+    if (!normalized) throw new Error('Invalid ISP account.');
+    const client = runInInjectionContext(this.injector, () => new ApiService());
+    client.ispScope = {
+      uuid: normalized,
+      environment: this.currentEnvironmentUUID(),
+      session: this.auth.sessionGeneration(),
+    };
+    return client;
+  }
+
+  get ispAccountUUID(): string | null {
+    return this.ispScope?.uuid ?? null;
+  }
+
+  static isIspAccountEndpoint(endpoint: string): boolean {
+    const path = endpoint.replace(/^\//, '');
+    return (
+      (/^isp\//.test(path) && !/^isp\/accounts([/?]|$)/.test(path)) ||
+      /^registry\/customers([/?]|$)/.test(path) ||
+      /^network\/(sites|devices)\/[^/]+\/isp-link([?]|$)/.test(path)
+    );
+  }
+
   private commerceScope?: Readonly<{ uuid: string; environment: string | null; session: number }>;
 
   /**
@@ -149,6 +176,16 @@ export class ApiService {
       }
       if (ApiService.isHrAccountEndpoint(endpoint))
         headers['X-Hr-Account-UUID'] = this.hrScope.uuid;
+    }
+
+    if (this.ispScope) {
+      if (
+        this.ispScope.environment !== environmentUUID ||
+        this.ispScope.session !== this.auth.sessionGeneration()
+      )
+        throw new Error('Session changed.');
+      if (ApiService.isIspAccountEndpoint(endpoint))
+        headers['X-Isp-Account-UUID'] = this.ispScope.uuid;
     }
 
     if (this.commerceScope) {
@@ -315,6 +352,7 @@ export class ApiService {
       headers.get('X-Environment-UUID'),
       headers.get('X-Registry-Workspace-UUID'),
       headers.get('X-Commerce-Account-UUID'),
+      headers.get('X-Isp-Account-UUID'),
       headers.get('X-Hr-Account-UUID'),
       this.auth.user()?.uuid,
       session,

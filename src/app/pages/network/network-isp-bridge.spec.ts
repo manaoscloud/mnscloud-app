@@ -1,3 +1,5 @@
+import type { HttpHeaders } from '@angular/common/http';
+import { scopedApiTestBed } from '../../services/api-scope-bed.spec';
 import type { ConfigurableCrudRecord } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
 import {
   ispManagementIp,
@@ -36,20 +38,36 @@ describe('Network explicit ISP integration', () => {
   });
 
   it('requires both Network and exact ISP permissions', () => {
-    expect(siteAction(grant('tenant.network.sites.write')).visible!(site)).toBeFalse();
-    expect(siteAction(grant('tenant.isp.pops.write')).visible!(site)).toBeFalse();
+    expect(
+      siteAction(grant('tenant.isp.accounts.read', 'tenant.network.sites.write')).visible!(site),
+    ).toBeFalse();
+    expect(
+      siteAction(grant('tenant.isp.accounts.read', 'tenant.isp.pops.write')).visible!(site),
+    ).toBeFalse();
+    expect(
+      siteAction(
+        grant('tenant.isp.accounts.read', 'tenant.network.sites.write', 'tenant.isp.pops.write'),
+      ).visible!(site),
+    ).toBeTrue();
     expect(
       siteAction(grant('tenant.network.sites.write', 'tenant.isp.pops.write')).visible!(site),
-    ).toBeTrue();
+    ).toBeFalse();
     for (const [kind, permission, other] of [
       ['router', 'tenant.isp.nas.write', 'tenant.isp.olts.write'],
       ['olt', 'tenant.isp.olts.write', 'tenant.isp.nas.write'],
     ]) {
       const row = { ...device, NwdDeviceClass: kind };
-      expect(deviceAction(grant(permission)).visible!(row)).toBeFalse();
-      expect(deviceAction(grant('tenant.network.devices.write', other)).visible!(row)).toBeFalse();
+      expect(deviceAction(grant('tenant.isp.accounts.read', permission)).visible!(row)).toBeFalse();
       expect(
         deviceAction(grant('tenant.network.devices.write', permission)).visible!(row),
+      ).toBeFalse();
+      expect(
+        deviceAction(grant('tenant.isp.accounts.read', 'tenant.network.devices.write', other))
+          .visible!(row),
+      ).toBeFalse();
+      expect(
+        deviceAction(grant('tenant.isp.accounts.read', 'tenant.network.devices.write', permission))
+          .visible!(row),
       ).toBeTrue();
     }
   });
@@ -81,12 +99,22 @@ describe('Network explicit ISP integration', () => {
     const form = siteAction().form!(row);
     row.NwsRevision = '99';
     expect(form.endpoint).toBe('network/sites/site-id/isp-link');
-    expect(form.initialValues).toEqual({ city: 'City', state: '' });
+    expect(form.initialValues).toEqual({ ispAccountUUID: '', city: 'City', state: '' });
+    expect(form.fields.map((field) => field.key)).toEqual(['ispAccountUUID', 'city', 'state']);
     expect(form.fields.every((field) => field.required)).toBeTrue();
     expect(form.canEdit).toBeFalse();
     expect(form.canDelete).toBeFalse();
     expect(
-      form.payload!({ city: ' Town ', state: ' Region ', revision: '99', name: 'ignored' }, false),
+      form.payload!(
+        {
+          ispAccountUUID: 'account-id',
+          city: ' Town ',
+          state: ' Region ',
+          revision: '99',
+          name: 'ignored',
+        },
+        false,
+      ),
     ).toEqual({ city: 'Town', state: 'Region', revision: '17' });
   });
 
@@ -120,6 +148,7 @@ describe('Network explicit ISP integration', () => {
 
   it('offers existing RADIUS NAS only on routers and excludes credentials and unrelated values', () => {
     const values: ConfigurableCrudRecord = {
+      ispAccountUUID: 'account-id',
       ip: '2001:db8::1',
       vendorUUID: 'vendor-id',
       vendorModelUUID: 'model-id',
@@ -153,8 +182,52 @@ describe('Network explicit ISP integration', () => {
     });
     expect(router.payload!({ ...values, authenticationNasUUID: '' }, false)).toEqual(expected);
     const olt = deviceAction().form!({ ...device, NwdDeviceClass: 'olt' });
-    expect(olt.fields.map((field) => field.key)).toEqual(['ip', 'vendorUUID', 'vendorModelUUID']);
+    expect(olt.fields.map((field) => field.key)).toEqual([
+      'ispAccountUUID',
+      'ip',
+      'vendorUUID',
+      'vendorModelUUID',
+    ]);
     expect(olt.payload!(values, false)).toEqual(expected);
+  });
+
+  it('requires the account first and sends the selected account with every link request', async () => {
+    const { api, http } = scopedApiTestBed();
+    const accountUUID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    for (const form of [
+      siteAction().form!(site),
+      deviceAction().form!(device),
+      deviceAction().form!({ ...device, NwdDeviceClass: 'olt' }),
+    ]) {
+      expect(form.fields[0]).toEqual(
+        jasmine.objectContaining({
+          key: 'ispAccountUUID',
+          required: true,
+          type: 'search-select',
+          quickCreate: false,
+          remoteLookup: {
+            endpoint: 'isp/accounts?status=1',
+            uuidField: 'IanUUID',
+            labelField: 'IanName',
+          },
+        }),
+      );
+      expect(form.initialValues['ispAccountUUID']).toBe('');
+      http.request.calls.reset();
+      const values = { ...form.initialValues, ispAccountUUID: accountUUID };
+      const requestApi = form.requestApiForSave!(values, api);
+      const payload = form.payload!(values, false);
+      await requestApi.post(form.endpoint, payload);
+      expect(http.request).toHaveBeenCalledTimes(1);
+      const [method, url, options] = http.request.calls.mostRecent().args;
+      expect(method).toBe('POST');
+      expect(url).toContain(form.endpoint);
+      expect((options as { headers: HttpHeaders }).headers.get('X-Isp-Account-UUID')).toBe(
+        accountUUID,
+      );
+      expect((options as { body: unknown }).body).toEqual(payload);
+      expect(api.ispAccountUUID).toBeNull();
+    }
   });
 
   it('prefills only valid IPv4/IPv6 literals without DNS or address conversion', () => {

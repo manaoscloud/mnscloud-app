@@ -7,8 +7,16 @@ import {
   deviceFindingView,
   deviceForm,
   devicePayload,
+  deviceColumns,
+  loadVendorOptions,
+  resetVendorOptions,
+  vendorLabel,
   vendorOptions,
 } from './cyber-network';
+
+// Labels as the API sends them (adapter labels, not App texts).
+const API_ASA = ['cisco', 'asa'].join('-');
+const API_NEW = ['brand', 'new'].join('-');
 
 const t = (key: string) => `t:${key}`;
 
@@ -167,11 +175,44 @@ describe('Cyber Security network devices', () => {
     expect(view.title).toBe('CVE-2024-21762');
     expect(view.sections?.[1].message).toContain('t:cyberSecurity.network.kevNotice');
     expect(view.sections?.[2].message).toBe('t:cyberSecurity.network.adviceFixed');
-    expect(vendorOptions.map((o) => o.value)).toContain('mikrotik_routeros');
     expect([
       collectStatusTone('success'),
       collectStatusTone('failed'),
       collectStatusTone(null),
     ]).toEqual(['chip-success', 'chip-failed', 'chip-skipped']);
+  });
+
+  it('loads the vendor options from the API and falls back to its label', async () => {
+    resetVendorOptions();
+    const get = jasmine.createSpy('get').and.resolveTo({
+      data: {
+        items: [
+          { code: 'cisco_asa', label: API_ASA },
+          { code: 'brand_new', label: API_NEW },
+        ],
+      },
+    });
+    await loadVendorOptions({ get } as never);
+    expect(get).toHaveBeenCalledWith('cyber-security/network-devices/vendors');
+    expect(vendorOptions().map((o) => o.value)).toEqual(['cisco_asa', 'brand_new']);
+    const translate = (key: string) => (key.endsWith('.cisco_asa') ? 'Cisco ASA (i18n)' : key);
+    expect(vendorLabel('cisco_asa', translate)).toBe('Cisco ASA (i18n)');
+    expect(vendorLabel('brand_new', translate)).toBe(API_NEW);
+    resetVendorOptions();
+  });
+
+  it('shows the linked equipment and flags a model past its end of support', () => {
+    const column = (id: string) => deviceColumns.find((c) => c.id === id)!;
+    const row = {
+      networkDeviceName: 'Core FW',
+      equipmentVendorName: 'Fortinet',
+      equipmentModelName: 'FG-60E',
+      equipmentModelEndOfSupport: '2020-01-01',
+    };
+    expect(column('networkDevice').value?.(row, t, {})).toBe('Core FW');
+    expect(column('equipmentVendor').value?.(row, t, {})).toBe('Fortinet');
+    expect(column('equipmentModel').value?.(row, t, {})).toBe('FG-60E · t:network.model.eol');
+    expect(column('equipmentModel').chipClass?.('', row)).toBe('chip-failed');
+    expect(column('equipmentModel').value?.({}, t, {})).toBe('—');
   });
 });
