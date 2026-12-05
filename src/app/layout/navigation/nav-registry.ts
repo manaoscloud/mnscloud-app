@@ -2440,6 +2440,14 @@ export const NAV_ITEMS: NavItem[] = [
         permissions: ['tenant.isp.settings.read'],
       },
       {
+        id: 'isp/accounts',
+        label: 'nav.isp.accounts',
+        icon: 'storefront',
+        category: 'resale',
+        route: '/isp/accounts',
+        permissions: ['tenant.isp.accounts.read'],
+      },
+      {
         id: 'isp/subscriptions',
         label: 'nav.isp.subscriptions',
         icon: 'wifi',

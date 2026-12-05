@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "1cd4922e636e",
+  "version": "2f34d6ecf948",
   "language": "pt-BR",
   "entries": [
     {
@@ -5553,6 +5553,43 @@
         {
           "label": "Sistema de origem",
           "help": "Rótulo opcional guardado no histórico de importações (OZmap, GeoGrid, IXC...)."
+        }
+      ]
+    },
+    {
+      "route": "/isp/accounts",
+      "menuPath": "ISP › Contas",
+      "scope": "tenant",
+      "title": "Contas",
+      "description": "Gerencie contas de revenda ISP, seus espaços de clientes, operadores e publicação no portal.",
+      "fields": [
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Espaço do cliente",
+          "help": "Selecione o espaço do cliente no Cadastro. O proprietário não pode mudar após a criação."
+        },
+        {
+          "label": "Anotações",
+          "help": ""
+        },
+        {
+          "label": "Autorização SCM",
+          "help": "Número da autorização SCM da Anatel deste provedor."
+        },
+        {
+          "label": "Código IBGE da sede",
+          "help": "Código IBGE de sete dígitos do município da sede do provedor."
+        },
+        {
+          "label": "Revisão",
+          "help": ""
         }
       ]
     },

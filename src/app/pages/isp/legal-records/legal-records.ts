@@ -1,3 +1,5 @@
+import { IspAccountSelectorComponent } from '../../../shared/isp/isp-account-selector';
+import { injectIspAccountApi } from '../../../shared/isp/isp-account-context';
 import { Component, computed, inject, resource, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +14,6 @@ import { MatChipsModule } from '@angular/material/chips';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { PageShellComponent } from '../../../shared/pages/page-shell';
-import { ApiService } from '../../../services/api.service';
 import { SnackbarService } from '../../../services/snackbar.service';
 import {
   GlobalTableComponent,
@@ -76,6 +77,7 @@ export interface LegalRecordAuditItem {
   selector: 'app-isp-legal-records',
   standalone: true,
   imports: [
+    IspAccountSelectorComponent,
     CommonModule,
     FormsModule,
     MatCardModule,
@@ -91,6 +93,7 @@ export interface LegalRecordAuditItem {
     GlobalTableComponent,
   ],
   template: `
+    <mns-isp-account-selector />
     <mns-page-shell
       [title]="'isp.legalRecords.title'"
       [description]="'isp.legalRecords.description'"
@@ -103,13 +106,18 @@ export interface LegalRecordAuditItem {
           <div style="padding: 1.5rem 0;">
             <mat-card appearance="outlined" style="padding: 1.5rem; margin-bottom: 1.5rem;">
               <header style="margin-bottom: 1.25rem;">
-                <h3 style="margin: 0 0 0.5rem 0;">{{ 'isp.legalRecords.formTitle' | transloco }}</h3>
+                <h3 style="margin: 0 0 0.5rem 0;">
+                  {{ 'isp.legalRecords.formTitle' | transloco }}
+                </h3>
                 <p style="margin: 0; color: var(--mat-sys-outline, #666); font-size: 0.9rem;">
                   {{ 'isp.legalRecords.legalNotice' | transloco }}
                 </p>
               </header>
 
-              <form (ngSubmit)="submitQuery()" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;">
+              <form
+                (ngSubmit)="submitQuery()"
+                style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;"
+              >
                 <mat-form-field appearance="outline">
                   <mat-label>{{ 'isp.legalRecords.publicIp' | transloco }}</mat-label>
                   <input
@@ -190,16 +198,25 @@ export interface LegalRecordAuditItem {
             @if (result(); as res) {
               <mat-card
                 appearance="outlined"
-                [style.border-color]="res.found ? 'var(--mat-sys-primary, #006a6a)' : 'var(--mat-sys-error, #ba1a1a)'"
+                [style.border-color]="
+                  res.found ? 'var(--mat-sys-primary, #006a6a)' : 'var(--mat-sys-error, #ba1a1a)'
+                "
                 style="padding: 1.5rem; margin-bottom: 1.5rem; background: var(--mat-sys-surface-container-low, #fcfcfc);"
               >
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                <div
+                  style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;"
+                >
                   <div style="display: flex; align-items: center; gap: 0.75rem;">
                     <mat-icon [style.color]="res.found ? 'green' : 'crimson'">
                       {{ res.found ? 'check_circle' : 'warning' }}
                     </mat-icon>
                     <h3 style="margin: 0;">
-                      {{ (res.found ? 'isp.legalRecords.foundTitle' : 'isp.legalRecords.notFoundTitle') | transloco }}
+                      {{
+                        (res.found
+                          ? 'isp.legalRecords.foundTitle'
+                          : 'isp.legalRecords.notFoundTitle'
+                        ) | transloco
+                      }}
                     </h3>
                   </div>
                   <span style="font-size: 0.85rem; color: var(--mat-sys-outline, #777);">
@@ -208,9 +225,13 @@ export interface LegalRecordAuditItem {
                 </div>
 
                 @if (res.found && res.subscriber) {
-                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+                  <div
+                    style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1rem;"
+                  >
                     <div>
-                      <p style="margin: 0 0 0.25rem 0; font-size: 0.85rem; color: #666;">{{ 'isp.legalRecords.subscriber' | transloco }}</p>
+                      <p style="margin: 0 0 0.25rem 0; font-size: 0.85rem; color: #666;">
+                        {{ 'isp.legalRecords.subscriber' | transloco }}
+                      </p>
                       <strong>{{ res.subscriber.customerName }}</strong>
                       <div style="font-size: 0.85rem; color: #555;">
                         {{ res.subscriber.customerDocument || 'N/A' }}
@@ -218,29 +239,49 @@ export interface LegalRecordAuditItem {
                     </div>
 
                     <div>
-                      <p style="margin: 0 0 0.25rem 0; font-size: 0.85rem; color: #666;">{{ 'isp.legalRecords.contract' | transloco }}</p>
-                      <div>Assinatura: <strong>{{ res.subscriber.subscriptionID }}</strong></div>
-                      <div style="font-size: 0.85rem; color: #555;">Plano: {{ res.subscriber.planName }}</div>
-                    </div>
-
-                    <div>
-                      <p style="margin: 0 0 0.25rem 0; font-size: 0.85rem; color: #666;">{{ 'isp.legalRecords.contact' | transloco }}</p>
-                      <div>{{ res.subscriber.customerPhone || 'N/A' }}</div>
-                      <div style="font-size: 0.85rem; color: #555;">{{ res.subscriber.customerEmail || 'N/A' }}</div>
-                    </div>
-
-                    <div>
-                      <p style="margin: 0 0 0.25rem 0; font-size: 0.85rem; color: #666;">{{ 'isp.legalRecords.address' | transloco }}</p>
-                      <div>{{ res.subscriber.installationAddress.street }}, {{ res.subscriber.installationAddress.number }}</div>
+                      <p style="margin: 0 0 0.25rem 0; font-size: 0.85rem; color: #666;">
+                        {{ 'isp.legalRecords.contract' | transloco }}
+                      </p>
+                      <div>
+                        Assinatura: <strong>{{ res.subscriber.subscriptionID }}</strong>
+                      </div>
                       <div style="font-size: 0.85rem; color: #555;">
-                        {{ res.subscriber.installationAddress.city }} - CEP {{ res.subscriber.installationAddress.zip }}
+                        Plano: {{ res.subscriber.planName }}
+                      </div>
+                    </div>
+
+                    <div>
+                      <p style="margin: 0 0 0.25rem 0; font-size: 0.85rem; color: #666;">
+                        {{ 'isp.legalRecords.contact' | transloco }}
+                      </p>
+                      <div>{{ res.subscriber.customerPhone || 'N/A' }}</div>
+                      <div style="font-size: 0.85rem; color: #555;">
+                        {{ res.subscriber.customerEmail || 'N/A' }}
+                      </div>
+                    </div>
+
+                    <div>
+                      <p style="margin: 0 0 0.25rem 0; font-size: 0.85rem; color: #666;">
+                        {{ 'isp.legalRecords.address' | transloco }}
+                      </p>
+                      <div>
+                        {{ res.subscriber.installationAddress.street }},
+                        {{ res.subscriber.installationAddress.number }}
+                      </div>
+                      <div style="font-size: 0.85rem; color: #555;">
+                        {{ res.subscriber.installationAddress.city }} - CEP
+                        {{ res.subscriber.installationAddress.zip }}
                       </div>
                     </div>
 
                     @if (res.resolvedPrivateIp) {
                       <div>
-                        <p style="margin: 0 0 0.25rem 0; font-size: 0.85rem; color: #666;">{{ 'isp.legalRecords.cgnatMapping' | transloco }}</p>
-                        <div>IP Privado: <code>{{ res.resolvedPrivateIp }}</code></div>
+                        <p style="margin: 0 0 0.25rem 0; font-size: 0.85rem; color: #666;">
+                          {{ 'isp.legalRecords.cgnatMapping' | transloco }}
+                        </p>
+                        <div>
+                          IP Privado: <code>{{ res.resolvedPrivateIp }}</code>
+                        </div>
                         @if (res.portRange) {
                           <div style="font-size: 0.85rem; color: #555;">
                             Portas: {{ res.portRange.start }} - {{ res.portRange.end }}
@@ -255,7 +296,9 @@ export interface LegalRecordAuditItem {
                   </p>
                 }
 
-                <div style="padding-top: 1rem; border-top: 1px solid #e0e0e0; font-size: 0.8rem; color: #666; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem;">
+                <div
+                  style="padding-top: 1rem; border-top: 1px solid #e0e0e0; font-size: 0.8rem; color: #666; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem;"
+                >
                   <div>
                     UUID Auditoria: <code>{{ res.audit.uuid }}</code>
                   </div>
@@ -271,7 +314,9 @@ export interface LegalRecordAuditItem {
         <!-- Tab 2: Audit Trail -->
         <mat-tab [label]="'isp.legalRecords.auditTab' | transloco">
           <div style="padding: 1.5rem 0;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <div
+              style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;"
+            >
               <h3 style="margin: 0;">{{ 'isp.legalRecords.auditHistoryTitle' | transloco }}</h3>
               <button mat-stroked-button (click)="refreshAudits()">
                 <mat-icon>refresh</mat-icon>
@@ -287,7 +332,7 @@ export interface LegalRecordAuditItem {
   `,
 })
 export class IspLegalRecordsPage {
-  private readonly api = inject(ApiService);
+  private readonly api = injectIspAccountApi('isp/legal-records');
   private readonly snackbar = inject(SnackbarService);
 
   readonly submitting = signal(false);
@@ -313,8 +358,16 @@ export class IspLegalRecordsPage {
       { id: 'queriedAt', label: 'isp.legalRecords.queriedAt', field: 'IlaQueriedAt' },
       { id: 'targetIp', label: 'isp.legalRecords.publicIp', field: 'IlaPublicIp' },
       { id: 'targetPort', label: 'isp.legalRecords.port', field: 'IlaPort', kind: 'number' },
-      { id: 'targetTimestamp', label: 'isp.legalRecords.targetTimestamp', field: 'IlaTargetTimestamp' },
-      { id: 'documentNumber', label: 'isp.legalRecords.documentNumber', field: 'IlaCourtDocumentNumber' },
+      {
+        id: 'targetTimestamp',
+        label: 'isp.legalRecords.targetTimestamp',
+        field: 'IlaTargetTimestamp',
+      },
+      {
+        id: 'documentNumber',
+        label: 'isp.legalRecords.documentNumber',
+        field: 'IlaCourtDocumentNumber',
+      },
       { id: 'reason', label: 'isp.legalRecords.reason', field: 'IlaReason' },
       { id: 'result', label: 'isp.legalRecords.result', field: 'IlaResultFound' },
       { id: 'hash', label: 'isp.legalRecords.hash', field: 'IlaExportHash' },
@@ -330,12 +383,12 @@ export class IspLegalRecordsPage {
   canSubmit(): boolean {
     return Boolean(
       this.publicIp.trim() &&
-        this.port &&
-        this.port >= 1 &&
-        this.port <= 65535 &&
-        this.timestamp &&
-        this.documentNumber.trim() &&
-        this.reason.trim(),
+      this.port &&
+      this.port >= 1 &&
+      this.port <= 65535 &&
+      this.timestamp &&
+      this.documentNumber.trim() &&
+      this.reason.trim(),
     );
   }
 
