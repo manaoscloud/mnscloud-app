@@ -509,7 +509,7 @@
                     }}</span>
                   } @else if (msg.CnmMediaImportState === 'failed') {
                     <span class="inbox-media-state is-failed">{{
-                      'conversations.mediaUnavailable' | transloco
+                      mediaFailedKey(msg) | transloco
                     }}</span>
                   }
                 </ng-template>

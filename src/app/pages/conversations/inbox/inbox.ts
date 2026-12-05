@@ -127,6 +127,7 @@ export interface MessageItem {
   CnmDelivery: 'received' | 'queued' | 'sent' | 'delivered' | 'read' | 'failed';
   CnmMediaJson?: MessageMedia | string | null;
   CnmMediaImportState?: 'none' | 'pending' | 'done' | 'failed' | null;
+  CnmError?: string | null;
 }
 
 /** Shape of `CnmMediaJson` (never a URL; files are read through the authenticated proxy). */
@@ -138,7 +139,7 @@ export interface MessageMedia {
   size: number;
   sha256?: string;
   durationMs?: number | null;
-  voice?: 0 | 1;
+  voice?: number;
 }
 
 /** Parses `CnmMediaJson` (object or JSON text); null when absent or malformed. */
@@ -161,6 +162,22 @@ export function formatFileSize(bytes?: number | null): string {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** Translation key of an upload/send error code of the conversations media contract. */
+export function attachmentErrorKey(code: unknown): string | null {
+  switch (code) {
+    case 'CONVERSATION_STORAGE_UNAVAILABLE':
+      return 'conversations.storageUnavailable';
+    case 'FILE_SCAN_INFECTED':
+      return 'conversations.fileInfected';
+    case 'FILE_SCAN_TOO_LARGE':
+      return 'conversations.fileTooLarge';
+    case 'DOCUMENT_SCAN_UNAVAILABLE':
+      return 'conversations.scanUnavailable';
+    default:
+      return null;
+  }
 }
 
 export const MEDIA_MAX_BYTES = 16 * 1024 * 1024;
@@ -1036,6 +1053,13 @@ export class ConversationsInboxPage {
     }
   }
 
+  /** Label of a failed media import: blocked by the antivirus, too large or plain unavailable. */
+  mediaFailedKey(msg: MessageItem): string {
+    if (msg.CnmError === 'infected') return 'conversations.fileInfected';
+    if (msg.CnmError === 'media_too_large') return 'conversations.fileTooLarge';
+    return 'conversations.mediaUnavailable';
+  }
+
   formatSize(bytes?: number | null): string {
     return formatFileSize(bytes);
   }
@@ -1172,12 +1196,12 @@ export class ConversationsInboxPage {
       await this.loadConversations(true);
     } catch (err: unknown) {
       const code = err && typeof err === 'object' ? (err as { code?: unknown }).code : null;
-      const message =
-        code === 'CONVERSATION_STORAGE_UNAVAILABLE'
-          ? this.t('conversations.storageUnavailable')
-          : err && typeof err === 'object' && 'message' in err
-            ? String((err as { message: unknown }).message)
-            : this.t('conversations.sendFailed');
+      const codeKey = attachmentErrorKey(code);
+      const message = codeKey
+        ? this.t(codeKey)
+        : err && typeof err === 'object' && 'message' in err
+          ? String((err as { message: unknown }).message)
+          : this.t('conversations.sendFailed');
       this.snackBar.open(message, 'OK', { duration: 3500 });
     } finally {
       this.sendingMessage.set(false);

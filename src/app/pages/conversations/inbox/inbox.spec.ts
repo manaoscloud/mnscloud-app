@@ -7,6 +7,7 @@ import { AuthService } from '../../../services/auth.service';
 import { PhoneDialer } from '../../../shared/phone-dock/phone-dialer';
 import { TenantService } from '../../../services/tenant.service';
 import {
+  attachmentErrorKey,
   ConversationsInboxPage,
   ConversationItem,
   fillQuickReply,
@@ -63,6 +64,8 @@ describe('ConversationsInboxPage', () => {
     get: jasmine.Spy;
     post: jasmine.Spy;
     put: jasmine.Spy;
+    postFormWithProgress?: jasmine.Spy;
+    getBlob?: jasmine.Spy;
   };
   let authMock: {
     user: jasmine.Spy;
@@ -296,9 +299,9 @@ describe('ConversationsInboxPage', () => {
   it('reloads the lists and open conversation when the event cursor expires', async () => {
     let resolveEvents!: (response: unknown) => void;
     // Preserve the normal list/message responses while controlling the first poll.
-    apiMock.get.withArgs('conversations/events', jasmine.anything()).and.returnValue(
-      new Promise((resolve) => (resolveEvents = resolve)),
-    );
+    apiMock.get
+      .withArgs('conversations/events', jasmine.anything())
+      .and.returnValue(new Promise((resolve) => (resolveEvents = resolve)));
     const page = createPage();
     await new Promise((resolve) => setTimeout(resolve, 0));
     await page.selectConversation(page.conversations()[1]);
@@ -328,8 +331,9 @@ describe('ConversationsInboxPage', () => {
     expect(apiMock.post.calls.mostRecent().args[1]).toEqual(firstPayload);
     page.replyText.set('Retry this reply');
     await page.sendMessage();
-    expect(apiMock.post.calls.mostRecent().args[1].clientMessageId)
-      .not.toBe(firstPayload.clientMessageId);
+    expect(apiMock.post.calls.mostRecent().args[1].clientMessageId).not.toBe(
+      firstPayload.clientMessageId,
+    );
   });
 
   it('renews the client message ID when the failed draft changes', async () => {
@@ -731,7 +735,10 @@ describe('ConversationsInboxPage', () => {
       const page = createPage();
       await new Promise((resolve) => setTimeout(resolve, 0));
       await page.selectConversation(page.conversations()[0]);
-      page.attachment.set({ file: new File(['abc'], 'foto.png', { type: 'image/png' }), progress: 0 });
+      page.attachment.set({
+        file: new File(['abc'], 'foto.png', { type: 'image/png' }),
+        progress: 0,
+      });
       page.replyText.set('legenda');
       await page.sendMessage();
       expect(apiMock.postFormWithProgress).toHaveBeenCalled();
@@ -743,5 +750,17 @@ describe('ConversationsInboxPage', () => {
       );
       expect(page.attachment()).toBeNull();
     });
+  });
+});
+
+describe('attachmentErrorKey', () => {
+  it('maps the media and file protection error codes to translation keys', () => {
+    expect(attachmentErrorKey('FILE_SCAN_INFECTED')).toBe('conversations.fileInfected');
+    expect(attachmentErrorKey('FILE_SCAN_TOO_LARGE')).toBe('conversations.fileTooLarge');
+    expect(attachmentErrorKey('DOCUMENT_SCAN_UNAVAILABLE')).toBe('conversations.scanUnavailable');
+    expect(attachmentErrorKey('CONVERSATION_STORAGE_UNAVAILABLE')).toBe(
+      'conversations.storageUnavailable',
+    );
+    expect(attachmentErrorKey('OTHER')).toBeNull();
   });
 });

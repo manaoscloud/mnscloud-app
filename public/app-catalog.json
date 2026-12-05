@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "2b232f126563",
+  "version": "992a5c04599e",
   "language": "pt-BR",
   "entries": [
     {
@@ -255,10 +255,6 @@
         {
           "label": "Nome",
           "help": ""
-        },
-        {
-          "label": "Equipamento de Rede",
-          "help": "Opcional. Vincula o NAS ao equipamento de Rede e sugere o dicionário RADIUS do fabricante."
         },
         {
           "label": "IP de origem",
@@ -2228,6 +2224,14 @@
       "menuPath": "Cibersegurança › Plataforma › Exposição",
       "scope": "tenant",
       "title": "Exposição",
+      "description": "",
+      "fields": []
+    },
+    {
+      "route": "/cyber-security/platform/file-protection",
+      "menuPath": "Cibersegurança › Plataforma › Antivírus",
+      "scope": "tenant",
+      "title": "Antivírus",
       "description": "",
       "fields": []
     },

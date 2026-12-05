@@ -3553,6 +3553,13 @@ export const NAV_ITEMS: NavItem[] = [
             route: '/cyber-security/platform/network-policies',
             requiresEnvironment: false,
           },
+          {
+            id: 'cyber-security/platform/file-protection',
+            label: 'nav.cyber-security.platform.file-protection',
+            icon: 'security',
+            route: '/cyber-security/platform/file-protection',
+            requiresEnvironment: false,
+          },
         ],
       },
       {
