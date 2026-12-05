@@ -570,6 +570,37 @@ describe('ConversationsInboxPage', () => {
       expect(apiMock.post).toHaveBeenCalledWith('conversations/presence/heartbeat', {});
     });
 
+    it('sends a heartbeat when the inbox opens and when the tab becomes visible again', async () => {
+      createPage();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const beats = () =>
+        apiMock.post.calls.allArgs().filter((a) => a[0] === 'conversations/presence/heartbeat')
+          .length;
+      expect(beats()).toBe(1);
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(beats()).toBe(2);
+    });
+
+    it('does not re-send a shift end that already passed', async () => {
+      const page = createPage();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      page.presence.set({
+        ...PRESENCE,
+        CvpShiftEndsAt: '2020-01-01T10:00:00Z',
+      } as never);
+      apiMock.put.and.returnValue(Promise.resolve({ data: PRESENCE }));
+      await page.setPresenceStatus('busy');
+      expect(apiMock.put.calls.mostRecent().args[1]).toEqual(
+        jasmine.objectContaining({ shiftEndsAt: null }),
+      );
+      const future = new Date(Date.now() + 3_600_000).toISOString();
+      page.presence.set({ ...PRESENCE, CvpShiftEndsAt: future } as never);
+      await page.setPresenceStatus('busy');
+      expect(apiMock.put.calls.mostRecent().args[1]).toEqual(
+        jasmine.objectContaining({ shiftEndsAt: future }),
+      );
+    });
+
     it('loads the team for the conversation account and transfers with a revision', async () => {
       const page = createPage();
       await new Promise((resolve) => setTimeout(resolve, 0));

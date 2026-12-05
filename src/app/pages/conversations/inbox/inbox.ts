@@ -497,16 +497,27 @@ export class ConversationsInboxPage {
 
   /** Heartbeat every 60 s while the tab is visible, plus the 1 s tick of the offer countdown. */
   private startPresenceTimers(): void {
+    const visible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+    // One beat as soon as the inbox opens, then every 60 s while the tab is visible.
+    if (visible()) void this.sendHeartbeat();
     const heartbeat = setInterval(() => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      void this.sendHeartbeat();
+      if (visible()) void this.sendHeartbeat();
     }, HEARTBEAT_MS);
+    const onVisibility = () => {
+      if (visible()) void this.sendHeartbeat();
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibility);
+    }
     const tick = setInterval(() => {
       if (this.conversations().some((c) => c.OfferExpiresAt)) this.now.set(Date.now());
     }, 1000);
     this.destroyRef.onDestroy(() => {
       clearInterval(heartbeat);
       clearInterval(tick);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibility);
+      }
     });
   }
 
@@ -531,6 +542,13 @@ export class ConversationsInboxPage {
     }
   }
 
+  /** A shift end already in the past is never re-sent (the API would read it as today's). */
+  private liveShiftEnd(value?: string | null): string | null {
+    if (!value) return null;
+    const ms = Date.parse(value.includes('T') ? value : value.replace(' ', 'T') + 'Z');
+    return Number.isFinite(ms) && ms > Date.now() ? value : null;
+  }
+
   async setPresenceStatus(status: PresenceStatus): Promise<void> {
     const current = this.presence();
     try {
@@ -538,7 +556,7 @@ export class ConversationsInboxPage {
         status,
         mobileDuty: Boolean(Number(current?.CvpMobileDuty ?? 0)),
         capacity: Number(current?.CvpCapacity ?? 5),
-        shiftEndsAt: current?.CvpShiftEndsAt ?? null,
+        shiftEndsAt: this.liveShiftEnd(current?.CvpShiftEndsAt),
       });
       if (resp?.data?.CvpStatus) this.presence.set(resp.data);
     } catch {
