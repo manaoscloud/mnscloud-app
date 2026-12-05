@@ -46,18 +46,35 @@ describe('parseVerdict', () => {
 describe('DeviceConsoleSession blocked frames', () => {
   it('preserves typed keys and normalizes absent, empty or invalid values', () => {
     const view = jasmine.createSpyObj<DeviceConsoleView>('view', [
-      'ready', 'output', 'state', 'hostKey', 'blocked', 'resolved', 'notice', 'confirm',
+      'ready',
+      'output',
+      'state',
+      'hostKey',
+      'blocked',
+      'resolved',
+      'notice',
+      'confirm',
     ]);
     const session = new DeviceConsoleSession(() => {}, view);
     for (const typed of ['/sys\treb\t', '\u001b[A', '  ', undefined, '', null, 42]) {
-      session.receive(`3:${JSON.stringify({
-        type: 'blocked', id: 'command-1', line: '/system reboot', typed,
-        class: 'destructive', unknown: true, hint: 'Denied',
-      })}`);
+      session.receive(
+        `3:${JSON.stringify({
+          type: 'blocked',
+          id: 'command-1',
+          line: '/system reboot',
+          typed,
+          class: 'destructive',
+          unknown: true,
+          hint: 'Denied',
+        })}`,
+      );
       expect(view.blocked).toHaveBeenCalledWith({
-        id: 'command-1', line: '/system reboot',
+        id: 'command-1',
+        line: '/system reboot',
         typed: typeof typed === 'string' && typed ? typed : undefined,
-        commandClass: 'destructive', unknown: true, hint: 'Denied',
+        commandClass: 'destructive',
+        unknown: true,
+        hint: 'Denied',
       });
       view.blocked.calls.reset();
     }

@@ -20,6 +20,7 @@ import {
   isTenantEquipment,
   equipmentSort,
 } from '../../src/app/pages/network/network-equipment.ts';
+import { suggestedDeviceClass } from '../../src/app/pages/network/network-taxonomy.ts';
 import { remoteLookupParameters } from '../../src/app/shared/crud/configurable-crud/remote-lookup-parameters.ts';
 import { networkCatalogPermissionAliases } from '../../src/app/core/guards/network-catalog-permissions.ts';
 import { NAV_ITEMS } from '../../src/app/layout/navigation/nav-registry.ts';
@@ -83,14 +84,21 @@ const tenantDeviceCatalogFields = sourceFunction(
     equipmentSelectionFromRecord,
     deviceVendorLabel,
     deviceModelLabel,
+    suggestedDeviceClass,
   },
 );
 const deviceCatalogFields = Function(
   'quickCreateFor',
   'ACTIVE_MODEL_TYPES',
   'tenantDeviceCatalogFields',
+  'suggestedDeviceClass',
   `${factoryJs}; return deviceCatalogFields;`,
-)((key) => registryEntries.get(key), ACTIVE_MODEL_TYPES, tenantDeviceCatalogFields);
+)(
+  (key) => registryEntries.get(key),
+  ACTIVE_MODEL_TYPES,
+  tenantDeviceCatalogFields,
+  suggestedDeviceClass,
+);
 
 const network = NAV_ITEMS.find((item) => item.id === 'network');
 
@@ -334,25 +342,10 @@ test('effective permission checks grant canonical or exact legacy rights, never 
 });
 
 test('ONU and CPE classes are additive and the ISP bridge retains NAS and OLT filters', () => {
-  const { source, found } = expressions(
-    'src/app/pages/network/network-options.ts',
-    (n) => ts.isVariableDeclaration(n) && n.name.getText() === 'DEVICE_CLASS_OPTIONS',
-  );
-  const classes = evaluate(found[0].initializer, source, {
-    enumOptions: (_prefix, values) => values,
-  });
-  assert.deepEqual(classes, [
-    'router',
-    'switch',
-    'olt',
-    'firewall',
-    'server',
-    'hypervisor',
-    'ap',
-    'other',
-    'onu',
-    'cpe',
-  ]);
+  // E3: classes come from GET network/devices/taxonomy; no static class list remains in the App.
+  const options = read('src/app/pages/network/network-options.ts');
+  assert.doesNotMatch(options, /'hypervisor'/);
+  assert.doesNotMatch(options, /'onu',\s*'cpe'/);
   const bridge = read('src/app/pages/network/network-isp-bridge.ts');
   assert.match(bridge, /network\/vendor-models\?type=\$\{type\}&status=1/);
   assert.match(bridge, /authenticationNasUUID/);

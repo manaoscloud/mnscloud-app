@@ -1,5 +1,4 @@
 import {
-  ACCESS_METHOD_OPTIONS,
   NetworkDeviceType,
   accessFieldChange,
   accessMethodsFor,
@@ -36,7 +35,7 @@ describe('Network options', () => {
     expect(values(accessMethodsFor(ROUTEROS, 'v6.49'))).toEqual(['ssh', 'routeros_api', 'snmp_ro']);
     // Without a version every method of the type is offered, as the API accepts.
     expect(values(accessMethodsFor(ROUTEROS, ''))).toContain('https_api');
-    expect(accessMethodsFor(undefined, '')).toBe(ACCESS_METHOD_OPTIONS);
+    expect(accessMethodsFor(undefined, '')).toEqual([]);
   });
 
   it('fills the default port only while the port is empty or still a default', () => {
