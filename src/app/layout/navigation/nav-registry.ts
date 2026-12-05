@@ -3963,6 +3963,12 @@ export const NAV_ITEMS: NavItem[] = [
         masterRoute: '/system/pay/bank-partners',
       },
       {
+        id: 'system/pay/bank-releases',
+        label: 'nav.system.pay.bank-releases',
+        icon: 'verified_user',
+        masterRoute: '/system/pay/bank-releases',
+      },
+      {
         id: 'system/pay/subaccounts',
         label: 'nav.system.pay.subaccounts',
         icon: 'groups',
