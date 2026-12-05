@@ -24,6 +24,27 @@
         </div>
 
         <div class="app-workspace-actions">
+          <button
+            type="button"
+            class="app-workspace-chip inbox-presence"
+            [matMenuTriggerFor]="presenceMenu"
+            [attr.aria-label]="'conversations.presence.title' | transloco"
+            [matTooltip]="'conversations.presence.title' | transloco"
+          >
+            <span class="presence-dot" [attr.data-status]="presenceStatus()"></span>
+            <span class="app-workspace-chip-label">{{
+              presenceLabel(presenceStatus()) | transloco
+            }}</span>
+            <mat-icon>arrow_drop_down</mat-icon>
+          </button>
+          <mat-menu #presenceMenu="matMenu" class="mns-menu mns-menu-compact">
+            @for (status of presenceStatuses; track status) {
+              <button mat-menu-item mnsMenuItem (click)="setPresenceStatus(status)">
+                <span class="presence-dot" [attr.data-status]="status"></span>
+                <mns-menu-label>{{ presenceLabel(status) | transloco }}</mns-menu-label>
+              </button>
+            }
+          </mat-menu>
           <div
             class="app-workspace-segmented"
             role="group"
@@ -214,6 +235,12 @@
                       {{ conv.LastMessage || ('conversations.noMessages' | transloco) }}
                     </span>
                     <span class="inbox-conv-meta">
+                      @if (isMyOffer(conv)) {
+                        <span class="inbox-offer-chip"
+                          >{{ 'conversations.offer.waiting' | transloco }} ·
+                          {{ offerCountdown(conv) }}</span
+                        >
+                      }
                       @if (conv.CnvUnreadCount > 0) {
                         <span class="inbox-unread">{{ conv.CnvUnreadCount }}</span>
                       }
@@ -222,6 +249,17 @@
                       }}</span>
                     </span>
                   </button>
+                  @if (isMyOffer(conv)) {
+                    <button
+                      type="button"
+                      mat-stroked-button
+                      class="inbox-offer-accept"
+                      (click)="acceptOffer(conv, $event)"
+                    >
+                      <mat-icon>check</mat-icon>
+                      {{ 'conversations.offer.accept' | transloco }}
+                    </button>
+                  }
                 </li>
               } @empty {
                 <li class="inbox-empty">
@@ -286,6 +324,20 @@
                         conv.AssignedName || ('conversations.me' | transloco)
                       }}</span>
                     </span>
+                    @if (isMyOffer(conv)) {
+                      <button
+                        type="button"
+                        mat-flat-button
+                        class="inbox-take"
+                        (click)="acceptOffer(conv)"
+                      >
+                        <mat-icon>check</mat-icon>
+                        <span class="inbox-take-label"
+                          >{{ 'conversations.offer.accept' | transloco }} ·
+                          {{ offerCountdown(conv) }}</span
+                        >
+                      </button>
+                    }
                   } @else {
                     <button
                       type="button"
@@ -299,6 +351,32 @@
                       }}</span>
                     </button>
                   }
+
+                  <button
+                    type="button"
+                    mat-icon-button
+                    class="inbox-transfer"
+                    [matMenuTriggerFor]="transferMenu"
+                    (menuOpened)="loadTeam(conv.ConversationAccountCvaUUID)"
+                    [matTooltip]="'conversations.transfer.title' | transloco"
+                    [attr.aria-label]="'conversations.transfer.title' | transloco"
+                  >
+                    <mat-icon>swap_horiz</mat-icon>
+                  </button>
+                  <mat-menu #transferMenu="matMenu" class="mns-menu mns-menu-compact">
+                    @for (member of team(); track member.AgentUserUUID) {
+                      <button mat-menu-item mnsMenuItem (click)="transferTo(conv, member)">
+                        <span class="presence-dot" [attr.data-status]="member.CvpStatus"></span>
+                        <mns-menu-label>{{ member.Name }}</mns-menu-label>
+                      </button>
+                    } @empty {
+                      <button mat-menu-item mnsMenuItem disabled>
+                        <mns-menu-label>{{
+                          'conversations.transfer.empty' | transloco
+                        }}</mns-menu-label>
+                      </button>
+                    }
+                  </mat-menu>
 
                   <button
                     type="button"

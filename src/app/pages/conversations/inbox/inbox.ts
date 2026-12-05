@@ -71,7 +71,50 @@ export interface ConversationItem {
   CrmContactName?: string | null;
   CrmLeadCleUUID?: string | null;
   CrmLeadName?: string | null;
+  OfferExpiresAt?: string | null;
+  AssigneePresence?: PresenceStatus | null;
 }
+
+export type PresenceStatus = 'available' | 'busy' | 'away' | 'offline';
+
+export const PRESENCE_STATUSES: readonly PresenceStatus[] = [
+  'available',
+  'busy',
+  'away',
+  'offline',
+];
+
+export interface PresenceItem {
+  AgentUserUUID?: string;
+  CvpStatus: PresenceStatus;
+  CvpMobileDuty: number | boolean;
+  CvpCapacity: number;
+  CvpShiftEndsAt?: string | null;
+  CvpLastHeartbeatAt?: string | null;
+  OpenAssigned?: number;
+  Eligible?: number | boolean;
+}
+
+export interface PresenceTeamMember {
+  AgentUserUUID: string;
+  Name: string;
+  CvpStatus: PresenceStatus;
+  CvpMobileDuty?: number | boolean;
+  CvpCapacity?: number;
+  OpenAssigned?: number;
+  Eligible?: number | boolean;
+}
+
+/** Remaining time of an offer as m:ss (0:00 once expired); null when there is no offer. */
+export function offerRemaining(expiresAt: string | null | undefined, now: number): string | null {
+  if (!expiresAt) return null;
+  const end = new Date(expiresAt).getTime();
+  if (Number.isNaN(end)) return null;
+  const total = Math.max(0, Math.ceil((end - now) / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+const HEARTBEAT_MS = 60_000;
 
 export interface MessageItem {
   CnmUUID: string;
@@ -424,11 +467,20 @@ export class ConversationsInboxPage {
     );
   });
 
+  // Presence (status selector, heartbeat, team dots) and offers
+  readonly presenceStatuses = PRESENCE_STATUSES;
+  readonly presence = signal<PresenceItem | null>(null);
+  readonly team = signal<PresenceTeamMember[]>([]);
+  readonly now = signal(Date.now());
+  readonly presenceStatus = computed<PresenceStatus>(() => this.presence()?.CvpStatus ?? 'offline');
+
   constructor() {
     queueMicrotask(() => {
       void this.loadConversations();
       void this.loadQuickReplies();
+      void this.loadPresence();
     });
+    this.startPresenceTimers();
     watchConversationChanges(
       this.api,
       this.destroyRef,
@@ -441,6 +493,133 @@ export class ConversationsInboxPage {
       },
     );
     afterNextRender(() => this.observeWidth());
+  }
+
+  /** Heartbeat every 60 s while the tab is visible, plus the 1 s tick of the offer countdown. */
+  private startPresenceTimers(): void {
+    const visible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+    // One beat as soon as the inbox opens, then every 60 s while the tab is visible.
+    if (visible()) void this.sendHeartbeat();
+    const heartbeat = setInterval(() => {
+      if (visible()) void this.sendHeartbeat();
+    }, HEARTBEAT_MS);
+    const onVisibility = () => {
+      if (visible()) void this.sendHeartbeat();
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibility);
+    }
+    const tick = setInterval(() => {
+      if (this.conversations().some((c) => c.OfferExpiresAt)) this.now.set(Date.now());
+    }, 1000);
+    this.destroyRef.onDestroy(() => {
+      clearInterval(heartbeat);
+      clearInterval(tick);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibility);
+      }
+    });
+  }
+
+  async loadPresence(): Promise<void> {
+    try {
+      const resp = await this.api.get<{ data: PresenceItem }>('conversations/presence');
+      this.presence.set(resp.data?.CvpStatus ? resp.data : null);
+    } catch {
+      this.presence.set(null);
+    }
+  }
+
+  async sendHeartbeat(): Promise<void> {
+    try {
+      const resp = await this.api.post<{ data: PresenceItem }>(
+        'conversations/presence/heartbeat',
+        {},
+      );
+      if (resp?.data?.CvpStatus) this.presence.set(resp.data);
+    } catch {
+      // The next beat retries; the server flips to away after 15 minutes of silence.
+    }
+  }
+
+  /** A shift end already in the past is never re-sent (the API would read it as today's). */
+  private liveShiftEnd(value?: string | null): string | null {
+    if (!value) return null;
+    const ms = Date.parse(value.includes('T') ? value : value.replace(' ', 'T') + 'Z');
+    return Number.isFinite(ms) && ms > Date.now() ? value : null;
+  }
+
+  async setPresenceStatus(status: PresenceStatus): Promise<void> {
+    const current = this.presence();
+    try {
+      const resp = await this.api.put<{ data: PresenceItem }>('conversations/presence', {
+        status,
+        mobileDuty: Boolean(Number(current?.CvpMobileDuty ?? 0)),
+        capacity: Number(current?.CvpCapacity ?? 5),
+        shiftEndsAt: this.liveShiftEnd(current?.CvpShiftEndsAt),
+      });
+      if (resp?.data?.CvpStatus) this.presence.set(resp.data);
+    } catch {
+      this.snackBar.open(this.t('conversations.presenceFailed'), 'OK', { duration: 3000 });
+    }
+  }
+
+  presenceLabel(status?: string | null): string {
+    return `conversations.presence.${status || 'offline'}`;
+  }
+
+  async loadTeam(account?: string | null): Promise<void> {
+    try {
+      const query = account ? `?accountUUID=${encodeURIComponent(account)}` : '';
+      const resp = await this.api.get<{ data: { items: PresenceTeamMember[] } }>(
+        `conversations/presence/team${query}`,
+      );
+      this.team.set(resp.data?.items ?? []);
+    } catch {
+      this.team.set([]);
+    }
+  }
+
+  async transferTo(conv: ConversationItem, member: PresenceTeamMember): Promise<void> {
+    try {
+      await this.api.put(`conversations/${conv.CnvUUID}`, {
+        CnvRevision: conv.CnvRevision,
+        AssignedUserUsrUUID: member.AgentUserUUID,
+        CnvState: 'open',
+      });
+      this.snackBar.open(this.t('conversations.transferSuccess'), 'OK', { duration: 2500 });
+      await this.refreshSelected(conv.CnvUUID);
+    } catch {
+      this.snackBar.open(this.t('conversations.transferFailed'), 'OK', { duration: 3000 });
+    }
+  }
+
+  private async refreshSelected(uuid: string): Promise<void> {
+    await this.loadConversations(true);
+    const updated = this.conversations().find((c) => c.CnvUUID === uuid);
+    if (updated && this.selectedConversation()?.CnvUUID === uuid) {
+      this.selectedConversation.set(updated);
+    }
+  }
+
+  /** The offer waits for me: assigned to me with an expiry still set. */
+  isMyOffer(conv: ConversationItem): boolean {
+    const me = this.currentUser()?.uuid;
+    return Boolean(me && conv.OfferExpiresAt && conv.AssignedUserUsrUUID === me);
+  }
+
+  offerCountdown(conv: ConversationItem): string | null {
+    return offerRemaining(conv.OfferExpiresAt, this.now());
+  }
+
+  async acceptOffer(conv: ConversationItem, event?: Event): Promise<void> {
+    if (event) event.stopPropagation();
+    try {
+      await this.api.post(`conversations/${conv.CnvUUID}/accept`, {});
+    } catch {
+      this.snackBar.open(this.t('conversations.acceptFailed'), 'OK', { duration: 3000 });
+    }
+    await this.refreshSelected(conv.CnvUUID);
   }
 
   /** Follows the workspace width (sidebar open or compact included) with a ResizeObserver. */
