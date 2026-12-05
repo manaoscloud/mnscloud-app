@@ -40,6 +40,7 @@ export const bankReleasesConfig = defineCrud({
   canCreate: false,
   canEdit: false,
   canDelete: false,
+  // crud-bulk-delete-exempt: bank release rows are a fixed catalog; they are never deleted.
   bulkDelete: false,
   initialValues: {},
   fields: [],
