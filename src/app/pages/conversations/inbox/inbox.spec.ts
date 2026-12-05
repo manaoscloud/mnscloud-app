@@ -12,6 +12,7 @@ import {
   fillQuickReply,
   firstName,
   inboxLayoutFor,
+  offerRemaining,
   slashTokenAt,
 } from './inbox';
 import { signal } from '@angular/core';
@@ -523,5 +524,83 @@ describe('ConversationsInboxPage', () => {
     expect(page.mobilePane()).toBe('chat');
     page.backToList();
     expect(page.mobilePane()).toBe('list');
+  });
+
+  describe('presence and offers', () => {
+    const PRESENCE = {
+      CvpStatus: 'available',
+      CvpMobileDuty: 1,
+      CvpCapacity: 7,
+      CvpShiftEndsAt: null,
+    };
+
+    it('formats the offer countdown as m:ss and clamps at zero', () => {
+      const now = Date.parse('2026-12-04T12:00:00Z');
+      expect(offerRemaining('2026-12-04T12:01:45Z', now)).toBe('1:45');
+      expect(offerRemaining('2026-12-04T11:59:00Z', now)).toBe('0:00');
+      expect(offerRemaining(null, now)).toBeNull();
+      expect(offerRemaining('garbage', now)).toBeNull();
+    });
+
+    it('loads the caller presence and defaults to offline without a row', async () => {
+      const page = createPage();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(apiMock.get).toHaveBeenCalledWith('conversations/presence');
+      expect(page.presenceStatus()).toBe('offline');
+    });
+
+    it('changes the status through PUT keeping duty, capacity and shift', async () => {
+      const page = createPage();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      page.presence.set({ ...PRESENCE, CvpStatus: 'offline' } as never);
+      apiMock.put.and.returnValue(Promise.resolve({ data: { ...PRESENCE, CvpStatus: 'busy' } }));
+      await page.setPresenceStatus('busy');
+      expect(apiMock.put).toHaveBeenCalledWith('conversations/presence', {
+        status: 'busy',
+        mobileDuty: true,
+        capacity: 7,
+        shiftEndsAt: null,
+      });
+      expect(page.presenceStatus()).toBe('busy');
+    });
+
+    it('sends the heartbeat through POST', async () => {
+      const page = createPage();
+      await page.sendHeartbeat();
+      expect(apiMock.post).toHaveBeenCalledWith('conversations/presence/heartbeat', {});
+    });
+
+    it('loads the team for the conversation account and transfers with a revision', async () => {
+      const page = createPage();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      apiMock.get.and.returnValue(
+        Promise.resolve({
+          data: { items: [{ AgentUserUUID: 'u2', Name: 'Ana', CvpStatus: 'available' }] },
+        }),
+      );
+      await page.loadTeam('ACC-1');
+      expect(apiMock.get).toHaveBeenCalledWith('conversations/presence/team?accountUUID=ACC-1');
+      expect(page.team()).toHaveSize(1);
+      await page.transferTo({ ...sampleConversations[1], CnvRevision: 3 }, page.team()[0]);
+      expect(apiMock.put).toHaveBeenCalledWith('conversations/C2', {
+        CnvRevision: 3,
+        AssignedUserUsrUUID: 'u2',
+        CnvState: 'open',
+      });
+    });
+
+    it('recognizes my offer and accepts it through POST', async () => {
+      const page = createPage();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const offer: ConversationItem = {
+        ...sampleConversations[1],
+        OfferExpiresAt: '2099-01-01T00:00:00Z',
+      };
+      expect(page.isMyOffer(offer)).toBeTrue();
+      expect(page.isMyOffer({ ...offer, AssignedUserUsrUUID: 'other' })).toBeFalse();
+      expect(page.isMyOffer({ ...offer, OfferExpiresAt: null })).toBeFalse();
+      await page.acceptOffer(offer);
+      expect(apiMock.post).toHaveBeenCalledWith('conversations/C2/accept', {});
+    });
   });
 });
