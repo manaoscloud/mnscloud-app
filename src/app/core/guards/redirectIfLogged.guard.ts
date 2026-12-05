@@ -2,7 +2,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
-import { RETURN_URL_PARAM, safeReturnUrl } from '../navigation/return-url';
+import { RETURN_URL_PARAM, openReturnUrl, safeReturnUrl } from '../navigation/return-url';
 
 export const redirectIfLoggedGuard: CanActivateFn = (route) => {
   const auth = inject(AuthService);
@@ -11,6 +11,7 @@ export const redirectIfLoggedGuard: CanActivateFn = (route) => {
   if (auth.isLoggedIn()) {
     // Already signed in: honour an e-mail deep link instead of the dashboard.
     const returnUrl = safeReturnUrl(route?.queryParamMap?.get(RETURN_URL_PARAM));
+    if (openReturnUrl(returnUrl)) return false;
     return router.parseUrl(returnUrl ?? '/dashboard');
   }
 

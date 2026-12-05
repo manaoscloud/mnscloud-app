@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
-import { safeReturnUrl, signinUrlTree } from './return-url';
+import { isWebClientReturnUrl, openReturnUrl, safeReturnUrl, signinUrlTree } from './return-url';
 
 describe('return url', () => {
   it('accepts App paths with query strings', () => {
@@ -38,5 +38,31 @@ describe('return url', () => {
       '/signin?returnUrl=%2Fsupport%2Frequests%3Fticket%3DAB',
     );
     expect(router.serializeUrl(signinUrlTree(router, '//evil.example'))).toBe('/signin');
+  });
+
+  it('recognises web-client return urls only under the allowlist', () => {
+    expect(isWebClientReturnUrl('/conversations-app/')).toBeTrue();
+    expect(isWebClientReturnUrl('/conversations-app/inbox?x=1')).toBeTrue();
+    for (const value of [
+      '/conversations-app',
+      '/conversations-app-evil/',
+      '/support/requests',
+      '//conversations-app/',
+      'https://evil.example/conversations-app/',
+      '/\\conversations-app/',
+      null,
+    ]) {
+      expect(isWebClientReturnUrl(value)).withContext(String(value)).toBeFalse();
+    }
+  });
+
+  it('opens web clients with a full page load and leaves App routes to the router', () => {
+    const assign = jasmine.createSpy('assign');
+    expect(openReturnUrl('/conversations-app/', assign)).toBeTrue();
+    expect(assign).toHaveBeenCalledOnceWith('/conversations-app/');
+    assign.calls.reset();
+    expect(openReturnUrl('/support/requests', assign)).toBeFalse();
+    expect(openReturnUrl('https://evil.example/conversations-app/', assign)).toBeFalse();
+    expect(assign).not.toHaveBeenCalled();
   });
 });

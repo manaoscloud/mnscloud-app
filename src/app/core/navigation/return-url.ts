@@ -19,6 +19,29 @@ export function safeReturnUrl(value: unknown): string | null {
   return url;
 }
 
+/** Web clients served by the edge beside the App; sign-in returns to them with a full page load. */
+export const WEB_CLIENT_PREFIXES: readonly string[] = ['/conversations-app/'];
+
+/** True when a (safe) return url points under a web-client prefix, not at an Angular route. */
+export function isWebClientReturnUrl(value: unknown): boolean {
+  const url = safeReturnUrl(value);
+  return !!url && WEB_CLIENT_PREFIXES.some((prefix) => url.startsWith(prefix));
+}
+
+/**
+ * Opens the return url: web clients with a full page load (same origin, they are not Angular
+ * routes), everything else through the router. Returns true when a full load was started.
+ */
+export function openReturnUrl(
+  value: unknown,
+  assign: (url: string) => void = (url) => window.location.assign(url),
+): boolean {
+  const url = safeReturnUrl(value);
+  if (!url || !isWebClientReturnUrl(url)) return false;
+  assign(url);
+  return true;
+}
+
 /** Sign-in page that returns to `url` (when safe) after a successful login. */
 export function signinUrlTree(router: Router, url?: string | null): UrlTree {
   const returnUrl = safeReturnUrl(url);
