@@ -114,9 +114,7 @@ function policyChanged(current: IspSettingsForm, base: IspSettingsForm): boolean
     <mns-isp-account-selector />
     <mns-settings-page
       [title]="'Parameters'"
-      [description]="
-        'Delinquency policy of your subscriptions: reduction stage, block profile and trust unlock.'
-      "
+      [description]="'Delinquency policy of your subscriptions: reduction stage, block profile and trust unlock.'"
       [loading]="loading()"
       [saving]="saving()"
       [dirty]="hasChanges()"

@@ -245,10 +245,7 @@ function releaseHoldForm(row: ConfigurableCrudRecord): ConfigurableCrudConfig {
 export class IspSubscriptionHoldsCollection extends ConfigurableCrudEmbeddedCollection {
   private readonly parentHost = inject(CONFIGURABLE_CRUD_EMBEDDED);
 
-  override statusChipTooltip(
-    row: ConfigurableCrudRecord,
-    column: ConfigurableCrudColumn,
-  ): string {
+  override statusChipTooltip(row: ConfigurableCrudRecord, column: ConfigurableCrudColumn): string {
     if (column.id !== 'effect' || String(row['IshEffectState'] ?? '') !== 'failed') {
       return super.statusChipTooltip(row, column);
     }
@@ -275,10 +272,7 @@ export class IspSubscriptionHoldsCollection extends ConfigurableCrudEmbeddedColl
 export class IspSubscriptionNoticesCollection extends ConfigurableCrudEmbeddedCollection {
   private readonly parentHost = inject(CONFIGURABLE_CRUD_EMBEDDED);
 
-  override statusChipTooltip(
-    row: ConfigurableCrudRecord,
-    column: ConfigurableCrudColumn,
-  ): string {
+  override statusChipTooltip(row: ConfigurableCrudRecord, column: ConfigurableCrudColumn): string {
     if (column.id !== 'emailState' || String(row['IsnEmailState'] ?? '') !== 'failed') {
       return super.statusChipTooltip(row, column);
     }

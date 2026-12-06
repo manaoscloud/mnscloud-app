@@ -372,11 +372,13 @@ function subscriptionsConfig(deps: SubscriptionsConfigDeps) {
         kind: 'related',
         sortable: false,
         value: (row, translate) => {
-          const overdue = Number(row['BillingOverdue'] ?? 0) === 1 || row['BillingOverdue'] === true;
+          const overdue =
+            Number(row['BillingOverdue'] ?? 0) === 1 || row['BillingOverdue'] === true;
           return overdue ? translate('isp.billingOverdue.overdue') : '-';
         },
         detail: (row, translate) => {
-          const overdue = Number(row['BillingOverdue'] ?? 0) === 1 || row['BillingOverdue'] === true;
+          const overdue =
+            Number(row['BillingOverdue'] ?? 0) === 1 || row['BillingOverdue'] === true;
           if (!overdue) return '';
           const blockFrom = deps.formatDateTime(row['BillingBlockFrom']);
           if (!blockFrom) return translate('isp.billingOverdue.noticePending');

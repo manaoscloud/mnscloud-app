@@ -9,7 +9,6 @@ import {
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { apiErrorFields } from '../../../services/api-error-fields';
@@ -17,6 +16,7 @@ import { ApiService } from '../../../services/api.service';
 import { SnackbarService } from '../../../services/snackbar.service';
 import { openCrudComponentDialog } from '../../../shared/dialog/crud-dialog.util';
 import { bindDialogClosed } from '../../../shared/dialog/dialog-events.util';
+import { MnsSearchSelectFieldComponent } from '../../../shared/forms/mns-search-select-field/mns-search-select-field';
 import { FieldHelpComponent } from '../../../shared/forms/field-help';
 import { FieldInvalidDirective } from '../../../shared/forms/field-invalid.directive';
 import { injectRevealInvalidFields } from '../../../shared/forms/reveal-invalid-fields';
@@ -34,8 +34,7 @@ export const NOTICE_MANUAL_DELIVERY_CHANNELS = [
   { value: 'other', label: 'isp.notice.channel.other' },
 ] as const;
 
-export type NoticeManualDeliveryChannel =
-  (typeof NOTICE_MANUAL_DELIVERY_CHANNELS)[number]['value'];
+export type NoticeManualDeliveryChannel = (typeof NOTICE_MANUAL_DELIVERY_CHANNELS)[number]['value'];
 
 const MANUAL_CHANNEL_VALUES = new Set<string>(
   NOTICE_MANUAL_DELIVERY_CHANNELS.map((item) => item.value),
@@ -106,7 +105,7 @@ export function buildNoticeDeliveryPayload(
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatSelectModule,
+    MnsSearchSelectFieldComponent,
     ReportProblemButtonComponent,
     TranslocoPipe,
   ],
@@ -123,26 +122,21 @@ export function buildNoticeDeliveryPayload(
       <div class="dialog-content">
         <div class="dialog-scroll">
           <form class="form-grid" (submit)="$event.preventDefault(); submit()">
-            <mat-form-field appearance="outline" class="span-1">
-              <mat-label>{{ 'isp.notice.deliveryChannel' | transloco }}</mat-label>
-              <mat-select
-                data-field-key="channel"
-                required
-                [value]="channel()"
-                [mnsInvalid]="channelInvalid()"
-                (selectionChange)="setChannel($event.value)"
-              >
-                @for (option of channels; track option.value) {
-                  <mat-option [value]="option.value">{{ option.label | transloco }}</mat-option>
-                }
-              </mat-select>
-              <mns-field-help
-                matIconSuffix
-                [label]="'isp.notice.deliveryChannel' | transloco"
-                [text]="'isp.notice.recordDelivery.channelHelp' | transloco"
-              />
-              <mat-error>{{ 'isp.notice.recordDelivery.channelError' | transloco }}</mat-error>
-            </mat-form-field>
+            <mns-search-select-field
+              class="span-1"
+              data-field-key="channel"
+              [label]="'isp.notice.deliveryChannel' | transloco"
+              aria-required="true"
+              [options]="channels"
+              [translateOptions]="true"
+              [value]="channel()"
+              [invalid]="channelInvalid()"
+              [errorMessage]="'isp.notice.recordDelivery.channelError' | transloco"
+              [help]="'isp.notice.recordDelivery.channelHelp' | transloco"
+              [placeholder]="'Search' | transloco"
+              [emptyLabel]="'No records found.' | transloco"
+              (valueChange)="setChannel($event)"
+            />
 
             <mat-form-field appearance="outline" class="span-1">
               <mat-label>{{ 'isp.notice.deliveredAt' | transloco }}</mat-label>
@@ -246,8 +240,8 @@ export class NoticeDeliveryDialogComponent {
       this.serverInvalid().has('deliveredAt'),
   );
 
-  setChannel(value: string): void {
-    this.channel.set(value);
+  setChannel(value: unknown): void {
+    this.channel.set(String(value ?? ''));
     this.clearServerInvalid('channel');
   }
 

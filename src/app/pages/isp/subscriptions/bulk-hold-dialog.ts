@@ -16,7 +16,10 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiService } from '../../../services/api.service';
 import { SnackbarService } from '../../../services/snackbar.service';
 import { ConfigurableCrudRecord } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
-import { GlobalTableComponent, defineGlobalTable } from '../../../shared/crud/configurable-crud/global-table';
+import {
+  GlobalTableComponent,
+  defineGlobalTable,
+} from '../../../shared/crud/configurable-crud/global-table';
 import { openCrudComponentDialog } from '../../../shared/dialog/crud-dialog.util';
 import { bindDialogClosed } from '../../../shared/dialog/dialog-events.util';
 import { FieldHelpComponent } from '../../../shared/forms/field-help';
@@ -50,7 +53,13 @@ const SAMPLE_TABLE = defineGlobalTable({
   uuidField: 'SubscriptionUUID',
   emptyLabel: 'isp.holdBatch.sampleEmpty',
   columns: [
-    { id: 'id', label: 'Subscription', field: 'IsbID', kind: 'identity', uuidField: 'SubscriptionUUID' },
+    {
+      id: 'id',
+      label: 'Subscription',
+      field: 'IsbID',
+      kind: 'identity',
+      uuidField: 'SubscriptionUUID',
+    },
     { id: 'customer', label: 'Customer', field: 'CustomerName', translateValue: false },
   ],
 });
@@ -82,17 +91,16 @@ const SAMPLE_TABLE = defineGlobalTable({
         <div>
           <h2>
             {{
-              (isBlock
-                ? 'isp.holdBatch.bulkBlockTitle'
-                : 'isp.holdBatch.bulkReleaseTitle') | transloco
+              (isBlock ? 'isp.holdBatch.bulkBlockTitle' : 'isp.holdBatch.bulkReleaseTitle')
+                | transloco
             }}
           </h2>
           <p>
             {{
               (isBlock
                 ? 'isp.holdBatch.bulkBlockDescription'
-                : 'isp.holdBatch.bulkReleaseDescription')
-                | transloco: { count: data.subscriptionUUIDs.length }
+                : 'isp.holdBatch.bulkReleaseDescription'
+              ) | transloco: { count: data.subscriptionUUIDs.length }
             }}
           </p>
         </div>
@@ -160,7 +168,8 @@ const SAMPLE_TABLE = defineGlobalTable({
                   [text]="
                     (reason() === 'billing'
                       ? 'isp.hold.billingNoticeRuleHelp'
-                      : 'isp.hold.startsAtHelp') | transloco
+                      : 'isp.hold.startsAtHelp'
+                    ) | transloco
                   "
                 />
               </mat-form-field>
@@ -182,7 +191,8 @@ const SAMPLE_TABLE = defineGlobalTable({
                   [text]="
                     (endsAtRequired()
                       ? 'isp.hold.endsAtCustomerRequestHelp'
-                      : 'isp.hold.endsAtHelp') | transloco
+                      : 'isp.hold.endsAtHelp'
+                    ) | transloco
                   "
                 />
                 <mat-error>{{ 'isp.holdBatch.fieldRequired' | transloco }}</mat-error>
@@ -205,9 +215,7 @@ const SAMPLE_TABLE = defineGlobalTable({
               <mns-field-help
                 matIconSuffix
                 [label]="(isBlock ? 'isp.hold.note' : 'isp.hold.releaseNote') | transloco"
-                [text]="
-                  (isBlock ? 'isp.hold.noteHelp' : 'isp.hold.releaseNoteHelp') | transloco
-                "
+                [text]="(isBlock ? 'isp.hold.noteHelp' : 'isp.hold.releaseNoteHelp') | transloco"
               />
               <mat-error>{{ 'isp.holdBatch.fieldRequired' | transloco }}</mat-error>
             </mat-form-field>
