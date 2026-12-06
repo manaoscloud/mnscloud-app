@@ -886,6 +886,20 @@ export const routes: Routes = [
                 data: { scope: 'tenant', breadcrumb: 'network.devices' },
               },
               {
+                path: 'network/vlan-pools',
+                loadComponent: () =>
+                  import('./pages/network/vlan-pools/vlan-pools').then(
+                    (m) => m.NetworkVlanPoolsPage,
+                  ),
+                title: 'Network',
+                canActivate: [permissionGuard],
+                data: {
+                  scope: 'tenant',
+                  breadcrumb: 'network.vlan-pools',
+                  permission: 'tenant.network.vlans.read',
+                },
+              },
+              {
                 path: 'network/connectors',
                 loadComponent: loadNetworkConnectorPage,
                 title: 'Network',
@@ -2025,6 +2039,34 @@ export const routes: Routes = [
                     (m) => m.IspSubscriptionsPage,
                   ),
                 title: 'ISP • Subscriptions | mnscloud',
+              },
+              {
+                path: 'isp/access-services',
+                loadComponent: () =>
+                  import('./pages/isp/access-services/access-services').then(
+                    (m) => m.IspAccessServicesPage,
+                  ),
+                title: 'ISP • Access services | mnscloud',
+                canActivate: [permissionGuard],
+                data: { permission: 'tenant.isp.access.read' },
+              },
+              {
+                path: 'isp/access-onus',
+                loadComponent: () =>
+                  import('./pages/isp/access-onus/access-onus').then((m) => m.IspAccessOnusPage),
+                title: 'ISP • Unconfigured ONUs | mnscloud',
+                canActivate: [permissionGuard],
+                data: { permission: 'tenant.isp.access.read' },
+              },
+              {
+                path: 'isp/access-profiles',
+                loadComponent: () =>
+                  import('./pages/isp/access-profiles/access-profiles').then(
+                    (m) => m.IspAccessProfilesPage,
+                  ),
+                title: 'ISP • Access profiles | mnscloud',
+                canActivate: [permissionGuard],
+                data: { permission: 'tenant.isp.access.read' },
               },
               {
                 path: 'isp/settings',

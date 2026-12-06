@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "6b31481ea49f",
+  "version": "5be2aa7670fe",
   "language": "pt-BR",
   "entries": [
     {
@@ -5569,6 +5569,101 @@
       ]
     },
     {
+      "route": "/isp/access-onus",
+      "menuPath": "ISP › ONUs pendentes",
+      "scope": "tenant",
+      "title": "Autorizar ONU",
+      "description": "Ligue esta ONU a uma assinatura e a um perfil de acesso. A OLT é configurada em segundo plano.",
+      "fields": [
+        {
+          "label": "Serial",
+          "help": ""
+        },
+        {
+          "label": "PON",
+          "help": ""
+        },
+        {
+          "label": "Assinatura",
+          "help": ""
+        },
+        {
+          "label": "Perfil de acesso",
+          "help": ""
+        },
+        {
+          "label": "ID da ONU",
+          "help": "Deixe vazio para usar o próximo ID livre na PON (0 a 255)."
+        }
+      ]
+    },
+    {
+      "route": "/isp/access-profiles",
+      "menuPath": "ISP › Perfis de acesso",
+      "scope": "tenant",
+      "title": "Perfis de acesso",
+      "description": "Como a ONU é configurada na OLT: fabricante, modo, perfis de linha e de serviço e a VLAN de cada assinante.",
+      "fields": [
+        {
+          "label": "Revisão",
+          "help": ""
+        },
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Fornecedor",
+          "help": ""
+        },
+        {
+          "label": "Modo",
+          "help": "Como a ONU entrega o serviço: bridge repassa a conexão ao roteador do cliente; roteador e roteador com Wi-Fi fazem a ONU rotear."
+        },
+        {
+          "label": "Perfil de linha",
+          "help": "Nome do perfil já criado na OLT: letras, números e . _ : - até 64 caracteres."
+        },
+        {
+          "label": "Perfil de serviço",
+          "help": "Nome do perfil já criado na OLT: letras, números e . _ : - até 64 caracteres."
+        },
+        {
+          "label": "Política de VLAN",
+          "help": "Faixa pega uma VLAN livre da faixa escolhida para cada assinante; fixa usa a mesma VLAN para todos."
+        },
+        {
+          "label": "Faixa de VLAN",
+          "help": ""
+        },
+        {
+          "label": "VLAN fixa",
+          "help": ""
+        },
+        {
+          "label": "Anotações",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/isp/access-services",
+      "menuPath": "ISP › Serviços de acesso",
+      "scope": "tenant",
+      "title": "Serviços de acesso",
+      "description": "",
+      "fields": [
+        {
+          "label": "Motivo",
+          "help": ""
+        }
+      ]
+    },
+    {
       "route": "/isp/accounts",
       "menuPath": "ISP › Contas",
       "scope": "tenant",
@@ -6285,6 +6380,51 @@
         {
           "label": "Telefone de suporte",
           "help": ""
+        },
+        {
+          "label": "Anotações",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/network/vlan-pools",
+      "menuPath": "Rede › Faixas de VLAN",
+      "scope": "tenant",
+      "title": "Faixas de VLAN",
+      "description": "Faixas de VLAN reservadas em um equipamento para assinantes, serviços ou parceiros, usadas para colocar cada acesso na sua própria VLAN.",
+      "fields": [
+        {
+          "label": "Revisão",
+          "help": ""
+        },
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Dispositivo",
+          "help": ""
+        },
+        {
+          "label": "Finalidade",
+          "help": ""
+        },
+        {
+          "label": "Primeira VLAN",
+          "help": "VLANs de 1 a 4094. A primeira VLAN não pode ser maior que a última."
+        },
+        {
+          "label": "Última VLAN",
+          "help": ""
+        },
+        {
+          "label": "VLAN externa",
+          "help": "VLAN externa (S-VLAN) da faixa quando a rede usa dupla marcação; deixe vazio nos demais casos."
         },
         {
           "label": "Anotações",
