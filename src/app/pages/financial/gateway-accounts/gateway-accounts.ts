@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudColumn,
+  ConfigurableCrudFilterAction,
   ConfigurableCrudOption,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
@@ -14,6 +15,10 @@ import {
   MNSCLOUD_PAY,
   paymentGatewayConfig,
 } from './gateway-accounts-crud';
+import {
+  extractGatewayApiErrorMessage,
+  openGatewayMethodRoutesDialog,
+} from './method-routes-dialog';
 import { readPemFileInput } from '../../../shared/crud/configurable-crud/pem-file-input';
 
 @Component({
@@ -154,6 +159,23 @@ export class FinancialPaymentGatewayPage extends ConfigurableCrudPageBase<Config
       this.snack.error(this.t(this.errorMessage(error)));
     }
     this.itemsResource.reload();
+  }
+
+  protected override saveRequestOptions(): { idempotencyKey?: string; silent?: boolean } {
+    return { silent: true };
+  }
+
+  protected override errorMessage(error: unknown): string {
+    return extractGatewayApiErrorMessage(error) ?? super.errorMessage(error);
+  }
+
+  override async handleFilterAction(action: ConfigurableCrudFilterAction): Promise<void> {
+    if (action.key !== 'method-routes') return;
+    const providerLabels: Record<string, string> = {};
+    for (const option of this.gatewayOptions()) {
+      providerLabels[String(option.value)] = option.label;
+    }
+    await openGatewayMethodRoutesDialog(this.dialog, { providerLabels });
   }
 
   override async handleRowAction(

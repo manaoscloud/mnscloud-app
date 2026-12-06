@@ -430,6 +430,14 @@ export const paymentGatewayConfig = defineCrud({
     { id: 'default', label: 'Default for boletos', field: 'FgaIsDefault', kind: 'boolean' },
     { id: 'status', label: 'Status', field: 'FgaIsActive', kind: 'status' },
   ],
+  filterActions: [
+    {
+      key: 'method-routes',
+      label: 'Gateway per payment method',
+      icon: 'alt_route',
+      tooltip: 'Choose which gateway account issues charges for each payment method.',
+    },
+  ],
   rowActions: [
     { key: 'validate', label: 'Validate connection', icon: 'verified' },
     { key: 'webhook', label: 'Register webhook', icon: 'webhook', visible: hasWebhook },

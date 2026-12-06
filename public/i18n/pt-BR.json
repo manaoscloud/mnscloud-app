@@ -17268,5 +17268,16 @@
   "Current exceptions": "Exceções atuais",
   "No tenant exceptions.": "Nenhuma exceção de tenant.",
   "Tenant access updated.": "Acesso do tenant atualizado.",
-  "Request failed.": "A requisição falhou."
+  "Request failed.": "A requisição falhou.",
+  "Gateway per payment method": "Gateway por forma de pagamento",
+  "Choose which gateway account issues charges for each payment method.": "Escolha qual conta de gateway emite cobranças para cada forma de pagamento.",
+  "Default account ({{name}})": "Conta padrão ({{name}})",
+  "Default account (none configured)": "Conta padrão (nenhuma configurada)",
+  "{{name}} (Inactive)": "{{name}} (Inativa)",
+  "The account routed for {{method}} ({{name}}) is inactive. Choose an active account or the default account.": "A conta roteada para {{method}} ({{name}}) está inativa. Escolha uma conta ativa ou a conta padrão.",
+  "Payment method routing saved.": "Roteamento por forma de pagamento salvo.",
+  "Failed to load payment method routing.": "Falha ao carregar o roteamento por forma de pagamento.",
+  "Failed to save payment method routing.": "Falha ao salvar o roteamento por forma de pagamento.",
+  "Cannot change provider or environment while this gateway account has open charges.": "Não é possível alterar o provedor ou o ambiente enquanto esta conta de gateway tiver cobranças em aberto.",
+  "You appear to be offline. Some actions may not be saved.": "Você parece estar sem conexão. Algumas ações podem não ser salvas."
 }
