@@ -115,6 +115,13 @@ const SAMPLE_TABLE = defineGlobalTable({
                   <mat-option [value]="option.value">{{ option.label | transloco }}</mat-option>
                 }
               </mat-select>
+              @if (isBlock && reason() === 'billing') {
+                <mns-field-help
+                  matIconSuffix
+                  [label]="'Reason' | transloco"
+                  [text]="'isp.hold.billingNoticeRuleHelp' | transloco"
+                />
+              }
               <mat-error>{{ 'isp.holdBatch.fieldRequired' | transloco }}</mat-error>
             </mat-form-field>
 
@@ -150,7 +157,11 @@ const SAMPLE_TABLE = defineGlobalTable({
                 <mns-field-help
                   matIconSuffix
                   [label]="'Starts at' | transloco"
-                  [text]="'isp.hold.startsAtHelp' | transloco"
+                  [text]="
+                    (reason() === 'billing'
+                      ? 'isp.hold.billingNoticeRuleHelp'
+                      : 'isp.hold.startsAtHelp') | transloco
+                  "
                 />
               </mat-form-field>
 

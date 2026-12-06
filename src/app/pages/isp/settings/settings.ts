@@ -56,6 +56,11 @@ export function validReduceAfterDays(value: string): boolean {
   return !value.trim() || inRange(value, 1, 365);
 }
 
+/** Whole number of days from 15 to 60 (legal minimum is 15 days from notice delivery). */
+export function validBillingNoticeDays(value: string): boolean {
+  return inRange(value, 15, 60);
+}
+
 function readSettings(item: Record<string, unknown>): IspSettingsForm {
   return {
     revision: item['IstRevision'] === undefined ? null : Number(item['IstRevision']),
@@ -200,7 +205,7 @@ function policyChanged(current: IspSettingsForm, base: IspSettingsForm): boolean
           <input
             matInput
             type="number"
-            min="0"
+            min="15"
             max="60"
             data-field-key="billingNoticeDays"
             [value]="form().billingNoticeDays"
@@ -273,7 +278,7 @@ export class IspSettingsPage {
     reduceAfterDays: () => validReduceAfterDays(this.state().reduceAfterDays),
     trustUnlockDays: () => inRange(this.state().trustUnlockDays, 1, 7),
     trustUnlockMax30: () => inRange(this.state().trustUnlockMax30, 0, 30),
-    billingNoticeDays: () => inRange(this.state().billingNoticeDays, 0, 60),
+    billingNoticeDays: () => validBillingNoticeDays(this.state().billingNoticeDays),
     customerSuspendMaxDays: () => inRange(this.state().customerSuspendMaxDays, 1, 120),
   });
 

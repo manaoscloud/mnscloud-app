@@ -63,6 +63,7 @@ const EVENT_KINDS = [
   { value: 'hold_created', label: 'isp.hold.event.created' },
   { value: 'hold_started', label: 'isp.hold.event.started' },
   { value: 'hold_released', label: 'isp.hold.event.released' },
+  { value: 'billing_notice_delivered', label: 'isp.notice.event.delivered' },
   { value: 'ip_assigned', label: 'IP assigned' },
   { value: 'ip_released', label: 'IP released' },
   { value: 'projection_error', label: 'Network update failed' },
@@ -237,6 +238,7 @@ interface SubscriptionsConfigDeps {
 function subscriptionsConfig(deps: SubscriptionsConfigDeps) {
   const canUnblock = () => deps.can('tenant.isp.subscriptions.unblock');
   const canBulkBlock = () => deps.can('tenant.isp.subscriptions.bulk-block');
+  const canRecordNoticeDelivery = () => deps.can('tenant.isp.subscriptions.notice-evidence');
   return defineCrud({
     endpoint: 'isp/subscriptions',
     uuidField: 'IsbUUID',
@@ -533,7 +535,7 @@ function subscriptionsConfig(deps: SubscriptionsConfigDeps) {
     relatedCollections: [
       ipAssignments,
       subscriptionHoldsCollection(canUnblock, deps.openBatch),
-      subscriptionNoticesCollection(),
+      subscriptionNoticesCollection(canRecordNoticeDelivery, deps.formatDateTime),
       subscriptionTrustUnlocksCollection(),
       events,
     ],
