@@ -308,12 +308,21 @@ export class ApiService {
     );
   }
 
-  async getBlob(endpoint: string): Promise<Blob> {
+  async getBlob(
+    endpoint: string,
+    options?: { silent?: boolean; handledErrors?: boolean },
+  ): Promise<Blob> {
     this.assertEnvironment(endpoint);
+    const context = options?.silent
+      ? silentErrorsContext()
+      : options?.handledErrors
+        ? handledErrorsContext()
+        : undefined;
     return await firstValueFrom(
       this.http.get(this.url(endpoint), {
         headers: this.getHeaders(endpoint),
         responseType: 'blob',
+        ...(context ? { context } : {}),
         withCredentials: true,
       }),
     );
