@@ -694,8 +694,12 @@
                     }
                     <div class="mns-composer-row">
                       @if (replyKind() === 'text' && !isWindowClosed()) {
+                        <label for="inbox-file-input" class="cdk-visually-hidden">{{
+                          'conversations.attach' | transloco
+                        }}</label>
                         <input
                           #filePicker
+                          id="inbox-file-input"
                           type="file"
                           hidden
                           data-testid="inbox-file-input"

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { Component } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -9,7 +9,6 @@ import { CyberSecurityFileProtectionPoliciesPage } from './file-protection-polic
 @Component({
   selector: 'app-cyber-security-file-protection',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatCardModule,
     MatTabsModule,

@@ -14,7 +14,7 @@ import {
 import { Router } from '@angular/router';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom, tap } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -1185,10 +1185,7 @@ export class ConversationsInboxPage {
   }
 
   /** Message kind from the upload response (`media.kind`, else the server content type). */
-  mediaKindOfUpload(
-    media: MessageMedia,
-    file: File,
-  ): 'image' | 'audio' | 'video' | 'document' {
+  mediaKindOfUpload(media: MessageMedia, file: File): 'image' | 'audio' | 'video' | 'document' {
     const declared = String((media as { kind?: unknown }).kind ?? '').toLowerCase();
     if (['image', 'audio', 'video', 'document'].includes(declared)) {
       return declared as 'image' | 'audio' | 'video' | 'document';
@@ -1218,24 +1215,23 @@ export class ConversationsInboxPage {
     try {
       const form = new FormData();
       form.append('file', att.file, att.file.name);
-      const media = await new Promise<MessageMedia>((resolve, reject) => {
+      const uploaded = await firstValueFrom(
         this.api
           .postFormWithProgress<{ data: { media: MessageMedia } }>(
             `conversations/${sel.CnvUUID}/attachments`,
             form,
             { handledErrors: true },
           )
-          .subscribe({
-            next: (state) => {
+          .pipe(
+            tap((state) =>
               this.attachment.update((a) =>
                 a ? { ...a, progress: Number(state.percent ?? 0) } : a,
-              );
-              const found = state.response?.data?.media;
-              if (found) resolve(found);
-            },
-            error: reject,
-          });
-      });
+              ),
+            ),
+            filter((state) => !!state.response?.data?.media),
+          ),
+      );
+      const media = uploaded.response!.data.media;
       const kind = this.mediaKindOfUpload(media, att.file);
       await this.api.post(
         `conversations/${sel.CnvUUID}/messages`,
