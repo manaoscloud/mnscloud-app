@@ -1,14 +1,18 @@
 import { IspAccountSelectorComponent } from '../../../shared/isp/isp-account-selector';
 import { injectIspAccountApi } from '../../../shared/isp/isp-account-context';
-import { Component, ViewEncapsulation, inject, resource } from '@angular/core';
+import { Component, ViewEncapsulation, computed, effect, resource, signal } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { apiErrorFields } from '../../../services/api-error-fields';
 import { FieldHelpComponent } from '../../../shared/forms/field-help';
 import { FieldInvalidDirective } from '../../../shared/forms/field-invalid.directive';
+import { FieldRules } from '../../../shared/forms/field-validation';
 import { MnsSearchSelectFieldComponent } from '../../../shared/forms/mns-search-select-field/mns-search-select-field';
-import { injectSettingsForm } from '../../../shared/pages/settings-form';
+import { injectRevealInvalidFields } from '../../../shared/forms/reveal-invalid-fields';
+import { settingsErrorMessage } from '../../../shared/pages/settings-form';
 import { SettingsPageComponent } from '../../../shared/pages/settings-page';
 
 type IspSettingsForm = {
@@ -17,10 +21,30 @@ type IspSettingsForm = {
   trustUnlockDays: string;
   trustUnlockMax30: string;
   blockProfileUUID: string;
+  billingNoticeDays: string;
+  customerSuspendMaxDays: string;
+  portalSuspendEnabled: '0' | '1';
 };
-type FieldKey = 'reduceAfterDays' | 'trustUnlockDays' | 'trustUnlockMax30';
+type FieldKey =
+  | 'reduceAfterDays'
+  | 'trustUnlockDays'
+  | 'trustUnlockMax30'
+  | 'billingNoticeDays'
+  | 'customerSuspendMaxDays';
 
 const ENDPOINT = 'isp/settings';
+const POLICY_ENDPOINT = 'isp/settings/policy';
+
+const INITIAL_FORM: IspSettingsForm = {
+  revision: null,
+  reduceAfterDays: '',
+  trustUnlockDays: '3',
+  trustUnlockMax30: '1',
+  blockProfileUUID: '',
+  billingNoticeDays: '15',
+  customerSuspendMaxDays: '120',
+  portalSuspendEnabled: '0',
+};
 
 const inRange = (value: string, min: number, max: number) => {
   const number = Number(value);
@@ -32,9 +56,40 @@ export function validReduceAfterDays(value: string): boolean {
   return !value.trim() || inRange(value, 1, 365);
 }
 
+function readSettings(item: Record<string, unknown>): IspSettingsForm {
+  return {
+    revision: item['IstRevision'] === undefined ? null : Number(item['IstRevision']),
+    reduceAfterDays: String(item['IstReduceAfterDays'] ?? ''),
+    trustUnlockDays: String(item['IstTrustUnlockDays'] ?? '3'),
+    trustUnlockMax30: String(item['IstTrustUnlockMax30'] ?? '1'),
+    blockProfileUUID: String(item['IstBlockAuthenticationProfileAapUUID'] ?? ''),
+    billingNoticeDays: String(item['IstBillingNoticeDays'] ?? '15'),
+    customerSuspendMaxDays: String(item['IstCustomerSuspendMaxDays'] ?? '120'),
+    portalSuspendEnabled: Number(item['IstPortalSuspendEnabled'] ?? 0) === 1 ? '1' : '0',
+  };
+}
+
+function dunningChanged(current: IspSettingsForm, base: IspSettingsForm): boolean {
+  return (
+    current.reduceAfterDays !== base.reduceAfterDays ||
+    current.trustUnlockDays !== base.trustUnlockDays ||
+    current.trustUnlockMax30 !== base.trustUnlockMax30 ||
+    current.blockProfileUUID !== base.blockProfileUUID
+  );
+}
+
+function policyChanged(current: IspSettingsForm, base: IspSettingsForm): boolean {
+  return (
+    current.billingNoticeDays !== base.billingNoticeDays ||
+    current.customerSuspendMaxDays !== base.customerSuspendMaxDays ||
+    current.portalSuspendEnabled !== base.portalSuspendEnabled
+  );
+}
+
 /**
- * ISP › Settings: dunning policy of the subscriptions of the tenant (reduction stage, block
- * profile and trust unlock limits). One record per tenant, created by the first read.
+ * ISP › Settings: dunning and hold policy of the subscriptions of the tenant (reduction stage,
+ * block profile, trust unlock limits, billing notice waiting period and customer portal temporary
+ * suspension). One record per tenant/account, created by the first read.
  */
 @Component({
   selector: 'app-isp-settings',
@@ -47,13 +102,16 @@ export function validReduceAfterDays(value: string): boolean {
     FieldInvalidDirective,
     MatFormFieldModule,
     MatInputModule,
+    MatSelectModule,
     TranslocoPipe,
   ],
   template: `
     <mns-isp-account-selector />
     <mns-settings-page
       [title]="'Parameters'"
-      [description]="'Delinquency policy of your subscriptions: reduction stage, block profile and trust unlock.'"
+      [description]="
+        'Delinquency policy of your subscriptions: reduction stage, block profile and trust unlock.'
+      "
       [loading]="loading()"
       [saving]="saving()"
       [dirty]="hasChanges()"
@@ -136,6 +194,63 @@ export function validReduceAfterDays(value: string): boolean {
           />
           <mat-error>{{ 'Enter a number between 0 and 30.' | transloco }}</mat-error>
         </mat-form-field>
+
+        <mat-form-field appearance="outline" class="span-1">
+          <mat-label>{{ 'isp.settings.billingNoticeDays' | transloco }}</mat-label>
+          <input
+            matInput
+            type="number"
+            min="0"
+            max="60"
+            data-field-key="billingNoticeDays"
+            [value]="form().billingNoticeDays"
+            [mnsInvalid]="invalid('billingNoticeDays')"
+            (input)="update({ billingNoticeDays: value($event) })"
+          />
+          <mns-field-help
+            matIconSuffix
+            [label]="'isp.settings.billingNoticeDays' | transloco"
+            [text]="'isp.settings.billingNoticeDaysHelp' | transloco"
+          />
+          <mat-error>{{ 'isp.settings.billingNoticeDaysError' | transloco }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="span-1">
+          <mat-label>{{ 'isp.settings.customerSuspendMaxDays' | transloco }}</mat-label>
+          <input
+            matInput
+            type="number"
+            min="1"
+            max="120"
+            data-field-key="customerSuspendMaxDays"
+            [value]="form().customerSuspendMaxDays"
+            [mnsInvalid]="invalid('customerSuspendMaxDays')"
+            (input)="update({ customerSuspendMaxDays: value($event) })"
+          />
+          <mns-field-help
+            matIconSuffix
+            [label]="'isp.settings.customerSuspendMaxDays' | transloco"
+            [text]="'isp.settings.customerSuspendMaxDaysHelp' | transloco"
+          />
+          <mat-error>{{ 'isp.settings.customerSuspendMaxDaysError' | transloco }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="span-1">
+          <mat-label>{{ 'isp.settings.portalSuspendEnabled' | transloco }}</mat-label>
+          <mat-select
+            data-field-key="portalSuspendEnabled"
+            [value]="form().portalSuspendEnabled"
+            (selectionChange)="update({ portalSuspendEnabled: $event.value })"
+          >
+            <mat-option value="1">{{ 'Yes' | transloco }}</mat-option>
+            <mat-option value="0">{{ 'No' | transloco }}</mat-option>
+          </mat-select>
+          <mns-field-help
+            matIconSuffix
+            [label]="'isp.settings.portalSuspendEnabled' | transloco"
+            [text]="'isp.settings.portalSuspendEnabledHelp' | transloco"
+          />
+        </mat-form-field>
       </form>
     </mns-settings-page>
   `,
@@ -143,36 +258,29 @@ export function validReduceAfterDays(value: string): boolean {
   host: { class: 'app-fade-in-host' },
 })
 export class IspSettingsPage {
-  private readonly api = injectIspAccountApi('isp/settings');
-  private readonly settings = injectSettingsForm<IspSettingsForm, FieldKey>({
-    endpoint: ENDPOINT,
-    requestApi: this.api,
-    initial: {
-      revision: null,
-      reduceAfterDays: '',
-      trustUnlockDays: '3',
-      trustUnlockMax30: '1',
-      blockProfileUUID: '',
-    },
-    read: (item) => ({
-      revision: item['IstRevision'] === undefined ? null : Number(item['IstRevision']),
-      reduceAfterDays: String(item['IstReduceAfterDays'] ?? ''),
-      trustUnlockDays: String(item['IstTrustUnlockDays'] ?? '3'),
-      trustUnlockMax30: String(item['IstTrustUnlockMax30'] ?? '1'),
-      blockProfileUUID: String(item['IstBlockAuthenticationProfileAapUUID'] ?? ''),
-    }),
-    payload: (form) => ({
-      revision: form.revision,
-      reduceAfterDays: form.reduceAfterDays.trim() ? Number(form.reduceAfterDays) : null,
-      trustUnlockDays: Number(form.trustUnlockDays),
-      trustUnlockMax30: Number(form.trustUnlockMax30),
-      blockAuthenticationProfileUUID: form.blockProfileUUID || null,
-    }),
-    rules: (form) => ({
-      reduceAfterDays: () => validReduceAfterDays(form().reduceAfterDays),
-      trustUnlockDays: () => inRange(form().trustUnlockDays, 1, 7),
-      trustUnlockMax30: () => inRange(form().trustUnlockMax30, 0, 30),
-    }),
+  private readonly api = injectIspAccountApi(ENDPOINT);
+  private readonly revealInvalid = injectRevealInvalidFields();
+
+  private readonly state = signal<IspSettingsForm>({ ...INITIAL_FORM });
+  private readonly baseline = signal<IspSettingsForm>({ ...INITIAL_FORM });
+  private readonly lastItem = signal<Record<string, unknown>>({});
+  private readonly savingState = signal(false);
+  private readonly feedbackState = signal<string | null>(null);
+  private readonly successState = signal<string | null>(null);
+  private readonly serverInvalid = signal<ReadonlySet<string>>(new Set());
+
+  private readonly rules = new FieldRules<FieldKey>({
+    reduceAfterDays: () => validReduceAfterDays(this.state().reduceAfterDays),
+    trustUnlockDays: () => inRange(this.state().trustUnlockDays, 1, 7),
+    trustUnlockMax30: () => inRange(this.state().trustUnlockMax30, 0, 30),
+    billingNoticeDays: () => inRange(this.state().billingNoticeDays, 0, 60),
+    customerSuspendMaxDays: () => inRange(this.state().customerSuspendMaxDays, 1, 120),
+  });
+
+  private readonly parameters = resource({
+    loader: async () =>
+      (await this.api.get<{ data?: { item?: Record<string, unknown> } }>(ENDPOINT))?.data?.item ??
+      {},
   });
 
   private readonly profiles = resource({
@@ -184,12 +292,34 @@ export class IspSettingsPage {
       )?.data?.items ?? [],
   });
 
-  readonly form = this.settings.form;
-  readonly loading = this.settings.loading;
-  readonly saving = this.settings.saving;
-  readonly feedback = this.settings.feedback;
-  readonly success = this.settings.success;
-  readonly hasChanges = this.settings.hasChanges;
+  readonly form = this.state.asReadonly();
+  readonly loading = computed(() => this.parameters.isLoading());
+  readonly saving = this.savingState.asReadonly();
+  readonly feedback = this.feedbackState.asReadonly();
+  readonly success = this.successState.asReadonly();
+  readonly hasChanges = computed(() => {
+    const current = this.state();
+    const base = this.baseline();
+    return dunningChanged(current, base) || policyChanged(current, base);
+  });
+
+  constructor() {
+    effect(() => {
+      if (this.parameters.hasValue()) this.apply(this.parameters.value());
+    });
+    effect(() => {
+      const error = this.parameters.error();
+      if (error) this.feedbackState.set(settingsErrorMessage(error, 'Failed to load parameters.'));
+    });
+  }
+
+  private apply(item: Record<string, unknown>): void {
+    this.lastItem.set(item);
+    const parsed = readSettings(item);
+    this.state.set(parsed);
+    this.baseline.set({ ...parsed });
+    this.serverInvalid.set(new Set());
+  }
 
   profileOptions() {
     return (this.profiles.value() ?? []).map((item) => ({
@@ -203,22 +333,99 @@ export class IspSettingsPage {
   }
 
   update(patch: Partial<IspSettingsForm>) {
-    this.settings.update(patch);
+    this.state.update((current) => ({ ...current, ...patch }));
+    const keys = Object.keys(patch);
+    if (keys.some((key) => this.serverInvalid().has(key))) {
+      this.serverInvalid.update((set) => new Set([...set].filter((key) => !keys.includes(key))));
+    }
   }
 
   invalid(key: FieldKey): boolean {
-    return this.settings.invalid(key);
+    return this.rules.invalid(key) || this.serverInvalid().has(key);
   }
 
   refresh() {
-    this.settings.refresh();
+    if (this.savingState()) return;
+    this.feedbackState.set(null);
+    this.successState.set(null);
+    this.parameters.reload();
   }
 
   cancel() {
-    this.settings.cancel();
+    this.state.set({ ...this.baseline() });
+    this.rules.reset();
+    this.serverInvalid.set(new Set());
+    this.feedbackState.set(null);
+    this.successState.set(null);
   }
 
-  save() {
-    return this.settings.save();
+  async save() {
+    if (this.savingState() || this.loading()) return;
+    this.feedbackState.set(null);
+    this.successState.set(null);
+    if (!this.rules.check()) return this.revealInvalid();
+
+    const current = this.state();
+    const base = this.baseline();
+    const saveDunning = dunningChanged(current, base);
+    const savePolicy = policyChanged(current, base);
+    if (!saveDunning && !savePolicy) return;
+
+    this.savingState.set(true);
+    let mergedItem: Record<string, unknown> = { ...this.lastItem() };
+    let revision = current.revision;
+    try {
+      if (saveDunning) {
+        const result = await this.api.put<{ data?: { item?: Record<string, unknown> } }>(ENDPOINT, {
+          revision,
+          reduceAfterDays: current.reduceAfterDays.trim() ? Number(current.reduceAfterDays) : null,
+          trustUnlockDays: Number(current.trustUnlockDays),
+          trustUnlockMax30: Number(current.trustUnlockMax30),
+          blockAuthenticationProfileUUID: current.blockProfileUUID || null,
+        });
+        const item = result?.data?.item ?? {};
+        mergedItem = { ...mergedItem, ...item };
+        if (mergedItem['IstRevision'] !== undefined) {
+          revision = Number(mergedItem['IstRevision']);
+        }
+        // Keep dunning fields and revision in sync even if the policy call below fails.
+        const synced = readSettings(mergedItem);
+        this.lastItem.set(mergedItem);
+        this.baseline.update((prev) => ({
+          ...prev,
+          revision: synced.revision,
+          reduceAfterDays: synced.reduceAfterDays,
+          trustUnlockDays: synced.trustUnlockDays,
+          trustUnlockMax30: synced.trustUnlockMax30,
+          blockProfileUUID: synced.blockProfileUUID,
+        }));
+        this.state.update((prev) => ({ ...prev, revision: synced.revision }));
+      }
+      if (savePolicy) {
+        const result = await this.api.put<{ data?: { item?: Record<string, unknown> } }>(
+          POLICY_ENDPOINT,
+          {
+            revision,
+            billingNoticeDays: Number(current.billingNoticeDays),
+            customerSuspendMaxDays: Number(current.customerSuspendMaxDays),
+            portalSuspendEnabled: current.portalSuspendEnabled === '1',
+          },
+        );
+        const item = result?.data?.item ?? {};
+        mergedItem = { ...mergedItem, ...item };
+      }
+      this.apply(mergedItem);
+      this.rules.reset();
+      this.successState.set('Parameters saved successfully.');
+    } catch (error) {
+      const fields = apiErrorFields(error);
+      if (fields.length) {
+        this.serverInvalid.set(new Set(fields));
+        this.revealInvalid();
+      }
+      this.feedbackState.set(settingsErrorMessage(error, 'Failed to save parameters.'));
+    } finally {
+      this.savingState.set(false);
+    }
   }
 }

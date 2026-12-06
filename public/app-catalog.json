@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "97bedfe89a07",
+  "version": "868be4c462dc",
   "language": "pt-BR",
   "entries": [
     {
@@ -5772,6 +5772,14 @@
           "help": ""
         }
       ]
+    },
+    {
+      "route": "/isp/hold-batches",
+      "menuPath": "ISP › Bloqueios em lote",
+      "scope": "tenant",
+      "title": "Bloqueios em lote",
+      "description": "Solicitações de bloqueio e liberação em lote com aprovação por um segundo usuário e acompanhamento item a item.",
+      "fields": []
     },
     {
       "route": "/isp/legal-records",
