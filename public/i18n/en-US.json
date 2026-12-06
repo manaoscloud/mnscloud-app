@@ -8808,6 +8808,8 @@
   "conversations.attachRemove": "Remove attachment",
   "conversations.attachTooLarge": "The file exceeds the 16 MB limit.",
   "conversations.mediaPending": "Downloading media…",
+  "conversations.mediaScanPending": "Checking antivirus…",
+  "conversations.mediaScanUnavailable": "The file could not be scanned",
   "conversations.mediaUnavailable": "Media unavailable",
   "conversations.storageUnavailable": "File storage is not available for this environment",
   "conversations.takeSuccess": "Conversation taken.",

@@ -1,5 +1,5 @@
 import { Injectable, Injector, inject, runInInjectionContext } from '@angular/core';
-import { HttpClient, HttpEventType, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpEventType, HttpHeaders } from '@angular/common/http';
 import { firstValueFrom, map, Observable, startWith } from 'rxjs';
 import { AuthService } from './auth.service';
 import { SnackbarService } from './snackbar.service';
@@ -308,12 +308,19 @@ export class ApiService {
     );
   }
 
-  async getBlob(endpoint: string): Promise<Blob> {
+  async getBlob(
+    endpoint: string,
+    options?: { silent?: boolean; handledErrors?: boolean },
+  ): Promise<Blob> {
     this.assertEnvironment(endpoint);
+    let context: HttpContext | undefined;
+    if (options?.silent) context = silentErrorsContext();
+    else if (options?.handledErrors) context = handledErrorsContext();
     return await firstValueFrom(
       this.http.get(this.url(endpoint), {
         headers: this.getHeaders(endpoint),
         responseType: 'blob',
+        ...(context ? { context } : {}),
         withCredentials: true,
       }),
     );
