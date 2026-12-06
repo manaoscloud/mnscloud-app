@@ -2041,6 +2041,16 @@ export const routes: Routes = [
                 title: 'ISP • Subscriptions | mnscloud',
               },
               {
+                path: 'isp/hold-batches',
+                loadComponent: () =>
+                  import('./pages/isp/hold-batches/hold-batches').then(
+                    (m) => m.IspHoldBatchesPage,
+                  ),
+                title: 'ISP • Bulk blocks | mnscloud',
+                canActivate: [permissionGuard],
+                data: { permission: 'tenant.isp.subscriptions.read' },
+              },
+              {
                 path: 'isp/access-services',
                 loadComponent: () =>
                   import('./pages/isp/access-services/access-services').then(

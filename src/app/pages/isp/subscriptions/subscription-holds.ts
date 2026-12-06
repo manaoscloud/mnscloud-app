@@ -38,6 +38,34 @@ export const HOLD_EFFECT_STATES = [
   { value: 'failed', label: 'isp.hold.effect.failed' },
 ] as const;
 
+export const NOTICE_KINDS = [
+  { value: 'billing_notice', label: 'isp.notice.kind.billing_notice' },
+  { value: 'hold_started', label: 'isp.notice.kind.hold_started' },
+  { value: 'hold_released', label: 'isp.notice.kind.hold_released' },
+  { value: 'suspension_requested', label: 'isp.notice.kind.suspension_requested' },
+] as const;
+
+export const NOTICE_EMAIL_STATES = [
+  { value: 'pending', label: 'isp.notice.emailState.pending' },
+  { value: 'sent', label: 'isp.notice.emailState.sent' },
+  { value: 'skipped', label: 'isp.notice.emailState.skipped' },
+  { value: 'failed', label: 'isp.notice.emailState.failed' },
+] as const;
+
+export const HOLD_BATCH_RESULT_CODES = [
+  'not_eligible',
+  'billing_notice_pending',
+  'no_billing_overdue',
+  'no_matching_hold',
+  'already_held',
+  'customer_suspension_window',
+] as const;
+
+const YES_NO_OPTIONS = [
+  { value: '1', label: 'Yes' },
+  { value: '0', label: 'No' },
+] as const;
+
 /** Chip palette of hold lifecycle states. */
 export function holdStateChipClass(value: unknown): string {
   switch (String(value ?? '')) {
@@ -60,6 +88,30 @@ export function holdEffectChipClass(value: unknown): string {
     default:
       return 'chip-skipped';
   }
+}
+
+/** Chip palette of subscriber notice e-mail delivery states. */
+export function noticeEmailChipClass(value: unknown): string {
+  switch (String(value ?? '')) {
+    case 'sent':
+      return 'chip-success';
+    case 'pending':
+      return 'chip-queued';
+    case 'failed':
+      return 'chip-failed';
+    default:
+      return 'chip-skipped';
+  }
+}
+
+/** Translates a bulk hold batch skip/result code into a localized description. */
+export function formatBatchResultCode(code: unknown, translate: (key: string) => string): string {
+  const normalized = String(code ?? '').trim();
+  if (!normalized) return '';
+  if ((HOLD_BATCH_RESULT_CODES as readonly string[]).includes(normalized)) {
+    return translate(`isp.holdBatch.resultCode.${normalized}`);
+  }
+  return normalized;
 }
 
 /** Browser `datetime-local` value serialized as UTC ISO-8601, or null when blank. */
@@ -88,12 +140,26 @@ export function formatHoldReasons(raw: unknown, translate: (key: string) => stri
   return labels.join(', ');
 }
 
-function firstText(row: ConfigurableCrudRecord, keys: readonly string[]): string {
+export function firstText(row: ConfigurableCrudRecord, keys: readonly string[]): string {
   for (const key of keys) {
     const value = String(row[key] ?? '').trim();
     if (value) return value;
   }
   return '';
+}
+
+/**
+ * Formats the trust-unlock actor column: uses the customer portal label only when
+ * `ItuActorUserUsrUUID` is null; otherwise returns `ActorName` (or `—` when empty).
+ */
+export function formatTrustUnlockActor(
+  row: ConfigurableCrudRecord,
+  translate: (key: string) => string,
+): string {
+  if (row['ItuActorUserUsrUUID'] === null) {
+    return translate('isp.trustUnlock.customerPortal');
+  }
+  return firstText(row, ['ActorName', 'ItuActorName', 'GrantedByName', 'CreatedByName']) || '—';
 }
 
 function releaseHoldForm(row: ConfigurableCrudRecord): ConfigurableCrudConfig {
@@ -163,9 +229,30 @@ export class IspSubscriptionHoldsCollection extends ConfigurableCrudEmbeddedColl
   }
 }
 
+/** Embedded notices table showing the e-mail delivery error on failed status chips. */
+@Component({
+  selector: 'mns-isp-subscription-notices',
+  standalone: true,
+  imports: CONFIGURABLE_CRUD_IMPORTS,
+  templateUrl: '../../../shared/crud/configurable-crud/configurable-crud-page.html',
+  styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
+})
+export class IspSubscriptionNoticesCollection extends ConfigurableCrudEmbeddedCollection {
+  override statusChipTooltip(
+    row: ConfigurableCrudRecord,
+    column: ConfigurableCrudColumn,
+  ): string {
+    if (column.id !== 'emailState' || String(row['IsnEmailState'] ?? '') !== 'failed') {
+      return super.statusChipTooltip(row, column);
+    }
+    return String(row['IsnEmailError'] ?? '').trim();
+  }
+}
+
 /** Related collection tab listing manual blocks (holds) of a subscription with release action. */
 export function subscriptionHoldsCollection(
   canUnblock: () => boolean,
+  openBatch: (batchUUID: string) => void,
 ): ConfigurableCrudRelatedCollection {
   return {
     key: 'holds',
@@ -206,6 +293,14 @@ export function subscriptionHoldsCollection(
         fields: [],
         columns: [
           {
+            id: 'protocol',
+            label: 'isp.hold.protocol',
+            field: 'Protocol',
+            value: (row) => firstText(row, ['Protocol', 'IshProtocol']),
+            copyable: true,
+            translateValue: false,
+          },
+          {
             id: 'reason',
             label: 'Reason',
             field: 'IshReason',
@@ -226,6 +321,18 @@ export function subscriptionHoldsCollection(
             kind: 'status',
             options: HOLD_STATES,
             chipClass: holdStateChipClass,
+          },
+          {
+            id: 'batch',
+            label: 'isp.hold.batch',
+            field: 'BatchUUID',
+            sortable: false,
+            rowAction: 'open-batch',
+            value: (row, translate) => {
+              const uuid = firstText(row, ['BatchUUID', 'IspHoldBatchIhbUUID']);
+              if (!uuid) return '-';
+              return firstText(row, ['BatchID', 'IhbID']) || translate('isp.hold.fromBatch');
+            },
           },
           {
             id: 'startsAt',
@@ -292,12 +399,177 @@ export function subscriptionHoldsCollection(
         ],
         rowActions: [
           {
+            key: 'open-batch',
+            label: 'isp.hold.openBatch',
+            icon: 'open_in_new',
+            visible: (row) => Boolean(firstText(row, ['BatchUUID', 'IspHoldBatchIhbUUID'])),
+            run: (row) => {
+              const uuid = firstText(row, ['BatchUUID', 'IspHoldBatchIhbUUID']);
+              if (uuid) openBatch(uuid);
+            },
+          },
+          {
             key: 'release',
             label: 'Release',
             icon: 'lock_open',
             visible: (row) =>
               canUnblock() && ['scheduled', 'active'].includes(String(row['IshState'] ?? '')),
             form: releaseHoldForm,
+          },
+        ],
+      }),
+  };
+}
+
+/** Related collection tab listing subscriber notices (billing notice, hold started/released, suspension). */
+export function subscriptionNoticesCollection(): ConfigurableCrudRelatedCollection {
+  return {
+    key: 'notices',
+    label: 'isp.notice.tab',
+    emptyLabel: 'isp.notice.empty',
+    uuidField: 'IsnUUID',
+    endpoint: (subscription) => `isp/subscriptions/${subscription}/notices`,
+    deleteEndpoint: () => '',
+    initialValues: {},
+    fields: [],
+    columns: [],
+    component: async () => IspSubscriptionNoticesCollection,
+    config: (subscription) =>
+      defineCrud({
+        endpoint: `isp/subscriptions/${subscription}/notices`,
+        uuidField: 'IsnUUID',
+        pageTitle: 'isp.notice.tab',
+        pageDescription: 'isp.notice.tabDescription',
+        emptyLabel: 'isp.notice.empty',
+        canCreate: false,
+        canEdit: false,
+        canDelete: false,
+        statusFilter: false,
+        searchEnabled: false,
+        serverSidePagination: true,
+        initialValues: {},
+        fields: [],
+        columns: [
+          {
+            id: 'kind',
+            label: 'isp.notice.kind',
+            field: 'IsnKind',
+            options: NOTICE_KINDS,
+          },
+          {
+            id: 'protocol',
+            label: 'isp.notice.protocol',
+            field: 'Protocol',
+            value: (row) => firstText(row, ['Protocol', 'IsnProtocol']),
+            copyable: true,
+            translateValue: false,
+          },
+          {
+            id: 'emailState',
+            label: 'isp.notice.emailState',
+            field: 'IsnEmailState',
+            kind: 'status',
+            options: NOTICE_EMAIL_STATES,
+            chipClass: noticeEmailChipClass,
+            icon: (row) =>
+              String(row['IsnEmailState'] ?? '') === 'failed' &&
+              String(row['IsnEmailError'] ?? '').trim()
+                ? 'error_outline'
+                : '',
+          },
+          {
+            id: 'sentAt',
+            label: 'isp.notice.sentAt',
+            field: 'IsnSentAt',
+            kind: 'datetime',
+          },
+          {
+            id: 'emailError',
+            label: 'isp.notice.emailError',
+            field: 'IsnEmailError',
+            translateValue: false,
+            optional: true,
+          },
+          {
+            id: 'createdAt',
+            label: 'Created at',
+            field: 'IsnDateCreated',
+            kind: 'datetime',
+            optional: true,
+          },
+        ],
+      }),
+  };
+}
+
+/** Related collection tab listing trust-unlock grants and N2 overrides of a subscription. */
+export function subscriptionTrustUnlocksCollection(): ConfigurableCrudRelatedCollection {
+  return {
+    key: 'trustUnlocks',
+    label: 'isp.trustUnlock.tab',
+    emptyLabel: 'isp.trustUnlock.empty',
+    uuidField: 'ItuUUID',
+    endpoint: (subscription) => `isp/subscriptions/${subscription}/trust-unlocks`,
+    deleteEndpoint: () => '',
+    initialValues: {},
+    fields: [],
+    columns: [],
+    config: (subscription) =>
+      defineCrud({
+        endpoint: `isp/subscriptions/${subscription}/trust-unlocks`,
+        uuidField: 'ItuUUID',
+        pageTitle: 'isp.trustUnlock.tab',
+        pageDescription: 'isp.trustUnlock.tabDescription',
+        emptyLabel: 'isp.trustUnlock.empty',
+        canCreate: false,
+        canEdit: false,
+        canDelete: false,
+        statusFilter: false,
+        searchEnabled: false,
+        serverSidePagination: true,
+        initialValues: {},
+        fields: [],
+        columns: [
+          {
+            id: 'startsAt',
+            label: 'Starts at',
+            field: 'ItuStartsAt',
+            kind: 'datetime',
+          },
+          {
+            id: 'endsAt',
+            label: 'Ends at',
+            field: 'ItuEndsAt',
+            kind: 'datetime',
+          },
+          {
+            id: 'grantedBy',
+            label: 'isp.trustUnlock.grantedBy',
+            field: 'ActorName',
+            value: formatTrustUnlockActor,
+            translateValue: false,
+          },
+          {
+            id: 'override',
+            label: 'isp.trustUnlock.overrideColumn',
+            field: 'ItuOverride',
+            kind: 'status',
+            options: YES_NO_OPTIONS,
+            value: (row, translate) =>
+              Number(row['ItuOverride'] ?? row['Override'] ?? 0) === 1
+                ? translate('Yes')
+                : translate('No'),
+            chipClass: (value, row) =>
+              Number(row['ItuOverride'] ?? row['Override'] ?? value ?? 0) === 1
+                ? 'chip-warning'
+                : 'chip-skipped',
+          },
+          {
+            id: 'reason',
+            label: 'isp.trustUnlock.reason',
+            field: 'ItuReason',
+            value: (row) => firstText(row, ['ItuReason', 'Reason']),
+            translateValue: false,
           },
         ],
       }),
