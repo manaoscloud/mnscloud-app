@@ -148,6 +148,20 @@ export function firstText(row: ConfigurableCrudRecord, keys: readonly string[]):
   return '';
 }
 
+/**
+ * Formats the trust-unlock actor column: uses the customer portal label only when
+ * `ItuActorUserUsrUUID` is null; otherwise returns `ActorName` (or `—` when empty).
+ */
+export function formatTrustUnlockActor(
+  row: ConfigurableCrudRecord,
+  translate: (key: string) => string,
+): string {
+  if (row['ItuActorUserUsrUUID'] === null) {
+    return translate('isp.trustUnlock.customerPortal');
+  }
+  return firstText(row, ['ActorName', 'ItuActorName', 'GrantedByName', 'CreatedByName']) || '—';
+}
+
 function releaseHoldForm(row: ConfigurableCrudRecord): ConfigurableCrudConfig {
   return defineCrud({
     endpoint: `isp/subscription-holds/${String(row['IshUUID'])}/release`,
@@ -531,10 +545,8 @@ export function subscriptionTrustUnlocksCollection(): ConfigurableCrudRelatedCol
           {
             id: 'grantedBy',
             label: 'isp.trustUnlock.grantedBy',
-            field: 'ItuActorName',
-            value: (row, translate) =>
-              firstText(row, ['ItuActorName', 'ActorName', 'GrantedByName', 'CreatedByName']) ||
-              translate('isp.trustUnlock.customerPortal'),
+            field: 'ActorName',
+            value: formatTrustUnlockActor,
             translateValue: false,
           },
           {

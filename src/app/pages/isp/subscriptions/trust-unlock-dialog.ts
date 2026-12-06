@@ -21,7 +21,26 @@ import { FieldInvalidDirective } from '../../../shared/forms/field-invalid.direc
 import { injectRevealInvalidFields } from '../../../shared/forms/reveal-invalid-fields';
 import { ReportProblemButtonComponent } from '../../../shared/support-report-dialog/report-problem-button';
 
-const OVERRIDE_REASON_MIN = 10;
+export const OVERRIDE_REASON_MIN = 10;
+
+export interface TrustUnlockPayload {
+  reason: string | null;
+  override?: true;
+}
+
+/** Returns true when N2 override is selected and the trimmed reason has fewer than 10 characters. */
+export function isTrustUnlockReasonInvalid(reason: string, override: boolean): boolean {
+  return override && reason.trim().length < OVERRIDE_REASON_MIN;
+}
+
+/** Builds the request payload for granting a trust unlock (including `override: true` when enabled). */
+export function buildTrustUnlockPayload(reason: string, override: boolean): TrustUnlockPayload {
+  const trimmed = reason.trim();
+  return {
+    reason: trimmed || null,
+    ...(override ? { override: true } : {}),
+  };
+}
 
 export interface TrustUnlockDialogData {
   subscriptionUUID: string;
@@ -159,7 +178,7 @@ export class TrustUnlockDialogComponent {
   readonly saving = signal(false);
 
   readonly reasonInvalid = computed(
-    () => this.submitted() && this.override() && this.reason().trim().length < OVERRIDE_REASON_MIN,
+    () => this.submitted() && isTrustUnlockReasonInvalid(this.reason(), this.override()),
   );
 
   toggleOverride(checked: boolean): void {
@@ -173,17 +192,16 @@ export class TrustUnlockDialogComponent {
   async submit(): Promise<void> {
     if (this.saving()) return;
     this.submitted.set(true);
-    if (this.override() && this.reason().trim().length < OVERRIDE_REASON_MIN) {
+    if (isTrustUnlockReasonInvalid(this.reason(), this.override())) {
       this.revealInvalid();
       return;
     }
     this.saving.set(true);
     try {
-      const trimmed = this.reason().trim();
-      await this.data.api.post(`isp/subscriptions/${this.data.subscriptionUUID}/trust-unlock`, {
-        reason: trimmed || null,
-        ...(this.override() ? { override: true } : {}),
-      });
+      await this.data.api.post(
+        `isp/subscriptions/${this.data.subscriptionUUID}/trust-unlock`,
+        buildTrustUnlockPayload(this.reason(), this.override()),
+      );
       this.snack.success(this.transloco.translate('isp.trustUnlock.savedMessage'));
       this.dialogRef.close(true);
     } catch {

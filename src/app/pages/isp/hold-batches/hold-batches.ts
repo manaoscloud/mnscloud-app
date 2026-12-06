@@ -22,15 +22,14 @@ import {
 const isPendingApproval = (row: ConfigurableCrudRecord): boolean =>
   String(row['IhbState'] ?? '') === 'pending_approval';
 
-interface HoldBatchesConfigDeps {
+export interface HoldBatchesConfigDeps {
   can: (permission: string) => boolean;
   currentUserUUID: () => string;
   openDetail: (row: ConfigurableCrudRecord) => Promise<void>;
 }
 
-function holdBatchesConfig(deps: HoldBatchesConfigDeps) {
+export function holdBatchesConfig(deps: HoldBatchesConfigDeps) {
   const canApprove = () => deps.can('tenant.isp.subscriptions.bulk-approve');
-  const canBulkBlock = () => deps.can('tenant.isp.subscriptions.bulk-block');
   const isOwnBatch = (row: ConfigurableCrudRecord): boolean => {
     const me = deps.currentUserUUID().trim().toLowerCase();
     const requester = String(row['IhbRequestedByUsrUUID'] ?? '').trim().toLowerCase();
@@ -187,7 +186,7 @@ function holdBatchesConfig(deps: HoldBatchesConfigDeps) {
         key: 'cancel',
         label: 'isp.holdBatch.cancel',
         icon: 'block',
-        visible: (row) => canBulkBlock() && isPendingApproval(row),
+        visible: (row) => isPendingApproval(row) && (isOwnBatch(row) || canApprove()),
         request: {
           method: 'post',
           endpoint: (row) => `isp/hold-batches/${String(row['IhbUUID'])}/cancel`,
