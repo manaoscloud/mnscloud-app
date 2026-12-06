@@ -5,6 +5,7 @@ import {
   ConfigurableCrudRowAction,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
+import { HOLD_LAYERS, HOLD_REASONS, localDateTimeToIso } from './subscription-holds';
 
 /** Local calendar date (the API compares it with the platform local day, never UTC). */
 const today = () => {
@@ -80,10 +81,14 @@ const planLookup = {
 };
 
 /**
- * Lifecycle actions of an ISP subscription (activate, change plan, suspend, resume, trust unlock,
- * cancel); each one confirms through its dialog or confirmation.
+ * Lifecycle actions of an ISP subscription (activate, change plan, block, suspend, resume, trust
+ * unlock, cancel); each one confirms through its dialog or confirmation.
  */
-export function subscriptionRowActions(canTrustUnlock: () => boolean): ConfigurableCrudRowAction[] {
+export function subscriptionRowActions(
+  can: (permission: string) => boolean,
+): ConfigurableCrudRowAction[] {
+  const canBlock = () => can('tenant.isp.subscriptions.block');
+  const canTrustUnlock = () => can('tenant.isp.subscriptions.trust-unlock');
   return [
     {
       key: 'activate',
@@ -150,6 +155,81 @@ export function subscriptionRowActions(canTrustUnlock: () => boolean): Configura
             },
           ],
           payload: (values) => ({ planUUID: values['planUUID'] }),
+        }),
+    },
+    {
+      key: 'block',
+      label: 'Block',
+      icon: 'lock',
+      visible: (row) => canBlock() && ['active', 'suspended'].includes(statusOf(row)),
+      form: (row) =>
+        actionForm(row, {
+          action: 'holds',
+          title: 'isp.hold.createTitle',
+          description: 'isp.hold.createDescription',
+          savedMessage: 'isp.hold.createdMessage',
+          withRevision: false,
+          initialValues: {
+            reason: '',
+            layer: 'access',
+            startsAt: '',
+            endsAt: '',
+            note: '',
+          },
+          fields: [
+            {
+              key: 'reason',
+              label: 'Reason',
+              type: 'select',
+              options: HOLD_REASONS,
+              required: true,
+              span: 1,
+            },
+            {
+              key: 'layer',
+              label: 'Layer',
+              type: 'select',
+              options: HOLD_LAYERS,
+              required: true,
+              span: 1,
+              help: 'isp.hold.layerHelp',
+            },
+            {
+              key: 'startsAt',
+              label: 'Starts at',
+              type: 'datetime',
+              span: 1,
+              help: 'isp.hold.startsAtHelp',
+            },
+            {
+              key: 'endsAt',
+              label: 'Ends at',
+              type: 'datetime',
+              span: 1,
+              help: 'isp.hold.endsAtHelp',
+            },
+            {
+              key: 'note',
+              label: 'isp.hold.note',
+              type: 'textarea',
+              span: 4,
+              rows: 4,
+              requiredWhen: ({ values }) => String(values['reason'] ?? '') === 'other',
+              help: 'isp.hold.noteHelp',
+            },
+          ],
+          payload: (values) => {
+            const note = String(values['note'] ?? '').trim();
+            const startsAt = localDateTimeToIso(values['startsAt']);
+            const endsAt = localDateTimeToIso(values['endsAt']);
+            return {
+              reason: values['reason'],
+              layer: values['layer'] || 'access',
+              ...(note ? { note } : {}),
+              ...(startsAt ? { startsAt } : {}),
+              ...(endsAt ? { endsAt } : {}),
+            };
+          },
         }),
     },
     confirmedAction('suspend', 'pause', ['active'], {
