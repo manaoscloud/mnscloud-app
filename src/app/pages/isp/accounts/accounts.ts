@@ -13,6 +13,8 @@ import {
   conventionalResaleAccountRowActions,
 } from '../../../shared/crud/configurable-crud/account-resale-actions';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
+import { ApiService } from '../../../services/api.service';
+import { ispAccountIdentityAction } from './identity-action';
 
 const accountFields = resaleAccountFields({
   statusField: 'IanStatus',
@@ -101,6 +103,12 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
       label: 'ispAccount.portalEnabled',
       kind: 'boolean',
     },
+    {
+      id: 'identity',
+      field: 'identityComplete',
+      label: 'ispAccount.identityComplete',
+      kind: 'boolean',
+    },
     { id: 'status', field: 'IanStatus', label: 'Status', kind: 'status' },
   ],
 });
@@ -116,6 +124,7 @@ export class IspAccountsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
   constructor() {
     const auth = inject(AuthService);
     const router = inject(Router);
+    const api = inject(ApiService);
     const can = (permission: string) =>
       hasEffectivePermission(auth.user()?.permissions ?? [], permission);
     const canManage = () => can('tenant.isp.accounts.all');
@@ -175,6 +184,10 @@ export class IspAccountsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
             });
           },
         },
+        ispAccountIdentityAction(
+          () => canManage() && can('tenant.isp.accounts.write'),
+          (workspaceUUID) => api.withRegistryWorkspace(workspaceUUID),
+        ),
         ...actions,
       ],
     });

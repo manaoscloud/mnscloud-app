@@ -2692,6 +2692,15 @@ reports also use that client. Network ISP-link forms explicitly select an accoun
 `requestApiForSave` captures a form-selected scope for one-shot mutations; `createMethod` supports
 PUT-only one-shot actions such as ISP portal publication. Defaults preserve existing POST forms.
 
+The customer-account row action `Identidade do provedor` (`identity-action.ts`) sends
+`PUT isp/accounts/{uuid}/identity` (`revision` string, `companyUUID`, `authenticationAccountUUID`,
+`anatelGrant`, `hqIbgeCode`). Its form captures `api.withRegistryWorkspace(account workspace)` as
+`requestApi`, so the issuer-company lookup (`registry/companies`) carries
+`X-Registry-Workspace-UUID`; the Authentication account select lists `authentication/accounts`
+filtered client-side to `AacKind='customer'` and the account's `RegCustomerRcuUUID`. There is no
+ensure endpoint, so the app has no "create Authentication account" button. The `Identidade completa`
+column shows the API field `identityComplete`; the API validates every rule.
+
 ## HR account request scope
 
 `hr/accounts` (RH › Revenda › Contas) manages one HR account per Registry workspace: the internal
