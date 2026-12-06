@@ -493,6 +493,15 @@
                       <mat-icon aria-hidden="true">warning</mat-icon>
                       <span>{{ 'conversations.fileInfected' | transloco }}</span>
                     </div>
+                  } @else if (mediaScanState(msg) === 'unavailable') {
+                    <div
+                      class="inbox-media-state is-scan-infected"
+                      data-scan-state="unavailable"
+                      role="status"
+                    >
+                      <mat-icon aria-hidden="true">warning</mat-icon>
+                      <span>{{ 'conversations.mediaScanUnavailable' | transloco }}</span>
+                    </div>
                   } @else {
                     @switch (mediaKind(msg)) {
                       @case ('image') {

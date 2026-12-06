@@ -8810,6 +8810,7 @@
   "conversations.attachTooLarge": "O arquivo excede o limite de 16 MB.",
   "conversations.mediaPending": "Baixando mídia…",
   "conversations.mediaScanPending": "Verificando antivírus…",
+  "conversations.mediaScanUnavailable": "Não foi possível verificar o arquivo",
   "conversations.mediaUnavailable": "Mídia indisponível",
   "conversations.storageUnavailable": "Armazenamento de arquivos não está disponível para este ambiente",
   "conversations.takeSuccess": "Atendimento assumido.",

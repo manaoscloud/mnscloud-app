@@ -758,6 +758,89 @@ describe('ConversationsInboxPage', () => {
       expect(page.attachment()).toBeNull();
     });
 
+    it('never sends media.scan back in the message body', async () => {
+      apiMock.postFormWithProgress = jasmine.createSpy('postFormWithProgress').and.returnValue(
+        of({
+          phase: 'completed',
+          percent: 100,
+          loadedBytes: 1,
+          totalBytes: 1,
+          speedBytesPerSecond: null,
+          remainingSeconds: null,
+          response: { data: { media: { ...media, scan: 'pending' } } },
+        }),
+      );
+      const page = createPage();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await page.selectConversation(page.conversations()[0]);
+      page.attachment.set({
+        file: new File(['abc'], 'foto.png', { type: 'image/png' }),
+        progress: 0,
+      });
+      await page.sendMessage();
+      const call = apiMock.post.calls
+        .allArgs()
+        .find((a: unknown[]) => a[0] === 'conversations/C1/messages');
+      const sent = (call?.[1] as { media: Record<string, unknown> }).media;
+      expect('scan' in sent).toBeFalse();
+      expect(sent['key']).toBe(media.key);
+    });
+
+    it('renders the final unavailable state without preview or download', async () => {
+      apiMock.getBlob = jasmine
+        .createSpy('getBlob')
+        .and.returnValue(Promise.resolve(new Blob(['x'])));
+      const fixture = TestBed.createComponent(ConversationsInboxPage);
+      const page = fixture.componentInstance;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      page.selectedConversation.set(sampleConversations[0]);
+      page.messages.set([
+        {
+          CnmUUID: 'M-UNAV',
+          CnmSentAt: '2026-12-06T12:00:00Z',
+          CnmAuthorType: 'contact',
+          CnmDirection: 'inbound',
+          CnmBody: '',
+          CnmKind: 'image',
+          CnmDelivery: 'received',
+          CnmMediaJson: media,
+          CnmMediaScanState: 'unavailable',
+        },
+      ]);
+      fixture.detectChanges();
+      const host = fixture.nativeElement as HTMLElement;
+      const blocks = host.querySelectorAll('[data-scan-state="unavailable"]');
+      expect(blocks.length).toBe(1);
+      expect(blocks[0].classList.contains('is-scan-infected')).toBeTrue();
+      expect(blocks[0].textContent).toContain('conversations.mediaScanUnavailable');
+      expect(host.querySelector('.inbox-media-image')).toBeNull();
+      await page.ensureMediaUrl(page.messages()[0], 'C1');
+      await page.downloadMedia(page.messages()[0]);
+      expect(apiMock.getBlob).not.toHaveBeenCalled();
+      expect(snackBarMock.open.calls.mostRecent().args[0]).toContain('mediaScanUnavailable');
+    });
+
+    it('clears the local override when the server scan state is NULL', async () => {
+      const page = createPage();
+      const msg = {
+        CnmUUID: 'M-OV',
+        CnmSentAt: '2026-12-06T12:00:00Z',
+        CnmAuthorType: 'contact' as const,
+        CnmDirection: 'inbound' as const,
+        CnmBody: '',
+        CnmKind: 'image' as const,
+        CnmDelivery: 'received' as const,
+        CnmMediaJson: media,
+        CnmMediaScanState: null,
+      };
+      page.mediaScanOverrides.set({ 'M-OV': 'infected' });
+      (page as unknown as { reconcileMediaScanState(l: unknown[]): void }).reconcileMediaScanState([
+        msg,
+      ]);
+      expect(page.mediaScanOverrides()['M-OV']).toBeUndefined();
+      expect(page.mediaScanState(msg)).toBe('clean');
+    });
+
     it('uses the kind of the upload response, not File.type', async () => {
       const audioMedia = { ...media, contentType: 'audio/ogg' };
       apiMock.postFormWithProgress = jasmine.createSpy('postFormWithProgress').and.returnValue(
@@ -1083,9 +1166,7 @@ describe('apiErrorCode / mediaFailedKey / mediaScanState', () => {
     expect(attachmentErrorKey(apiErrorCode(err))).toBe('conversations.fileRejected');
     expect(apiErrorCode(new HttpErrorResponse({ status: 500 }))).toBeNull();
     expect(
-      apiErrorCode(
-        new HttpErrorResponse({ status: 409, error: '{"code":"FILE_SCAN_PENDING"}' }),
-      ),
+      apiErrorCode(new HttpErrorResponse({ status: 409, error: '{"code":"FILE_SCAN_PENDING"}' })),
     ).toBe('FILE_SCAN_PENDING');
 
     const blobErr = new HttpErrorResponse({
@@ -1097,10 +1178,13 @@ describe('apiErrorCode / mediaFailedKey / mediaScanState', () => {
     expect(await readApiErrorCode(blobErr)).toBe('FILE_SCAN_INFECTED');
     expect(proxyScanState(blobErr, await readApiErrorCode(blobErr))).toBe('infected');
     expect(proxyScanState(null, 'FILE_SCAN_PENDING')).toBe('pending');
+    expect(proxyScanState(null, 'FILE_SCAN_UNAVAILABLE')).toBe('unavailable');
+    expect(attachmentErrorKey('FILE_SCAN_UNAVAILABLE')).toBe('conversations.mediaScanUnavailable');
     expect(proxyScanState(null, 'OTHER')).toBeNull();
 
     expect(normalizeMediaScanState('pending')).toBe('pending');
     expect(normalizeMediaScanState('infected')).toBe('infected');
+    expect(normalizeMediaScanState('unavailable')).toBe('unavailable');
     expect(normalizeMediaScanState('clean')).toBe('clean');
     expect(normalizeMediaScanState('skipped')).toBe('clean');
     expect(normalizeMediaScanState(null)).toBe('clean');

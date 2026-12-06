@@ -117,7 +117,10 @@ export function offerRemaining(expiresAt: string | null | undefined, now: number
 
 const HEARTBEAT_MS = 60_000;
 
-export type MediaScanState = 'pending' | 'clean' | 'infected' | 'skipped';
+export type MediaScanState = 'pending' | 'clean' | 'infected' | 'skipped' | 'unavailable';
+
+/** Display scan state: `unavailable` is final (scan failed 5 times, file blocked). */
+export type DisplayScanState = 'pending' | 'infected' | 'unavailable' | 'clean';
 
 export interface MessageItem {
   CnmUUID: string;
@@ -149,10 +152,8 @@ export interface MessageMedia {
 }
 
 /** Display scan state of a media message: NULL, `clean` and `skipped` all display as clean. */
-export function normalizeMediaScanState(
-  state?: MediaScanState | string | null,
-): 'pending' | 'infected' | 'clean' {
-  if (state === 'pending' || state === 'infected') return state;
+export function normalizeMediaScanState(state?: MediaScanState | string | null): DisplayScanState {
+  if (state === 'pending' || state === 'infected' || state === 'unavailable') return state;
   return 'clean';
 }
 
@@ -187,6 +188,8 @@ export function attachmentErrorKey(code: unknown): string | null {
       return 'conversations.mediaScanPending';
     case 'FILE_SCAN_INFECTED':
       return 'conversations.fileInfected';
+    case 'FILE_SCAN_UNAVAILABLE':
+      return 'conversations.mediaScanUnavailable';
     case 'FILE_SCAN_TOO_LARGE':
       return 'conversations.fileTooLarge';
     case 'DOCUMENT_SCAN_UNAVAILABLE':
@@ -239,10 +242,11 @@ export async function readApiErrorCode(err: unknown): Promise<string | null> {
 export function proxyScanState(
   err: unknown,
   code?: string | null,
-): 'pending' | 'infected' | null {
+): 'pending' | 'infected' | 'unavailable' | null {
   const resolved = code !== undefined ? code : apiErrorCode(err);
   if (resolved === 'FILE_SCAN_PENDING') return 'pending';
   if (resolved === 'FILE_SCAN_INFECTED') return 'infected';
+  if (resolved === 'FILE_SCAN_UNAVAILABLE') return 'unavailable';
   return null;
 }
 
@@ -451,7 +455,7 @@ export class ConversationsInboxPage {
   readonly replyText = signal('');
   readonly attachment = signal<{ file: File; progress: number } | null>(null);
   readonly mediaUrls = signal<Record<string, string>>({});
-  readonly mediaScanOverrides = signal<Record<string, 'pending' | 'infected'>>({});
+  readonly mediaScanOverrides = signal<Record<string, 'pending' | 'infected' | 'unavailable'>>({});
   private readonly mediaRequested = new Set<string>();
   private readonly mediaBlobUrls = new Set<string>();
   private pendingMessage: {
@@ -1143,7 +1147,7 @@ export class ConversationsInboxPage {
   }
 
   /** Effective antivirus scan state for rendering and fetching a media message. */
-  mediaScanState(msg: MessageItem): 'pending' | 'infected' | 'clean' {
+  mediaScanState(msg: MessageItem): DisplayScanState {
     const serverState = normalizeMediaScanState(msg.CnmMediaScanState);
     if (serverState !== 'clean') {
       if (
@@ -1202,7 +1206,10 @@ export class ConversationsInboxPage {
     });
   }
 
-  private setMediaScanOverride(messageUUID: string, state: 'pending' | 'infected'): void {
+  private setMediaScanOverride(
+    messageUUID: string,
+    state: 'pending' | 'infected' | 'unavailable',
+  ): void {
     this.dropMediaUrl(messageUUID);
     this.mediaScanOverrides.update((current) =>
       current[messageUUID] === state ? current : { ...current, [messageUUID]: state },
@@ -1214,12 +1221,16 @@ export class ConversationsInboxPage {
     let changed = false;
     const nextOverrides = { ...overrides };
     for (const msg of list) {
-      if (msg.CnmMediaScanState === 'clean' || msg.CnmMediaScanState === 'skipped') {
+      if (
+        msg.CnmMediaScanState == null ||
+        msg.CnmMediaScanState === 'clean' ||
+        msg.CnmMediaScanState === 'skipped'
+      ) {
         if (msg.CnmUUID in nextOverrides) {
           delete nextOverrides[msg.CnmUUID];
           changed = true;
         }
-      } else if (msg.CnmMediaScanState === 'pending' || msg.CnmMediaScanState === 'infected') {
+      } else {
         if (msg.CnmUUID in nextOverrides) {
           delete nextOverrides[msg.CnmUUID];
           changed = true;
@@ -1264,8 +1275,14 @@ export class ConversationsInboxPage {
       this.snackBar.open(this.t('conversations.mediaScanPending'), 'OK', { duration: 3500 });
       return;
     }
-    if (scan === 'infected') {
-      this.snackBar.open(this.t('conversations.fileInfected'), 'OK', { duration: 3500 });
+    if (scan === 'infected' || scan === 'unavailable') {
+      this.snackBar.open(
+        this.t(
+          scan === 'infected' ? 'conversations.fileInfected' : 'conversations.mediaScanUnavailable',
+        ),
+        'OK',
+        { duration: 3500 },
+      );
       return;
     }
     const sel = this.selectedConversation();
@@ -1291,7 +1308,9 @@ export class ConversationsInboxPage {
           this.t(
             scanError === 'pending'
               ? 'conversations.mediaScanPending'
-              : 'conversations.fileInfected',
+              : scanError === 'unavailable'
+                ? 'conversations.mediaScanUnavailable'
+                : 'conversations.fileInfected',
           ),
           'OK',
           { duration: 3500 },
@@ -1374,7 +1393,8 @@ export class ConversationsInboxPage {
             filter((state) => !!state.response?.data?.media),
           ),
       );
-      const media = uploaded.response!.data.media;
+      // The server decides the scan state: never send `media.scan` back.
+      const { scan: _scan, ...media } = uploaded.response!.data.media;
       const kind = this.mediaKindOfUpload(media, att.file);
       await this.api.post(
         `conversations/${sel.CnvUUID}/messages`,
