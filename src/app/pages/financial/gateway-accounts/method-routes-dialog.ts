@@ -275,55 +275,52 @@ export class GatewayMethodRoutesDialogComponent {
   readonly optionsByMethod = computed<
     Record<PaymentMethodCode, readonly MnsSearchSelectFieldOption[]>
   >(() => {
-      const routeMap = this.routeByMethod();
-      const accounts = this.accounts();
-      const fallbackDefaultName =
-        this.routes()
-          .map((row) => String(row.defaultAccountName ?? '').trim())
-          .find(Boolean) ?? '';
+    const routeMap = this.routeByMethod();
+    const accounts = this.accounts();
+    const fallbackDefaultName =
+      this.routes()
+        .map((row) => String(row.defaultAccountName ?? '').trim())
+        .find(Boolean) ?? '';
 
-      const buildOptions = (method: PaymentMethodCode): MnsSearchSelectFieldOption[] => {
-        const row = routeMap.get(method);
-        const defaultName = row
-          ? String(row.defaultAccountName ?? '').trim()
-          : fallbackDefaultName;
-        const defaultLabel = defaultName
-          ? this.t('Default account ({{name}})', { name: defaultName })
-          : this.t('Default account (none configured)');
+    const buildOptions = (method: PaymentMethodCode): MnsSearchSelectFieldOption[] => {
+      const row = routeMap.get(method);
+      const defaultName = row ? String(row.defaultAccountName ?? '').trim() : fallbackDefaultName;
+      const defaultLabel = defaultName
+        ? this.t('Default account ({{name}})', { name: defaultName })
+        : this.t('Default account (none configured)');
 
-        const options: MnsSearchSelectFieldOption[] = [{ value: '', label: defaultLabel }];
+      const options: MnsSearchSelectFieldOption[] = [{ value: '', label: defaultLabel }];
 
-        const eligible = accounts.filter((account) => accountSupportsMethod(account, method));
-        for (const account of eligible) {
-          options.push({
-            value: account.FgaUUID,
-            label: account.FgaName,
-            description: this.accountDescription(account),
-          });
-        }
+      const eligible = accounts.filter((account) => accountSupportsMethod(account, method));
+      for (const account of eligible) {
+        options.push({
+          value: account.FgaUUID,
+          label: account.FgaName,
+          description: this.accountDescription(account),
+        });
+      }
 
-        if (row?.accountUUID && !eligible.some((account) => account.FgaUUID === row.accountUUID)) {
-          const accountLabel = (row.accountName ?? '').trim() || row.accountUUID;
-          options.push({
-            value: row.accountUUID,
-            label: isInactiveRoute(row)
-              ? this.t('{{name}} (Inactive)', { name: accountLabel })
-              : accountLabel,
-            description: this.providerLabel(row.provider),
-            disabled: true,
-          });
-        }
+      if (row?.accountUUID && !eligible.some((account) => account.FgaUUID === row.accountUUID)) {
+        const accountLabel = (row.accountName ?? '').trim() || row.accountUUID;
+        options.push({
+          value: row.accountUUID,
+          label: isInactiveRoute(row)
+            ? this.t('{{name}} (Inactive)', { name: accountLabel })
+            : accountLabel,
+          description: this.providerLabel(row.provider),
+          disabled: true,
+        });
+      }
 
-        return options;
-      };
+      return options;
+    };
 
-      return {
-        BOLETO: buildOptions('BOLETO'),
-        PIX: buildOptions('PIX'),
-        CREDIT_CARD: buildOptions('CREDIT_CARD'),
-      };
-    },
-  );
+    return {
+      BOLETO: buildOptions('BOLETO'),
+      PIX: buildOptions('PIX'),
+      CREDIT_CARD: buildOptions('CREDIT_CARD'),
+    };
+  });
 
   readonly inactiveWarnings = computed(() => {
     const routeMap = this.routeByMethod();
