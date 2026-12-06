@@ -46,7 +46,7 @@ export function ispAccountIdentityAction(
             key: 'companyUUID',
             label: 'ispAccount.issuerCompany',
             type: 'search-select',
-            span: 2,
+            span: 1,
             help: 'ispAccount.issuerCompanyHelp',
             remoteLookup: {
               endpoint: 'registry/companies?status=1',
@@ -59,7 +59,7 @@ export function ispAccountIdentityAction(
             key: 'authenticationAccountUUID',
             label: 'ispAccount.authenticationAccount',
             type: 'search-select',
-            span: 2,
+            span: 1,
             help: 'ispAccount.authenticationAccountHelp',
             remoteLookup: {
               endpoint: 'authentication/accounts?status=1',
