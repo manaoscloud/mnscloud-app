@@ -15,12 +15,44 @@ import {
 } from '../../../shared/crud/configurable-crud/quick-create';
 import { MatDialog } from '@angular/material/dialog';
 import { ApiService } from '../../../services/api.service';
+import { AuthService } from '../../../services/auth.service';
+import { hasEffectivePermission } from '../../../core/guards/permission.guard';
 import { emptyToNull, propertiesTemplate, schemaSummary } from '../infragis-properties';
 import { assetAttachmentsCollection, assetHistoryCollection } from './asset-field';
 import { workOrderQuickForm } from '../../workorders/orders';
 
 export type InfraGisResourceKey =
   'projects' | 'layers' | 'categories' | 'asset-types' | 'statuses' | 'assets';
+
+export const NETWORK_SITE_READ_PERMISSION = 'tenant.network.sites.read';
+export const NETWORK_DEVICE_READ_PERMISSION = 'tenant.network.devices.read';
+export const NETWORK_MODEL_READ_PERMISSION = 'tenant.network.vendor-models.read';
+/** Passive catalog model types an asset type may point to (cables and splitters). */
+export const PASSIVE_MODEL_TYPES: readonly string[] = ['OPTICAL_CABLE', 'UTP_CABLE', 'SPLITTER'];
+/** Form key -> permission that shows it; a field the operator cannot read is never sent. */
+export const NETWORK_LINK_PERMISSIONS: Readonly<Record<string, string>> = {
+  networkSiteUUID: NETWORK_SITE_READ_PERMISSION,
+  networkDeviceUUID: NETWORK_DEVICE_READ_PERMISSION,
+  catalogModelUUID: NETWORK_MODEL_READ_PERMISSION,
+};
+
+/** Payload without the Network links the operator has no permission to read. */
+export function withoutUnreadableNetworkLinks(
+  payload: ConfigurableCrudRecord,
+  permissions: readonly string[],
+): ConfigurableCrudRecord {
+  const next = { ...payload };
+  for (const [key, permission] of Object.entries(NETWORK_LINK_PERMISSIONS))
+    if (!hasEffectivePermission([...permissions], permission)) delete next[key];
+  return next;
+}
+
+/** Read access to the Network lookups; the page binds it to the signed-in user on creation. */
+const networkAccess = {
+  sites: () => false,
+  devices: () => false,
+  models: () => false,
+};
 
 // Canonical geometry types of a layer; MIXED accepts assets of any type.
 const geometries = [
@@ -314,6 +346,26 @@ const CONFIGS: Record<InfraGisResourceKey, ConfigurableCrudConfig> = {
         tab: 'match',
       },
       {
+        key: 'catalogModelUUID',
+        source: 'CatalogModelUUID',
+        label: 'infragis.catalogModel',
+        type: 'search-select',
+        tab: 'match',
+        span: 1,
+        hiddenWhen: () => !networkAccess.models(),
+        remoteLookup: {
+          endpoint: 'network/equipment-models?origin=system&status=1',
+          uuidField: 'EquipmentModelUUID',
+          labelField: 'EquipmentModelName',
+          selectedLabelField: 'CatalogModelName',
+          accept: (row) => PASSIVE_MODEL_TYPES.includes(String(row['EquipmentModelType'] ?? '')),
+        },
+        quickCreate: false,
+        quickCreateExemptReason:
+          'Catalog models are platform records (Rede › Fabricantes e modelos); only passive models apply here.',
+        help: 'infragis.catalogModelHelp',
+      },
+      {
         key: 'propertiesSchemaJson',
         source: 'IgtPropertiesSchemaJson',
         label: 'Properties schema',
@@ -407,6 +459,45 @@ const CONFIGS: Record<InfraGisResourceKey, ConfigurableCrudConfig> = {
         source: 'AssetTypePropertiesSchemaJson',
         label: 'Properties schema',
         hidden: true,
+      },
+      {
+        key: 'networkSiteUUID',
+        source: 'NetworkSiteUUID',
+        label: 'infragis.networkSite',
+        type: 'search-select',
+        tab: 'match',
+        span: 1,
+        hiddenWhen: () => !networkAccess.sites(),
+        remoteLookup: {
+          endpoint: 'network/sites?status=1',
+          uuidField: 'NwsUUID',
+          labelField: 'NwsName',
+          selectedLabelField: 'NetworkSiteName',
+        },
+        quickCreate: false,
+        quickCreateExemptReason: 'A Network site is registered in Rede › Sites.',
+        help: 'infragis.networkSiteHelp',
+      },
+      {
+        key: 'networkDeviceUUID',
+        source: 'NetworkDeviceUUID',
+        label: 'infragis.networkDevice',
+        type: 'search-select',
+        tab: 'match',
+        span: 1,
+        hiddenWhen: () => !networkAccess.devices(),
+        remoteLookup: {
+          endpoint: 'network/devices?status=1',
+          uuidField: 'NwdUUID',
+          labelField: 'NwdName',
+          selectedLabelField: 'NetworkDeviceName',
+          parameters: { siteUUID: 'networkSiteUUID' },
+          optionalParameters: true,
+        },
+        quickCreate: false,
+        quickCreateExemptReason:
+          'A Network device needs a site, class and access path; it is registered in Rede › Inventário.',
+        help: 'infragis.networkDeviceHelp',
       },
       lookup(
         'assetStatusUUID',
@@ -513,7 +604,15 @@ function assetsConfig(api: ApiService, dialog: MatDialog): ConfigurableCrudConfi
   styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class InfraGisManagementPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+  private readonly auth = inject(AuthService);
+
   constructor() {
+    const auth = inject(AuthService);
+    const can = (permission: string) =>
+      hasEffectivePermission(auth.user()?.permissions ?? [], permission);
+    networkAccess.sites = () => can(NETWORK_SITE_READ_PERMISSION);
+    networkAccess.devices = () => can(NETWORK_DEVICE_READ_PERMISSION);
+    networkAccess.models = () => can(NETWORK_MODEL_READ_PERMISSION);
     const resource = inject(ActivatedRoute).snapshot.data['resource'] as InfraGisResourceKey;
     super(
       resource === 'assets'
@@ -524,6 +623,6 @@ export class InfraGisManagementPage extends ConfigurableCrudPageBase<Configurabl
 
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
     const { typeSchema: _schema, ...values } = payload;
-    return emptyToNull(values);
+    return emptyToNull(withoutUnreadableNetworkLinks(values, this.auth.user()?.permissions ?? []));
   }
 }

@@ -16,4 +16,14 @@ describe('Remote lookup parameter mapping', () => {
       query: 'id=id%3Auuid',
     });
   });
+
+  it('drops an empty optional binding instead of waiting', () => {
+    expect(remoteLookupParameters({ siteUUID: 'site' }, {}, undefined, true)).toEqual({
+      ready: true,
+      query: '',
+    });
+    expect(
+      remoteLookupParameters({ siteUUID: 'site' }, { site: 's1' }, undefined, true).query,
+    ).toBe('siteUUID=s1');
+  });
 });
