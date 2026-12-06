@@ -38,7 +38,7 @@ describe('ISP account identity action', () => {
   });
 
   it('submits the contract body with a string revision', () => {
-    expect(form.initialValues).toMatchObject({ companyUUID: 'CO1', revision: '7' });
+    expect(form.initialValues).toEqual(jasmine.objectContaining({ companyUUID: 'CO1', revision: '7' }));
     expect(
       form.payload!(
         { ...form.initialValues, anatelGrant: ' 99 ', hqIbgeCode: '' },
