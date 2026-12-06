@@ -474,6 +474,46 @@
                   </div>
                 }
 
+                <ng-template #mediaBlockTpl let-msg>
+                  @switch (mediaKind(msg)) {
+                    @case ('image') {
+                      @if (mediaUrls()[msg.CnmUUID]; as url) {
+                        <img class="inbox-media-image" [src]="url" [alt]="media(msg)?.fileName" />
+                      } @else {
+                        <mat-icon>image</mat-icon>
+                      }
+                    }
+                    @case ('audio') {
+                      @if (mediaUrls()[msg.CnmUUID]; as url) {
+                        <audio
+                          class="inbox-media-audio"
+                          controls
+                          preload="metadata"
+                          [src]="url"
+                        ></audio>
+                      } @else {
+                        <mat-icon>mic</mat-icon>
+                      }
+                    }
+                    @case ('file') {
+                      <button type="button" class="inbox-media-chip" (click)="downloadMedia(msg)">
+                        <mat-icon>attach_file</mat-icon>
+                        <span>{{ media(msg)?.fileName }}</span>
+                        <small>{{ formatSize(media(msg)?.size) }}</small>
+                      </button>
+                    }
+                  }
+                  @if (msg.CnmMediaImportState === 'pending') {
+                    <span class="inbox-media-state">{{
+                      'conversations.mediaPending' | transloco
+                    }}</span>
+                  } @else if (msg.CnmMediaImportState === 'failed') {
+                    <span class="inbox-media-state is-failed">{{
+                      mediaFailedKey(msg) | transloco
+                    }}</span>
+                  }
+                </ng-template>
+
                 @for (msg of messages(); track msg.CnmUUID) {
                   @if (msg.CnmDirection === 'internal' || msg.CnmKind === 'note') {
                     <article class="inbox-msg is-note">
@@ -490,6 +530,10 @@
                       <span class="inbox-msg-author">{{
                         msg.AuthorName || contactLabel(conv)
                       }}</span>
+                      <ng-container
+                        [ngTemplateOutlet]="mediaBlockTpl"
+                        [ngTemplateOutletContext]="{ $implicit: msg }"
+                      />
                       <span class="inbox-msg-body">{{ msg.CnmBody }}</span>
                       <span class="inbox-msg-meta">{{ formatTime(msg.CnmSentAt) }}</span>
                     </article>
@@ -498,6 +542,10 @@
                       <span class="inbox-msg-author">{{
                         msg.AuthorName || ('conversations.me' | transloco)
                       }}</span>
+                      <ng-container
+                        [ngTemplateOutlet]="mediaBlockTpl"
+                        [ngTemplateOutletContext]="{ $implicit: msg }"
+                      />
                       <span class="inbox-msg-body">{{ msg.CnmBody }}</span>
                       <span class="inbox-msg-meta">
                         {{ formatTime(msg.CnmSentAt) }}
@@ -626,7 +674,49 @@
                         }}</span>
                       </button>
                     </div>
+                    @if (attachment(); as att) {
+                      <div class="inbox-attachment-chip">
+                        <mat-icon>attach_file</mat-icon>
+                        <span>{{ att.file.name }}</span>
+                        <small>{{ formatSize(att.file.size) }}</small>
+                        @if (sendingMessage()) {
+                          <small>{{ att.progress }}%</small>
+                        }
+                        <button
+                          type="button"
+                          [disabled]="sendingMessage()"
+                          (click)="clearAttachment()"
+                          [attr.aria-label]="'conversations.attachRemove' | transloco"
+                        >
+                          <mat-icon>close</mat-icon>
+                        </button>
+                      </div>
+                    }
                     <div class="mns-composer-row">
+                      @if (replyKind() === 'text' && !isWindowClosed()) {
+                        <label for="inbox-file-input" class="cdk-visually-hidden">{{
+                          'conversations.attach' | transloco
+                        }}</label>
+                        <input
+                          #filePicker
+                          id="inbox-file-input"
+                          type="file"
+                          hidden
+                          data-testid="inbox-file-input"
+                          (change)="onFilePicked($event)"
+                        />
+                        <button
+                          type="button"
+                          class="mns-composer-action"
+                          data-testid="inbox-attach"
+                          [disabled]="sendingMessage()"
+                          (click)="filePicker.click()"
+                          [matTooltip]="'conversations.attach' | transloco"
+                          [attr.aria-label]="'conversations.attach' | transloco"
+                        >
+                          <mat-icon>attach_file</mat-icon>
+                        </button>
+                      }
                       <textarea
                         #composerInput
                         mnsComposerInput="none"
@@ -640,7 +730,7 @@
                       <button
                         type="button"
                         class="mns-composer-send"
-                        [disabled]="!replyText().trim() || sendingMessage()"
+                        [disabled]="(!replyText().trim() && !attachment()) || sendingMessage()"
                         (click)="sendMessage()"
                         [matTooltip]="
                           (replyKind() === 'note' ? 'conversations.addNote' : 'conversations.send')

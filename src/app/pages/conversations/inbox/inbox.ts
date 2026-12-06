@@ -14,7 +14,7 @@ import {
 import { Router } from '@angular/router';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom, tap } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -125,7 +125,79 @@ export interface MessageItem {
   CnmBody: string;
   CnmKind: 'text' | 'note' | 'image' | 'audio' | 'video' | 'document' | 'template';
   CnmDelivery: 'received' | 'queued' | 'sent' | 'delivered' | 'read' | 'failed';
+  CnmMediaJson?: MessageMedia | string | null;
+  CnmMediaImportState?: 'none' | 'pending' | 'done' | 'failed' | null;
+  CnmError?: string | null;
 }
+
+/** Shape of `CnmMediaJson` (never a URL; files are read through the authenticated proxy). */
+export interface MessageMedia {
+  storageBucketUUID: string;
+  key: string;
+  fileName: string;
+  contentType: string;
+  size: number;
+  sha256?: string;
+  durationMs?: number | null;
+  voice?: number;
+  kind?: string;
+}
+
+/** Parses `CnmMediaJson` (object or JSON text); null when absent or malformed. */
+export function messageMedia(msg: Pick<MessageItem, 'CnmMediaJson'>): MessageMedia | null {
+  let raw: unknown = msg.CnmMediaJson;
+  if (typeof raw === 'string') {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!raw || typeof raw !== 'object') return null;
+  const media = raw as MessageMedia;
+  return typeof media.key === 'string' && media.key ? media : null;
+}
+
+export function formatFileSize(bytes?: number | null): string {
+  const n = Number(bytes) || 0;
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** Translation key of an upload/send error code of the conversations media contract. */
+export function attachmentErrorKey(code: unknown): string | null {
+  switch (code) {
+    case 'CONVERSATION_STORAGE_UNAVAILABLE':
+      return 'conversations.storageUnavailable';
+    case 'FILE_SCAN_INFECTED':
+      return 'conversations.fileInfected';
+    case 'FILE_SCAN_TOO_LARGE':
+      return 'conversations.fileTooLarge';
+    case 'DOCUMENT_SCAN_UNAVAILABLE':
+      return 'conversations.scanUnavailable';
+    case 'FILE_SCAN_REJECTED':
+      return 'conversations.fileRejected';
+    default:
+      return null;
+  }
+}
+
+/** API error code of an HttpErrorResponse (`error.code`, or `error.error.code`). */
+export function apiErrorCode(err: unknown): string | null {
+  if (!err || typeof err !== 'object') return null;
+  const body = (err as { error?: unknown }).error;
+  if (body && typeof body === 'object') {
+    const direct = (body as { code?: unknown }).code;
+    if (typeof direct === 'string') return direct;
+    const nested = (body as { error?: { code?: unknown } }).error;
+    if (nested && typeof nested === 'object' && typeof nested.code === 'string') return nested.code;
+  }
+  const own = (err as { code?: unknown }).code;
+  return typeof own === 'string' ? own : null;
+}
+
+export const MEDIA_MAX_BYTES = 16 * 1024 * 1024;
 
 export type InboxLayout = 'wide' | 'medium' | 'phone';
 
@@ -327,6 +399,10 @@ export class ConversationsInboxPage {
   readonly channelFilter = signal<string>('all');
   readonly replyKind = signal<'text' | 'note'>('text');
   readonly replyText = signal('');
+  readonly attachment = signal<{ file: File; progress: number } | null>(null);
+  readonly mediaUrls = signal<Record<string, string>>({});
+  private readonly mediaRequested = new Set<string>();
+  private readonly mediaBlobUrls = new Set<string>();
   private pendingMessage: {
     conversationUUID: string;
     body: string;
@@ -515,6 +591,7 @@ export class ConversationsInboxPage {
     this.destroyRef.onDestroy(() => {
       clearInterval(heartbeat);
       clearInterval(tick);
+      this.revokeMediaUrls();
       if (typeof document !== 'undefined') {
         document.removeEventListener('visibilitychange', onVisibility);
       }
@@ -891,6 +968,7 @@ export class ConversationsInboxPage {
   /** Closes the open conversation and returns to the empty chat state. */
   private clearSelection(): void {
     this.pendingMessage = null;
+    this.revokeMediaUrls();
     this.selectedConversation.set(null);
     this.messages.set([]);
     this.replyText.set('');
@@ -900,6 +978,7 @@ export class ConversationsInboxPage {
 
   async selectConversation(conv: ConversationItem): Promise<void> {
     this.pendingMessage = null;
+    if (this.selectedConversation()?.CnvUUID !== conv.CnvUUID) this.revokeMediaUrls();
     this.selectedConversation.set(conv);
     this.mobilePane.set('chat');
     this.replyText.set('');
@@ -927,6 +1006,7 @@ export class ConversationsInboxPage {
       const list = [...(resp.data?.items ?? [])].reverse();
       const grew = list.length !== this.messages().length;
       this.messages.set(list);
+      for (const msg of list) void this.ensureMediaUrl(msg, conversationUUID);
       if (!silent || grew) this.scrollToBottom();
     } catch {
       if (!silent) {
@@ -947,6 +1027,7 @@ export class ConversationsInboxPage {
   }
 
   async sendMessage(): Promise<void> {
+    if (this.attachment()) return this.sendAttachment();
     const sel = this.selectedConversation();
     const text = this.replyText().trim();
     if (!sel || !text || this.sendingMessage()) return;
@@ -985,6 +1066,198 @@ export class ConversationsInboxPage {
     } catch (err: unknown) {
       const message =
         err && typeof err === 'object' && 'message' in err
+          ? String((err as { message: unknown }).message)
+          : this.t('conversations.sendFailed');
+      this.snackBar.open(message, 'OK', { duration: 3500 });
+    } finally {
+      this.sendingMessage.set(false);
+    }
+  }
+
+  /** Label of a failed media import: blocked by the antivirus, too large or plain unavailable. */
+  mediaFailedKey(msg: MessageItem): string {
+    switch (msg.CnmError) {
+      case 'file_too_large':
+      case 'media_too_large':
+        return 'conversations.fileTooLarge';
+      case 'infected':
+        return 'conversations.fileInfected';
+      case 'rejected':
+      case 'media_invalid':
+        return 'conversations.fileRejected';
+    }
+    return 'conversations.mediaUnavailable';
+  }
+
+  formatSize(bytes?: number | null): string {
+    return formatFileSize(bytes);
+  }
+
+  /** Proxy endpoint of a message attachment (authenticated; never a storage URL). */
+  attachmentEndpoint(conversationUUID: string, messageUUID: string): string {
+    return `conversations/${conversationUUID}/messages/${messageUUID}/attachment`;
+  }
+
+  media(msg: MessageItem): MessageMedia | null {
+    return messageMedia(msg);
+  }
+
+  mediaKind(msg: MessageItem): 'image' | 'audio' | 'file' | null {
+    const media = messageMedia(msg);
+    if (!media) return null;
+    const type = String(media.contentType || '').toLowerCase();
+    if (msg.CnmKind === 'image' || type.startsWith('image/')) return 'image';
+    if (msg.CnmKind === 'audio' || type.startsWith('audio/')) return 'audio';
+    return 'file';
+  }
+
+  /** Revokes every object URL created for conversation media and forgets the cache. */
+  private revokeMediaUrls(): void {
+    for (const url of this.mediaBlobUrls) URL.revokeObjectURL(url);
+    this.mediaBlobUrls.clear();
+    this.mediaRequested.clear();
+    this.mediaUrls.set({});
+  }
+
+  /** Loads image/audio bytes through the proxy with credentials and caches an object URL. */
+  async ensureMediaUrl(msg: MessageItem, conversationUUID?: string): Promise<void> {
+    const convUUID = conversationUUID ?? this.selectedConversation()?.CnvUUID;
+    const kind = this.mediaKind(msg);
+    if (!convUUID || (kind !== 'image' && kind !== 'audio')) return;
+    if (this.mediaRequested.has(msg.CnmUUID)) return;
+    this.mediaRequested.add(msg.CnmUUID);
+    try {
+      const blob = await this.api.getBlob(this.attachmentEndpoint(convUUID, msg.CnmUUID));
+      const url = URL.createObjectURL(blob);
+      const previous = this.mediaUrls()[msg.CnmUUID];
+      if (previous) {
+        URL.revokeObjectURL(previous);
+        this.mediaBlobUrls.delete(previous);
+      }
+      this.mediaBlobUrls.add(url);
+      this.mediaUrls.update((urls) => ({ ...urls, [msg.CnmUUID]: url }));
+    } catch {
+      this.mediaRequested.delete(msg.CnmUUID);
+    }
+  }
+
+  async downloadMedia(msg: MessageItem): Promise<void> {
+    const sel = this.selectedConversation();
+    const media = messageMedia(msg);
+    if (!sel || !media) return;
+    try {
+      const blob = await this.api.getBlob(this.attachmentEndpoint(sel.CnvUUID, msg.CnmUUID));
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = media.fileName || 'file';
+      a.rel = 'noopener';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch {
+      this.snackBar.open(this.t('conversations.mediaUnavailable'), 'OK', { duration: 3500 });
+    }
+  }
+
+  onFilePicked(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    input.value = '';
+    if (!file) return;
+    if (file.size <= 0 || file.size > MEDIA_MAX_BYTES) {
+      this.snackBar.open(this.t('conversations.attachTooLarge'), 'OK', { duration: 3500 });
+      return;
+    }
+    this.attachment.set({ file, progress: 0 });
+    this.pendingMessage = null;
+  }
+
+  clearAttachment(): void {
+    if (!this.sendingMessage()) this.attachment.set(null);
+  }
+
+  mediaKindOfFile(file: File): 'image' | 'audio' | 'video' | 'document' {
+    const type = (file.type || '').toLowerCase();
+    if (type.startsWith('image/')) return 'image';
+    if (type.startsWith('audio/')) return 'audio';
+    if (type.startsWith('video/')) return 'video';
+    return 'document';
+  }
+
+  /** Message kind from the upload response (`media.kind`, else the server content type). */
+  mediaKindOfUpload(media: MessageMedia, file: File): 'image' | 'audio' | 'video' | 'document' {
+    const declared = String((media as { kind?: unknown }).kind ?? '').toLowerCase();
+    if (['image', 'audio', 'video', 'document'].includes(declared)) {
+      return declared as 'image' | 'audio' | 'video' | 'document';
+    }
+    const type = String(media.contentType || '').toLowerCase();
+    if (type.startsWith('image/')) return 'image';
+    if (type.startsWith('audio/')) return 'audio';
+    if (type.startsWith('video/')) return 'video';
+    return type ? 'document' : this.mediaKindOfFile(file);
+  }
+
+  async sendAttachment(): Promise<void> {
+    const sel = this.selectedConversation();
+    const att = this.attachment();
+    if (!sel || !att || this.sendingMessage()) return;
+    const caption = this.replyText().trim();
+    if (this.pendingMessage?.conversationUUID !== sel.CnvUUID) {
+      this.pendingMessage = {
+        conversationUUID: sel.CnvUUID,
+        body: caption,
+        kind: 'text',
+        clientMessageId: crypto.randomUUID(),
+      };
+    }
+    const pending = this.pendingMessage;
+    this.sendingMessage.set(true);
+    try {
+      const form = new FormData();
+      form.append('file', att.file, att.file.name);
+      const uploaded = await firstValueFrom(
+        this.api
+          .postFormWithProgress<{ data: { media: MessageMedia } }>(
+            `conversations/${sel.CnvUUID}/attachments`,
+            form,
+            { handledErrors: true },
+          )
+          .pipe(
+            tap((state) =>
+              this.attachment.update((a) =>
+                a ? { ...a, progress: Number(state.percent ?? 0) } : a,
+              ),
+            ),
+            filter((state) => !!state.response?.data?.media),
+          ),
+      );
+      const media = uploaded.response!.data.media;
+      const kind = this.mediaKindOfUpload(media, att.file);
+      await this.api.post(
+        `conversations/${sel.CnvUUID}/messages`,
+        {
+          kind,
+          media,
+          body: caption,
+          clientMessageId: pending.clientMessageId,
+        },
+        { silent: true },
+      );
+      if (this.pendingMessage === pending) this.pendingMessage = null;
+      this.attachment.set(null);
+      this.replyText.set('');
+      const input = this.composerInput()?.nativeElement;
+      if (input) {
+        input.value = '';
+        this.autoGrow(input);
+      }
+      await this.loadMessages(sel.CnvUUID, true);
+      await this.loadConversations(true);
+    } catch (err: unknown) {
+      const codeKey = attachmentErrorKey(apiErrorCode(err));
+      const message = codeKey
+        ? this.t(codeKey)
+        : err && typeof err === 'object' && 'message' in err
           ? String((err as { message: unknown }).message)
           : this.t('conversations.sendFailed');
       this.snackBar.open(message, 'OK', { duration: 3500 });

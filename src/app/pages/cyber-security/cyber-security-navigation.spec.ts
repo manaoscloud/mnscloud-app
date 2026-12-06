@@ -27,6 +27,7 @@ describe('Cyber Security navigation scopes', () => {
     expect(paths).toContain('cyber-security/platform');
     expect(paths).toContain('cyber-security/platform/vulnerabilities');
     expect(paths).toContain('cyber-security/platform/network-policies');
+    expect(paths).toContain('cyber-security/platform/file-protection');
     expect(paths).toContain('cyber-security/platform/hardening');
     expect(paths).toContain('cyber-security/platform/exposure');
     expect(paths.some((p) => String(p).includes('secret'))).toBeFalse();

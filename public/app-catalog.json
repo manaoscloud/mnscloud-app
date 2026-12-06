@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "2b232f126563",
+  "version": "6b31481ea49f",
   "language": "pt-BR",
   "entries": [
     {
@@ -2228,6 +2228,14 @@
       "menuPath": "Cibersegurança › Plataforma › Exposição",
       "scope": "tenant",
       "title": "Exposição",
+      "description": "",
+      "fields": []
+    },
+    {
+      "route": "/cyber-security/platform/file-protection",
+      "menuPath": "Cibersegurança › Plataforma › Antivírus",
+      "scope": "tenant",
+      "title": "Antivírus",
       "description": "",
       "fields": []
     },
