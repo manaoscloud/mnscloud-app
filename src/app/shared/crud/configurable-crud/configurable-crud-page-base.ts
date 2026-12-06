@@ -277,6 +277,8 @@ export type ConfigurableCrudField = {
     selectedLabelField?: string;
     /** Query parameter -> parent form field. Waits until all bound values are present. */
     parameters?: Readonly<Record<string, string>>;
+    /** When true, an empty parent value drops the parameter instead of holding the lookup back. */
+    optionalParameters?: boolean;
     /**
      * Form field -> field of the selected item. On selection, each empty (or previously filled)
      * target receives the item's value; values typed by the operator are never overwritten.
@@ -1007,6 +1009,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
               field.remoteLookup?.parameters,
               this.formValues(),
               field.remoteLookup?.parameterValue,
+              field.remoteLookup?.optionalParameters,
             ),
           ]),
       ),
@@ -3167,6 +3170,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
         field.remoteLookup.parameters,
         this.formValues(),
         field.remoteLookup.parameterValue,
+        field.remoteLookup.optionalParameters,
       );
       if (!bound.ready) continue;
       let items: ConfigurableCrudRecord[];
