@@ -475,42 +475,58 @@
                 }
 
                 <ng-template #mediaBlockTpl let-msg>
-                  @switch (mediaKind(msg)) {
-                    @case ('image') {
-                      @if (mediaUrls()[msg.CnmUUID]; as url) {
-                        <img class="inbox-media-image" [src]="url" [alt]="media(msg)?.fileName" />
+                  @if (mediaScanNotice(msg); as notice) {
+                    <output
+                      class="inbox-media-state"
+                      [class.is-scan-pending]="notice.state === 'pending'"
+                      [class.is-scan-infected]="notice.state !== 'pending'"
+                      [attr.data-scan-state]="notice.state"
+                    >
+                      @if (notice.state === 'pending') {
+                        <mat-spinner diameter="16" aria-hidden="true" />
                       } @else {
-                        <mat-icon>image</mat-icon>
+                        <mat-icon aria-hidden="true">warning</mat-icon>
+                      }
+                      <span>{{ notice.key | transloco }}</span>
+                    </output>
+                  } @else {
+                    @switch (mediaKind(msg)) {
+                      @case ('image') {
+                        @if (mediaUrls()[msg.CnmUUID]; as url) {
+                          <img class="inbox-media-image" [src]="url" [alt]="media(msg)?.fileName" />
+                        } @else {
+                          <mat-icon>image</mat-icon>
+                        }
+                      }
+                      @case ('audio') {
+                        @if (mediaUrls()[msg.CnmUUID]; as url) {
+                          <audio
+                            class="inbox-media-audio"
+                            controls
+                            preload="metadata"
+                            [src]="url"
+                          ></audio>
+                        } @else {
+                          <mat-icon>mic</mat-icon>
+                        }
+                      }
+                      @case ('file') {
+                        <button type="button" class="inbox-media-chip" (click)="downloadMedia(msg)">
+                          <mat-icon>attach_file</mat-icon>
+                          <span>{{ media(msg)?.fileName }}</span>
+                          <small>{{ formatSize(media(msg)?.size) }}</small>
+                        </button>
                       }
                     }
-                    @case ('audio') {
-                      @if (mediaUrls()[msg.CnmUUID]; as url) {
-                        <audio
-                          class="inbox-media-audio"
-                          controls
-                          preload="metadata"
-                          [src]="url"
-                        ></audio>
-                      } @else {
-                        <mat-icon>mic</mat-icon>
-                      }
+                    @if (msg.CnmMediaImportState === 'pending') {
+                      <span class="inbox-media-state">{{
+                        'conversations.mediaPending' | transloco
+                      }}</span>
+                    } @else if (msg.CnmMediaImportState === 'failed') {
+                      <span class="inbox-media-state is-failed">{{
+                        mediaFailedKey(msg) | transloco
+                      }}</span>
                     }
-                    @case ('file') {
-                      <button type="button" class="inbox-media-chip" (click)="downloadMedia(msg)">
-                        <mat-icon>attach_file</mat-icon>
-                        <span>{{ media(msg)?.fileName }}</span>
-                        <small>{{ formatSize(media(msg)?.size) }}</small>
-                      </button>
-                    }
-                  }
-                  @if (msg.CnmMediaImportState === 'pending') {
-                    <span class="inbox-media-state">{{
-                      'conversations.mediaPending' | transloco
-                    }}</span>
-                  } @else if (msg.CnmMediaImportState === 'failed') {
-                    <span class="inbox-media-state is-failed">{{
-                      mediaFailedKey(msg) | transloco
-                    }}</span>
                   }
                 </ng-template>
 

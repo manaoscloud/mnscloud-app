@@ -558,11 +558,47 @@
 }
 
 .inbox-media-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   opacity: 0.75;
 
   &.is-failed {
-    color: var(--mat-sys-error, #b3261e);
+    color: var(--mat-sys-color-error, var(--mat-sys-error, #b3261e));
+    opacity: 1;
+  }
+
+  &.is-scan-pending {
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    opacity: 0.9;
+
+    mat-spinner {
+      flex-shrink: 0;
+    }
+  }
+
+  &.is-scan-infected {
+    padding: 4px 8px;
+    border: 1px solid color-mix(in srgb, var(--mns-status-warning) 40%, transparent);
+    border-radius: 8px;
+    background: color-mix(
+      in srgb,
+      var(--mns-status-warning) 16%,
+      var(--mat-sys-color-surface-container-lowest)
+    );
+    color: var(--mns-status-warning);
+    font-weight: 500;
+    opacity: 1;
+
+    mat-icon {
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+      font-size: 16px;
+    }
   }
 }
 

@@ -20,6 +20,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
@@ -116,6 +117,11 @@ export function offerRemaining(expiresAt: string | null | undefined, now: number
 
 const HEARTBEAT_MS = 60_000;
 
+export type MediaScanState = 'pending' | 'clean' | 'infected' | 'skipped' | 'unavailable';
+
+/** Display scan state: `unavailable` is final (scan failed 5 times, file blocked). */
+export type DisplayScanState = 'pending' | 'infected' | 'unavailable' | 'clean';
+
 export interface MessageItem {
   CnmUUID: string;
   CnmSentAt: string;
@@ -127,6 +133,7 @@ export interface MessageItem {
   CnmDelivery: 'received' | 'queued' | 'sent' | 'delivered' | 'read' | 'failed';
   CnmMediaJson?: MessageMedia | string | null;
   CnmMediaImportState?: 'none' | 'pending' | 'done' | 'failed' | null;
+  CnmMediaScanState?: MediaScanState | null;
   CnmError?: string | null;
 }
 
@@ -141,6 +148,20 @@ export interface MessageMedia {
   durationMs?: number | null;
   voice?: number;
   kind?: string;
+  scan?: 'pending' | 'clean' | 'skipped';
+}
+
+/** Display scan state of a media message: NULL, `clean` and `skipped` all display as clean. */
+export function normalizeMediaScanState(state?: string | null): DisplayScanState {
+  if (state === 'pending' || state === 'infected' || state === 'unavailable') return state;
+  return 'clean';
+}
+
+/** Translation key of the notice shown for a non-clean scan state. */
+export function scanNoticeKey(state: DisplayScanState): string {
+  if (state === 'pending') return 'conversations.mediaScanPending';
+  if (state === 'unavailable') return 'conversations.mediaScanUnavailable';
+  return 'conversations.fileInfected';
 }
 
 /** Parses `CnmMediaJson` (object or JSON text); null when absent or malformed. */
@@ -165,13 +186,17 @@ export function formatFileSize(bytes?: number | null): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/** Translation key of an upload/send error code of the conversations media contract. */
+/** Translation key of an upload/send/proxy error code of the conversations media contract. */
 export function attachmentErrorKey(code: unknown): string | null {
   switch (code) {
     case 'CONVERSATION_STORAGE_UNAVAILABLE':
       return 'conversations.storageUnavailable';
+    case 'FILE_SCAN_PENDING':
+      return 'conversations.mediaScanPending';
     case 'FILE_SCAN_INFECTED':
       return 'conversations.fileInfected';
+    case 'FILE_SCAN_UNAVAILABLE':
+      return 'conversations.mediaScanUnavailable';
     case 'FILE_SCAN_TOO_LARGE':
       return 'conversations.fileTooLarge';
     case 'DOCUMENT_SCAN_UNAVAILABLE':
@@ -183,10 +208,17 @@ export function attachmentErrorKey(code: unknown): string | null {
   }
 }
 
-/** API error code of an HttpErrorResponse (`error.code`, or `error.error.code`). */
+/** API error code of an HttpErrorResponse (`error.code`, `error.error.code`, or JSON string). */
 export function apiErrorCode(err: unknown): string | null {
   if (!err || typeof err !== 'object') return null;
-  const body = (err as { error?: unknown }).error;
+  let body: unknown = (err as { error?: unknown }).error;
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      body = null;
+    }
+  }
   if (body && typeof body === 'object') {
     const direct = (body as { code?: unknown }).code;
     if (typeof direct === 'string') return direct;
@@ -195,6 +227,34 @@ export function apiErrorCode(err: unknown): string | null {
   }
   const own = (err as { code?: unknown }).code;
   return typeof own === 'string' ? own : null;
+}
+
+/** Reads the API error code also when `responseType: 'blob'` wraps a JSON error body in a Blob. */
+export async function readApiErrorCode(err: unknown): Promise<string | null> {
+  const sync = apiErrorCode(err);
+  if (sync) return sync;
+  if (!err || typeof err !== 'object') return null;
+  const body = (err as { error?: unknown }).error;
+  if (typeof Blob !== 'undefined' && body instanceof Blob) {
+    try {
+      return apiErrorCode({ error: await body.text() });
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/** Maps a proxy error (`409 FILE_SCAN_PENDING` / `422 FILE_SCAN_INFECTED`) to a scan state. */
+export function proxyScanState(
+  err: unknown,
+  code?: string | null,
+): 'pending' | 'infected' | 'unavailable' | null {
+  const resolved = code !== undefined ? code : apiErrorCode(err);
+  if (resolved === 'FILE_SCAN_PENDING') return 'pending';
+  if (resolved === 'FILE_SCAN_INFECTED') return 'infected';
+  if (resolved === 'FILE_SCAN_UNAVAILABLE') return 'unavailable';
+  return null;
 }
 
 export const MEDIA_MAX_BYTES = 16 * 1024 * 1024;
@@ -357,6 +417,7 @@ function newConversationConfig() {
     MatTooltipModule,
     MatMenuModule,
     MatDialogModule,
+    MatProgressSpinnerModule,
     TranslocoPipe,
     MNS_MENU,
   ],
@@ -401,6 +462,7 @@ export class ConversationsInboxPage {
   readonly replyText = signal('');
   readonly attachment = signal<{ file: File; progress: number } | null>(null);
   readonly mediaUrls = signal<Record<string, string>>({});
+  readonly mediaScanOverrides = signal<Record<string, 'pending' | 'infected' | 'unavailable'>>({});
   private readonly mediaRequested = new Set<string>();
   private readonly mediaBlobUrls = new Set<string>();
   private pendingMessage: {
@@ -1005,6 +1067,7 @@ export class ConversationsInboxPage {
       // Server returns newest first; the timeline reads oldest to newest.
       const list = [...(resp.data?.items ?? [])].reverse();
       const grew = list.length !== this.messages().length;
+      this.reconcileMediaScanState(list);
       this.messages.set(list);
       for (const msg of list) void this.ensureMediaUrl(msg, conversationUUID);
       if (!silent || grew) this.scrollToBottom();
@@ -1081,12 +1144,35 @@ export class ConversationsInboxPage {
       case 'media_too_large':
         return 'conversations.fileTooLarge';
       case 'infected':
+      case 'media_infected':
         return 'conversations.fileInfected';
       case 'rejected':
       case 'media_invalid':
         return 'conversations.fileRejected';
     }
     return 'conversations.mediaUnavailable';
+  }
+
+  /** Notice (state + translation key) for a non-clean scan state; null when clean. */
+  mediaScanNotice(msg: MessageItem): { state: DisplayScanState; key: string } | null {
+    const state = this.mediaScanState(msg);
+    return state === 'clean' ? null : { state, key: scanNoticeKey(state) };
+  }
+
+  /** Effective antivirus scan state for rendering and fetching a media message. */
+  mediaScanState(msg: MessageItem): DisplayScanState {
+    const serverState = normalizeMediaScanState(msg.CnmMediaScanState);
+    if (serverState !== 'clean') {
+      if (
+        serverState === 'pending' &&
+        msg.CnmMediaImportState === 'pending' &&
+        !messageMedia(msg)
+      ) {
+        return 'clean';
+      }
+      return serverState;
+    }
+    return this.mediaScanOverrides()[msg.CnmUUID] ?? 'clean';
   }
 
   formatSize(bytes?: number | null): string {
@@ -1117,6 +1203,55 @@ export class ConversationsInboxPage {
     this.mediaBlobUrls.clear();
     this.mediaRequested.clear();
     this.mediaUrls.set({});
+    this.mediaScanOverrides.set({});
+  }
+
+  private dropMediaUrl(messageUUID: string): void {
+    this.mediaRequested.delete(messageUUID);
+    const previous = this.mediaUrls()[messageUUID];
+    if (!previous) return;
+    URL.revokeObjectURL(previous);
+    this.mediaBlobUrls.delete(previous);
+    this.mediaUrls.update((urls) => {
+      const next = { ...urls };
+      delete next[messageUUID];
+      return next;
+    });
+  }
+
+  private setMediaScanOverride(
+    messageUUID: string,
+    state: 'pending' | 'infected' | 'unavailable',
+  ): void {
+    this.dropMediaUrl(messageUUID);
+    this.mediaScanOverrides.update((current) =>
+      current[messageUUID] === state ? current : { ...current, [messageUUID]: state },
+    );
+  }
+
+  private reconcileMediaScanState(list: MessageItem[]): void {
+    const overrides = this.mediaScanOverrides();
+    let changed = false;
+    const nextOverrides = { ...overrides };
+    for (const msg of list) {
+      if (
+        msg.CnmMediaScanState == null ||
+        msg.CnmMediaScanState === 'clean' ||
+        msg.CnmMediaScanState === 'skipped'
+      ) {
+        if (msg.CnmUUID in nextOverrides) {
+          delete nextOverrides[msg.CnmUUID];
+          changed = true;
+        }
+      } else {
+        if (msg.CnmUUID in nextOverrides) {
+          delete nextOverrides[msg.CnmUUID];
+          changed = true;
+        }
+        this.dropMediaUrl(msg.CnmUUID);
+      }
+    }
+    if (changed) this.mediaScanOverrides.set(nextOverrides);
   }
 
   /** Loads image/audio bytes through the proxy with credentials and caches an object URL. */
@@ -1124,10 +1259,14 @@ export class ConversationsInboxPage {
     const convUUID = conversationUUID ?? this.selectedConversation()?.CnvUUID;
     const kind = this.mediaKind(msg);
     if (!convUUID || (kind !== 'image' && kind !== 'audio')) return;
+    if (this.mediaScanState(msg) !== 'clean') return;
     if (this.mediaRequested.has(msg.CnmUUID)) return;
     this.mediaRequested.add(msg.CnmUUID);
     try {
-      const blob = await this.api.getBlob(this.attachmentEndpoint(convUUID, msg.CnmUUID));
+      const blob = await this.api.getBlob(this.attachmentEndpoint(convUUID, msg.CnmUUID), {
+        silent: true,
+      });
+      if (this.selectedConversation() && this.selectedConversation()?.CnvUUID !== convUUID) return;
       const url = URL.createObjectURL(blob);
       const previous = this.mediaUrls()[msg.CnmUUID];
       if (previous) {
@@ -1136,17 +1275,36 @@ export class ConversationsInboxPage {
       }
       this.mediaBlobUrls.add(url);
       this.mediaUrls.update((urls) => ({ ...urls, [msg.CnmUUID]: url }));
-    } catch {
+    } catch (err: unknown) {
       this.mediaRequested.delete(msg.CnmUUID);
+      const scan = proxyScanState(err, await readApiErrorCode(err));
+      if (scan) this.setMediaScanOverride(msg.CnmUUID, scan);
     }
   }
 
   async downloadMedia(msg: MessageItem): Promise<void> {
+    const scan = this.mediaScanState(msg);
+    if (scan === 'pending') {
+      this.snackBar.open(this.t('conversations.mediaScanPending'), 'OK', { duration: 3500 });
+      return;
+    }
+    if (scan === 'infected' || scan === 'unavailable') {
+      this.snackBar.open(
+        this.t(
+          scan === 'infected' ? 'conversations.fileInfected' : 'conversations.mediaScanUnavailable',
+        ),
+        'OK',
+        { duration: 3500 },
+      );
+      return;
+    }
     const sel = this.selectedConversation();
     const media = messageMedia(msg);
     if (!sel || !media) return;
     try {
-      const blob = await this.api.getBlob(this.attachmentEndpoint(sel.CnvUUID, msg.CnmUUID));
+      const blob = await this.api.getBlob(this.attachmentEndpoint(sel.CnvUUID, msg.CnmUUID), {
+        handledErrors: true,
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -1154,7 +1312,14 @@ export class ConversationsInboxPage {
       a.rel = 'noopener';
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    } catch {
+    } catch (err: unknown) {
+      const code = await readApiErrorCode(err);
+      const scanError = proxyScanState(err, code);
+      if (scanError) {
+        this.setMediaScanOverride(msg.CnmUUID, scanError);
+        this.snackBar.open(this.t(scanNoticeKey(scanError)), 'OK', { duration: 3500 });
+        return;
+      }
       this.snackBar.open(this.t('conversations.mediaUnavailable'), 'OK', { duration: 3500 });
     }
   }
@@ -1231,7 +1396,8 @@ export class ConversationsInboxPage {
             filter((state) => !!state.response?.data?.media),
           ),
       );
-      const media = uploaded.response!.data.media;
+      // The server decides the scan state: never send `media.scan` back.
+      const { scan: _scan, ...media } = uploaded.response!.data.media;
       const kind = this.mediaKindOfUpload(media, att.file);
       await this.api.post(
         `conversations/${sel.CnvUUID}/messages`,

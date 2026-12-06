@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "5be2aa7670fe",
+  "version": "97bedfe89a07",
   "language": "pt-BR",
   "entries": [
     {
@@ -5191,6 +5191,10 @@
           "help": "Código da camada do projeto onde as importações colocam os ativos deste tipo."
         },
         {
+          "label": "Modelo do catálogo",
+          "help": "Opcional. Modelo passivo do catálogo (cabo óptico, cabo UTP ou splitter) deste tipo de ativo."
+        },
+        {
           "label": "Esquema de propriedades",
           "help": "JSON Schema das propriedades do ativo: um objeto com properties (cada uma com type string, number ou boolean e, opcionalmente, title, enum, minimum, maximum, maxLength e x-unit) e required (lista de chaves)."
         }
@@ -5214,6 +5218,14 @@
         {
           "label": "Esquema de propriedades",
           "help": ""
+        },
+        {
+          "label": "Site de Rede",
+          "help": "Opcional. Vincula o ativo a um site de Rede; é preenchido pelo POP quando o ativo tem vínculo com o ISP."
+        },
+        {
+          "label": "Equipamento de Rede",
+          "help": "Opcional. Vincula o ativo a um equipamento de Rede; com um site escolhido, só os equipamentos dele são listados."
         },
         {
           "label": "Latitude",
