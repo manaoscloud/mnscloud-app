@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "a08a0bc1076e",
+  "version": "5be2aa7670fe",
   "language": "pt-BR",
   "entries": [
     {
@@ -5634,10 +5634,10 @@
         },
         {
           "label": "Política de VLAN",
-          "help": "Pool pega uma VLAN livre do pool escolhido para cada assinante; fixa usa a mesma VLAN para todos."
+          "help": "Faixa pega uma VLAN livre da faixa escolhida para cada assinante; fixa usa a mesma VLAN para todos."
         },
         {
-          "label": "Pool de VLAN",
+          "label": "Faixa de VLAN",
           "help": ""
         },
         {
@@ -6389,9 +6389,9 @@
     },
     {
       "route": "/network/vlan-pools",
-      "menuPath": "Rede › Pools de VLAN",
+      "menuPath": "Rede › Faixas de VLAN",
       "scope": "tenant",
-      "title": "Pools de VLAN",
+      "title": "Faixas de VLAN",
       "description": "Faixas de VLAN reservadas em um equipamento para assinantes, serviços ou parceiros, usadas para colocar cada acesso na sua própria VLAN.",
       "fields": [
         {
@@ -6424,7 +6424,7 @@
         },
         {
           "label": "VLAN externa",
-          "help": "VLAN externa (S-VLAN) do pool quando a rede usa dupla marcação; deixe vazio nos demais casos."
+          "help": "VLAN externa (S-VLAN) da faixa quando a rede usa dupla marcação; deixe vazio nos demais casos."
         },
         {
           "label": "Anotações",
