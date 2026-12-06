@@ -17267,5 +17267,16 @@
   "Current exceptions": "Current exceptions",
   "No tenant exceptions.": "No tenant exceptions.",
   "Tenant access updated.": "Tenant access updated.",
-  "Request failed.": "Request failed."
+  "Request failed.": "Request failed.",
+  "Gateway per payment method": "Gateway per payment method",
+  "Choose which gateway account issues charges for each payment method.": "Choose which gateway account issues charges for each payment method.",
+  "Default account ({{name}})": "Default account ({{name}})",
+  "Default account (none configured)": "Default account (none configured)",
+  "{{name}} (Inactive)": "{{name}} (Inactive)",
+  "The account routed for {{method}} ({{name}}) is inactive. Choose an active account or the default account.": "The account routed for {{method}} ({{name}}) is inactive. Choose an active account or the default account.",
+  "Payment method routing saved.": "Payment method routing saved.",
+  "Failed to load payment method routing.": "Failed to load payment method routing.",
+  "Failed to save payment method routing.": "Failed to save payment method routing.",
+  "Cannot change provider or environment while this gateway account has open charges.": "Cannot change provider or environment while this gateway account has open charges.",
+  "You appear to be offline. Some actions may not be saved.": "You appear to be offline. Some actions may not be saved."
 }
