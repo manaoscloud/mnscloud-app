@@ -11,6 +11,7 @@ import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
 import { ispChildCollection, ispStateChipClass } from '../isp-child-crud';
 import { subscriptionRowActions } from './subscription-actions';
+import { formatHoldReasons, subscriptionHoldsCollection } from './subscription-holds';
 
 const OPERATIONAL_STATUSES = [
   { value: 'pending', label: 'Pending' },
@@ -43,6 +44,9 @@ const EVENT_KINDS = [
   { value: 'cancelled', label: 'Cancelled' },
   { value: 'state_changed', label: 'Service state changed' },
   { value: 'trust_unlock', label: 'Trust unlock' },
+  { value: 'hold_created', label: 'isp.hold.event.created' },
+  { value: 'hold_started', label: 'isp.hold.event.started' },
+  { value: 'hold_released', label: 'isp.hold.event.released' },
   { value: 'ip_assigned', label: 'IP assigned' },
   { value: 'ip_released', label: 'IP released' },
   { value: 'projection_error', label: 'Network update failed' },
@@ -204,8 +208,9 @@ const events = ispChildCollection({
   ],
 });
 
-/** Subscriptions page; `canTrustUnlock` reads the effective permission of the signed-in user. */
-function subscriptionsConfig(canTrustUnlock: () => boolean) {
+/** Subscriptions page; `can` reads the effective permissions of the signed-in user. */
+function subscriptionsConfig(can: (permission: string) => boolean) {
+  const canUnblock = () => can('tenant.isp.subscriptions.unblock');
   return defineCrud({
     endpoint: 'isp/subscriptions',
     uuidField: 'IsbUUID',
@@ -298,6 +303,21 @@ function subscriptionsConfig(canTrustUnlock: () => boolean) {
         kind: 'status',
         options: OPERATIONAL_STATUSES,
         chipClass: ispStateChipClass,
+      },
+      {
+        id: 'holds',
+        label: 'isp.hold.tab',
+        field: 'ActiveHoldCount',
+        kind: 'related',
+        sortable: false,
+        value: (row) => {
+          const count = Number(row['ActiveHoldCount'] ?? 0);
+          return count > 0 ? String(count) : '-';
+        },
+        detail: (row, translate) =>
+          Number(row['ActiveHoldCount'] ?? 0) > 0
+            ? formatHoldReasons(row['HoldReasons'], translate)
+            : '',
       },
       // Last network sync error (the access may not reflect the state): shown so a failed suspension never looks applied.
       {
@@ -440,8 +460,8 @@ function subscriptionsConfig(canTrustUnlock: () => boolean) {
         notes: text('notes'),
       };
     },
-    rowActions: subscriptionRowActions(canTrustUnlock),
-    relatedCollections: [ipAssignments, events],
+    rowActions: subscriptionRowActions(can),
+    relatedCollections: [ipAssignments, subscriptionHoldsCollection(canUnblock), events],
   });
 }
 
@@ -456,11 +476,8 @@ export class IspSubscriptionsPage extends ConfigurableCrudPageBase<ConfigurableC
   constructor() {
     const auth = inject(AuthService);
     super(
-      subscriptionsConfig(() =>
-        hasEffectivePermission(
-          auth.user()?.permissions ?? [],
-          'tenant.isp.subscriptions.trust-unlock',
-        ),
+      subscriptionsConfig((permission) =>
+        hasEffectivePermission(auth.user()?.permissions ?? [], permission),
       ),
     );
   }
