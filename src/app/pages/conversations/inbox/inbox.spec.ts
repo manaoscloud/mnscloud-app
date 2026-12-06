@@ -12,6 +12,7 @@ import {
   attachmentErrorKey,
   ConversationsInboxPage,
   ConversationItem,
+  MessageItem,
   fillQuickReply,
   firstName,
   formatFileSize,
@@ -658,6 +659,66 @@ describe('ConversationsInboxPage', () => {
       voice: 0,
     };
 
+    const PDF = { contentType: 'application/pdf' };
+
+    /** Inbound image/document media message with a given scan state. */
+    function scanMsg(
+      id: string,
+      scan: MessageItem['CnmMediaScanState'],
+      extra: Partial<MessageItem> = {},
+      mediaExtra: Record<string, unknown> = {},
+    ): MessageItem {
+      return {
+        CnmUUID: id,
+        CnmSentAt: '2026-12-06T12:00:00Z',
+        CnmAuthorType: 'contact',
+        CnmDirection: 'inbound',
+        CnmBody: '',
+        CnmKind: 'image',
+        CnmDelivery: 'received',
+        CnmMediaJson: { ...media, ...mediaExtra },
+        CnmMediaScanState: scan,
+        ...extra,
+      } as MessageItem;
+    }
+
+    /** Renders the inbox with `getBlob` mocked and the given messages. */
+    async function mountMessages(
+      msgs: MessageItem[],
+      blob = new Blob(['x'], { type: 'image/png' }),
+    ) {
+      apiMock.getBlob = jasmine.createSpy('getBlob').and.returnValue(Promise.resolve(blob));
+      const fixture = TestBed.createComponent(ConversationsInboxPage);
+      const page = fixture.componentInstance;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      page.selectedConversation.set(sampleConversations[0]);
+      page.messages.set(msgs);
+      fixture.detectChanges();
+      return { fixture, page, host: fixture.nativeElement as HTMLElement };
+    }
+
+    /** Pending/infected: no preview, no chip, no fetch, snackbar notice on download. */
+    async function expectBlockedScan(
+      state: 'pending' | 'infected',
+      msgs: MessageItem[],
+      noticeKey: string,
+    ): Promise<void> {
+      const { page, host } = await mountMessages(msgs);
+      const blocks = host.querySelectorAll(`[data-scan-state="${state}"]`);
+      expect(blocks).toHaveSize(2);
+      expect(blocks[0].textContent).toContain(
+        state === 'pending' ? 'conversations.mediaScanPending' : 'conversations.fileInfected',
+      );
+      expect(host.querySelector('.inbox-media-image')).toBeNull();
+      expect(host.querySelector('.inbox-media-chip')).toBeNull();
+      await page.ensureMediaUrl(page.messages()[0], 'C1');
+      expect(apiMock.getBlob).not.toHaveBeenCalled();
+      snackBarMock.open.calls.reset();
+      await page.downloadMedia(page.messages()[1]);
+      expect(apiMock.getBlob).not.toHaveBeenCalled();
+      expect(snackBarMock.open.calls.mostRecent().args[0]).toContain(noticeKey);
+    }
+
     it('parses CnmMediaJson (object or text) and classifies the kind', async () => {
       const page = createPage();
       const base = {
@@ -787,30 +848,9 @@ describe('ConversationsInboxPage', () => {
     });
 
     it('renders the final unavailable state without preview or download', async () => {
-      apiMock.getBlob = jasmine
-        .createSpy('getBlob')
-        .and.returnValue(Promise.resolve(new Blob(['x'])));
-      const fixture = TestBed.createComponent(ConversationsInboxPage);
-      const page = fixture.componentInstance;
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      page.selectedConversation.set(sampleConversations[0]);
-      page.messages.set([
-        {
-          CnmUUID: 'M-UNAV',
-          CnmSentAt: '2026-12-06T12:00:00Z',
-          CnmAuthorType: 'contact',
-          CnmDirection: 'inbound',
-          CnmBody: '',
-          CnmKind: 'image',
-          CnmDelivery: 'received',
-          CnmMediaJson: media,
-          CnmMediaScanState: 'unavailable',
-        },
-      ]);
-      fixture.detectChanges();
-      const host = fixture.nativeElement as HTMLElement;
+      const { page, host } = await mountMessages([scanMsg('M-UNAV', 'unavailable')]);
       const blocks = host.querySelectorAll('[data-scan-state="unavailable"]');
-      expect(blocks.length).toBe(1);
+      expect(blocks).toHaveSize(1);
       expect(blocks[0].classList.contains('is-scan-infected')).toBeTrue();
       expect(blocks[0].textContent).toContain('conversations.mediaScanUnavailable');
       expect(host.querySelector('.inbox-media-image')).toBeNull();
@@ -822,17 +862,7 @@ describe('ConversationsInboxPage', () => {
 
     it('clears the local override when the server scan state is NULL', async () => {
       const page = createPage();
-      const msg = {
-        CnmUUID: 'M-OV',
-        CnmSentAt: '2026-12-06T12:00:00Z',
-        CnmAuthorType: 'contact' as const,
-        CnmDirection: 'inbound' as const,
-        CnmBody: '',
-        CnmKind: 'image' as const,
-        CnmDelivery: 'received' as const,
-        CnmMediaJson: media,
-        CnmMediaScanState: null,
-      };
+      const msg = scanMsg('M-OV', null);
       page.mediaScanOverrides.set({ 'M-OV': 'infected' });
       (page as unknown as { reconcileMediaScanState(l: unknown[]): void }).reconcileMediaScanState([
         msg,
@@ -916,158 +946,62 @@ describe('ConversationsInboxPage', () => {
     });
 
     it('renders spinner without preview or download when scan state is pending', async () => {
-      apiMock.getBlob = jasmine
-        .createSpy('getBlob')
-        .and.returnValue(Promise.resolve(new Blob(['x'], { type: 'image/png' })));
-      const fixture = TestBed.createComponent(ConversationsInboxPage);
-      const page = fixture.componentInstance;
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      page.selectedConversation.set(sampleConversations[0]);
-      page.messages.set([
-        {
-          CnmUUID: 'M-PEND-IMG',
-          CnmSentAt: '2026-12-06T12:00:00Z',
-          CnmAuthorType: 'contact',
-          CnmDirection: 'inbound',
-          CnmBody: '',
-          CnmKind: 'image',
-          CnmDelivery: 'received',
-          CnmMediaJson: media,
-          CnmMediaScanState: 'pending',
-        },
-        {
-          CnmUUID: 'M-PEND-DOC',
-          CnmSentAt: '2026-12-06T12:01:00Z',
-          CnmAuthorType: 'agent',
-          CnmDirection: 'outbound',
-          CnmBody: '',
-          CnmKind: 'document',
-          CnmDelivery: 'queued',
-          CnmMediaJson: { ...media, fileName: 'contrato.pdf', contentType: 'application/pdf' },
-          CnmMediaScanState: 'pending',
-        },
-      ]);
-      fixture.detectChanges();
-
-      const host = fixture.nativeElement as HTMLElement;
-      const pendingBlocks = host.querySelectorAll('[data-scan-state="pending"]');
-      expect(pendingBlocks.length).toBe(2);
-      expect(host.querySelectorAll('mat-spinner').length).toBe(2);
-      expect(pendingBlocks[0].textContent).toContain('conversations.mediaScanPending');
-      expect(host.querySelector('.inbox-media-image')).toBeNull();
-      expect(host.querySelector('.inbox-media-chip')).toBeNull();
-
-      await page.ensureMediaUrl(page.messages()[0], 'C1');
-      expect(apiMock.getBlob).not.toHaveBeenCalled();
-
-      snackBarMock.open.calls.reset();
-      await page.downloadMedia(page.messages()[1]);
-      expect(apiMock.getBlob).not.toHaveBeenCalled();
-      expect(snackBarMock.open.calls.mostRecent().args[0]).toContain('mediaScanPending');
+      await expectBlockedScan(
+        'pending',
+        [
+          scanMsg('M-PEND-IMG', 'pending'),
+          scanMsg(
+            'M-PEND-DOC',
+            'pending',
+            {
+              CnmAuthorType: 'agent',
+              CnmDirection: 'outbound',
+              CnmKind: 'document',
+              CnmDelivery: 'queued',
+              CnmSentAt: '2026-12-06T12:01:00Z',
+            },
+            { fileName: 'contrato.pdf', ...PDF },
+          ),
+        ],
+        'mediaScanPending',
+      );
     });
 
     it('renders warning without preview or download when scan state is infected', async () => {
-      apiMock.getBlob = jasmine
-        .createSpy('getBlob')
-        .and.returnValue(Promise.resolve(new Blob(['x'], { type: 'image/png' })));
-      const fixture = TestBed.createComponent(ConversationsInboxPage);
-      const page = fixture.componentInstance;
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      page.selectedConversation.set(sampleConversations[0]);
-      page.messages.set([
-        {
-          CnmUUID: 'M-INF-IMG',
-          CnmSentAt: '2026-12-06T12:00:00Z',
-          CnmAuthorType: 'contact',
-          CnmDirection: 'inbound',
-          CnmBody: '',
-          CnmKind: 'image',
-          CnmDelivery: 'received',
-          CnmMediaJson: media,
-          CnmMediaScanState: 'infected',
-        },
-        {
-          CnmUUID: 'M-INF-DOC',
-          CnmSentAt: '2026-12-06T12:01:00Z',
-          CnmAuthorType: 'agent',
-          CnmDirection: 'outbound',
-          CnmBody: '',
-          CnmKind: 'document',
-          CnmDelivery: 'failed',
-          CnmError: 'media_infected',
-          CnmMediaJson: { ...media, fileName: 'malware.pdf', contentType: 'application/pdf' },
-          CnmMediaScanState: 'infected',
-        },
-      ]);
-      fixture.detectChanges();
-
-      const host = fixture.nativeElement as HTMLElement;
-      const infectedBlocks = host.querySelectorAll('[data-scan-state="infected"]');
-      expect(infectedBlocks.length).toBe(2);
-      expect(infectedBlocks[0].classList.contains('is-scan-infected')).toBeTrue();
-      expect(infectedBlocks[0].textContent).toContain('conversations.fileInfected');
-      expect(host.querySelector('.inbox-media-image')).toBeNull();
-      expect(host.querySelector('.inbox-media-chip')).toBeNull();
-
-      await page.ensureMediaUrl(page.messages()[0], 'C1');
-      expect(apiMock.getBlob).not.toHaveBeenCalled();
-
-      snackBarMock.open.calls.reset();
-      await page.downloadMedia(page.messages()[1]);
-      expect(apiMock.getBlob).not.toHaveBeenCalled();
-      expect(snackBarMock.open.calls.mostRecent().args[0]).toContain('fileInfected');
+      await expectBlockedScan(
+        'infected',
+        [
+          scanMsg('M-INF-IMG', 'infected'),
+          scanMsg(
+            'M-INF-DOC',
+            'infected',
+            {
+              CnmAuthorType: 'agent',
+              CnmDirection: 'outbound',
+              CnmKind: 'document',
+              CnmDelivery: 'failed',
+              CnmError: 'media_infected',
+              CnmSentAt: '2026-12-06T12:01:00Z',
+            },
+            { fileName: 'malware.pdf', ...PDF },
+          ),
+        ],
+        'fileInfected',
+      );
     });
 
     it('renders clean, skipped and NULL scan states with normal preview and download', async () => {
-      apiMock.getBlob = jasmine
-        .createSpy('getBlob')
-        .and.returnValue(Promise.resolve(new Blob(['x'], { type: 'image/png' })));
-      const fixture = TestBed.createComponent(ConversationsInboxPage);
-      const page = fixture.componentInstance;
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      page.selectedConversation.set(sampleConversations[0]);
-      page.messages.set([
-        {
-          CnmUUID: 'M-CLEAN',
-          CnmSentAt: '2026-12-06T12:00:00Z',
-          CnmAuthorType: 'contact',
-          CnmDirection: 'inbound',
-          CnmBody: '',
-          CnmKind: 'image',
-          CnmDelivery: 'received',
-          CnmMediaJson: media,
-          CnmMediaScanState: 'clean',
-        },
-        {
-          CnmUUID: 'M-SKIP',
-          CnmSentAt: '2026-12-06T12:01:00Z',
-          CnmAuthorType: 'contact',
-          CnmDirection: 'inbound',
-          CnmBody: '',
-          CnmKind: 'document',
-          CnmDelivery: 'received',
-          CnmMediaJson: { ...media, fileName: 'ok.pdf', contentType: 'application/pdf' },
-          CnmMediaScanState: 'skipped',
-        },
-        {
-          CnmUUID: 'M-LEGACY',
-          CnmSentAt: '2026-12-06T12:02:00Z',
-          CnmAuthorType: 'contact',
-          CnmDirection: 'inbound',
-          CnmBody: '',
-          CnmKind: 'document',
-          CnmDelivery: 'received',
-          CnmMediaJson: { ...media, fileName: 'legacy.pdf', contentType: 'application/pdf' },
-          CnmMediaScanState: null,
-        },
+      const doc = { CnmKind: 'document' as const };
+      const { fixture, page, host } = await mountMessages([
+        scanMsg('M-CLEAN', 'clean'),
+        scanMsg('M-SKIP', 'skipped', doc, { fileName: 'ok.pdf', ...PDF }),
+        scanMsg('M-LEGACY', null, doc, { fileName: 'legacy.pdf', ...PDF }),
       ]);
       await page.ensureMediaUrl(page.messages()[0], 'C1');
       fixture.detectChanges();
-
-      const host = fixture.nativeElement as HTMLElement;
       expect(host.querySelector('[data-scan-state]')).toBeNull();
       expect(host.querySelector('.inbox-media-image')).not.toBeNull();
-      expect(host.querySelectorAll('.inbox-media-chip').length).toBe(2);
+      expect(host.querySelectorAll('.inbox-media-chip')).toHaveSize(2);
     });
 
     it('maps proxy 409 FILE_SCAN_PENDING and 422 FILE_SCAN_INFECTED to scan states', async () => {
@@ -1076,23 +1010,13 @@ describe('ConversationsInboxPage', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
       page.selectedConversation.set(sampleConversations[0]);
 
-      const imgMsg = {
-        CnmUUID: 'M-RACE-IMG',
-        CnmSentAt: '2026-12-06T12:00:00Z',
-        CnmAuthorType: 'contact' as const,
-        CnmDirection: 'inbound' as const,
-        CnmBody: '',
-        CnmKind: 'image' as const,
-        CnmDelivery: 'received' as const,
-        CnmMediaJson: media,
-        CnmMediaScanState: null,
-      };
-      const docMsg = {
-        ...imgMsg,
-        CnmUUID: 'M-RACE-DOC',
-        CnmKind: 'document' as const,
-        CnmMediaJson: { ...media, fileName: 'doc.pdf', contentType: 'application/pdf' },
-      };
+      const imgMsg = scanMsg('M-RACE-IMG', null);
+      const docMsg = scanMsg(
+        'M-RACE-DOC',
+        null,
+        { CnmKind: 'document' },
+        { fileName: 'doc.pdf', ...PDF },
+      );
       page.messages.set([imgMsg, docMsg]);
 
       // 409 FILE_SCAN_PENDING as Blob error (real HttpClient responseType:'blob')

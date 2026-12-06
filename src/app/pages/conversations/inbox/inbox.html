@@ -475,33 +475,20 @@
                 }
 
                 <ng-template #mediaBlockTpl let-msg>
-                  @if (mediaScanState(msg) === 'pending') {
-                    <div
-                      class="inbox-media-state is-scan-pending"
-                      data-scan-state="pending"
-                      role="status"
+                  @if (mediaScanNotice(msg); as notice) {
+                    <output
+                      class="inbox-media-state"
+                      [class.is-scan-pending]="notice.state === 'pending'"
+                      [class.is-scan-infected]="notice.state !== 'pending'"
+                      [attr.data-scan-state]="notice.state"
                     >
-                      <mat-spinner diameter="16" aria-hidden="true" />
-                      <span>{{ 'conversations.mediaScanPending' | transloco }}</span>
-                    </div>
-                  } @else if (mediaScanState(msg) === 'infected') {
-                    <div
-                      class="inbox-media-state is-scan-infected"
-                      data-scan-state="infected"
-                      role="status"
-                    >
-                      <mat-icon aria-hidden="true">warning</mat-icon>
-                      <span>{{ 'conversations.fileInfected' | transloco }}</span>
-                    </div>
-                  } @else if (mediaScanState(msg) === 'unavailable') {
-                    <div
-                      class="inbox-media-state is-scan-infected"
-                      data-scan-state="unavailable"
-                      role="status"
-                    >
-                      <mat-icon aria-hidden="true">warning</mat-icon>
-                      <span>{{ 'conversations.mediaScanUnavailable' | transloco }}</span>
-                    </div>
+                      @if (notice.state === 'pending') {
+                        <mat-spinner diameter="16" aria-hidden="true" />
+                      } @else {
+                        <mat-icon aria-hidden="true">warning</mat-icon>
+                      }
+                      <span>{{ notice.key | transloco }}</span>
+                    </output>
                   } @else {
                     @switch (mediaKind(msg)) {
                       @case ('image') {

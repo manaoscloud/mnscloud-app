@@ -152,9 +152,16 @@ export interface MessageMedia {
 }
 
 /** Display scan state of a media message: NULL, `clean` and `skipped` all display as clean. */
-export function normalizeMediaScanState(state?: MediaScanState | string | null): DisplayScanState {
+export function normalizeMediaScanState(state?: string | null): DisplayScanState {
   if (state === 'pending' || state === 'infected' || state === 'unavailable') return state;
   return 'clean';
+}
+
+/** Translation key of the notice shown for a non-clean scan state. */
+export function scanNoticeKey(state: DisplayScanState): string {
+  if (state === 'pending') return 'conversations.mediaScanPending';
+  if (state === 'unavailable') return 'conversations.mediaScanUnavailable';
+  return 'conversations.fileInfected';
 }
 
 /** Parses `CnmMediaJson` (object or JSON text); null when absent or malformed. */
@@ -1146,6 +1153,12 @@ export class ConversationsInboxPage {
     return 'conversations.mediaUnavailable';
   }
 
+  /** Notice (state + translation key) for a non-clean scan state; null when clean. */
+  mediaScanNotice(msg: MessageItem): { state: DisplayScanState; key: string } | null {
+    const state = this.mediaScanState(msg);
+    return state === 'clean' ? null : { state, key: scanNoticeKey(state) };
+  }
+
   /** Effective antivirus scan state for rendering and fetching a media message. */
   mediaScanState(msg: MessageItem): DisplayScanState {
     const serverState = normalizeMediaScanState(msg.CnmMediaScanState);
@@ -1304,17 +1317,7 @@ export class ConversationsInboxPage {
       const scanError = proxyScanState(err, code);
       if (scanError) {
         this.setMediaScanOverride(msg.CnmUUID, scanError);
-        this.snackBar.open(
-          this.t(
-            scanError === 'pending'
-              ? 'conversations.mediaScanPending'
-              : scanError === 'unavailable'
-                ? 'conversations.mediaScanUnavailable'
-                : 'conversations.fileInfected',
-          ),
-          'OK',
-          { duration: 3500 },
-        );
+        this.snackBar.open(this.t(scanNoticeKey(scanError)), 'OK', { duration: 3500 });
         return;
       }
       this.snackBar.open(this.t('conversations.mediaUnavailable'), 'OK', { duration: 3500 });
