@@ -2456,6 +2456,14 @@ export const NAV_ITEMS: NavItem[] = [
         permissions: ['tenant.isp.subscriptions.read'],
       },
       {
+        id: 'isp/hold-batches',
+        label: 'nav.isp.hold-batches',
+        icon: 'lock_clock',
+        category: 'resale',
+        route: '/isp/hold-batches',
+        permissions: ['tenant.isp.subscriptions.read'],
+      },
+      {
         id: 'isp/access-services',
         label: 'nav.isp.access-services',
         icon: 'settings_input_antenna',

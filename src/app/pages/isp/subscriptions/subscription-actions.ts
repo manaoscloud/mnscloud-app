@@ -16,6 +16,8 @@ const today = () => {
 const uuidOf = (row: ConfigurableCrudRecord) => String(row['IsbUUID']);
 const revisionOf = (row: ConfigurableCrudRecord) => Number(row['IsbRevision']);
 const statusOf = (row: ConfigurableCrudRecord) => String(row['IsbStatus'] ?? '');
+const isBillingOverdue = (row: ConfigurableCrudRecord) =>
+  Number(row['BillingOverdue'] ?? 0) === 1 || row['BillingOverdue'] === true;
 
 type ActionForm = {
   action: string;
@@ -25,7 +27,7 @@ type ActionForm = {
   initialValues: ConfigurableCrudRecord;
   fields: readonly ConfigurableCrudField[];
   payload: (values: ConfigurableCrudRecord) => ConfigurableCrudRecord;
-  /** The API takes no revision (trust unlock). */
+  /** The API takes no revision (holds, trust unlock). */
   withRevision?: boolean;
 };
 
@@ -80,15 +82,28 @@ const planLookup = {
   labelField: 'IpnName',
 };
 
+export interface SubscriptionRowActionContext {
+  can: (permission: string) => boolean;
+  formatDateTime: (value: unknown) => string;
+  sendBillingNotice: (row: ConfigurableCrudRecord) => Promise<void>;
+  openTrustUnlock: (row: ConfigurableCrudRecord) => Promise<void>;
+}
+
+function billingHoldHelpKey(row: ConfigurableCrudRecord): string {
+  if (String(row['BillingBlockFrom'] ?? '').trim()) return 'isp.hold.billingBlockFromHelp';
+  if (isBillingOverdue(row)) return 'isp.hold.billingNoticeRequiredHelp';
+  return 'isp.hold.billingNotOverdueHelp';
+}
+
 /**
- * Lifecycle actions of an ISP subscription (activate, change plan, block, suspend, resume, trust
- * unlock, cancel); each one confirms through its dialog or confirmation.
+ * Lifecycle actions of an ISP subscription (activate, change plan, block, billing notice, suspend,
+ * resume, trust unlock, cancel); each one confirms through its dialog or confirmation.
  */
 export function subscriptionRowActions(
-  can: (permission: string) => boolean,
+  context: SubscriptionRowActionContext,
 ): ConfigurableCrudRowAction[] {
-  const canBlock = () => can('tenant.isp.subscriptions.block');
-  const canTrustUnlock = () => can('tenant.isp.subscriptions.trust-unlock');
+  const canBlock = () => context.can('tenant.isp.subscriptions.block');
+  const canTrustUnlock = () => context.can('tenant.isp.subscriptions.trust-unlock');
   return [
     {
       key: 'activate',
@@ -162,8 +177,9 @@ export function subscriptionRowActions(
       label: 'Block',
       icon: 'lock',
       visible: (row) => canBlock() && ['active', 'suspended'].includes(statusOf(row)),
-      form: (row) =>
-        actionForm(row, {
+      form: (row) => {
+        const blockFromFormatted = context.formatDateTime(row['BillingBlockFrom']);
+        return actionForm(row, {
           action: 'holds',
           title: 'isp.hold.createTitle',
           description: 'isp.hold.createDescription',
@@ -184,6 +200,9 @@ export function subscriptionRowActions(
               options: HOLD_REASONS,
               required: true,
               span: 1,
+              helpWhen: ({ values }) =>
+                String(values['reason'] ?? '') === 'billing' ? billingHoldHelpKey(row) : '',
+              helpParams: () => ({ date: blockFromFormatted }),
             },
             {
               key: 'layer',
@@ -199,14 +218,22 @@ export function subscriptionRowActions(
               label: 'Starts at',
               type: 'datetime',
               span: 1,
-              help: 'isp.hold.startsAtHelp',
+              helpWhen: ({ values }) =>
+                String(values['reason'] ?? '') === 'billing'
+                  ? billingHoldHelpKey(row)
+                  : 'isp.hold.startsAtHelp',
+              helpParams: () => ({ date: blockFromFormatted }),
             },
             {
               key: 'endsAt',
               label: 'Ends at',
               type: 'datetime',
               span: 1,
-              help: 'isp.hold.endsAtHelp',
+              requiredWhen: ({ values }) => String(values['reason'] ?? '') === 'customer_request',
+              helpWhen: ({ values }) =>
+                String(values['reason'] ?? '') === 'customer_request'
+                  ? 'isp.hold.endsAtCustomerRequestHelp'
+                  : 'isp.hold.endsAtHelp',
             },
             {
               key: 'note',
@@ -230,7 +257,15 @@ export function subscriptionRowActions(
               ...(endsAt ? { endsAt } : {}),
             };
           },
-        }),
+        });
+      },
+    },
+    {
+      key: 'send-billing-notice',
+      label: 'isp.billingNotice.action',
+      icon: 'mail',
+      visible: (row) => canBlock() && isBillingOverdue(row),
+      run: (row) => context.sendBillingNotice(row),
     },
     confirmedAction('suspend', 'pause', ['active'], {
       label: 'Suspend',
@@ -245,21 +280,11 @@ export function subscriptionRowActions(
     }),
     {
       key: 'trust-unlock',
-      label: 'Trust unlock',
+      label: 'isp.trustUnlock.label',
       icon: 'lock_open',
       visible: (row) =>
         canTrustUnlock() && statusOf(row) === 'active' && row['EffectiveState'] === 'blocked',
-      form: (row) =>
-        actionForm(row, {
-          action: 'trust-unlock',
-          title: 'Trust unlock',
-          description: 'isp.trustUnlockDescription',
-          savedMessage: 'Trust unlock granted.',
-          withRevision: false,
-          initialValues: { reason: '' },
-          fields: [{ key: 'reason', label: 'Reason', type: 'textarea', span: 4, rows: 4 }],
-          payload: (values) => ({ reason: values['reason'] || null }),
-        }),
+      run: (row) => context.openTrustUnlock(row),
     },
     {
       key: 'billing-resync',

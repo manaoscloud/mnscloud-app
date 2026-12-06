@@ -1,6 +1,12 @@
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
+import { TranslocoService } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
 import { hasEffectivePermission } from '../../../core/guards/permission.guard';
 import { AuthService } from '../../../services/auth.service';
+import { DateTimeFormatService } from '../../../services/date-time-format.service';
+import { SnackbarService } from '../../../services/snackbar.service';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudField,
@@ -9,9 +15,19 @@ import {
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
+import { injectIspAccountApi } from '../../../shared/isp/isp-account-context';
+import { SlowConfirmDialogComponent } from '../../../shared/slow-confirm-dialog/slow-confirm-dialog';
 import { ispChildCollection, ispStateChipClass } from '../isp-child-crud';
+import { BulkHoldAction, openBulkHoldDialog } from './bulk-hold-dialog';
 import { subscriptionRowActions } from './subscription-actions';
-import { formatHoldReasons, subscriptionHoldsCollection } from './subscription-holds';
+import {
+  firstText,
+  formatHoldReasons,
+  subscriptionHoldsCollection,
+  subscriptionNoticesCollection,
+  subscriptionTrustUnlocksCollection,
+} from './subscription-holds';
+import { openTrustUnlockDialog } from './trust-unlock-dialog';
 
 const OPERATIONAL_STATUSES = [
   { value: 'pending', label: 'Pending' },
@@ -208,9 +224,19 @@ const events = ispChildCollection({
   ],
 });
 
+interface SubscriptionsConfigDeps {
+  can: (permission: string) => boolean;
+  formatDateTime: (value: unknown) => string;
+  sendBillingNotice: (row: ConfigurableCrudRecord) => Promise<void>;
+  openTrustUnlock: (row: ConfigurableCrudRecord) => Promise<void>;
+  openBulkHold: (action: BulkHoldAction, ids: string[]) => Promise<boolean>;
+  openBatch: (batchUUID: string) => void;
+}
+
 /** Subscriptions page; `can` reads the effective permissions of the signed-in user. */
-function subscriptionsConfig(can: (permission: string) => boolean) {
-  const canUnblock = () => can('tenant.isp.subscriptions.unblock');
+function subscriptionsConfig(deps: SubscriptionsConfigDeps) {
+  const canUnblock = () => deps.can('tenant.isp.subscriptions.unblock');
+  const canBulkBlock = () => deps.can('tenant.isp.subscriptions.bulk-block');
   return defineCrud({
     endpoint: 'isp/subscriptions',
     uuidField: 'IsbUUID',
@@ -223,6 +249,24 @@ function subscriptionsConfig(can: (permission: string) => boolean) {
     createTitle: 'New subscription',
     editTitle: 'Edit subscription',
     bulkDelete: 'per-row',
+    bulkActions: [
+      {
+        key: 'bulk-block',
+        label: 'isp.holdBatch.bulkBlock',
+        icon: 'lock',
+        max: 2000,
+        visible: canBulkBlock,
+        run: (ids) => deps.openBulkHold('block', ids),
+      },
+      {
+        key: 'bulk-release',
+        label: 'isp.holdBatch.bulkRelease',
+        icon: 'lock_open',
+        max: 2000,
+        visible: canBulkBlock,
+        run: (ids) => deps.openBulkHold('release', ids),
+      },
+    ],
     statusFilter: false,
     canDeleteRow: (row) => row['IsbStatus'] !== 'active',
     listFilters: [
@@ -318,6 +362,26 @@ function subscriptionsConfig(can: (permission: string) => boolean) {
           Number(row['ActiveHoldCount'] ?? 0) > 0
             ? formatHoldReasons(row['HoldReasons'], translate)
             : '',
+      },
+      {
+        id: 'billingOverdue',
+        label: 'isp.billingOverdue.column',
+        field: 'BillingBlockFrom',
+        kind: 'related',
+        sortable: false,
+        value: (row, translate) => {
+          const overdue = Number(row['BillingOverdue'] ?? 0) === 1 || row['BillingOverdue'] === true;
+          return overdue ? translate('isp.billingOverdue.overdue') : '-';
+        },
+        detail: (row, translate) => {
+          const overdue = Number(row['BillingOverdue'] ?? 0) === 1 || row['BillingOverdue'] === true;
+          if (!overdue) return '';
+          const blockFrom = deps.formatDateTime(row['BillingBlockFrom']);
+          if (!blockFrom) return translate('isp.billingOverdue.noticePending');
+          const protocol = firstText(row, ['BillingNoticeProtocol']);
+          const base = `${translate('isp.hold.billingBlockFromLabel')}: ${blockFrom}`;
+          return protocol ? `${base} · ${protocol}` : base;
+        },
       },
       // Last network sync error (the access may not reflect the state): shown so a failed suspension never looks applied.
       {
@@ -460,8 +524,19 @@ function subscriptionsConfig(can: (permission: string) => boolean) {
         notes: text('notes'),
       };
     },
-    rowActions: subscriptionRowActions(can),
-    relatedCollections: [ipAssignments, subscriptionHoldsCollection(canUnblock), events],
+    rowActions: subscriptionRowActions({
+      can: deps.can,
+      formatDateTime: deps.formatDateTime,
+      sendBillingNotice: deps.sendBillingNotice,
+      openTrustUnlock: deps.openTrustUnlock,
+    }),
+    relatedCollections: [
+      ipAssignments,
+      subscriptionHoldsCollection(canUnblock, deps.openBatch),
+      subscriptionNoticesCollection(),
+      subscriptionTrustUnlocksCollection(),
+      events,
+    ],
   });
 }
 
@@ -475,10 +550,91 @@ function subscriptionsConfig(can: (permission: string) => boolean) {
 export class IspSubscriptionsPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   constructor() {
     const auth = inject(AuthService);
+    const api = injectIspAccountApi('isp/subscriptions');
+    const dialog = inject(MatDialog);
+    const destroyRef = inject(DestroyRef);
+    const snack = inject(SnackbarService);
+    const transloco = inject(TranslocoService);
+    const dateTime = inject(DateTimeFormatService);
+    const router = inject(Router);
+    let reloadList = () => {};
+
+    const can = (permission: string) =>
+      hasEffectivePermission(auth.user()?.permissions ?? [], permission);
+
+    const formatDateTime = (value: unknown): string => {
+      if (value === null || value === undefined || value === '') return '';
+      return dateTime.formatDateTime(String(value), 'short', 'short');
+    };
+
+    const sendBillingNotice = async (row: ConfigurableCrudRecord): Promise<void> => {
+      const confirmed = await firstValueFrom(
+        dialog
+          .open(SlowConfirmDialogComponent, {
+            data: {
+              title: 'isp.billingNotice.confirmTitle',
+              message: 'isp.billingNotice.confirmMessage',
+              confirmLabel: 'isp.billingNotice.action',
+              translate: true,
+            },
+          })
+          .afterClosed(),
+      );
+      if (confirmed !== true) return;
+      try {
+        const response = await api.post<{ data?: { item?: ConfigurableCrudRecord } }>(
+          `isp/subscriptions/${String(row['IsbUUID'])}/billing-notices`,
+          {},
+        );
+        const item = response?.data?.item ?? {};
+        const protocol = firstText(item, ['Protocol', 'IsnProtocol', 'protocol']);
+        snack.success(
+          protocol
+            ? transloco.translate('isp.billingNotice.sentWithProtocol', { protocol })
+            : transloco.translate('isp.billingNotice.sent'),
+        );
+        reloadList();
+      } catch {
+        // The API error interceptor displays the server rejection message.
+      }
+    };
+
+    const openTrustUnlock = async (row: ConfigurableCrudRecord): Promise<void> => {
+      const granted = await openTrustUnlockDialog(dialog, destroyRef, {
+        subscriptionUUID: String(row['IsbUUID']),
+        canOverride: can('tenant.isp.subscriptions.trust-unlock-override'),
+        api,
+      });
+      if (granted) reloadList();
+    };
+
+    const openBulkHold = (action: BulkHoldAction, ids: string[]): Promise<boolean> =>
+      openBulkHoldDialog(dialog, destroyRef, {
+        action,
+        subscriptionUUIDs: ids,
+        api,
+      });
+
+    const openBatch = (batchUUID: string): void => {
+      dialog.closeAll();
+      void router.navigate(['/isp/hold-batches'], {
+        queryParams: {
+          batchUUID,
+          ...(api.ispAccountUUID ? { accountUUID: api.ispAccountUUID } : {}),
+        },
+      });
+    };
+
     super(
-      subscriptionsConfig((permission) =>
-        hasEffectivePermission(auth.user()?.permissions ?? [], permission),
-      ),
+      subscriptionsConfig({
+        can,
+        formatDateTime,
+        sendBillingNotice,
+        openTrustUnlock,
+        openBulkHold,
+        openBatch,
+      }),
     );
+    reloadList = () => this.refreshList();
   }
 }
