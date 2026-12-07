@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "2c31669b2ae2",
+  "version": "e705d8ead6c2",
   "language": "pt-BR",
   "entries": [
     {
@@ -5579,6 +5579,14 @@
           "help": "Rótulo opcional guardado no histórico de importações (OZmap, GeoGrid, IXC...)."
         }
       ]
+    },
+    {
+      "route": "/isp/access-alarms",
+      "menuPath": "ISP › Alarmes",
+      "scope": "tenant",
+      "title": "Alarmes de acesso",
+      "description": "Alarmes de sinal óptico, queda e divergência entre OLT e cadastro dos serviços de acesso.",
+      "fields": []
     },
     {
       "route": "/isp/access-onus",

@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject, resource } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { hasEffectivePermission } from '../../../core/guards/permission.guard';
 import { AuthService } from '../../../services/auth.service';
 import {
@@ -10,6 +11,19 @@ import {
   ConfigurableCrudRowAction,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
+import { injectIspAccountApi } from '../../../shared/isp/isp-account-context';
+import {
+  DEFAULT_SIGNAL_THRESHOLDS,
+  SignalThresholds,
+  downCauseLabel,
+  finiteNumber,
+  formatOpticalDbm,
+  onlineChipClass,
+  onlineLabelKey,
+  openAccessDiagnoseDialog,
+  openAccessServiceDetailDialog,
+  rxSignalChipClass,
+} from './access-service-assurance';
 
 const STATES = [
   { value: 'pending', label: 'Pending' },
@@ -131,9 +145,28 @@ const diagnoseAction = (
   },
 });
 
-function servicesConfig(can: (permission: string) => boolean) {
-  const canDiagnose = () => can('tenant.isp.access.diagnose');
-  const canProvision = () => can('tenant.isp.access.provision');
+interface ServicesConfigDeps {
+  can: (permission: string) => boolean;
+  thresholds: () => SignalThresholds;
+  openDetail: (row: ConfigurableCrudRecord, tab: 0 | 1 | 2) => Promise<void>;
+  openDiagnose: (row: ConfigurableCrudRecord) => Promise<void>;
+}
+
+function rowThresholds(
+  row: ConfigurableCrudRecord,
+  fallback: SignalThresholds,
+): SignalThresholds {
+  const warn = finiteNumber(row['IstRxWarnDbm'] ?? row['rxWarnDbm']);
+  const critical = finiteNumber(row['IstRxCriticalDbm'] ?? row['rxCriticalDbm']);
+  return {
+    warn: warn ?? fallback.warn,
+    critical: critical ?? fallback.critical,
+  };
+}
+
+function servicesConfig(deps: ServicesConfigDeps) {
+  const canDiagnose = () => deps.can('tenant.isp.access.diagnose');
+  const canProvision = () => deps.can('tenant.isp.access.provision');
   const notRemoved = (row: ConfigurableCrudRecord) => String(row['NxsAppliedState']) !== 'removed';
   return defineCrud({
     endpoint: 'isp/access-services',
@@ -185,7 +218,14 @@ function servicesConfig(can: (permission: string) => boolean) {
     ],
     initialValues: {},
     columns: [
-      { id: 'serial', label: 'Serial', field: 'NxsSerial', uuidField: 'NxsUUID', kind: 'identity' },
+      {
+        id: 'serial',
+        label: 'Serial',
+        field: 'NxsSerial',
+        uuidField: 'NxsUUID',
+        kind: 'identity',
+        rowAction: 'detail',
+      },
       { id: 'subscription', label: 'Subscription', field: 'IsbID', translateValue: false },
       { id: 'profile', label: 'Access profile', field: 'NapName', translateValue: false },
       { id: 'pon', label: 'PON', field: 'NdiName', translateValue: false },
@@ -199,14 +239,33 @@ function servicesConfig(can: (permission: string) => boolean) {
         chipClass: accessStateChipClass,
       },
       {
-        id: 'signal',
-        label: 'Signal Rx/Tx (dBm)',
+        id: 'online',
+        label: 'isp.access.onlineColumn',
+        field: 'NxsOnline',
+        kind: 'status',
+        value: (row) => onlineLabelKey(row['NxsOnline']),
+        chipClass: (value) => onlineChipClass(value),
+      },
+      {
+        id: 'rx',
+        label: 'isp.access.rxColumn',
         field: 'NxsLastRxPower',
-        value: (row) => {
-          const rx = row['NxsLastRxPower'];
-          const tx = row['NxsLastTxPower'];
-          return rx == null && tx == null ? '-' : `${rx ?? '-'} / ${tx ?? '-'}`;
-        },
+        kind: 'status',
+        value: (row) => formatOpticalDbm(row['NxsLastRxPower']),
+        chipClass: (value, row) => rxSignalChipClass(value, rowThresholds(row, deps.thresholds())),
+      },
+      {
+        id: 'lastDownCause',
+        label: 'isp.access.lastDownCause',
+        field: 'NxsLastDownCause',
+        value: (row, translate) => downCauseLabel(row['NxsLastDownCause'], translate),
+      },
+      {
+        id: 'tx',
+        label: 'isp.access.txColumn',
+        field: 'NxsLastTxPower',
+        optional: true,
+        value: (row) => formatOpticalDbm(row['NxsLastTxPower']),
       },
       {
         id: 'job',
@@ -225,6 +284,33 @@ function servicesConfig(can: (permission: string) => boolean) {
     ],
     fields: [],
     rowActions: [
+      {
+        key: 'detail',
+        label: 'isp.access.details',
+        icon: 'visibility',
+        run: (row) => deps.openDetail(row, 0),
+      },
+      {
+        key: 'signal',
+        label: 'isp.access.signalTab',
+        icon: 'show_chart',
+        inline: true,
+        run: (row) => deps.openDetail(row, 1),
+      },
+      {
+        key: 'alarms',
+        label: 'isp.access.alarmsTab',
+        icon: 'notifications_active',
+        run: (row) => deps.openDetail(row, 2),
+      },
+      {
+        key: 'diagnose',
+        label: 'isp.access.diagnose',
+        icon: 'auto_awesome',
+        inline: true,
+        visible: (row) => canDiagnose() && notRemoved(row),
+        run: (row) => deps.openDiagnose(row),
+      },
       diagnoseAction('status', 'network_check', canDiagnose, {
         label: 'Read signal',
         saved: 'isp.accessStatusSaved',
@@ -266,7 +352,7 @@ function servicesConfig(can: (permission: string) => boolean) {
         key: 'deprovision',
         label: 'Deauthorize',
         icon: 'link_off',
-        visible: (row) => can('tenant.isp.access.deprovision') && notRemoved(row),
+        visible: (row) => deps.can('tenant.isp.access.deprovision') && notRemoved(row),
         form: (row) =>
           reasonForm(row, {
             action: 'deprovision',
@@ -287,12 +373,65 @@ function servicesConfig(can: (permission: string) => boolean) {
   styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class IspAccessServicesPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+  private readonly auth = inject(AuthService);
+
+  private readonly settingsResource = resource<SignalThresholds, boolean>({
+    defaultValue: DEFAULT_SIGNAL_THRESHOLDS,
+    params: () =>
+      hasEffectivePermission(this.auth.user()?.permissions ?? [], 'tenant.isp.settings.read'),
+    loader: async ({ params: allowed }) => {
+      if (!allowed) return DEFAULT_SIGNAL_THRESHOLDS;
+      try {
+        const response = await this.api.get<{ data?: { item?: Record<string, unknown> } }>(
+          'isp/settings',
+          { silent: true },
+        );
+        const item = response?.data?.item ?? {};
+        return {
+          warn: finiteNumber(item['IstRxWarnDbm']) ?? DEFAULT_SIGNAL_THRESHOLDS.warn,
+          critical: finiteNumber(item['IstRxCriticalDbm']) ?? DEFAULT_SIGNAL_THRESHOLDS.critical,
+        };
+      } catch {
+        return DEFAULT_SIGNAL_THRESHOLDS;
+      }
+    },
+  });
+
+  private readonly thresholds = computed<SignalThresholds>(() =>
+    this.settingsResource.hasValue() ? this.settingsResource.value() : DEFAULT_SIGNAL_THRESHOLDS,
+  );
+
   constructor() {
     const auth = inject(AuthService);
+    const dialog = inject(MatDialog);
+    const destroyRef = inject(DestroyRef);
+    const scopedApi = injectIspAccountApi('isp/access-services');
+    const can = (permission: string) =>
+      hasEffectivePermission(auth.user()?.permissions ?? [], permission);
+    let readThresholds = () => DEFAULT_SIGNAL_THRESHOLDS;
+
     super(
-      servicesConfig((permission) =>
-        hasEffectivePermission(auth.user()?.permissions ?? [], permission),
-      ),
+      servicesConfig({
+        can,
+        thresholds: () => readThresholds(),
+        openDetail: (row, tab) =>
+          openAccessServiceDetailDialog(dialog, destroyRef, {
+            serviceUUID: uuidOf(row),
+            row,
+            api: scopedApi,
+            canDiagnose: can('tenant.isp.access.diagnose'),
+            thresholds: readThresholds(),
+            initialTab: tab,
+          }),
+        openDiagnose: (row) =>
+          openAccessDiagnoseDialog(dialog, destroyRef, {
+            serviceUUID: uuidOf(row),
+            row,
+            api: scopedApi,
+          }),
+      }),
     );
+
+    readThresholds = () => this.thresholds();
   }
 }

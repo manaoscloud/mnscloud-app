@@ -2085,6 +2085,16 @@ export const routes: Routes = [
                 data: { permission: 'tenant.isp.access.read' },
               },
               {
+                path: 'isp/access-alarms',
+                loadComponent: () =>
+                  import('./pages/isp/access-alarms/access-alarms').then(
+                    (m) => m.IspAccessAlarmsPage,
+                  ),
+                title: 'ISP • Alarms | mnscloud',
+                canActivate: [permissionGuard],
+                data: { permission: 'tenant.isp.access.read' },
+              },
+              {
                 path: 'isp/access-onus',
                 loadComponent: () =>
                   import('./pages/isp/access-onus/access-onus').then((m) => m.IspAccessOnusPage),
