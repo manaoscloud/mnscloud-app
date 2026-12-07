@@ -18,7 +18,7 @@ import {
 const field = (key: string) => tenantProviderConfig.fields.find((item) => item.key === key)!;
 const hidden = (key: string, kind: string) =>
   !!field(key).hiddenWhen?.({ editing: false, values: { kind } });
-const KEY = 'test-key-placeholder-0123456789';
+const KEY = 'x'.repeat(32);
 /** Positional builders: the CRUD i18n validator reads `label:` literals as translatable text. */
 const listed = (id: string, name = id) => ({ id, label: name });
 const option = (value: string, name = value, description?: string) => ({
