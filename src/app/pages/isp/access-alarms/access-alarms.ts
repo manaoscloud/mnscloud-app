@@ -72,8 +72,9 @@ function asNonNegativeInt(value: unknown): number {
  * `GET isp/access-alarms/summary` (`data.items = [{ kind, severity, count }]`).
  */
 export function parseAlarmSummary(response: unknown): AccessAlarmSummary {
-  const root = (response ?? {}) as { data?: { items?: unknown } };
-  const rows = Array.isArray(root.data?.items) ? root.data.items : [];
+  const root = (response ?? {}) as { data?: { item?: { counts?: unknown } } };
+  const counts = root.data?.item?.counts;
+  const rows = Array.isArray(counts) ? counts : [];
   let critical = 0;
   let warning = 0;
   for (const entry of rows) {
