@@ -6,6 +6,7 @@ const messages: Record<string, string> = {
   COMMERCE_ACCOUNT_CONTRACT_REQUIRED: 'commerceAccount.contractRequired',
   ISP_ACCOUNT_CONTRACT_REQUIRED: 'ispAccount.contractRequired',
   ISP_ACCOUNT_SUSPENDED: 'ispAccount.retailSuspended',
+  ISP_ACCOUNT_IDENTITY_INCOMPLETE: 'ispAccount.identityIncomplete',
 };
 
 /** Stable server codes select translations without displaying server implementation details. */

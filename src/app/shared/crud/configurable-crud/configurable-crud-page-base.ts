@@ -692,6 +692,14 @@ export type ConfigurableCrudFilterActionMenu = {
 
 export type ConfigurableCrudStatusMode = 'number' | 'string';
 
+export type ConfigurableCrudFormNotice = {
+  tone?: 'info' | 'warning';
+  icon?: string;
+  message: string;
+  actionLabel?: string;
+  onAction?: (host: ConfigurableCrudPageBase<any>) => void | Promise<void>;
+};
+
 export type ConfigurableCrudConfig = {
   /** Optional grouping of the current server page; all mutations keep the canonical row actions. */
   board?: {
@@ -833,6 +841,8 @@ export type ConfigurableCrudConfig = {
   listQuery?:
     | Readonly<Record<string, string>>
     | (() => Readonly<Record<string, string>> | Promise<Readonly<Record<string, string>>>);
+  /** Optional notice banner shown above the form tabs (for example missing prerequisite setup). */
+  formNotice?: () => ConfigurableCrudFormNotice | null;
   /** Captured request scope inherited by embedded collections and canonical quick-create. */
   requestApi?: ApiService;
   /** Capture an explicit scope chosen in a one-shot form. */
@@ -1324,6 +1334,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   readonly registryWorkspacePage = computed(() =>
     ApiService.isRegistryWorkspaceEndpoint(this.config.endpoint),
   );
+  readonly ispAccountUUID = signal<string | null>(null);
   readonly commerceAccountUUID = signal<string | null>(null);
   readonly commerceAccountInfo = resource({
     params: () => this.commerceAccountUUID() || undefined,
@@ -1338,6 +1349,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   /** Sales pages state their account; the reseller's Registry customer list stays unlabeled. */
   readonly commerceAccountPage = computed(
     () =>
+      !this.ispAccountUUID() &&
       ApiService.isCommerceAccountEndpoint(this.config.endpoint) &&
       !/^\/?registry\//.test(this.config.endpoint),
   );
@@ -1387,6 +1399,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       registryWorkspaceApi(config.endpoint);
     this.registryWorkspaceUUID.set(this.api.registryWorkspaceUUID);
     this.commerceAccountUUID.set(this.api.commerceAccountUUID);
+    this.ispAccountUUID.set(this.api.ispAccountUUID);
     this.hrAccountUUID.set(this.api.hrAccountUUID);
     this.config = config;
     this.viewStorageKey = crudViewStorageKey(config.endpoint);
@@ -1511,10 +1524,19 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   /** Explicit parent destination; never relies on browser history. */
   backLink(): string | null {
     if (this.commerceAccountUUID() && this.commerceAccountPage()) return '/sale/accounts';
+    if (this.ispAccountUUID() && !this.ispAccountPage()) return '/isp/accounts';
     if (this.hrAccountUUID() && this.hrAccountPage()) return '/hr/accounts';
     return this.registryWorkspaceUUID() && this.registryWorkspacePage()
       ? '/registry/workspaces'
       : null;
+  }
+
+  formNotice(): ConfigurableCrudFormNotice | null {
+    return this.config.formNotice?.() ?? null;
+  }
+
+  async runFormNoticeAction(notice: ConfigurableCrudFormNotice): Promise<void> {
+    await notice.onAction?.(this);
   }
 
   refreshList(): void {
@@ -2222,12 +2244,18 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       await import('./configurable-crud-collection-dialog');
     const formOnly = Boolean(action.form);
     if (!formOnly) {
+      const collectionConfig = factory(row);
       const binding = openCrudTemplateDialog(
         this.dialog,
         ConfigurableCrudCollectionDialog,
         ['crud-form-dialog', 'crud-collection-dialog'],
         {
-          data: { ...factory(row), requestApi: this.api, collectionDialog: true, formOnly: false },
+          data: {
+            ...collectionConfig,
+            requestApi: collectionConfig.requestApi ?? this.api,
+            collectionDialog: true,
+            formOnly: false,
+          },
         },
       );
       await firstValueFrom(binding.ref.afterClosed()).finally(binding.stop);
@@ -2251,7 +2279,12 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       component ??
       (await import('./configurable-crud-collection-dialog')).ConfigurableCrudCollectionDialog;
     const ref = this.dialog.open(dialogComponent, {
-      data: { ...config, requestApi: this.api, collectionDialog: true, formOnly: true },
+      data: {
+        ...config,
+        requestApi: config.requestApi ?? this.api,
+        collectionDialog: true,
+        formOnly: true,
+      },
       width: '0',
       maxWidth: '0',
       height: '0',

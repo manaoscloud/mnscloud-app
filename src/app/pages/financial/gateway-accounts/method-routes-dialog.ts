@@ -39,6 +39,7 @@ export interface GatewayAccountSummary {
 
 export interface MethodRoutesDialogData {
   providerLabels?: Readonly<Record<string, string>>;
+  requestApi?: ApiService;
 }
 
 export const PAYMENT_METHODS: readonly { code: PaymentMethodCode; label: string }[] = [
@@ -239,13 +240,13 @@ function emptySelection(): MethodSelectionMap {
   `,
 })
 export class GatewayMethodRoutesDialogComponent {
-  private readonly api = inject(ApiService);
-  private readonly dialogRef = inject(MatDialogRef<GatewayMethodRoutesDialogComponent, boolean>);
-  private readonly snack = inject(SnackbarService);
-  private readonly transloco = inject(TranslocoService);
   private readonly data = inject<MethodRoutesDialogData | null>(MAT_DIALOG_DATA, {
     optional: true,
   });
+  private readonly api = this.data?.requestApi ?? inject(ApiService);
+  private readonly dialogRef = inject(MatDialogRef<GatewayMethodRoutesDialogComponent, boolean>);
+  private readonly snack = inject(SnackbarService);
+  private readonly transloco = inject(TranslocoService);
 
   readonly methods = PAYMENT_METHODS;
   readonly reportContext = {

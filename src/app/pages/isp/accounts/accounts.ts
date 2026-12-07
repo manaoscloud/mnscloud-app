@@ -16,6 +16,27 @@ import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { ApiService } from '../../../services/api.service';
 import { ispAccountIdentityAction } from './identity-action';
 
+const ISP_FINANCIAL_PAGES = [
+  [
+    'financial/receivables',
+    'nav.financial.receivables',
+    'receipt_long',
+    'tenant.financial.receivables.read',
+  ],
+  [
+    'financial/payment-charges',
+    'nav.financial.payment-charges',
+    'qr_code_2',
+    'tenant.financial.payment-charges.read',
+  ],
+  [
+    'financial/gateway-accounts',
+    'nav.financial.gateway-accounts',
+    'credit_card',
+    'tenant.financial.gateway-accounts.read',
+  ],
+] as const;
+
 const accountFields = resaleAccountFields({
   statusField: 'IanStatus',
   nameField: 'IanName',
@@ -184,10 +205,36 @@ export class IspAccountsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
             });
           },
         },
-        ispAccountIdentityAction(
-          () => canManage() && can('tenant.isp.accounts.write'),
-          (workspaceUUID) => api.withRegistryWorkspace(workspaceUUID),
-        ),
+        ispAccountIdentityAction({
+          canEdit: () => canManage() && can('tenant.isp.accounts.write'),
+          canReadGateways: () => can('tenant.financial.gateway-accounts.read'),
+          scopedApi: (accountUUID, workspaceUUID) => api.withIspAccount(accountUUID, workspaceUUID),
+          openGatewayAccounts: (accountUUID, workspaceUUID) => {
+            void router.navigate(['/financial/gateway-accounts'], {
+              queryParams: {
+                ispAccountUUID: accountUUID,
+                ...(workspaceUUID ? { workspaceUUID } : {}),
+              },
+            });
+          },
+        }),
+        ...ISP_FINANCIAL_PAGES.map(([path, label, icon, permission]) => ({
+          key: path,
+          label,
+          icon,
+          visible: () => can(permission),
+          run: (row: ConfigurableCrudRecord) => {
+            void router.navigate([`/${path}`], {
+              queryParams:
+                row['IanKind'] === 'customer'
+                  ? {
+                      ispAccountUUID: row['IanUUID'],
+                      workspaceUUID: row['RegWorkspaceRwkUUID'],
+                    }
+                  : {},
+            });
+          },
+        })),
         ...actions,
       ],
     });

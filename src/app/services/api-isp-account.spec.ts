@@ -11,7 +11,7 @@ describe('ISP account API client', () => {
   beforeEach(() => (bed = scopedApiTestBed()));
   afterEach(() => localStorage.removeItem(ENV_STORAGE_KEY));
 
-  it('isolates accounts, subscriber lookups and network links without leaking to other modules', async () => {
+  it('isolates accounts, subscriber lookups, financial resources and network links without leaking to other modules', async () => {
     const a = bed.api.withIspAccount(accountA);
     const b = bed.api.withIspAccount(accountB);
     for (const endpoint of [
@@ -21,6 +21,13 @@ describe('ISP account API client', () => {
       'registry/customers?status=1',
       'network/sites/site/isp-link',
       'network/devices/device/isp-link',
+      'financial/receivables',
+      'financial/payment-charges',
+      'financial/settlements',
+      'financial/gateway-accounts?status=1',
+      'financial/payables',
+      'financial/payment-methods',
+      'financial/gateway-providers',
       'isp/accounts',
       'isp/accounts/account/members',
       'registry/workspaces',
@@ -37,6 +44,13 @@ describe('ISP account API client', () => {
       accountA,
       accountA,
       accountA,
+      accountA,
+      accountA,
+      accountA,
+      accountA,
+      accountA,
+      null,
+      null,
       null,
       null,
       null,
@@ -45,6 +59,17 @@ describe('ISP account API client', () => {
       accountB,
       null,
     ]);
+  });
+
+  it('scopes company lookups to the account workspace when workspaceUUID is captured', async () => {
+    const workspace = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    const scoped = bed.api.withIspAccount(accountA, workspace);
+    await scoped.get('registry/companies?status=1');
+    await scoped.get('financial/gateway-accounts?status=1&limit=1');
+    await scoped.get('isp/accounts/A1/identity');
+    const registry = requestHeader('X-Registry-Workspace-UUID');
+    expect(bed.http.get.calls.all().map(registry)).toEqual([workspace, null, null]);
+    expect(bed.http.get.calls.all().map(header)).toEqual([null, accountA, null]);
   });
 
   it('scopes subscriber quick-create and separates mutation idempotency by account', async () => {

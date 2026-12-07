@@ -2685,21 +2685,35 @@ forms cannot migrate between accounts. Missing selection keeps the internal acco
 show their captured account as a fixed context and never quick-create accounts.
 `ispAccountApi` and `ApiService.withIspAccount` capture tenant/session and send
 `X-Isp-Account-UUID` only to ISP resources (account administration excluded), Registry customer
-lookups/quick-create, and Network site/device ISP-link operations. The API resolves subscriber
-workspaces from the selected account; the browser never infers ownership from a workspace query.
-Nested CRUDs, subscription actions and CGNAT script dialogs inherit the same client. Settings and
-reports also use that client. Network ISP-link forms explicitly select an account before saving.
-`requestApiForSave` captures a form-selected scope for one-shot mutations; `createMethod` supports
-PUT-only one-shot actions such as ISP portal publication. Defaults preserve existing POST forms.
+lookups/quick-create, Network site/device ISP-link operations, and Financial titles, charges,
+settlements and gateway accounts (`financial/{receivables,payables,payment-charges,settlements,gateway-accounts}`;
+tenant catalogs `payment-methods` and `gateway-providers` stay unscoped). When opened with a
+workspace UUID (`withIspAccount(accountUUID, workspaceUUID)`), the isolated client also sends
+`X-Registry-Workspace-UUID` to the canonical Registry company/workspace families. Financial pages
+honor `ispAccountUUID` (and optional `workspaceUUID`), avoiding collision with Commerce's
+`accountUUID`, show the fixed ISP account header instead of Commerce context, return to
+`/isp/accounts`, and pass their captured client to nested dialogs (including gateway method
+routing). The API resolves subscriber workspaces from the selected account; the browser never
+infers ownership from a workspace query. Nested CRUDs, subscription actions and CGNAT script
+dialogs inherit the same client. Settings and reports also use that client. Network ISP-link forms
+explicitly select an account before saving. `requestApiForSave` captures a form-selected scope for
+one-shot mutations; `createMethod` supports PUT-only one-shot actions such as ISP portal
+publication. Defaults preserve existing POST forms.
 
 The customer-account row action `Identidade do provedor` (`identity-action.ts`) sends
 `PUT isp/accounts/{uuid}/identity` (`revision` string, `companyUUID`, `authenticationAccountUUID`,
-`anatelGrant`, `hqIbgeCode`). Its form captures `api.withRegistryWorkspace(account workspace)` as
-`requestApi`, so the issuer-company lookup (`registry/companies`) carries
-`X-Registry-Workspace-UUID`; the Authentication account select lists `authentication/accounts`
-filtered client-side to `AacKind='customer'` and the account's `RegCustomerRcuUUID`. There is no
-ensure endpoint, so the app has no "create Authentication account" button. The `Identidade completa`
-column shows the API field `identityComplete`; the API validates every rule.
+`anatelGrant`, `hqIbgeCode`). Its form captures `api.withIspAccount(accountUUID, workspaceUUID)` as
+`requestApi`, so the issuer-company lookup (`registry/companies`) carries `X-Registry-Workspace-UUID`
+and the active-gateway check (`financial/gateway-accounts?status=1&limit=1`) carries
+`X-Isp-Account-UUID`; the issuer company is required for complete identity and provider-issued
+subscriber billing (`ISP_ACCOUNT_IDENTITY_INCOMPLETE`), and when the workspace has no active gateway
+account the shared `formNotice` warning banner links to `Financeiro › Contas de gateway` with
+`ispAccountUUID` and `workspaceUUID` selected. The
+Authentication account select lists `authentication/accounts` filtered client-side to
+`AacKind='customer'` and the account's `RegCustomerRcuUUID`. There is no ensure endpoint, so the
+app has no "create Authentication account" button. The `Identidade completa` column shows the API
+field `identityComplete`; the API validates every rule. `IspAccountsPage` also offers row actions
+to open the account's Financial receivables, payment charges and gateway accounts in scope.
 
 ## HR account request scope
 
