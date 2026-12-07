@@ -1,0 +1,30 @@
+<mns-detail-page
+  [title]="'tenantAi.overview' | transloco"
+  [description]="'tenantAi.overviewHelp' | transloco"
+  [loading]="failing.isLoading()"
+  (refresh)="reload()"
+>
+  <section class="content-page-section">
+    <header class="content-page-section-header">
+      <h2>{{ 'tenantAi.failingProviders' | transloco }}</h2>
+      <p class="settings-page-note">{{ 'tenantAi.failingProvidersHelp' | transloco }}</p>
+    </header>
+    @if (failing.error()) {
+      <p class="settings-page-feedback" role="alert">
+        {{ 'tenantAi.failingLoadFailed' | transloco }}
+      </p>
+    }
+    <mns-global-table
+      [config]="failingTable"
+      [rows]="failingRows()"
+      [loading]="failing.isLoading()"
+    />
+  </section>
+
+  <section class="content-page-section">
+    <header class="content-page-section-header">
+      <h2>{{ 'tenantAi.tenantsSection' | transloco }}</h2>
+    </header>
+    <mns-global-table [config]="overviewTable()" [remote]="true" />
+  </section>
+</mns-detail-page>

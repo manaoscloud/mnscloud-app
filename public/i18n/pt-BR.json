@@ -17764,5 +17764,22 @@
   "ISP access alarm revision mismatch": "O alarme foi alterado por outro usuário. Atualize a lista e tente novamente.",
   "ISP signal poll interval is invalid": "Intervalo de leitura periódica de sinal inválido.",
   "ISP signal thresholds are invalid": "Limiares de sinal óptico inválidos.",
-  "Invalid ISP signal history window": "Janela de histórico de sinal inválida."
+  "Invalid ISP signal history window": "Janela de histórico de sinal inválida.",
+  "notifications.aiTenantKeyChanged": "Chave de IA {{action}}: provedor {{provider}} (final {{fingerprint}}) por {{actor}}",
+  "notifications.aiTenantKeyAction.created": "criada",
+  "notifications.aiTenantKeyAction.replaced": "substituída",
+  "notifications.aiTenantKeyAction.deleted": "excluída",
+  "aiTip.AI_TIP_TENANT_KEYS_FAILING": "{{ count }} provedor(es) de IA própria de tenants estão com falha. Veja detalhes em Tenants com IA própria.",
+  "aiTip.AI_TIP_FALLBACK_HIGH": "{{ percent }}% das chamadas com política própria caíram em fallback para a plataforma ({{ fallbacks }} de {{ calls }}). Verifique os provedores com falha.",
+  "tenantAi.tenantKeyCalls": "Chamadas com chave do tenant",
+  "tenantAi.fallbackRate": "Taxa de fallback",
+  "tenantAi.fallbacks": "Fallbacks",
+  "tenantAi.errors": "Erros",
+  "tenantAi.bySourceHelp": "Chamadas, erros, fallbacks e custo estimado por origem de chave nos últimos 30 dias.",
+  "tenantAi.openTenantKeys": "Abrir tenants com IA própria",
+  "tenantAi.failingProviders": "Provedores com falha",
+  "tenantAi.failingProvidersHelp": "Provedores próprios com último teste falho ou três ou mais falhas consecutivas.",
+  "tenantAi.noFailingProviders": "Nenhum provedor com falha no momento.",
+  "tenantAi.failingLoadFailed": "Não foi possível carregar os provedores com falha.",
+  "tenantAi.tenantsSection": "Políticas e consumo por tenant"
 }

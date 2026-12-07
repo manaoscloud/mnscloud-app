@@ -17763,5 +17763,22 @@
   "ISP access alarm revision mismatch": "The alarm was updated by another user. Refresh the list and try again.",
   "ISP signal poll interval is invalid": "Periodic signal poll interval is invalid.",
   "ISP signal thresholds are invalid": "Optical signal thresholds are invalid.",
-  "Invalid ISP signal history window": "Invalid signal history window."
+  "Invalid ISP signal history window": "Invalid signal history window.",
+  "notifications.aiTenantKeyChanged": "AI key {{action}}: provider {{provider}} (ending {{fingerprint}}) by {{actor}}",
+  "notifications.aiTenantKeyAction.created": "created",
+  "notifications.aiTenantKeyAction.replaced": "replaced",
+  "notifications.aiTenantKeyAction.deleted": "deleted",
+  "aiTip.AI_TIP_TENANT_KEYS_FAILING": "{{ count }} tenant own-AI provider(s) are failing. See details in Tenants with own AI.",
+  "aiTip.AI_TIP_FALLBACK_HIGH": "{{ percent }}% of tenant-policy calls fell back to the platform ({{ fallbacks }} of {{ calls }}). Check failing providers.",
+  "tenantAi.tenantKeyCalls": "Tenant key calls",
+  "tenantAi.fallbackRate": "Fallback rate",
+  "tenantAi.fallbacks": "Fallbacks",
+  "tenantAi.errors": "Errors",
+  "tenantAi.bySourceHelp": "Calls, errors, fallbacks and estimated cost by key source in the last 30 days.",
+  "tenantAi.openTenantKeys": "Open tenants with own AI",
+  "tenantAi.failingProviders": "Failing providers",
+  "tenantAi.failingProvidersHelp": "Tenant providers whose last health check failed or with three or more consecutive failures.",
+  "tenantAi.noFailingProviders": "No failing providers right now.",
+  "tenantAi.failingLoadFailed": "Could not load failing providers.",
+  "tenantAi.tenantsSection": "Policies and usage by tenant"
 }
