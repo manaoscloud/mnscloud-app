@@ -3256,6 +3256,16 @@ export const NAV_ITEMS: NavItem[] = [
         permissions: ['tenant.network.devices.read'],
       },
       {
+        id: 'network/device-groups',
+        label: 'nav.network.device-groups',
+        icon: 'workspaces',
+        category: 'equipment',
+        route: '/network/device-groups',
+        requiresEnvironment: true,
+        entitlementCode: 'module.network.devices',
+        permissions: ['tenant.network.devices.read'],
+      },
+      {
         id: 'network/vlan-pools',
         label: 'nav.network.vlan-pools',
         icon: 'lan',
@@ -3321,6 +3331,14 @@ export const NAV_ITEMS: NavItem[] = [
         icon: 'router',
         category: 'platform',
         masterRoute: '/system/network/devices',
+        permissions: ['platform.master.access'],
+      },
+      {
+        id: 'network/platform-device-groups',
+        label: 'nav.network.platform-device-groups',
+        icon: 'workspaces',
+        category: 'platform',
+        masterRoute: '/system/network/device-groups',
         permissions: ['platform.master.access'],
       },
       {

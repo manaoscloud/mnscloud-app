@@ -38,6 +38,7 @@ import { crudFieldSpan, TEXTAREA_ROWS } from './crud-field-layout';
 import { FieldHelpComponent } from '../../forms/field-help';
 import { payErrorMessage } from '../../payment/pay-error';
 import { gedRetentionErrorMessage } from '../../ged/ged-retention-error';
+import { networkDeviceGroupErrorKey } from '../../network/network-device-group-error';
 import { billingErrorText } from '../../billing/billing-error';
 import { ListFieldComponent, ListFieldConfig } from '../../forms/list-field';
 import {
@@ -4742,6 +4743,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     if (payMessage) return payMessage;
     const retentionMessage = gedRetentionErrorMessage(error);
     if (retentionMessage) return retentionMessage;
+    const networkGroupMessage = networkDeviceGroupErrorKey(error);
+    if (networkGroupMessage) return networkGroupMessage;
     const billing = billingErrorText(error);
     if (billing) {
       const module = billing.params?.['module'];
