@@ -32,6 +32,54 @@ export const POLICY_MODE_OPTIONS = [
   { value: 'own_only', label: 'tenantAi.ownOnly' },
 ];
 export { tenantAiError } from '../../../shared/ai/tenant-ai-error';
+/**
+ * Features that run a tool loop. Mirrors the API `featureIsAgentic` (features with
+ * `maxAgentSteps`); a feature row that carries `agentic`/`Agentic` wins over this list.
+ */
+export const AGENTIC_AI_FEATURES: readonly string[] = [
+  'app.assistant.data',
+  'app.assistant.portal',
+  'support.remote.assist',
+  'support.remote.assist.scope',
+  'isp.conversations.agent',
+  'isp.portal.assistant',
+];
+export type AiFeatureNeed = 'speech' | 'tools' | 'json_schema';
+/** What a feature needs from a provider, as the API judges a binding. */
+export function aiFeatureNeed(feature: ConfigurableCrudRecord): AiFeatureNeed {
+  if (String(feature['capability'] ?? feature['Capability'] ?? '') === 'speech') return 'speech';
+  const flag = feature['agentic'] ?? feature['Agentic'];
+  const agentic =
+    flag !== undefined && flag !== null
+      ? flag === true || Number(flag) === 1
+      : AGENTIC_AI_FEATURES.includes(String(feature['code'] ?? feature['Code'] ?? ''));
+  return agentic ? 'tools' : 'json_schema';
+}
+/**
+ * Same capability rules as the API (400 `AI provider cannot serve this feature`): speech only on
+ * kind `openai`; `azure_openai` serves every text feature; `openai_compatible` needs an active
+ * catalog endpoint with `SupportsTools` (agentic) or `SupportsJsonSchema` (other text); the other
+ * official kinds serve text and agentic features.
+ */
+export function providerServesFeature(
+  provider: ConfigurableCrudRecord,
+  feature: ConfigurableCrudRecord,
+  endpoints: readonly AiCompatibleEndpoint[],
+): boolean {
+  const kind = String(provider['Kind'] ?? provider['kind'] ?? '');
+  const need = aiFeatureNeed(feature);
+  if (need === 'speech') return kind === 'openai';
+  if (kind === 'azure_openai') return true;
+  if (kind === 'openai_compatible') {
+    const code = String(
+      provider['CompatibleEndpointCode'] ?? provider['compatibleEndpointCode'] ?? '',
+    ).toLowerCase();
+    const endpoint = endpoints.find((entry) => entry.code.toLowerCase() === code);
+    if (!code || !endpoint) return false;
+    return need === 'tools' ? endpoint.supportsTools : endpoint.supportsJsonSchema;
+  }
+  return kind === 'openai' || kind === 'anthropic' || kind === 'gemini';
+}
 /** Tenant endpoints only; session ownership is enforced by the API. Keys stay in memory. */
 @Injectable({ providedIn: 'root' })
 export class TenantAiService {
@@ -43,6 +91,13 @@ export class TenantAiService {
   async savePolicy(policy: TenantAiPolicy): Promise<TenantAiPolicy> {
     const response = await this.api.put<{ data: TenantAiPolicy }>('ai/policy', policy);
     return response.data;
+  }
+  /** Active tenant providers (binding candidates). */
+  async activeProviders(): Promise<ConfigurableCrudRecord[]> {
+    const response = await this.api.get<{ data: { items: ConfigurableCrudRecord[] } }>(
+      'ai/providers?status=1&limit=100',
+    );
+    return response.data.items;
   }
   async features(): Promise<ConfigurableCrudRecord[]> {
     const response = await this.api.get<{ data: { items: ConfigurableCrudRecord[] } }>(

@@ -17634,6 +17634,7 @@
   "tenantAi.binding": "Bind provider",
   "tenantAi.bindingHelp": "Set the provider and limits for this feature. Prompts and tools stay the same.",
   "tenantAi.speechHelp": "Speech requires an active OpenAI provider, explicit model and voice.",
+  "tenantAi.noCapableProvider": "None of your providers can serve this feature.",
   "tenantAi.modelHelp": "Leave blank for the provider default model, except for speech.",
   "tenantAi.cacheHelp": "Choose whether to cache prompts and for how long.",
   "tenantAi.voiceHelp": "Optional instructions for voice tone and style.",

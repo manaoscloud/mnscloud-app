@@ -17635,6 +17635,7 @@
   "tenantAi.binding": "Vincular provedor",
   "tenantAi.bindingHelp": "Defina o provedor e os limites deste recurso. Prompts e ferramentas permanecem os mesmos.",
   "tenantAi.speechHelp": "Voz exige um provedor OpenAI ativo, modelo e voz explícitos.",
+  "tenantAi.noCapableProvider": "Nenhum provedor seu atende este recurso.",
   "tenantAi.modelHelp": "Em branco usa o modelo padrão do provedor, exceto para voz.",
   "tenantAi.cacheHelp": "Escolha se o cache de prompts será usado e sua duração.",
   "tenantAi.voiceHelp": "Instruções opcionais para o tom e estilo da voz.",

@@ -1,6 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { ApiService } from '../../../services/api.service';
-import { PLATFORM_POLICY, TenantAiService, tenantAiError } from './tenant-ai.service';
+import {
+  AiCompatibleEndpoint,
+  PLATFORM_POLICY,
+  TenantAiService,
+  aiFeatureNeed,
+  providerServesFeature,
+  tenantAiError,
+} from './tenant-ai.service';
 
 describe('TenantAiService', () => {
   let api: jasmine.SpyObj<ApiService>;
@@ -98,5 +105,49 @@ describe('TenantAiService', () => {
       'tenantAi.notContracted',
     );
     expect(tenantAiError(null)).toBeNull();
+  });
+});
+
+describe('providerServesFeature', () => {
+  const endpoints: AiCompatibleEndpoint[] = [
+    { code: 'full', name: 'Full', host: 'a', supportsJsonSchema: true, supportsTools: true },
+    { code: 'json', name: 'Json', host: 'b', supportsJsonSchema: true, supportsTools: false },
+    { code: 'tools', name: 'Tools', host: 'c', supportsJsonSchema: false, supportsTools: true },
+  ];
+  const text = { code: 'support.triage', capability: 'text' };
+  const agentic = { code: 'app.assistant.data', capability: 'text' };
+  const speech = { code: 'speech.feature', capability: 'speech' };
+  const compatible = (code: string) => ({
+    Kind: 'openai_compatible',
+    CompatibleEndpointCode: code,
+  });
+  it('derives the need from the capability, the agentic flag and the agentic list', () => {
+    expect(aiFeatureNeed(speech)).toBe('speech');
+    expect(aiFeatureNeed(agentic)).toBe('tools');
+    expect(aiFeatureNeed(text)).toBe('json_schema');
+    expect(aiFeatureNeed({ ...text, Agentic: 1 })).toBe('tools');
+    expect(aiFeatureNeed({ ...agentic, agentic: false })).toBe('json_schema');
+  });
+  it('serves speech only with kind openai', () => {
+    expect(providerServesFeature({ Kind: 'openai' }, speech, endpoints)).toBeTrue();
+    for (const kind of ['anthropic', 'gemini', 'azure_openai']) {
+      expect(providerServesFeature({ Kind: kind }, speech, endpoints)).toBeFalse();
+    }
+    expect(providerServesFeature(compatible('full'), speech, endpoints)).toBeFalse();
+  });
+  it('serves text and agentic features with official kinds and azure_openai', () => {
+    for (const kind of ['openai', 'anthropic', 'gemini', 'azure_openai']) {
+      expect(providerServesFeature({ Kind: kind }, text, endpoints)).toBeTrue();
+      expect(providerServesFeature({ Kind: kind }, agentic, endpoints)).toBeTrue();
+    }
+    expect(providerServesFeature({ Kind: 'unknown' }, text, endpoints)).toBeFalse();
+  });
+  it('judges openai_compatible by the catalog endpoint flags', () => {
+    expect(providerServesFeature(compatible('json'), text, endpoints)).toBeTrue();
+    expect(providerServesFeature(compatible('json'), agentic, endpoints)).toBeFalse();
+    expect(providerServesFeature(compatible('tools'), text, endpoints)).toBeFalse();
+    expect(providerServesFeature(compatible('TOOLS'), agentic, endpoints)).toBeTrue();
+    expect(providerServesFeature(compatible('gone'), text, endpoints)).toBeFalse();
+    expect(providerServesFeature(compatible(''), text, endpoints)).toBeFalse();
   });
 });

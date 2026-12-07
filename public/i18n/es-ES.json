@@ -17634,6 +17634,7 @@
   "tenantAi.binding": "Vincular proveedor",
   "tenantAi.bindingHelp": "Defina el proveedor y los límites del recurso. Los prompts y herramientas se mantienen.",
   "tenantAi.speechHelp": "La voz requiere un proveedor OpenAI activo, modelo y voz explícitos.",
+  "tenantAi.noCapableProvider": "Ninguno de sus proveedores atiende este recurso.",
   "tenantAi.modelHelp": "Vacío usa el modelo predeterminado del proveedor, excepto para voz.",
   "tenantAi.cacheHelp": "Elija si se usa caché de prompts y su duración.",
   "tenantAi.voiceHelp": "Instrucciones opcionales para el tono y estilo de voz.",
