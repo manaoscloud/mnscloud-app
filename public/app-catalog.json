@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "e705d8ead6c2",
+  "version": "1e1bd55285ed",
   "language": "pt-BR",
   "entries": [
     {
@@ -8062,6 +8062,43 @@
         {
           "label": "Status",
           "help": "Orçamentos inativos são ignorados durante verificações de reserva."
+        }
+      ]
+    },
+    {
+      "route": "/settings/ai/compatible-endpoints",
+      "menuPath": "Configurações › IA › Endpoints",
+      "scope": "platform",
+      "title": "Endpoints compatíveis",
+      "description": "Catálogo de endpoints compatíveis com OpenAI que os tenants podem escolher em IA própria; o tenant nunca digita uma URL.",
+      "fields": [
+        {
+          "label": "Status",
+          "help": "Um endpoint inativo deixa indisponíveis os provedores dos tenants que o utilizam."
+        },
+        {
+          "label": "Código",
+          "help": "Identificador único: 2 a 40 caracteres, letras minúsculas, números e hífen."
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "URL base",
+          "help": "URL https da API até a versão, sem barra final (por exemplo https://api.example.com/v1). Sem IP, localhost, porta, usuário ou parâmetros."
+        },
+        {
+          "label": "Saída estruturada",
+          "help": "O endpoint aceita response_format json_schema. Sem isso, os recursos de texto não usam provedores deste endpoint."
+        },
+        {
+          "label": "Ferramentas",
+          "help": "O endpoint aceita chamadas de ferramentas. Sem isso, os recursos com agente não usam provedores deste endpoint."
+        },
+        {
+          "label": "Anotações",
+          "help": ""
         }
       ]
     },

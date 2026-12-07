@@ -29,6 +29,39 @@ describe('TenantAiService', () => {
     });
     expect(api.get).not.toHaveBeenCalled();
   });
+  it('names the compatible endpoint by code, never by URL, in the models POST body', async () => {
+    api.post.and.resolveTo({ data: { items: [] } });
+    await service.models('', 'openai_compatible', 'test-key-placeholder', 'local-llm');
+    expect(api.post).toHaveBeenCalledWith('ai/providers/models', {
+      kind: 'openai_compatible',
+      apiKey: 'test-key-placeholder',
+      compatibleEndpointCode: 'local-llm',
+    });
+  });
+  it('lists the active compatible endpoints of the master catalog', async () => {
+    api.get.and.resolveTo({
+      data: {
+        items: [
+          { Code: 'local-llm', Name: 'Local LLM', Host: 'llm.example.com', SupportsJsonSchema: 1 },
+          { code: 'other', supportsTools: true },
+          { Name: 'No code' },
+        ],
+      },
+    });
+    expect(await service.compatibleEndpoints()).toEqual([
+      {
+        code: 'local-llm',
+        name: 'Local LLM',
+        host: 'llm.example.com',
+        supportsJsonSchema: true,
+        supportsTools: false,
+      },
+      { code: 'other', name: 'other', host: '', supportsJsonSchema: false, supportsTools: true },
+    ]);
+    expect(api.get).toHaveBeenCalledWith('ai/compatible-endpoints');
+    api.get.and.resolveTo({ data: [{ Code: 'array-shape', Name: 'Array' }] });
+    expect((await service.compatibleEndpoints())[0].code).toBe('array-shape');
+  });
   it('uses only the tenant provider route for a stored key', async () => {
     api.get.and.resolveTo({ data: { items: [] } });
     await service.models('provider/uuid');

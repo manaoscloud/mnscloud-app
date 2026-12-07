@@ -21,9 +21,20 @@ export const AI_PROVIDER_KIND_OPTIONS = [
   { value: 'gemini', label: 'Google Gemini' },
 ] as const;
 
+/**
+ * Kinds of a tenant's own provider (Settings › Own AI): the platform kinds plus Azure OpenAI and
+ * the master-approved OpenAI-compatible endpoints. The platform registry never takes these two.
+ */
+export const AI_TENANT_PROVIDER_KIND_OPTIONS = [
+  ...AI_PROVIDER_KIND_OPTIONS,
+  { value: 'azure_openai', label: 'Azure OpenAI' },
+  { value: 'openai_compatible', label: 'tenantAi.kind.openai_compatible' },
+] as const;
+
 export function aiProviderKindLabel(kind: unknown): string {
   return (
-    AI_PROVIDER_KIND_OPTIONS.find((option) => option.value === kind)?.label ?? String(kind ?? '')
+    AI_TENANT_PROVIDER_KIND_OPTIONS.find((option) => option.value === kind)?.label ??
+    String(kind ?? '')
   );
 }
 

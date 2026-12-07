@@ -3,6 +3,13 @@ import { ApiService } from '../../../services/api.service';
 import { ConfigurableCrudRecord } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 
 export type AiModel = { id: string; label: string };
+export type AiCompatibleEndpoint = {
+  code: string;
+  name: string;
+  host: string;
+  supportsJsonSchema: boolean;
+  supportsTools: boolean;
+};
 export type TenantAiPolicy = {
   mode: 'platform' | 'own_with_fallback' | 'own_only';
   fallbackOnError: boolean;
@@ -43,12 +50,38 @@ export class TenantAiService {
     );
     return response.data.items;
   }
-  async models(providerUUID: string, kind?: string, apiKey?: string): Promise<AiModel[]> {
+  async models(
+    providerUUID: string,
+    kind?: string,
+    apiKey?: string,
+    compatibleEndpointCode?: string,
+  ): Promise<AiModel[]> {
     const response = apiKey
-      ? await this.api.post<{ data: { items: AiModel[] } }>('ai/providers/models', { kind, apiKey })
+      ? await this.api.post<{ data: { items: AiModel[] } }>('ai/providers/models', {
+          kind,
+          apiKey,
+          ...(compatibleEndpointCode ? { compatibleEndpointCode } : {}),
+        })
       : await this.api.get<{ data: { items: AiModel[] } }>(
           `ai/providers/${encodeURIComponent(providerUUID)}/models`,
         );
     return response.data.items;
+  }
+  /** Active master-approved OpenAI-compatible endpoints the tenant may pick (never a typed URL). */
+  async compatibleEndpoints(): Promise<AiCompatibleEndpoint[]> {
+    const response = await this.api.get<{
+      data?: ConfigurableCrudRecord[] | { items?: ConfigurableCrudRecord[] };
+    }>('ai/compatible-endpoints');
+    const data = response.data;
+    const rows = Array.isArray(data) ? data : (data?.items ?? []);
+    return rows
+      .map((row) => ({
+        code: String(row['Code'] ?? row['code'] ?? ''),
+        name: String(row['Name'] ?? row['name'] ?? row['Code'] ?? row['code'] ?? ''),
+        host: String(row['Host'] ?? row['host'] ?? ''),
+        supportsJsonSchema: Number(row['SupportsJsonSchema'] ?? row['supportsJsonSchema']) === 1,
+        supportsTools: Number(row['SupportsTools'] ?? row['supportsTools']) === 1,
+      }))
+      .filter((endpoint) => endpoint.code);
   }
 }

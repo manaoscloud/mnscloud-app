@@ -4150,6 +4150,14 @@ export const NAV_ITEMS: NavItem[] = [
             permissions: ['platform.ai.manage'],
           },
           {
+            id: 'settings/ai/compatible-endpoints',
+            label: 'nav.settings.ai.compatible-endpoints',
+            icon: 'api',
+            route: '/settings/ai/compatible-endpoints',
+            scope: 'public',
+            permissions: ['platform.ai.manage'],
+          },
+          {
             id: 'settings/ai/features',
             label: 'nav.settings.ai.features',
             icon: 'tune',

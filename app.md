@@ -107,6 +107,18 @@ Each tenant sees only its own data, the master included (workspace
   to a module page. Its provider CRUD is `AiTenantProviderAtpUUID` in `QUICK_CREATE_REGISTRY`;
   `AI_TENANT_*` errors are translated by `shared/ai/tenant-ai-error.ts`. The master sees the
   tenants that use own keys in `/settings/ai/tenant-keys`, and the key source in Features/Usage.
+- Tenant provider kinds (`AI_TENANT_PROVIDER_KIND_OPTIONS`, tenant form only): the three platform
+  kinds plus `azure_openai` (field "Azure resource host", `<resource>.openai.azure.com` with no
+  scheme, port or path, and a typed "Deployment" sent as `defaultModel` in place of the model
+  select; Azure lists no models) and `openai_compatible` (select of `GET ai/compatible-endpoints`,
+  sent as `compatibleEndpointCode`; the tenant never types a URL; models come from the models
+  route with that code). Changing kind, host or endpoint requires a new key. A feature binding
+  the provider cannot serve is refused by the API (`AI provider cannot serve this feature`,
+  translated) and shown in the binding dialog; the resolve reason is `tenant_unsupported`.
+- Compatible endpoints (`/settings/ai/compatible-endpoints`, menu `IA › Endpoints`, CRUD,
+  `system/ai/compatible-endpoints`, `platform.ai.manage`): master catalog of OpenAI-compatible
+  base URLs (code, name, `https` base URL without IP, localhost, port or trailing slash, supports
+  JSON schema, supports tools, status, notes). No quick-create: tenants only choose an active entry.
 - Providers (`/settings/ai/providers`, CRUD, `system/ai/providers`): only `anthropic`, `openai`,
   `gemini` (no base URL); write-only API key; "Test connection" row action; registered in
   `QUICK_CREATE_REGISTRY` as `AiProviderAipUUID`. The default model is never typed: the form
