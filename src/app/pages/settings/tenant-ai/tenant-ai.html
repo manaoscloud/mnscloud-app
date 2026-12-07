@@ -1,41 +1,100 @@
-<mns-detail-page [title]="'tenantAi.title' | transloco" [description]="'tenantAi.description' | transloco" (refresh)="reload()">
+<mns-detail-page
+  [title]="'tenantAi.title' | transloco"
+  [description]="'tenantAi.description' | transloco"
+  (refresh)="reload()"
+>
   <mat-tab-group (selectedIndexChange)="$event === 3 ? loadSummary() : null">
     <mat-tab [label]="'tenantAi.policy' | transloco">
-      <mns-settings-page [title]="'tenantAi.policy' | transloco" [description]="'tenantAi.policyHelp' | transloco"
-        [loading]="loading()" [saving]="saving()" [dirty]="dirty()" [valid]="policyForm().valid()" [error]="error()"
-        (refresh)="reload()" (save)="save()" (cancel)="cancel()">
-        @if (!loading() && !entitled()) { <p role="status">{{ 'tenantAi.notContracted' | transloco }}</p> }
-        <fieldset class="settings-page-fields" [disabled]="!entitled()" [attr.inert]="!entitled() ? '' : null">
+      <mns-settings-page
+        [title]="'tenantAi.policy' | transloco"
+        [description]="'tenantAi.policyHelp' | transloco"
+        [loading]="loading()"
+        [saving]="saving()"
+        [dirty]="dirty()"
+        [valid]="policyForm().valid()"
+        [error]="error()"
+        (refresh)="reload()"
+        (save)="save()"
+        (cancel)="cancel()"
+      >
+        @if (!loading() && !entitled()) {
+          <p role="status">{{ 'tenantAi.notContracted' | transloco }}</p>
+        }
+        <fieldset
+          class="settings-page-fields"
+          [disabled]="!entitled() || loading() || saving()"
+          [attr.inert]="!entitled() || loading() || saving() ? '' : null"
+        >
           <div class="form-grid">
-            <mns-search-select-field class="span-1" [label]="'tenantAi.mode' | transloco" [field]="policyForm.mode" [options]="modeOptions" [translateOptions]="true" [help]="'tenantAi.policyHelp' | transloco" />
-            <mns-search-select-field class="span-1" [label]="'Default provider' | transloco" [field]="policyForm.defaultProviderUUID" [options]="providers()"
-              [remoteSearch]="true" (searchChange)="searchProviders($event)" [canCreate]="true" [createLabel]="'Create AI provider' | transloco" (createRecord)="createProvider()" [help]="'tenantAi.providerHelp' | transloco" />
+            <mns-search-select-field
+              class="span-1"
+              [label]="'tenantAi.mode' | transloco"
+              [field]="policyForm.mode"
+              [options]="modeOptions"
+              [translateOptions]="true"
+              [help]="'tenantAi.policyHelp' | transloco"
+            />
+            <mns-search-select-field
+              class="span-1"
+              [label]="'Default provider' | transloco"
+              [field]="policyForm.defaultProviderUUID"
+              [options]="providers()"
+              [remoteSearch]="true"
+              (searchChange)="searchProviders($event)"
+              [canCreate]="true"
+              [createLabel]="'Create AI provider' | transloco"
+              (createRecord)="createProvider()"
+              [help]="'tenantAi.providerHelp' | transloco"
+            />
             <mat-form-field appearance="outline" class="span-1">
               <mat-label>{{ 'tenantAi.hourlyCap' | transloco }}</mat-label>
               <input matInput type="number" [formField]="policyForm.maxCallsPerHour" />
-              @if (policyForm.maxCallsPerHour().invalid() && policyForm.maxCallsPerHour().touched()) { <mat-error>{{ 'tenantAi.invalidLimit' | transloco }}</mat-error> }
-              <mat-hint>{{ 'tenantAi.capHelp' | transloco }}</mat-hint>
+              @if (
+                policyForm.maxCallsPerHour().invalid() && policyForm.maxCallsPerHour().touched()
+              ) {
+                <mat-error>{{ 'tenantAi.invalidLimit' | transloco }}</mat-error>
+              }
+              <mns-field-help
+                matIconSuffix
+                [label]="'tenantAi.hourlyCap' | transloco"
+                [text]="'tenantAi.capHelp' | transloco"
+              />
             </mat-form-field>
-            <mat-slide-toggle [formField]="policyForm.fallbackOnError">{{ 'tenantAi.fallback' | transloco }}</mat-slide-toggle>
+            <mat-slide-toggle [formField]="policyForm.fallbackOnError">{{
+              'tenantAi.fallback' | transloco
+            }}</mat-slide-toggle>
           </div>
         </fieldset>
       </mns-settings-page>
     </mat-tab>
-    <mat-tab [label]="'tenantAi.providers' | transloco"><ng-template matTabContent><app-tenant-ai-providers /></ng-template></mat-tab>
-    <mat-tab [label]="'tenantAi.features' | transloco"><ng-template matTabContent><app-tenant-ai-features /></ng-template></mat-tab>
-    <mat-tab [label]="'tenantAi.usage' | transloco"><ng-template matTabContent>
-      @if (summaryError()) { <p role="alert">{{ 'tenantAi.loadFailed' | transloco }}</p> }
-      <div class="dashboard-grid">
-        @for (item of summary(); track item.source) {
-          <article class="dashboard-metric">
-            <span class="dashboard-metric-label">{{ (item.source === 'tenant' ? 'tenantAi.own' : 'Platform') | transloco }}</span>
-            <strong class="dashboard-metric-value">{{ item.calls }}</strong>
-            <span>{{ 'tenantAi.calls30' | transloco }}</span>
-            <p>{{ 'tenantAi.failures' | transloco }}: {{ item.errors }} · {{ 'Tokens' | transloco }}: {{ item.tokens }} · {{ 'Estimated cost' | transloco }} (USD): {{ item.cost }}</p>
-          </article>
+    <mat-tab [label]="'tenantAi.providers' | transloco"
+      ><ng-template matTabContent><app-tenant-ai-providers /></ng-template
+    ></mat-tab>
+    <mat-tab [label]="'tenantAi.features' | transloco"
+      ><ng-template matTabContent><app-tenant-ai-features /></ng-template
+    ></mat-tab>
+    <mat-tab [label]="'tenantAi.usage' | transloco"
+      ><ng-template matTabContent>
+        @if (summaryError()) {
+          <p role="alert">{{ 'tenantAi.loadFailed' | transloco }}</p>
         }
-      </div>
-      <app-tenant-ai-usage />
-    </ng-template></mat-tab>
+        <div class="dashboard-grid">
+          @for (item of summary(); track item.source) {
+            <article class="dashboard-metric">
+              <span class="dashboard-metric-label">{{
+                (item.source === 'tenant' ? 'tenantAi.own' : 'Platform') | transloco
+              }}</span>
+              <strong class="dashboard-metric-value">{{ item.calls }}</strong>
+              <span>{{ 'tenantAi.calls30' | transloco }}</span>
+              <p>
+                {{ 'tenantAi.failures' | transloco }}: {{ item.errors }} ·
+                {{ 'Tokens' | transloco }}: {{ item.tokens }} ·
+                {{ 'Estimated cost' | transloco }} (USD): {{ item.cost }}
+              </p>
+            </article>
+          }
+        </div>
+        <app-tenant-ai-usage /> </ng-template
+    ></mat-tab>
   </mat-tab-group>
 </mns-detail-page>

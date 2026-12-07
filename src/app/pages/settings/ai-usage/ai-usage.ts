@@ -42,7 +42,14 @@ export const aiUsageConfig = defineCrud({
     logSelectFilter('outcome', 'Result', OUTCOME_OPTIONS),
   ],
   columns: [
-    {id: 'source', field: 'KeySource', label: 'tenantAi.source', kind: 'status', options: KEY_SOURCE_OPTIONS, translateValue: true},
+    {
+      id: 'source',
+      field: 'KeySource',
+      label: 'tenantAi.source',
+      kind: 'status',
+      options: KEY_SOURCE_OPTIONS,
+      translateValue: true,
+    },
     { id: 'date', field: 'DateCreated', label: 'Date', kind: 'datetime' },
     {
       id: 'feature',

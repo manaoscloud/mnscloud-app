@@ -376,6 +376,32 @@ export const routes: Routes = [
               breadcrumb: 'Tutorial videos',
             },
           },
+          {
+            path: 'settings/tenant-ai',
+            canActivate: [environmentGuard, permissionGuard],
+            loadComponent: () =>
+              import('./pages/settings/tenant-ai/tenant-ai').then((m) => m.TenantAiPage),
+            title: 'Settings • Own AI | mnscloud',
+            data: {
+              scope: 'tenant',
+              permission: 'ai.settings.manage',
+              breadcrumb: 'tenantAi.title',
+            },
+          },
+          {
+            path: 'settings/ai/tenant-keys',
+            canActivate: [permissionGuard],
+            loadComponent: () =>
+              import('./pages/settings/ai-tenant-keys/ai-tenant-keys').then(
+                (m) => m.AiTenantKeysPage,
+              ),
+            title: 'Settings • AI • Tenant keys | mnscloud',
+            data: {
+              scope: 'master',
+              permission: 'platform.ai.manage',
+              breadcrumb: 'tenantAi.overview',
+            },
+          },
           // Platform AI (Settings › AI): providers shared by every AI feature, no tenant needed.
           {
             path: 'settings/ai/dashboard',
@@ -2043,9 +2069,7 @@ export const routes: Routes = [
               {
                 path: 'isp/hold-batches',
                 loadComponent: () =>
-                  import('./pages/isp/hold-batches/hold-batches').then(
-                    (m) => m.IspHoldBatchesPage,
-                  ),
+                  import('./pages/isp/hold-batches/hold-batches').then((m) => m.IspHoldBatchesPage),
                 title: 'ISP • Bulk blocks | mnscloud',
                 canActivate: [permissionGuard],
                 data: { permission: 'tenant.isp.subscriptions.read' },

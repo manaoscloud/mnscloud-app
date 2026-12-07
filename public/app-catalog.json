@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "868be4c462dc",
+  "version": "2c31669b2ae2",
   "language": "pt-BR",
   "entries": [
     {
@@ -8152,6 +8152,14 @@
       ]
     },
     {
+      "route": "/settings/ai/tenant-keys",
+      "menuPath": "Configurações › IA › Tenants",
+      "scope": "platform",
+      "title": "Tenants com IA própria",
+      "description": "Acompanhe políticas, saúde e consumo de chaves próprias dos tenants.",
+      "fields": []
+    },
+    {
       "route": "/settings/ai/usage",
       "menuPath": "Configurações › IA › Uso",
       "scope": "platform",
@@ -8449,6 +8457,27 @@
         {
           "label": "Ação necessária (espanhol)",
           "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/settings/tenant-ai",
+      "menuPath": "Configurações › IA própria",
+      "scope": "tenant",
+      "title": "IA própria",
+      "description": "Configure seus provedores de IA, recursos e consumo.",
+      "fields": [
+        {
+          "label": "Modo",
+          "help": "Escolha a origem das chamadas. O fallback para a plataforma consome créditos de IA."
+        },
+        {
+          "label": "Provedor padrão",
+          "help": "Provedor próprio ativo usado para texto quando não há vínculo específico."
+        },
+        {
+          "label": "Limite por hora",
+          "help": "Limite de chamadas por hora. Em branco usa o limite do recurso."
         }
       ]
     },

@@ -1,4 +1,4 @@
-import { tenantAiError } from '../../pages/settings/tenant-ai/tenant-ai.service';
+import { tenantAiError } from '../../shared/ai/tenant-ai-error';
 import { registryWorkspaceErrorMessage } from '../../shared/registry/registry-workspace-error';
 import { commerceAccountErrorMessage } from '../../shared/commerce/commerce-account-error';
 import { isRuntimeTokenReplaceConfirmationRequired } from '../../shared/install-command-dialog/runtime-install-token';
