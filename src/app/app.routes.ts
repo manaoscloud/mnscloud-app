@@ -428,6 +428,20 @@ export const routes: Routes = [
             data: { scope: 'master', permission: 'platform.ai.manage', breadcrumb: 'AI providers' },
           },
           {
+            path: 'settings/ai/compatible-endpoints',
+            canActivate: [permissionGuard],
+            loadComponent: () =>
+              import('./pages/settings/ai-compatible-endpoints/ai-compatible-endpoints').then(
+                (m) => m.AiCompatibleEndpointsPage,
+              ),
+            title: 'Settings • AI • Compatible endpoints | mnscloud',
+            data: {
+              scope: 'master',
+              permission: 'platform.ai.manage',
+              breadcrumb: 'aiEndpoints.title',
+            },
+          },
+          {
             path: 'settings/ai/features',
             canActivate: [permissionGuard],
             loadComponent: () =>
