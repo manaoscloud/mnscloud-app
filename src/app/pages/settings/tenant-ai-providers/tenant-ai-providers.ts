@@ -74,7 +74,7 @@ export const tenantProviderConfig = defineCrud({
           label: 'tenantAi.azureHost',
           required: true,
           span: 1,
-          placeholder: 'my-resource.openai.azure.com',
+          placeholder: 'tenantAi.azureHostPlaceholder',
           help: 'tenantAi.azureHostHelp',
           hiddenWhen: ({ values }) => values['kind'] !== AZURE_KIND,
         },

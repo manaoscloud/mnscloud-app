@@ -17817,5 +17817,7 @@
   "aiEndpoints.toolsHelp": "El endpoint acepta llamadas de herramientas. Sin ello, los recursos con agente no usan proveedores de este endpoint.",
   "aiEndpoints.codeInvalid": "El código debe tener de 2 a 40 caracteres: letras minúsculas, números y guion, empezando por letra o número.",
   "aiEndpoints.baseUrlInvalid": "Introduzca una URL https con nombre de host, sin barra final, IP, localhost, puerto, usuario ni parámetros.",
-  "aiEndpoints.notesTooLong": "Las notas admiten hasta 500 caracteres."
+  "aiEndpoints.notesTooLong": "Las notas admiten hasta 500 caracteres.",
+  "aiEndpoints.baseUrlPlaceholder": "https://api.example.com/v1",
+  "tenantAi.azureHostPlaceholder": "mi-recurso.openai.azure.com"
 }

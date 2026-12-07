@@ -103,7 +103,7 @@ export const aiCompatibleEndpointConfig = defineCrud({
       label: 'Base URL',
       required: true,
       span: 1,
-      placeholder: 'https://api.example.com/v1',
+      placeholder: 'aiEndpoints.baseUrlPlaceholder',
       help: 'aiEndpoints.baseUrlHelp',
     },
     {
