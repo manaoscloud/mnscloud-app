@@ -1099,6 +1099,40 @@ mat-chip.status-pill.is-inactive,
   padding: 0 !important;
 }
 
+.crud-dialog .crud-dialog-alert {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid color-mix(in srgb, var(--mat-sys-color-primary) 32%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--mat-sys-color-primary) 10%, transparent);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.crud-dialog .crud-dialog-alert.is-warning {
+  border-color: color-mix(in srgb, var(--mns-status-warning) 40%, transparent);
+  background: color-mix(in srgb, var(--mns-status-warning) 12%, transparent);
+  color: var(--mns-status-warning);
+}
+
+.crud-dialog .crud-dialog-alert mat-icon {
+  flex: 0 0 auto;
+}
+
+.crud-dialog .crud-dialog-alert-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+}
+
 .crud-dialog .form-tabs {
   display: flex;
   flex-direction: column;

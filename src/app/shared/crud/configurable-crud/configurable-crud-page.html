@@ -1077,6 +1077,28 @@
     </div>
 
     <div class="dialog-content">
+      @if (formNotice(); as notice) {
+        <div
+          class="crud-dialog-alert"
+          [class.is-warning]="notice.tone === 'warning'"
+          role="alert"
+        >
+          <mat-icon>{{ notice.icon ?? 'info' }}</mat-icon>
+          <div class="crud-dialog-alert-body">
+            <span>{{ notice.message | transloco }}</span>
+            @if (notice.actionLabel && notice.onAction) {
+              <button
+                mat-stroked-button
+                type="button"
+                class="crud-dialog-alert-action"
+                (click)="runFormNoticeAction(notice)"
+              >
+                {{ notice.actionLabel | transloco }}
+              </button>
+            }
+          </div>
+        </div>
+      }
       <mat-tab-group #crudFormTabs class="form-tabs crud-tabs">
         <mat-tab
           [label]="tabLabel('record', 'Record') | transloco"
@@ -3739,8 +3761,8 @@
 </ng-template>
 
 <ng-template #registryScopeLabel>
-  @if (ispAccountPage() || api.ispAccountUUID) {
-    <mns-isp-account-selector [fixed]="true" [accountUUID]="api.ispAccountUUID" />
+  @if (ispAccountPage() || ispAccountUUID()) {
+    <mns-isp-account-selector [fixed]="true" [accountUUID]="ispAccountUUID()" />
   }
   @if (commerceAccountPage()) {
     <p>

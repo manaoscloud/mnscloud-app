@@ -1,4 +1,6 @@
+import { signal } from '@angular/core';
 import type {
+  ConfigurableCrudFormNotice,
   ConfigurableCrudRecord,
   ConfigurableCrudRowAction,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
@@ -7,26 +9,70 @@ import type { ApiService } from '../../../services/api.service';
 
 const text = (value: unknown): string => String(value ?? '').trim();
 
+export type IspAccountIdentityActionOptions = {
+  canEdit: () => boolean;
+  canReadGateways: () => boolean;
+  scopedApi: (accountUUID: string, workspaceUUID: string) => ApiService;
+  openGatewayAccounts: (accountUUID: string, workspaceUUID: string) => void | Promise<void>;
+};
+
 /** Provider identity of a customer account: issuer company, Authentication account, SCM data. */
 export function ispAccountIdentityAction(
-  canEdit: () => boolean,
-  scopedApi: (workspaceUUID: string) => ApiService,
+  options: IspAccountIdentityActionOptions,
 ): ConfigurableCrudRowAction {
   return {
     key: 'identity',
     label: 'ispAccount.identity',
     icon: 'badge',
-    visible: (row) => canEdit() && row['IanKind'] === 'customer',
+    visible: (row) => options.canEdit() && row['IanKind'] === 'customer',
     form: (row: ConfigurableCrudRecord) => {
+      const accountUUID = text(row['IanUUID']);
+      const workspaceUUID = text(row['RegWorkspaceRwkUUID']);
       const customerUUID = text(row['RegCustomerRcuUUID']);
+      // Scopes company lookups (X-Registry-Workspace-UUID) and gateway checks (X-Isp-Account-UUID).
+      const requestApi = options.scopedApi(accountUUID, workspaceUUID);
+      const missingGateway = signal(false);
+
+      if (accountUUID && options.canReadGateways()) {
+        void requestApi
+          .get<{ data?: { items?: unknown[]; total?: number } }>(
+            'financial/gateway-accounts?status=1&limit=1',
+            { silent: true },
+          )
+          .then((response) => {
+            const items = response?.data?.items ?? [];
+            const total = response?.data?.total;
+            missingGateway.set(items.length === 0 && (total === undefined || total === 0));
+          })
+          .catch(() => {
+            // Do not display a false warning when the gateway list could not be checked.
+          });
+      }
+
+      const gatewayNotice = (): ConfigurableCrudFormNotice | null =>
+        missingGateway()
+          ? {
+              tone: 'warning',
+              icon: 'warning',
+              message: 'ispAccount.noGatewayWarning',
+              actionLabel: 'ispAccount.openGatewayAccounts',
+              onAction: (host) => {
+                host.closeDialog();
+                return options.openGatewayAccounts(accountUUID, workspaceUUID);
+              },
+            }
+          : null;
+
       return defineCrud({
-        endpoint: `isp/accounts/${row['IanUUID']}/identity`,
+        endpoint: `isp/accounts/${accountUUID}/identity`,
         uuidField: 'IanUUID',
         pageTitle: 'ispAccount.identity',
         pageDescription: 'ispAccount.identityDescription',
+        createTitle: 'ispAccount.identity',
+        dialogDescription: 'ispAccount.identityDescription',
         createMethod: 'put',
-        // The issuer companies belong to the account workspace (X-Registry-Workspace-UUID).
-        requestApi: scopedApi(text(row['RegWorkspaceRwkUUID'])),
+        requestApi,
+        formNotice: gatewayNotice,
         initialValues: {
           companyUUID: row['companyUUID'] ?? null,
           authenticationAccountUUID: row['authenticationAccountUUID'] ?? null,
@@ -46,6 +92,7 @@ export function ispAccountIdentityAction(
             key: 'companyUUID',
             label: 'ispAccount.issuerCompany',
             type: 'search-select',
+            required: true,
             span: 1,
             help: 'ispAccount.issuerCompanyHelp',
             remoteLookup: {

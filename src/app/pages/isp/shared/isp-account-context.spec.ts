@@ -8,7 +8,7 @@ import { injectIspAccountApi, ispAccountApi } from '../../../shared/isp/isp-acco
 describe('Shared ISP account context', () => {
   const accountUUID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
-  function route(path: string, selected = accountUUID) {
+  function route(path: string, query: Record<string, string> = { accountUUID }) {
     TestBed.configureTestingModule({
       providers: [
         {
@@ -16,7 +16,7 @@ describe('Shared ISP account context', () => {
           useValue: {
             snapshot: {
               routeConfig: { path },
-              queryParamMap: convertToParamMap({ accountUUID: selected }),
+              queryParamMap: convertToParamMap(query),
             },
           },
         },
@@ -46,8 +46,30 @@ describe('Shared ISP account context', () => {
     expect(api.ispAccountUUID).toBeNull();
   });
 
+  it('captures ispAccountUUID and workspaceUUID on Financial pages without colliding with Commerce accountUUID', () => {
+    const workspaceUUID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    for (const page of [
+      'financial/receivables',
+      'financial/payment-charges',
+      'financial/gateway-accounts',
+      'financial/payables',
+    ]) {
+      TestBed.resetTestingModule();
+      route(page, { ispAccountUUID: accountUUID, workspaceUUID });
+      const { api } = scopedApiTestBed();
+      const scoped = TestBed.runInInjectionContext(() => ispAccountApi(page));
+      expect(scoped?.ispAccountUUID).toBe(accountUUID);
+      expect(scoped?.registryWorkspaceUUID).toBe(workspaceUUID);
+      expect(scoped).not.toBe(api);
+    }
+    TestBed.resetTestingModule();
+    route('financial/receivables', { accountUUID });
+    scopedApiTestBed();
+    expect(TestBed.runInInjectionContext(() => ispAccountApi('financial/receivables'))).toBeNull();
+  });
+
   it('keeps the internal account when the page has no selection', () => {
-    route('isp/settings', '');
+    route('isp/settings', { accountUUID: '' });
     const { api } = scopedApiTestBed();
     expect(TestBed.runInInjectionContext(() => injectIspAccountApi('isp/settings'))).toBe(api);
   });

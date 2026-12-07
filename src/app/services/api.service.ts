@@ -14,6 +14,9 @@ import {
 } from '../core/environment/environment-context';
 export type { FileUploadProgress, FileUploadPhase } from '../shared/upload/file-upload-progress';
 
+const FINANCIAL_ACCOUNT_SCOPED_ENDPOINT =
+  /^financial\/(gateway-accounts|payables|payment-charges|receivables|settlements)([/?]|$)/;
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
@@ -43,10 +46,12 @@ export class ApiService {
 
   private ispScope?: Readonly<{ uuid: string; environment: string | null; session: number }>;
 
-  withIspAccount(uuid: string): ApiService {
+  withIspAccount(uuid: string, workspaceUUID?: string | null): ApiService {
     const normalized = normalizeEnvironmentUUID(uuid);
     if (!normalized) throw new Error('Invalid ISP account.');
-    const client = runInInjectionContext(this.injector, () => new ApiService());
+    const client = workspaceUUID
+      ? this.withRegistryWorkspace(workspaceUUID)
+      : runInInjectionContext(this.injector, () => new ApiService());
     client.ispScope = {
       uuid: normalized,
       environment: this.currentEnvironmentUUID(),
@@ -59,12 +64,17 @@ export class ApiService {
     return this.ispScope?.uuid ?? null;
   }
 
+  static isIspFinancialEndpoint(endpoint: string): boolean {
+    return FINANCIAL_ACCOUNT_SCOPED_ENDPOINT.test(endpoint.replace(/^\//, ''));
+  }
+
   static isIspAccountEndpoint(endpoint: string): boolean {
     const path = endpoint.replace(/^\//, '');
     return (
       (/^isp\//.test(path) && !/^isp\/accounts([/?]|$)/.test(path)) ||
       /^registry\/customers([/?]|$)/.test(path) ||
-      /^network\/(sites|devices)\/[^/]+\/isp-link([?]|$)/.test(path)
+      /^network\/(sites|devices)\/[^/]+\/isp-link([?]|$)/.test(path) ||
+      FINANCIAL_ACCOUNT_SCOPED_ENDPOINT.test(path)
     );
   }
 
@@ -122,9 +132,7 @@ export class ApiService {
       /^(stock|fiscal|accounting)\//.test(path) ||
       (/^pos\//.test(path) &&
         (!/^pos\/auth\//.test(path) || /^pos\/auth\/handoffs([/?]|$)/.test(path))) ||
-      /^financial\/(gateway-accounts|payables|payment-charges|receivables|settlements)([/?]|$)/.test(
-        path,
-      )
+      FINANCIAL_ACCOUNT_SCOPED_ENDPOINT.test(path)
     );
   }
 
