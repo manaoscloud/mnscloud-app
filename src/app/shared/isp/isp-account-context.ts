@@ -13,9 +13,17 @@ export function ispAccountApi(endpoint: string): ApiService | null {
   if (session?.requestApi) return session.requestApi;
   if (!ApiService.isIspAccountEndpoint(endpoint)) return null;
   const route = inject(ActivatedRoute, { optional: true });
-  if (!route?.snapshot.routeConfig?.path?.startsWith('isp/')) return null;
-  const uuid = route.snapshot.queryParamMap.get('accountUUID');
-  return uuid ? inject(ApiService).withIspAccount(uuid) : null;
+  const path = route?.snapshot.routeConfig?.path ?? '';
+  const query = route?.snapshot.queryParamMap;
+  if (path.startsWith('isp/')) {
+    const uuid = query?.get('accountUUID');
+    return uuid ? inject(ApiService).withIspAccount(uuid) : null;
+  }
+  if (ApiService.isIspFinancialEndpoint(path)) {
+    const uuid = query?.get('ispAccountUUID');
+    return uuid ? inject(ApiService).withIspAccount(uuid, query?.get('workspaceUUID')) : null;
+  }
+  return null;
 }
 
 /** Operational pages share the same captured client, including reports and settings. */

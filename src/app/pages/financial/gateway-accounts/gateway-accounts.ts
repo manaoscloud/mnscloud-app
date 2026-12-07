@@ -175,7 +175,7 @@ export class FinancialPaymentGatewayPage extends ConfigurableCrudPageBase<Config
     for (const option of this.gatewayOptions()) {
       providerLabels[String(option.value)] = option.label;
     }
-    await openGatewayMethodRoutesDialog(this.dialog, { providerLabels });
+    await openGatewayMethodRoutesDialog(this.dialog, { providerLabels, requestApi: this.api });
   }
 
   override async handleRowAction(

@@ -71,6 +71,9 @@ const messages: Record<string, string> = {
   PAY_REFUND_REJECTED: 'The bank rejected the refund.',
   PAY_REFUND_PAYER_PHONE_REQUIRED:
     'A boleto refund needs a valid mobile phone of the customer: the bank sends the refund link by SMS. Update the customer and try again.',
+  PAY_GATEWAY_WORKSPACE_MISMATCH: 'The selected gateway account does not belong to this workspace.',
+  PAY_GATEWAY_NOT_ALLOWED_FOR_PROVIDER:
+    'MNSCloud Pay is not available for provider workspaces. Configure a dedicated bank gateway account for this workspace.',
 };
 
 /** Stable API codes, never arbitrary server text, select translated Pay errors. */
