@@ -49,7 +49,7 @@ export function aiModelOptions(
   return options;
 }
 
-const config = defineCrud({
+export const aiProviderConfig = defineCrud({
   endpoint: 'system/ai/providers',
   uuidField: 'AiProviderUUID',
   pageTitle: 'AI providers',
@@ -192,7 +192,7 @@ export class AiProvidersPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
   private modelsRequest = 0;
 
   constructor() {
-    super(config);
+    super(aiProviderConfig);
   }
 
   override startCreate(): void {

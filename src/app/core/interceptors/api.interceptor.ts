@@ -1,3 +1,4 @@
+import { tenantAiError } from '../../pages/settings/tenant-ai/tenant-ai.service';
 import { registryWorkspaceErrorMessage } from '../../shared/registry/registry-workspace-error';
 import { commerceAccountErrorMessage } from '../../shared/commerce/commerce-account-error';
 import { isRuntimeTokenReplaceConfirmationRequired } from '../../shared/install-command-dialog/runtime-install-token';
@@ -238,6 +239,7 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
       // Outros erros (422, 400, 500 etc.)
       // Billing codes first: their requiredEntitlement must not fall into the generic entitlement text.
       const commercialMessage =
+        tenantAiError(error) ??
         registryWorkspaceErrorMessage(error) ??
         commerceAccountErrorMessage(error) ??
         payErrorMessage(error) ??
@@ -257,7 +259,7 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
           apiMessage = String(rawMessage);
         }
       }
-      if (error.status === 429) {
+      if (error.status === 429 && !tenantAiError(error)) {
         apiMessage = 'Too many requests. Please wait a moment and try again.';
       }
 
