@@ -18,6 +18,13 @@ const PATCH_TITLE_KEYS: Record<string, string> = {
   run_failed: 'notifications.securityPatchRunFailed',
 };
 
+/** Action label key of the tenant AI provider key-change security notice. */
+const AI_TENANT_KEY_ACTION_KEYS: Record<string, string> = {
+  created: 'notifications.aiTenantKeyAction.created',
+  replaced: 'notifications.aiTenantKeyAction.replaced',
+  deleted: 'notifications.aiTenantKeyAction.deleted',
+};
+
 /** Description of the patch notice: the error of a failed run, else the CVEs and the counters. */
 function patchDetail(params: InboxNotification['params']): string {
   if (params['kind'] === 'run_failed') {
@@ -94,6 +101,8 @@ export function notificationIcon(item: InboxNotification): string {
       return 'group_off';
     case 'platform.signup.reopened':
       return 'how_to_reg';
+    case 'ai.tenant.key_changed':
+      return 'key';
     default:
       return 'notifications';
   }
@@ -242,6 +251,15 @@ export function notificationTitle(item: InboxNotification, t: Translate): string
       return t('notifications.signupCapacity', { max: param('maxTenants') });
     case 'platform.signup.reopened':
       return t('notifications.signupReopened');
+    case 'ai.tenant.key_changed': {
+      const actionKey = AI_TENANT_KEY_ACTION_KEYS[param('action')];
+      return t('notifications.aiTenantKeyChanged', {
+        action: actionKey ? t(actionKey) : param('action'),
+        provider: param('provider'),
+        fingerprint: param('fingerprint'),
+        actor: param('actor'),
+      });
+    }
     default:
       return t('notifications.generic');
   }

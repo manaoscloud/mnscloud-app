@@ -36,4 +36,19 @@
       <a routerLink="/settings/ai/features">{{ 'Adjust models and limits' | transloco }}</a>
     </mns-dashboard-record-list>
   </div>
+
+  <section class="dashboard-panel">
+    <div class="panel-header">
+      <div>
+        <h2>{{ 'tenantAi.source' | transloco }}</h2>
+        <p>{{ 'tenantAi.bySourceHelp' | transloco }}</p>
+      </div>
+      <a routerLink="/settings/ai/tenant-keys">{{ 'tenantAi.openTenantKeys' | transloco }}</a>
+    </div>
+    <mns-global-table
+      [config]="bySourceTable"
+      [rows]="bySourceRows()"
+      [loading]="dashboard.isLoading()"
+    />
+  </section>
 </mns-dashboard-page>

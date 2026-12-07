@@ -37,7 +37,8 @@ export type NotificationType =
   | 'hr.time_clock_kiosk.pin_locked'
   | 'hr.time_clock_kiosk.rejected'
   | 'platform.signup.capacity'
-  | 'platform.signup.reopened';
+  | 'platform.signup.reopened'
+  | 'ai.tenant.key_changed';
 
 /** One notification of the signed-in user in the active tenant (API `/user/notifications`). */
 export interface InboxNotification {

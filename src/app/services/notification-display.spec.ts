@@ -206,3 +206,53 @@ describe('platform operations approval notifications', () => {
     );
   });
 });
+
+describe('tenant AI key-change security notifications', () => {
+  const translate = (key: string, params?: Record<string, string>) => {
+    const labels: Record<string, string> = {
+      'notifications.aiTenantKeyAction.created': 'criada',
+      'notifications.aiTenantKeyAction.replaced': 'substituída',
+      'notifications.aiTenantKeyAction.deleted': 'excluída',
+    };
+    if (key === 'notifications.aiTenantKeyChanged') {
+      return `Chave de IA ${params?.['action']}: provedor ${params?.['provider']} (final ${params?.['fingerprint']}) por ${params?.['actor']}`;
+    }
+    return labels[key] ?? key;
+  };
+
+  it('uses the key icon and translates created, replaced and deleted actions', () => {
+    for (const [action, expectedAction] of [
+      ['created', 'criada'],
+      ['replaced', 'substituída'],
+      ['deleted', 'excluída'],
+    ] as const) {
+      const notice = {
+        ...item('ai.tenant.key_changed', {
+          action,
+          provider: 'OpenAI Prod',
+          fingerprint: 'abcd1234',
+          actor: 'Maria Silva',
+        }),
+        severity: 'warning' as const,
+        route: '/settings/tenant-ai',
+      };
+      expect(notificationIcon(notice)).toBe('key');
+      expect(notificationTitle(notice, translate)).toBe(
+        `Chave de IA ${expectedAction}: provedor OpenAI Prod (final abcd1234) por Maria Silva`,
+      );
+      expect(notice.route).toBe('/settings/tenant-ai');
+    }
+  });
+
+  it('passes through an unknown action verbatim', () => {
+    const notice = item('ai.tenant.key_changed', {
+      action: 'rotated',
+      provider: 'Anthropic',
+      fingerprint: '9988aabb',
+      actor: 'Admin',
+    });
+    expect(notificationTitle(notice, translate)).toBe(
+      'Chave de IA rotated: provedor Anthropic (final 9988aabb) por Admin',
+    );
+  });
+});
