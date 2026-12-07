@@ -55,6 +55,12 @@ export const REMOTE_EVENT_KINDS = [
   'credential_rotation_started',
   'credential_rotated',
   'credential_rotation_failed',
+  'scope_set',
+  'scope_refreshed',
+  'ai_device_attached',
+  'ai_budget_raised',
+  'ai_budget_exhausted',
+  'ai_stopped',
 ] as const;
 
 export type RemoteEvent = {

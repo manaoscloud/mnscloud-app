@@ -856,6 +856,8 @@ export type ConfigurableCrudConfig = {
   serverSideFiltering?: boolean;
   /** Aggregate endpoints without search can omit the search control and parameter. */
   searchEnabled?: boolean;
+  /** Query parameter of the list search (default `search`), for APIs that name it otherwise. */
+  searchParam?: string;
   /** Send canonical column fields to APIs supporting global ordering. */
   serverSideSorting?: boolean;
   pageSizeOptions?: readonly number[];
@@ -4176,7 +4178,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       };
       for (const [key, value] of Object.entries(sort)) params.set(key, value);
     }
-    if (this.config.searchEnabled !== false && filters.search) params.set('search', filters.search);
+    if (this.config.searchEnabled !== false && filters.search)
+      params.set(this.config.searchParam ?? 'search', filters.search);
     if (this.statusFilterEnabled() && filters.status !== '')
       params.set('status', String(filters.status));
     for (const filter of this.listFilters()) {

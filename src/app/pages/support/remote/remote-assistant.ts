@@ -9,6 +9,7 @@ import { Injectable, inject } from '@angular/core';
 
 import { ApiService } from '../../../services/api.service';
 import { RemoteEvent, RemoteRecord, eventData, text, unwrap } from './remote-session';
+import { DEFAULT_SCOPE_MAX_DEVICES, numberOrNull, outOfScopeKey } from './remote-scope';
 
 export type AssistMode = 'manual' | 'copilot';
 
@@ -54,15 +55,34 @@ export type SettingsRecord = {
   customerApprovalRequired: boolean;
   revision: number;
   updatedAt?: string | null;
+  /** Customer, group and tenant-internal scope with AI autonomy is on for the tenant (SC3). */
+  scopeEnabled: boolean;
+  /** AI credit budget of a scoped session that gives none; null: the App proposes 500 (D6). */
+  scopeDefaultBudgetCredits: number | null;
+  /** Default limit of devices the AI may attach in a scoped session (1-200). */
+  scopeMaxDevices: number;
 };
 
-function settingsOf(body: Partial<SettingsRecord>, revision = 0): SettingsRecord {
+export type ScopeSettingsInput = {
+  enabled: boolean;
+  defaultBudgetCredits: number | null;
+  maxDevices: number | null;
+  revision: number;
+};
+
+export function settingsOf(body: Partial<SettingsRecord>, revision = 0): SettingsRecord {
+  const budget = numberOrNull(body.scopeDefaultBudgetCredits);
+  const maxDevices = numberOrNull(body.scopeMaxDevices);
   return {
     commentPrefix: typeof body.commentPrefix === 'string' ? body.commentPrefix : null,
     effectivePrefix: text(body.effectivePrefix),
     customerApprovalRequired: body.customerApprovalRequired === true,
     revision: Number(body.revision) || revision,
     updatedAt: body.updatedAt ?? null,
+    scopeEnabled: body.scopeEnabled === true,
+    scopeDefaultBudgetCredits: budget !== null && budget > 0 ? budget : null,
+    scopeMaxDevices:
+      maxDevices !== null && maxDevices >= 1 ? Math.round(maxDevices) : DEFAULT_SCOPE_MAX_DEVICES,
   };
 }
 
@@ -107,6 +127,12 @@ export function aiErrorKey(code: string): string {
       return 'support.remote.ai.error.AI_INTERRUPTED';
     case 'AI_TIMEOUT':
       return 'support.remote.ai.error.AI_TIMEOUT';
+    case 'AI_STOPPED':
+      return 'support.remote.ai.error.AI_STOPPED';
+    case 'AI_SESSION_BUDGET_EXHAUSTED':
+      return 'support.remote.ai.error.AI_SESSION_BUDGET_EXHAUSTED';
+    case 'SUPPORT_REMOTE_SCOPE_DISABLED':
+      return 'support.remote.scope.error.disabled';
     case 'SUPPORT_REMOTE_AI_UNAVAILABLE':
     case 'PROVIDER_ERROR':
       return 'support.remote.ai.error.PROVIDER_ERROR';
@@ -115,12 +141,36 @@ export function aiErrorKey(code: string): string {
   }
 }
 
+/** Reason of an out-of-scope refusal (`{ error: { reason } }`), empty when absent. */
+export function errorReason(error: unknown): string {
+  const body = (error as { error?: { reason?: unknown } } | null)?.error;
+  return typeof body?.reason === 'string' ? body.reason : '';
+}
+
 /** Translation key for a failed assistant/proposal request, or '' to keep the generic toast. */
 export function assistRequestErrorKey(error: unknown): string {
   const code = errorCode(error);
   switch (code) {
     case 'SUPPORT_REMOTE_ASSIST_BUSY':
       return 'support.remote.ai.busy';
+    case 'AI_STOPPED':
+    case 'AI_SESSION_BUDGET_EXHAUSTED':
+    case 'SUPPORT_REMOTE_SCOPE_DISABLED':
+      return aiErrorKey(code);
+    case 'SUPPORT_REMOTE_DEVICE_OUT_OF_SCOPE':
+      return outOfScopeKey(errorReason(error));
+    case 'SUPPORT_REMOTE_CUSTOMER_REQUIRED':
+      return 'support.remote.scope.error.customerRequired';
+    case 'SUPPORT_REMOTE_SCOPE_LIMIT':
+      return 'support.remote.scope.error.limit';
+    case 'SUPPORT_REMOTE_SCOPE_IMMUTABLE':
+      return 'support.remote.scope.error.immutable';
+    case 'SUPPORT_REMOTE_SCOPE_NONE':
+      return 'support.remote.scope.error.none';
+    case 'NETWORK_DEVICE_GROUP_BOUNDARY':
+      return 'support.remote.scope.error.groupBoundary';
+    case 'NETWORK_DEVICE_GROUP_BOUNDARY_IMMUTABLE':
+      return 'support.remote.scope.error.groupBoundaryImmutable';
     case 'SUPPORT_REMOTE_CHANGE_UNSUPPORTED':
       return 'support.remote.proposal.error.unsupported';
     case 'SUPPORT_REMOTE_PROPOSAL_EXPIRED':
@@ -439,7 +489,13 @@ export function assistThinking(
   for (const event of events) {
     const run = text(eventData(event)['runUUID']);
     if (!run) continue;
-    if (event.SreKind === 'ai_reply' || event.SreKind === 'ai_error') done.add(run);
+    // ai_stopped: the technician or a supervisor stopped the run (the lock is gone).
+    if (
+      event.SreKind === 'ai_reply' ||
+      event.SreKind === 'ai_error' ||
+      event.SreKind === 'ai_stopped'
+    )
+      done.add(run);
     else if (event.SreKind === 'ai_request') open.set(run, Number(event.SreSeq));
   }
   const active = text(session?.['AssistRunUUID']);
@@ -529,6 +585,34 @@ export class RemoteAssistService {
       { silent: true },
     );
     return settingsOf(unwrap<Partial<SettingsRecord>>(response) ?? {}, revision + 1);
+  }
+
+  /** Tenant scope switch, default budget and device limit (`PUT settings/scope`, supervise). */
+  async saveScopeSettings(input: ScopeSettingsInput): Promise<SettingsRecord> {
+    const response = await this.api.put<unknown>(`${this.context.base}/settings/scope`, input, {
+      silent: true,
+    });
+    return settingsOf(unwrap<Partial<SettingsRecord>>(response) ?? {}, input.revision + 1);
+  }
+
+  /** Stops the AI run of the session (technician or supervisor); ai_stopped ends "thinking". */
+  async stop(sessionUUID: string): Promise<void> {
+    await this.api.post(
+      `${this.context.base}/sessions/${sessionUUID}/assist/stop`,
+      {},
+      {
+        silent: true,
+      },
+    );
+  }
+
+  /** Raises the AI credit budget of the session (only upward). */
+  async raiseBudget(sessionUUID: string, budgetCredits: number, revision: number): Promise<void> {
+    await this.api.put(
+      `${this.context.base}/sessions/${sessionUUID}/ai-budget`,
+      { budgetCredits, revision },
+      { silent: true },
+    );
   }
 
   async saveSettings(commentPrefix: string | null, revision: number): Promise<SettingsRecord> {

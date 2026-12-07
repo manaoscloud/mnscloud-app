@@ -71,6 +71,7 @@ export type GlobalTableDefinition = Pick<
       ConfigurableCrudConfig,
       | 'endpoint'
       | 'serverSidePagination'
+      | 'searchParam'
       | 'rowActions'
       | 'initialPageSize'
       | 'pageSizeOptions'
