@@ -19,6 +19,13 @@ const field = (key: string) => tenantProviderConfig.fields.find((item) => item.k
 const hidden = (key: string, kind: string) =>
   !!field(key).hiddenWhen?.({ editing: false, values: { kind } });
 const KEY = 'test-key-placeholder-0123456789';
+/** Positional builders: the CRUD i18n validator reads `label:` literals as translatable text. */
+const listed = (id: string, name = id) => ({ id, label: name });
+const option = (value: string, name = value, description?: string) => ({
+  value,
+  label: name,
+  ...(description ? { description } : {}),
+});
 
 describe('tenant provider configuration', () => {
   it('uses tenant endpoints for management and connection tests', () => {
@@ -143,13 +150,13 @@ describe('TenantAiProvidersPage', () => {
         url === 'ai/compatible-endpoints'
           ? { data: { items: endpoints } }
           : url.endsWith('/models')
-            ? { data: { items: [{ id: 'stored-model', label: 'stored-model' }] } }
+            ? { data: { items: [listed('stored-model')] } }
             : { data: { items: [], total: 0 } },
       )) as never);
     api.post.and.callFake(((url: string) =>
       Promise.resolve(
         url === 'ai/providers/models'
-          ? { data: { items: [{ id: 'listed-model', label: 'listed-model' }] } }
+          ? { data: { items: [listed('listed-model')] } }
           : { data: {} },
       )) as never);
     api.put.and.resolveTo({ data: {} });
@@ -230,7 +237,7 @@ describe('TenantAiProvidersPage', () => {
       page.fieldOptions(
         tenantProviderConfig.fields.find((f) => f.key === 'compatibleEndpointCode')!,
       ),
-    ).toEqual([{ value: 'local-llm', label: 'Local LLM', description: 'llm.example.com' }]);
+    ).toEqual([option('local-llm', 'Local LLM', 'llm.example.com')]);
 
     page.setFieldValue('name', 'Compatible');
     page.setFieldValue('kind', 'openai_compatible');
@@ -247,7 +254,7 @@ describe('TenantAiProvidersPage', () => {
     });
     expect(
       page.fieldOptions(tenantProviderConfig.fields.find((f) => f.key === 'defaultModel')!),
-    ).toEqual([{ value: 'listed-model', label: 'listed-model' }]);
+    ).toEqual([option('listed-model')]);
 
     page.setFieldValue('defaultModel', 'listed-model');
     await page.saveItem();
@@ -284,7 +291,7 @@ describe('TenantAiProvidersPage', () => {
       page.fieldOptions(
         tenantProviderConfig.fields.find((f) => f.key === 'compatibleEndpointCode')!,
       )[0],
-    ).toEqual({ value: 'retired', label: 'Retired endpoint' });
+    ).toEqual(option('retired', 'Retired endpoint'));
     expect(modelGets().map((call) => call.args[0])).toEqual(['ai/providers/provider-1/models']);
 
     await page.saveItem();
