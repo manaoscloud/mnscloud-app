@@ -2472,6 +2472,14 @@ export const NAV_ITEMS: NavItem[] = [
         permissions: ['tenant.isp.access.read'],
       },
       {
+        id: 'isp/access-alarms',
+        label: 'nav.isp.access-alarms',
+        icon: 'notifications_active',
+        category: 'resale',
+        route: '/isp/access-alarms',
+        permissions: ['tenant.isp.access.read'],
+      },
+      {
         id: 'isp/access-onus',
         label: 'nav.isp.access-onus',
         icon: 'router',

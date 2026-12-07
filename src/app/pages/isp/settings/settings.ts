@@ -24,16 +24,23 @@ type IspSettingsForm = {
   billingNoticeDays: string;
   customerSuspendMaxDays: string;
   portalSuspendEnabled: '0' | '1';
+  signalPollMinutes: string;
+  rxWarnDbm: string;
+  rxCriticalDbm: string;
 };
 type FieldKey =
   | 'reduceAfterDays'
   | 'trustUnlockDays'
   | 'trustUnlockMax30'
   | 'billingNoticeDays'
-  | 'customerSuspendMaxDays';
+  | 'customerSuspendMaxDays'
+  | 'signalPollMinutes'
+  | 'rxWarnDbm'
+  | 'rxCriticalDbm';
 
 const ENDPOINT = 'isp/settings';
 const POLICY_ENDPOINT = 'isp/settings/policy';
+const ASSURANCE_ENDPOINT = 'isp/settings/assurance';
 
 const INITIAL_FORM: IspSettingsForm = {
   revision: null,
@@ -44,6 +51,9 @@ const INITIAL_FORM: IspSettingsForm = {
   billingNoticeDays: '15',
   customerSuspendMaxDays: '120',
   portalSuspendEnabled: '0',
+  signalPollMinutes: '0',
+  rxWarnDbm: '-27',
+  rxCriticalDbm: '-30',
 };
 
 const inRange = (value: string, min: number, max: number) => {
@@ -61,6 +71,29 @@ export function validBillingNoticeDays(value: string): boolean {
   return inRange(value, 15, 60);
 }
 
+/** 0 (polling off) or a whole number of minutes from 15 to 1440. */
+export function validSignalPollMinutes(value: string): boolean {
+  const number = Number(value);
+  return (
+    value.trim() !== '' &&
+    Number.isInteger(number) &&
+    (number === 0 || (number >= 15 && number <= 1440))
+  );
+}
+
+/** Optical Rx threshold in dBm between -40 and -8 inclusive. */
+export function validRxThresholdDbm(value: string): boolean {
+  const number = Number(value);
+  return value.trim() !== '' && Number.isFinite(number) && number >= -40 && number <= -8;
+}
+
+/** Critical optical threshold must be within [-40, -8] and strictly below the warning threshold. */
+export function validRxCriticalDbm(critical: string, warn: string): boolean {
+  if (!validRxThresholdDbm(critical)) return false;
+  if (!validRxThresholdDbm(warn)) return true;
+  return Number(critical) < Number(warn);
+}
+
 function readSettings(item: Record<string, unknown>): IspSettingsForm {
   return {
     revision: item['IstRevision'] === undefined ? null : Number(item['IstRevision']),
@@ -71,6 +104,9 @@ function readSettings(item: Record<string, unknown>): IspSettingsForm {
     billingNoticeDays: String(item['IstBillingNoticeDays'] ?? '15'),
     customerSuspendMaxDays: String(item['IstCustomerSuspendMaxDays'] ?? '120'),
     portalSuspendEnabled: Number(item['IstPortalSuspendEnabled'] ?? 0) === 1 ? '1' : '0',
+    signalPollMinutes: String(item['IstSignalPollMinutes'] ?? '0'),
+    rxWarnDbm: String(item['IstRxWarnDbm'] ?? '-27'),
+    rxCriticalDbm: String(item['IstRxCriticalDbm'] ?? '-30'),
   };
 }
 
@@ -88,6 +124,14 @@ function policyChanged(current: IspSettingsForm, base: IspSettingsForm): boolean
     current.billingNoticeDays !== base.billingNoticeDays ||
     current.customerSuspendMaxDays !== base.customerSuspendMaxDays ||
     current.portalSuspendEnabled !== base.portalSuspendEnabled
+  );
+}
+
+function assuranceChanged(current: IspSettingsForm, base: IspSettingsForm): boolean {
+  return (
+    current.signalPollMinutes !== base.signalPollMinutes ||
+    current.rxWarnDbm !== base.rxWarnDbm ||
+    current.rxCriticalDbm !== base.rxCriticalDbm
   );
 }
 
@@ -254,6 +298,69 @@ function policyChanged(current: IspSettingsForm, base: IspSettingsForm): boolean
             [text]="'isp.settings.portalSuspendEnabledHelp' | transloco"
           />
         </mat-form-field>
+
+        <mat-form-field appearance="outline" class="span-1">
+          <mat-label>{{ 'isp.settings.signalPollMinutes' | transloco }}</mat-label>
+          <input
+            matInput
+            type="number"
+            min="0"
+            max="1440"
+            step="1"
+            data-field-key="signalPollMinutes"
+            [value]="form().signalPollMinutes"
+            [mnsInvalid]="invalid('signalPollMinutes')"
+            (input)="update({ signalPollMinutes: value($event) })"
+          />
+          <mns-field-help
+            matIconSuffix
+            [label]="'isp.settings.signalPollMinutes' | transloco"
+            [text]="'isp.settings.signalPollMinutesHelp' | transloco"
+          />
+          <mat-error>{{ 'isp.settings.signalPollMinutesError' | transloco }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="span-1">
+          <mat-label>{{ 'isp.settings.rxWarnDbm' | transloco }}</mat-label>
+          <input
+            matInput
+            type="number"
+            min="-40"
+            max="-8"
+            step="0.1"
+            data-field-key="rxWarnDbm"
+            [value]="form().rxWarnDbm"
+            [mnsInvalid]="invalid('rxWarnDbm')"
+            (input)="update({ rxWarnDbm: value($event) })"
+          />
+          <mns-field-help
+            matIconSuffix
+            [label]="'isp.settings.rxWarnDbm' | transloco"
+            [text]="'isp.settings.rxWarnDbmHelp' | transloco"
+          />
+          <mat-error>{{ 'isp.settings.rxWarnDbmError' | transloco }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="span-1">
+          <mat-label>{{ 'isp.settings.rxCriticalDbm' | transloco }}</mat-label>
+          <input
+            matInput
+            type="number"
+            min="-40"
+            max="-8"
+            step="0.1"
+            data-field-key="rxCriticalDbm"
+            [value]="form().rxCriticalDbm"
+            [mnsInvalid]="invalid('rxCriticalDbm')"
+            (input)="update({ rxCriticalDbm: value($event) })"
+          />
+          <mns-field-help
+            matIconSuffix
+            [label]="'isp.settings.rxCriticalDbm' | transloco"
+            [text]="'isp.settings.rxCriticalDbmHelp' | transloco"
+          />
+          <mat-error>{{ 'isp.settings.rxCriticalDbmError' | transloco }}</mat-error>
+        </mat-form-field>
       </form>
     </mns-settings-page>
   `,
@@ -278,6 +385,9 @@ export class IspSettingsPage {
     trustUnlockMax30: () => inRange(this.state().trustUnlockMax30, 0, 30),
     billingNoticeDays: () => validBillingNoticeDays(this.state().billingNoticeDays),
     customerSuspendMaxDays: () => inRange(this.state().customerSuspendMaxDays, 1, 120),
+    signalPollMinutes: () => validSignalPollMinutes(this.state().signalPollMinutes),
+    rxWarnDbm: () => validRxThresholdDbm(this.state().rxWarnDbm),
+    rxCriticalDbm: () => validRxCriticalDbm(this.state().rxCriticalDbm, this.state().rxWarnDbm),
   });
 
   private readonly parameters = resource({
@@ -303,7 +413,11 @@ export class IspSettingsPage {
   readonly hasChanges = computed(() => {
     const current = this.state();
     const base = this.baseline();
-    return dunningChanged(current, base) || policyChanged(current, base);
+    return (
+      dunningChanged(current, base) ||
+      policyChanged(current, base) ||
+      assuranceChanged(current, base)
+    );
   });
 
   constructor() {
@@ -372,7 +486,8 @@ export class IspSettingsPage {
     const base = this.baseline();
     const saveDunning = dunningChanged(current, base);
     const savePolicy = policyChanged(current, base);
-    if (!saveDunning && !savePolicy) return;
+    const saveAssurance = assuranceChanged(current, base);
+    if (!saveDunning && !savePolicy && !saveAssurance) return;
 
     this.savingState.set(true);
     let mergedItem: Record<string, unknown> = { ...this.lastItem() };
@@ -391,7 +506,7 @@ export class IspSettingsPage {
         if (mergedItem['IstRevision'] !== undefined) {
           revision = Number(mergedItem['IstRevision']);
         }
-        // Keep dunning fields and revision in sync even if the policy call below fails.
+        // Keep dunning fields and revision in sync even if a later call fails.
         const synced = readSettings(mergedItem);
         this.lastItem.set(mergedItem);
         this.baseline.update((prev) => ({
@@ -412,6 +527,33 @@ export class IspSettingsPage {
             billingNoticeDays: Number(current.billingNoticeDays),
             customerSuspendMaxDays: Number(current.customerSuspendMaxDays),
             portalSuspendEnabled: current.portalSuspendEnabled === '1',
+          },
+        );
+        const item = result?.data?.item ?? {};
+        mergedItem = { ...mergedItem, ...item };
+        if (mergedItem['IstRevision'] !== undefined) {
+          revision = Number(mergedItem['IstRevision']);
+        }
+        // Keep policy fields and revision in sync even if the assurance call below fails.
+        const synced = readSettings(mergedItem);
+        this.lastItem.set(mergedItem);
+        this.baseline.update((prev) => ({
+          ...prev,
+          revision: synced.revision,
+          billingNoticeDays: synced.billingNoticeDays,
+          customerSuspendMaxDays: synced.customerSuspendMaxDays,
+          portalSuspendEnabled: synced.portalSuspendEnabled,
+        }));
+        this.state.update((prev) => ({ ...prev, revision: synced.revision }));
+      }
+      if (saveAssurance) {
+        const result = await this.api.put<{ data?: { item?: Record<string, unknown> } }>(
+          ASSURANCE_ENDPOINT,
+          {
+            revision,
+            signalPollMinutes: Number(current.signalPollMinutes),
+            rxWarnDbm: Number(current.rxWarnDbm),
+            rxCriticalDbm: Number(current.rxCriticalDbm),
           },
         );
         const item = result?.data?.item ?? {};
