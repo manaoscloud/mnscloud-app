@@ -4106,7 +4106,7 @@ export const NAV_ITEMS: NavItem[] = [
         category: 'environment',
         route: '/settings/tenant-ai',
         scope: 'tenant',
-        permissions: ['ai.settings.manage'],
+        permissions: ['tenant.ai.settings.manage'],
         requiresEnvironment: true,
       },
       // Platform AI providers shared by every AI feature (platform.ai.manage, no tenant needed).

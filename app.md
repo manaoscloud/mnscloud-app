@@ -103,7 +103,7 @@ Each tenant sees only its own data, the master included (workspace
   master) sees `Settings › AI` (`scope: 'public'` entries with that permission, no tenant needed).
   Platform keys stay master-only. A tenant may bring its own keys (BYOK, platform fallback) only
   in **Configurações › IA própria** (`/settings/tenant-ai`, `scope: 'tenant'`,
-  `ai.settings.manage`, tabs Política/Provedores/Recursos/Uso, API `ai/*`); never add tenant keys
+  `tenant.ai.settings.manage`, tabs Política/Provedores/Recursos/Uso, API `ai/*`); never add tenant keys
   to a module page. Its provider CRUD is `AiTenantProviderAtpUUID` in `QUICK_CREATE_REGISTRY`;
   `AI_TENANT_*` errors are translated by `shared/ai/tenant-ai-error.ts`. The master sees the
   tenants that use own keys in `/settings/ai/tenant-keys`, and the key source in Features/Usage.

@@ -66,7 +66,7 @@ export const QUICK_CREATE_REGISTRY = {
       import('../../../pages/settings/tenant-ai-providers/tenant-ai-providers').then(
         (m) => m.TenantAiProvidersPage,
       ),
-    permission: 'ai.settings.manage',
+    permission: 'tenant.ai.settings.manage',
     routeData: { scope: 'tenant' },
   },
   AiProviderAipUUID: {

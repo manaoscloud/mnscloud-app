@@ -384,7 +384,7 @@ export const routes: Routes = [
             title: 'Settings • Own AI | mnscloud',
             data: {
               scope: 'tenant',
-              permission: 'ai.settings.manage',
+              permission: 'tenant.ai.settings.manage',
               breadcrumb: 'tenantAi.title',
             },
           },
