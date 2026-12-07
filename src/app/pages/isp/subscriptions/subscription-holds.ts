@@ -10,6 +10,10 @@ import {
   ConfigurableCrudRowAction,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
+import {
+  NOTICE_MANUAL_DELIVERY_CHANNELS,
+  openNoticeDeliveryDialog,
+} from './notice-delivery-dialog';
 
 export const HOLD_REASONS = [
   { value: 'customer_request', label: 'isp.hold.reason.customer_request' },
@@ -50,6 +54,11 @@ export const NOTICE_EMAIL_STATES = [
   { value: 'sent', label: 'isp.notice.emailState.sent' },
   { value: 'skipped', label: 'isp.notice.emailState.skipped' },
   { value: 'failed', label: 'isp.notice.emailState.failed' },
+] as const;
+
+export const NOTICE_DELIVERY_CHANNELS = [
+  { value: 'email', label: 'isp.notice.channel.email' },
+  ...NOTICE_MANUAL_DELIVERY_CHANNELS,
 ] as const;
 
 export const HOLD_BATCH_RESULT_CODES = [
@@ -148,6 +157,32 @@ export function firstText(row: ConfigurableCrudRecord, keys: readonly string[]):
   return '';
 }
 
+/** Returns the delivery timestamp of a notice (`DeliveredAt` or `IsnSentAt`), or empty string. */
+export function noticeDeliveredAt(row: ConfigurableCrudRecord): string {
+  return firstText(row, ['DeliveredAt', 'IsnSentAt']);
+}
+
+/** Translates the notice delivery channel code into its localized label, or empty string when unset. */
+export function formatNoticeDeliveryChannel(
+  row: ConfigurableCrudRecord,
+  translate: (key: string) => string,
+): string {
+  const code = firstText(row, ['DeliveryChannel', 'IsnDeliveryChannel']);
+  if (!code) return '';
+  const option = NOTICE_DELIVERY_CHANNELS.find((item) => item.value === code);
+  return option ? translate(option.label) : code;
+}
+
+/** True when an operator with `tenant.isp.subscriptions.notice-evidence` can record manual delivery. */
+export function canRecordNoticeDelivery(
+  row: ConfigurableCrudRecord,
+  hasPermission: boolean,
+): boolean {
+  return (
+    hasPermission && String(row['IsnKind'] ?? '') === 'billing_notice' && !noticeDeliveredAt(row)
+  );
+}
+
 /**
  * Formats the trust-unlock actor column: uses the customer portal label only when
  * `ItuActorUserUsrUUID` is null; otherwise returns `ActorName` (or `—` when empty).
@@ -210,10 +245,7 @@ function releaseHoldForm(row: ConfigurableCrudRecord): ConfigurableCrudConfig {
 export class IspSubscriptionHoldsCollection extends ConfigurableCrudEmbeddedCollection {
   private readonly parentHost = inject(CONFIGURABLE_CRUD_EMBEDDED);
 
-  override statusChipTooltip(
-    row: ConfigurableCrudRecord,
-    column: ConfigurableCrudColumn,
-  ): string {
+  override statusChipTooltip(row: ConfigurableCrudRecord, column: ConfigurableCrudColumn): string {
     if (column.id !== 'effect' || String(row['IshEffectState'] ?? '') !== 'failed') {
       return super.statusChipTooltip(row, column);
     }
@@ -229,7 +261,7 @@ export class IspSubscriptionHoldsCollection extends ConfigurableCrudEmbeddedColl
   }
 }
 
-/** Embedded notices table showing the e-mail delivery error on failed status chips. */
+/** Embedded notices table showing e-mail errors and supporting manual delivery recording. */
 @Component({
   selector: 'mns-isp-subscription-notices',
   standalone: true,
@@ -238,14 +270,29 @@ export class IspSubscriptionHoldsCollection extends ConfigurableCrudEmbeddedColl
   styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class IspSubscriptionNoticesCollection extends ConfigurableCrudEmbeddedCollection {
-  override statusChipTooltip(
-    row: ConfigurableCrudRecord,
-    column: ConfigurableCrudColumn,
-  ): string {
+  private readonly parentHost = inject(CONFIGURABLE_CRUD_EMBEDDED);
+
+  override statusChipTooltip(row: ConfigurableCrudRecord, column: ConfigurableCrudColumn): string {
     if (column.id !== 'emailState' || String(row['IsnEmailState'] ?? '') !== 'failed') {
       return super.statusChipTooltip(row, column);
     }
     return String(row['IsnEmailError'] ?? '').trim();
+  }
+
+  override async handleRowAction(
+    action: ConfigurableCrudRowAction,
+    row: ConfigurableCrudRecord,
+  ): Promise<void> {
+    if (action.key !== 'record-delivery') return;
+    const recorded = await openNoticeDeliveryDialog(this.dialog, this.destroyRef, {
+      noticeUUID: String(row['IsnUUID'] ?? ''),
+      protocol: firstText(row, ['Protocol', 'IsnProtocol']),
+      api: this.api,
+    });
+    if (recorded) {
+      this.refreshList();
+      this.parentHost.changed();
+    }
   }
 }
 
@@ -422,7 +469,10 @@ export function subscriptionHoldsCollection(
 }
 
 /** Related collection tab listing subscriber notices (billing notice, hold started/released, suspension). */
-export function subscriptionNoticesCollection(): ConfigurableCrudRelatedCollection {
+export function subscriptionNoticesCollection(
+  canRecordDelivery: () => boolean = () => false,
+  formatDateTime?: (value: unknown) => string,
+): ConfigurableCrudRelatedCollection {
   return {
     key: 'notices',
     label: 'isp.notice.tab',
@@ -478,10 +528,35 @@ export function subscriptionNoticesCollection(): ConfigurableCrudRelatedCollecti
                 : '',
           },
           {
-            id: 'sentAt',
-            label: 'isp.notice.sentAt',
-            field: 'IsnSentAt',
+            id: 'deliveryChannel',
+            label: 'isp.notice.deliveryChannel',
+            field: 'DeliveryChannel',
+            options: NOTICE_DELIVERY_CHANNELS,
+            value: formatNoticeDeliveryChannel,
+          },
+          {
+            id: 'deliveredAt',
+            label: 'isp.notice.deliveredAt',
+            field: 'DeliveredAt',
             kind: 'datetime',
+            value: (row) => {
+              const raw = noticeDeliveredAt(row);
+              return raw ? (formatDateTime ? formatDateTime(raw) : raw) : '';
+            },
+          },
+          {
+            id: 'deliveryEvidence',
+            label: 'isp.notice.deliveryEvidence',
+            field: 'DeliveryEvidence',
+            value: (row) => firstText(row, ['DeliveryEvidence', 'IsnDeliveryEvidence']),
+            translateValue: false,
+          },
+          {
+            id: 'deliveredBy',
+            label: 'isp.notice.deliveredBy',
+            field: 'DeliveredByName',
+            value: (row) => firstText(row, ['DeliveredByName', 'IsnDeliveredByName']),
+            translateValue: false,
           },
           {
             id: 'emailError',
@@ -496,6 +571,14 @@ export function subscriptionNoticesCollection(): ConfigurableCrudRelatedCollecti
             field: 'IsnDateCreated',
             kind: 'datetime',
             optional: true,
+          },
+        ],
+        rowActions: [
+          {
+            key: 'record-delivery',
+            label: 'isp.notice.recordDelivery.action',
+            icon: 'fact_check',
+            visible: (row) => canRecordNoticeDelivery(row, canRecordDelivery()),
           },
         ],
       }),
