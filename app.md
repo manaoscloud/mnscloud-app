@@ -101,7 +101,12 @@ Each tenant sees only its own data, the master included (workspace
 
 - AI providers are a platform resource shared by every AI feature; only `platform.ai.manage` (or
   master) sees `Settings › AI` (`scope: 'public'` entries with that permission, no tenant needed).
-  Tenants never register keys: they use AI through the features of the modules they contract.
+  Platform keys stay master-only. A tenant may bring its own keys (BYOK, platform fallback) only
+  in **Configurações › IA própria** (`/settings/tenant-ai`, `scope: 'tenant'`,
+  `tenant.ai.settings.manage`, tabs Política/Provedores/Recursos/Uso, API `ai/*`); never add tenant keys
+  to a module page. Its provider CRUD is `AiTenantProviderAtpUUID` in `QUICK_CREATE_REGISTRY`;
+  `AI_TENANT_*` errors are translated by `shared/ai/tenant-ai-error.ts`. The master sees the
+  tenants that use own keys in `/settings/ai/tenant-keys`, and the key source in Features/Usage.
 - Providers (`/settings/ai/providers`, CRUD, `system/ai/providers`): only `anthropic`, `openai`,
   `gemini` (no base URL); write-only API key; "Test connection" row action; registered in
   `QUICK_CREATE_REGISTRY` as `AiProviderAipUUID`. The default model is never typed: the form

@@ -2,6 +2,8 @@ import { Component, signal } from '@angular/core';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudField,
+  ConfigurableCrudFilters,
+  ConfigurableCrudListParams,
   ConfigurableCrudOption,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
@@ -100,6 +102,47 @@ const config = defineCrud({
   },
   rowActions: [
     {
+      key: 'tenant-keys',
+      label: 'tenantAi.allowed',
+      icon: 'key',
+      form: (row) =>
+        defineCrud({
+          endpoint: `system/ai/features/${encodeURIComponent(String(row['Feature']))}/tenant-keys`,
+          createMethod: 'put',
+          uuidField: 'Feature',
+          pageTitle: 'tenantAi.allowed',
+          pageDescription: 'tenantAi.masterHelp',
+          createTitle: 'tenantAi.allowed',
+          dialogDescription: 'tenantAi.masterHelp',
+          initialValues: {
+            allowed: Number(row['TenantKeyAllowed'] || 0),
+            maxCallsPerHour: Number(row['TenantMaxCallsPerHour'] || 600),
+          },
+          columns: [],
+          fields: [
+            {
+              key: 'allowed',
+              label: 'tenantAi.allowed',
+              type: 'status',
+              span: 1,
+              help: 'tenantAi.masterHelp',
+            },
+            {
+              key: 'maxCallsPerHour',
+              label: 'tenantAi.byokCap',
+              type: 'number',
+              required: true,
+              span: 1,
+              help: 'tenantAi.capHelp',
+            },
+          ],
+          payload: (values) => ({
+            allowed: Number(values['allowed']) === 1,
+            maxCallsPerHour: Number(values['maxCallsPerHour']),
+          }),
+        }),
+    },
+    {
       key: 'test-voice',
       label: 'Test voice',
       icon: 'record_voice_over',
@@ -108,6 +151,20 @@ const config = defineCrud({
     },
   ],
   columns: [
+    {
+      id: 'tenantKeyAllowed',
+      field: 'TenantKeyAllowed',
+      label: 'tenantAi.allowed',
+      kind: 'boolean',
+      rowAction: 'tenant-keys',
+    },
+    {
+      id: 'tenantMaxCalls',
+      field: 'TenantMaxCallsPerHour',
+      label: 'tenantAi.byokCap',
+      kind: 'number',
+      rowAction: 'tenant-keys',
+    },
     {
       id: 'feature',
       field: 'Feature',
@@ -303,6 +360,27 @@ type AiModelOption = { id: string; label: string };
   styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class AiFeatureBindingsPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+  protected override async fetchItems(
+    filters: ConfigurableCrudFilters | ConfigurableCrudListParams,
+    abortSignal?: AbortSignal,
+  ): Promise<ConfigurableCrudRecord[]> {
+    const [rows, catalog] = await Promise.all([
+      super.fetchItems(filters, abortSignal),
+      this.api.get<{
+        data: {
+          items: Array<{ code: string; tenantKeyAllowed: boolean; tenantMaxCallsPerHour: number }>;
+        };
+      }>('system/ai/features'),
+    ]);
+    return rows.map((row) => {
+      const feature = catalog.data.items.find((item) => item.code === row['Feature']);
+      return {
+        ...row,
+        TenantKeyAllowed: feature?.tenantKeyAllowed,
+        TenantMaxCallsPerHour: feature?.tenantMaxCallsPerHour,
+      };
+    });
+  }
   private readonly models = signal<AiModelOption[]>([]);
   private readonly modelsLoading = signal(false);
   private modelsRequest = 0;

@@ -1,3 +1,4 @@
+import { KEY_SOURCE_OPTIONS } from '../tenant-ai/tenant-ai.service';
 import { Component } from '@angular/core';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
@@ -11,6 +12,7 @@ import { aiProviderKindLabel } from '../ai-providers/ai-providers';
 
 /** AI credit settlement of a call (`module.ai.credits`); empty = not settled. */
 const BILLING_OPTIONS = [
+  { value: 'tenant_key', label: 'tenantAi.own' },
   { value: 'platform', label: 'Platform' },
   { value: 'unpriced', label: 'No price' },
   { value: 'included', label: 'Included' },
@@ -25,7 +27,7 @@ const OUTCOME_OPTIONS = [
 ];
 
 /** Read-only call log of the platform AI gateway (no prompt or answer text is stored). */
-const config = defineCrud({
+export const aiUsageConfig = defineCrud({
   endpoint: 'system/ai/usage',
   uuidField: 'AiUsageLogUUID',
   pageTitle: 'AI usage',
@@ -35,10 +37,19 @@ const config = defineCrud({
   emptyLabel: 'No AI calls recorded.',
   ...READ_ONLY_LOG_CRUD,
   listFilters: [
+    logSelectFilter('keySource', 'tenantAi.source', KEY_SOURCE_OPTIONS),
     logSelectFilter('feature', 'Feature', AI_FEATURE_OPTIONS),
     logSelectFilter('outcome', 'Result', OUTCOME_OPTIONS),
   ],
   columns: [
+    {
+      id: 'source',
+      field: 'KeySource',
+      label: 'tenantAi.source',
+      kind: 'status',
+      options: KEY_SOURCE_OPTIONS,
+      translateValue: true,
+    },
     { id: 'date', field: 'DateCreated', label: 'Date', kind: 'datetime' },
     {
       id: 'feature',
@@ -123,6 +134,6 @@ const config = defineCrud({
 })
 export class AiUsagePage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   constructor() {
-    super(config);
+    super(aiUsageConfig);
   }
 }

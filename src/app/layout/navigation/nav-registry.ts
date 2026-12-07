@@ -4099,6 +4099,16 @@ export const NAV_ITEMS: NavItem[] = [
         permissions: ['tenant.access.manage'],
         requiresEnvironment: true,
       },
+      {
+        id: 'settings/tenant-ai',
+        label: 'nav.settings.tenant-ai',
+        icon: 'key',
+        category: 'environment',
+        route: '/settings/tenant-ai',
+        scope: 'tenant',
+        permissions: ['tenant.ai.settings.manage'],
+        requiresEnvironment: true,
+      },
       // Platform AI providers shared by every AI feature (platform.ai.manage, no tenant needed).
       {
         id: 'settings/ai',
@@ -4136,6 +4146,14 @@ export const NAV_ITEMS: NavItem[] = [
             label: 'nav.settings.ai.features',
             icon: 'tune',
             route: '/settings/ai/features',
+            scope: 'public',
+            permissions: ['platform.ai.manage'],
+          },
+          {
+            id: 'settings/ai/tenant-keys',
+            label: 'nav.settings.ai.tenant-keys',
+            icon: 'apartment',
+            route: '/settings/ai/tenant-keys',
             scope: 'public',
             permissions: ['platform.ai.manage'],
           },

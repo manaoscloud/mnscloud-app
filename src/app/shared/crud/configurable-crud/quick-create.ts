@@ -60,6 +60,15 @@ export const QUICK_CREATE_REGISTRY = {
       import('../../../pages/registry/workspaces/workspaces').then((m) => m.RegWorkspacePage),
     permission: 'tenant.registry.workspaces.all',
   },
+  AiTenantProviderAtpUUID: {
+    label: 'Create AI provider',
+    loadComponent: () =>
+      import('../../../pages/settings/tenant-ai-providers/tenant-ai-providers').then(
+        (m) => m.TenantAiProvidersPage,
+      ),
+    permission: 'tenant.ai.settings.manage',
+    routeData: { scope: 'tenant' },
+  },
   AiProviderAipUUID: {
     label: 'Create AI provider',
     loadComponent: () =>
