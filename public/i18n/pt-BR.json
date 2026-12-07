@@ -17766,7 +17766,7 @@
   "ISP signal poll interval is invalid": "Intervalo de leitura periódica de sinal inválido.",
   "ISP signal thresholds are invalid": "Limiares de sinal óptico inválidos.",
   "Invalid ISP signal history window": "Janela de histórico de sinal inválida.",
-  "notifications.aiTenantKeyChanged": "Chave de IA {{action}}: provedor {{provider}} (final {{fingerprint}}) por {{actor}}",
+  "notifications.aiTenantKeyChanged": "Chave de IA {{action}}: provedor {{provider}} (identificador {{fingerprint}}) por {{actor}}",
   "notifications.aiTenantKeyAction.created": "criada",
   "notifications.aiTenantKeyAction.replaced": "substituída",
   "notifications.aiTenantKeyAction.deleted": "excluída",
