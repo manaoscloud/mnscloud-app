@@ -68,45 +68,23 @@ function asNonNegativeInt(value: unknown): number {
 }
 
 /**
- * Extracts open critical and warning counts from `GET isp/access-alarms/summary`, accepting flat
- * fields, `bySeverity` maps or grouped row arrays.
+ * Sums active (open or acknowledged) critical and warning alarms from
+ * `GET isp/access-alarms/summary` (`data.items = [{ kind, severity, count }]`).
  */
 export function parseAlarmSummary(response: unknown): AccessAlarmSummary {
-  const root = (response ?? {}) as Record<string, unknown>;
-  const data = (root['data'] ?? root) as Record<string, unknown>;
-  const payload = (data['summary'] ?? data['item'] ?? data) as Record<string, unknown>;
-
-  const bySeverity = payload['bySeverity'] as Record<string, unknown> | undefined;
-  if (bySeverity && typeof bySeverity === 'object' && !Array.isArray(bySeverity)) {
-    return {
-      critical: asNonNegativeInt(bySeverity['critical'] ?? bySeverity['Critical']),
-      warning: asNonNegativeInt(bySeverity['warning'] ?? bySeverity['Warning']),
-    };
+  const root = (response ?? {}) as { data?: { items?: unknown } };
+  const rows = Array.isArray(root.data?.items) ? root.data.items : [];
+  let critical = 0;
+  let warning = 0;
+  for (const entry of rows) {
+    if (!entry || typeof entry !== 'object') continue;
+    const record = entry as Record<string, unknown>;
+    const severity = String(record['severity'] ?? '').toLowerCase();
+    const count = asNonNegativeInt(record['count']);
+    if (severity === 'critical') critical += count;
+    if (severity === 'warning') warning += count;
   }
-
-  const rows = (payload['items'] ?? data['items']) as unknown;
-  if (Array.isArray(rows)) {
-    let critical = 0;
-    let warning = 0;
-    for (const entry of rows) {
-      if (!entry || typeof entry !== 'object') continue;
-      const record = entry as Record<string, unknown>;
-      const severity = String(record['severity'] ?? record['NalSeverity'] ?? '').toLowerCase();
-      const count = asNonNegativeInt(record['count'] ?? record['total'] ?? record['openCount'] ?? 0);
-      if (severity === 'critical') critical += count;
-      if (severity === 'warning') warning += count;
-    }
-    return { critical, warning };
-  }
-
-  return {
-    critical: asNonNegativeInt(
-      payload['openCritical'] ?? payload['critical'] ?? payload['OpenCritical'] ?? payload['Critical'],
-    ),
-    warning: asNonNegativeInt(
-      payload['openWarning'] ?? payload['warning'] ?? payload['OpenWarning'] ?? payload['Warning'],
-    ),
-  };
+  return { critical, warning };
 }
 
 function formatAlarmKind(row: ConfigurableCrudRecord, translate: (key: string) => string): string {
@@ -323,18 +301,18 @@ export class IspAccessAlarmsPage extends ConfigurableCrudPageBase<ConfigurableCr
     if (!summary) return [];
     return [
       {
-        key: 'openCritical',
-        label: 'isp.accessAlarm.openCritical',
+        key: 'activeCritical',
+        label: 'isp.accessAlarm.activeCritical',
         value: summary.critical,
         chipClass: 'chip-failed',
-        tooltip: 'isp.accessAlarm.openCriticalTooltip',
+        tooltip: 'isp.accessAlarm.activeCriticalTooltip',
       },
       {
-        key: 'openWarning',
-        label: 'isp.accessAlarm.openWarning',
+        key: 'activeWarning',
+        label: 'isp.accessAlarm.activeWarning',
         value: summary.warning,
         chipClass: 'chip-warning',
-        tooltip: 'isp.accessAlarm.openWarningTooltip',
+        tooltip: 'isp.accessAlarm.activeWarningTooltip',
       },
     ];
   }

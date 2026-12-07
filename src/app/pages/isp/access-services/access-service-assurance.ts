@@ -138,7 +138,10 @@ export function onlineChipClass(value: unknown): string {
   return 'chip-skipped';
 }
 
-/** Translates normalized down causes (`los`, `dying_gasp`, `offline`) and keeps unknown codes verbatim. */
+/**
+ * Translates normalized down causes (`los`, `dying_gasp`, `offline`) and formats unknown codes
+ * with the translated fallback prefix (`Outra causa (<code>)`).
+ */
 export function downCauseLabel(value: unknown, translate: (key: string) => string): string {
   const normalized = String(value ?? '')
     .trim()
@@ -149,113 +152,104 @@ export function downCauseLabel(value: unknown, translate: (key: string) => strin
     return translate('isp.access.downCause.dying_gasp');
   }
   if (normalized === 'offline') return translate('isp.access.downCause.offline');
-  return normalized;
+  return `${translate('isp.access.downCause.other')} (${normalized})`;
 }
 
-/** Parses `GET isp/access-services/:uuid/signal-history` into monitor points and down events. */
+/**
+ * Parses `GET isp/access-services/:uuid/signal-history`
+ * (`data.item = { buckets, downEvents }`) into monitor points and down events.
+ */
 export function parseSignalHistory(response: unknown): ParsedSignalHistory {
-  const root = (response ?? {}) as Record<string, unknown>;
-  const data = (root['data'] ?? root) as Record<string, unknown>;
-  const container = (data['history'] ?? data) as Record<string, unknown>;
-
-  const rawBuckets = (container['buckets'] ?? container['items'] ?? data['buckets'] ?? []) as unknown;
-  const rawEvents = (container['downEvents'] ??
-    container['events'] ??
-    data['downEvents'] ??
-    []) as unknown;
+  const root = (response ?? {}) as {
+    data?: { item?: { buckets?: unknown; downEvents?: unknown } };
+  };
+  const item = root.data?.item && typeof root.data.item === 'object' ? root.data.item : {};
+  const rawBuckets = Array.isArray(item.buckets) ? item.buckets : [];
+  const rawEvents = Array.isArray(item.downEvents) ? item.downEvents : [];
 
   const points: MetricsMonitorPoint[] = [];
-  if (Array.isArray(rawBuckets)) {
-    for (const entry of rawBuckets) {
-      if (!entry || typeof entry !== 'object') continue;
-      const bucket = entry as Record<string, unknown>;
-      const bucketEpoch = finiteNumber(bucket['bucketEpoch'] ?? bucket['BucketEpoch']);
-      if (bucketEpoch === null) continue;
-      const observedAt =
-        String(bucket['observedAt'] ?? bucket['ObservedAt'] ?? '').trim() ||
-        new Date(bucketEpoch * 1000).toISOString();
-      const samples = finiteNumber(bucket['samples'] ?? bucket['Samples']) ?? 1;
+  for (const entry of rawBuckets) {
+    if (!entry || typeof entry !== 'object') continue;
+    const bucket = entry as Record<string, unknown>;
+    const bucketEpoch = finiteNumber(bucket['bucketEpoch']);
+    if (bucketEpoch === null) continue;
+    const observedAt = new Date(bucketEpoch * 1000).toISOString();
+    const samples = 1;
 
-      const rxAvg = finiteNumber(bucket['rxAvg'] ?? bucket['RxAvg']);
-      if (rxAvg !== null) {
-        const rxMin = finiteNumber(bucket['rxMin'] ?? bucket['RxMin']) ?? rxAvg;
-        const rxMax = finiteNumber(bucket['rxMax'] ?? bucket['RxMax']) ?? rxAvg;
-        points.push({
-          metricKey: 'isp.signal.rx_power',
-          label: 'isp.access.signalRx',
-          unit: 'dBm',
-          bucketEpoch,
-          average: rxAvg,
-          minimum: rxMin,
-          maximum: rxMax,
-          observedAt,
-          samples,
-        });
-      }
+    const rxAvg = finiteNumber(bucket['rxAvg']);
+    if (rxAvg !== null) {
+      const rxMin = finiteNumber(bucket['rxMin']) ?? rxAvg;
+      const rxMax = finiteNumber(bucket['rxMax']) ?? rxAvg;
+      points.push({
+        metricKey: 'isp.signal.rx_power',
+        label: 'isp.access.signalRx',
+        unit: 'dBm',
+        bucketEpoch,
+        average: rxAvg,
+        minimum: rxMin,
+        maximum: rxMax,
+        observedAt,
+        samples,
+      });
+    }
 
-      const txAvg = finiteNumber(bucket['txAvg'] ?? bucket['TxAvg']);
-      if (txAvg !== null) {
-        const txMin = finiteNumber(bucket['txMin'] ?? bucket['TxMin']) ?? txAvg;
-        const txMax = finiteNumber(bucket['txMax'] ?? bucket['TxMax']) ?? txAvg;
-        points.push({
-          metricKey: 'isp.signal.tx_power',
-          label: 'isp.access.signalTx',
-          unit: 'dBm',
-          bucketEpoch,
-          average: txAvg,
-          minimum: txMin,
-          maximum: txMax,
-          observedAt,
-          samples,
-        });
-      }
+    const txAvg = finiteNumber(bucket['txAvg']);
+    if (txAvg !== null) {
+      points.push({
+        metricKey: 'isp.signal.tx_power',
+        label: 'isp.access.signalTx',
+        unit: 'dBm',
+        bucketEpoch,
+        average: txAvg,
+        minimum: txAvg,
+        maximum: txAvg,
+        observedAt,
+        samples,
+      });
+    }
 
-      const onlineRatio = finiteNumber(bucket['onlineRatio'] ?? bucket['OnlineRatio']);
-      if (onlineRatio !== null) {
-        const pct = onlineRatio <= 1 ? Math.round(onlineRatio * 10000) / 100 : onlineRatio;
-        points.push({
-          metricKey: 'isp.signal.online_ratio',
-          label: 'isp.access.signalOnline',
-          unit: 'percent',
-          bucketEpoch,
-          average: pct,
-          minimum: pct,
-          maximum: pct,
-          observedAt,
-          samples,
-        });
-      }
+    const onlineRatio = finiteNumber(bucket['onlineRatio']);
+    if (onlineRatio !== null) {
+      const pct = Math.round(onlineRatio * 10000) / 100;
+      points.push({
+        metricKey: 'isp.signal.online_ratio',
+        label: 'isp.access.signalOnline',
+        unit: 'percent',
+        bucketEpoch,
+        average: pct,
+        minimum: pct,
+        maximum: pct,
+        observedAt,
+        samples,
+      });
     }
   }
 
   const downEvents: ConfigurableCrudRecord[] = [];
-  if (Array.isArray(rawEvents)) {
-    rawEvents.forEach((entry, index) => {
-      if (!entry || typeof entry !== 'object') return;
-      const item = entry as Record<string, unknown>;
-      const observedAt = String(
-        item['observedAt'] ?? item['NssObservedAt'] ?? item['ObservedAt'] ?? '',
-      ).trim();
-      const downCause = String(
-        item['downCause'] ?? item['NssDownCause'] ?? item['DownCause'] ?? '',
-      ).trim();
-      if (!observedAt && !downCause) return;
-      downEvents.push({
-        key: `${observedAt}:${downCause}:${index}`,
-        observedAt,
-        downCause,
-      });
+  rawEvents.forEach((entry, index) => {
+    if (!entry || typeof entry !== 'object') return;
+    const event = entry as Record<string, unknown>;
+    const observedAt = String(event['observedAt'] ?? '').trim();
+    const downCause = String(event['downCause'] ?? '').trim();
+    if (!observedAt && !downCause) return;
+    downEvents.push({
+      key: `${observedAt}:${downCause}:${index}`,
+      observedAt,
+      downCause,
     });
-  }
+  });
 
   return { points, downEvents };
 }
 
-/** Parses `POST isp/access-services/:uuid/diagnose` into a normalized AI diagnosis object. */
+/**
+ * Parses `POST isp/access-services/:uuid/diagnose`
+ * (`data.item = { summary, likelyCause, steps, confidence }`) into a normalized diagnosis object.
+ */
 export function parseAccessDiagnosis(response: unknown): AccessDiagnosisResult {
-  const root = (response ?? {}) as Record<string, unknown>;
-  const data = (root['data'] ?? root) as Record<string, unknown>;
-  const payload = (data['diagnosis'] ?? data['item'] ?? data) as Record<string, unknown>;
+  const root = (response ?? {}) as { data?: { item?: Record<string, unknown> } };
+  const payload =
+    root.data?.item && typeof root.data.item === 'object' ? root.data.item : {};
 
   const rawCause = String(payload['likelyCause'] ?? 'unknown').trim() as AccessDiagnosisCause;
   const likelyCause: AccessDiagnosisCause = KNOWN_CAUSES.has(rawCause) ? rawCause : 'unknown';
@@ -314,43 +308,33 @@ export function diagnosisConfidenceChipClass(confidence: AccessDiagnosisConfiden
 }
 
 /**
- * Maps AI gateway failures (disabled feature, out of budget, rate limit, unavailable) to clear,
- * user-facing translation keys.
+ * Maps AI gateway failures strictly by `body.code` to user-facing translation keys.
+ * Raw API error/detail strings are never inspected or shown.
  */
-export function diagnoseErrorKey(error: unknown): string | null {
-  const err = (error ?? {}) as {
-    status?: number;
-    error?: { code?: unknown; error?: unknown; detail?: unknown; message?: unknown };
-  };
-  const body = err.error && typeof err.error === 'object' ? err.error : {};
-  const code = String(body.code ?? '').toUpperCase();
-  const text = `${code} ${String(body.error ?? '')} ${String(body.detail ?? '')} ${String(body.message ?? '')}`.toLowerCase();
+export function diagnoseErrorKey(error: unknown): string {
+  const err = (error ?? {}) as { error?: unknown };
+  const body =
+    err.error && typeof err.error === 'object' ? (err.error as Record<string, unknown>) : {};
+  const code = typeof body['code'] === 'string' ? body['code'].trim().toUpperCase() : '';
 
-  if (err.status === 402 || /budget|credit|quota|balance/.test(text)) {
-    return 'isp.access.diagnoseOutOfBudget';
+  switch (code) {
+    case 'AI_NO_CREDIT':
+    case 'AI_BILLING_UNAVAILABLE':
+      return 'isp.access.diagnoseOutOfBudget';
+    case 'AI_NOT_ENTITLED':
+    case 'AI_NOT_CONFIGURED':
+    case 'AI_TENANT_NOT_CONFIGURED':
+      return 'isp.access.diagnoseDisabled';
+    case 'AI_RATE_LIMIT':
+    case 'AI_TENANT_RATE_LIMIT':
+    case 'AI_TENANT_TEST_LIMIT':
+      return 'isp.access.diagnoseRateLimited';
+    case 'AI_OUTPUT_REJECTED':
+    case 'AI_INVALID_OUTPUT':
+      return 'isp.access.diagnoseRejected';
+    default:
+      return 'isp.access.diagnoseUnavailable';
   }
-  if (/disabled|not_enabled|feature_off|not enabled|desabilitad/.test(text)) {
-    return 'isp.access.diagnoseDisabled';
-  }
-  if (err.status === 429 || /rate_limit|rate limit|too many/.test(text)) {
-    return 'isp.access.diagnoseRateLimited';
-  }
-  if (err.status === 502 || /rejected|invalid_output/.test(text)) {
-    return 'isp.access.diagnoseRejected';
-  }
-  if (err.status === 503 || /unavailable|no_provider|provider/.test(text)) {
-    return 'isp.access.diagnoseUnavailable';
-  }
-  if (err.status === 409) {
-    return 'isp.access.diagnoseUnavailable';
-  }
-  return null;
-}
-
-export function diagnoseApiErrorText(error: unknown): string | null {
-  const body = (error as { error?: { error?: unknown; detail?: unknown } } | null)?.error;
-  const text = body && typeof body === 'object' ? (body.error ?? body.detail) : null;
-  return typeof text === 'string' && text.trim() ? text.trim() : null;
 }
 
 export interface AccessServiceDetailDialogData {
@@ -705,13 +689,13 @@ export interface AccessDiagnoseDialogData {
         <mns-report-problem-button />
       </div>
 
-      @if (diagnosisResource.isLoading()) {
+      @if (loading()) {
         <mat-progress-bar mode="indeterminate" />
       }
 
       <div class="dialog-content">
         <div class="dialog-scroll">
-          @if (diagnosisResource.isLoading()) {
+          @if (loading()) {
             <p class="diagnose-status" role="status">
               {{ 'isp.access.diagnoseLoading' | transloco }}
             </p>
@@ -766,25 +750,34 @@ export interface AccessDiagnoseDialogData {
             }
 
             <p class="diagnose-footnote">{{ 'isp.access.diagnoseNote' | transloco }}</p>
+          } @else {
+            <div class="diagnose-notice" role="note">
+              <mat-icon aria-hidden="true">auto_awesome</mat-icon>
+              <div>
+                <strong>{{ 'isp.access.diagnoseIntroTitle' | transloco }}</strong>
+                <p>{{ 'isp.access.diagnoseIntro' | transloco }}</p>
+              </div>
+            </div>
           }
         </div>
       </div>
 
       <div class="form-actions">
         <div class="secondary-actions">
-          <button
-            mat-stroked-button
-            type="button"
-            [disabled]="diagnosisResource.isLoading()"
-            (click)="diagnosisResource.reload()"
-          >
-            <mat-icon>refresh</mat-icon>
-            {{ 'Refresh' | transloco }}
+          <button mat-stroked-button type="button" (click)="dialogRef.close()">
+            {{ 'Close' | transloco }}
           </button>
         </div>
         <div class="primary-actions">
-          <button mat-stroked-button type="button" (click)="dialogRef.close()">
-            {{ 'Close' | transloco }}
+          <button
+            mat-flat-button
+            color="primary"
+            type="button"
+            [disabled]="loading()"
+            (click)="runDiagnosis()"
+          >
+            <mat-icon>auto_awesome</mat-icon>
+            {{ 'isp.access.diagnoseRun' | transloco }}
           </button>
         </div>
       </div>
@@ -850,30 +843,26 @@ export interface AccessDiagnoseDialogData {
 export class AccessDiagnoseDialogComponent {
   readonly data = inject<AccessDiagnoseDialogData>(MAT_DIALOG_DATA);
   readonly dialogRef = inject(MatDialogRef<AccessDiagnoseDialogComponent>);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly transloco = inject(TranslocoService);
 
-  readonly diagnosisResource = resource<AccessDiagnosisResult, string>({
-    params: () => this.data.serviceUUID,
-    loader: async ({ params }) => {
-      const response = await this.data.api.post<unknown>(
-        `isp/access-services/${encodeURIComponent(params)}/diagnose`,
-        {},
-        { silent: true },
-      );
-      return parseAccessDiagnosis(response);
-    },
-  });
+  readonly loading = signal(false);
+  readonly diagnosis = signal<AccessDiagnosisResult | null>(null);
+  readonly error = signal<unknown>(null);
 
-  readonly diagnosis = computed<AccessDiagnosisResult | null>(() =>
-    this.diagnosisResource.hasValue() ? this.diagnosisResource.value() : null,
-  );
+  private runToken = 0;
+  private destroyed = false;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+    });
+  }
 
   readonly errorMessage = computed<string | null>(() => {
-    const error = this.diagnosisResource.error();
+    const error = this.error();
     if (!error) return null;
-    const mappedKey = diagnoseErrorKey(error);
-    if (mappedKey) return this.transloco.translate(mappedKey);
-    return diagnoseApiErrorText(error) ?? this.transloco.translate('isp.access.diagnoseFailed');
+    return this.transloco.translate(diagnoseErrorKey(error));
   });
 
   readonly headerSubtitle = computed(() => {
@@ -881,6 +870,30 @@ export class AccessDiagnoseDialogComponent {
     const sub = String(this.data.row['IsbID'] ?? '').trim();
     return sub ? `${serial} · ${sub}` : serial;
   });
+
+  async runDiagnosis(): Promise<void> {
+    if (this.loading()) return;
+    const token = ++this.runToken;
+    this.loading.set(true);
+    this.error.set(null);
+    try {
+      const response = await this.data.api.post<unknown>(
+        `isp/access-services/${encodeURIComponent(this.data.serviceUUID)}/diagnose`,
+        {},
+        { silent: true },
+      );
+      if (this.destroyed || token !== this.runToken) return;
+      this.diagnosis.set(parseAccessDiagnosis(response));
+    } catch (err: unknown) {
+      if (this.destroyed || token !== this.runToken) return;
+      this.diagnosis.set(null);
+      this.error.set(err);
+    } finally {
+      if (!this.destroyed && token === this.runToken) {
+        this.loading.set(false);
+      }
+    }
+  }
 
   causeChipClass(cause: AccessDiagnosisCause): string {
     return diagnosisCauseChipClass(cause);
