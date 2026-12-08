@@ -632,6 +632,54 @@ describe('remote perimeter table', () => {
     ...extra,
   });
 
+  it('fits the perimeter in six compact columns with labels instead of codes', () => {
+    const labels: Record<string, string> = {
+      'network.deviceClass.router': 'Roteador',
+      'support.remote.scope.reason.not_in_scope': 'Fora do escopo',
+    };
+    const t = (key: string) => labels[key] ?? key;
+    const typeLabel = (code: unknown) =>
+      code === 'mikrotik_routeros' ? 'MikroTik RouterOS' : String(code ?? '');
+    const config = perimeterTableConfig('support/remote', SESSION, typeLabel);
+    // Site is the device second line; adapter, model and version share one column; no path.
+    expect(config.columns.map((column) => column.id)).toEqual([
+      'name',
+      'role',
+      'model',
+      'attached',
+      'reason',
+    ]);
+    expect(config.columns.some((column) => column.optional)).toBeFalse();
+    const column = (id: string) => config.columns.find((item) => item.id === id)!;
+    expect(column('name').width).toBe('md');
+    expect(column('role').width).toBe('xs');
+    expect(column('model').width).toBe('sm');
+    expect(column('reason').width).toBe('md');
+    const row = {
+      NwdUUID: 'd1',
+      NwdName: 'core-1',
+      SiteName: 'POP Centro',
+      NwdDeviceClass: 'router',
+      NwdVendorType: 'mikrotik_routeros',
+      NwdModel: 'CCR2004',
+      NwdOsVersion: '7.24',
+      Attached: 0,
+      IneligibleReason: 'not_in_scope',
+    };
+    expect(column('name').detail!(row, t)).toBe('POP Centro');
+    expect(column('role').value!(row, t, {})).toBe('Roteador');
+    expect(column('model').value!(row, t, {})).toBe('MikroTik RouterOS · CCR2004 · 7.24');
+    expect(column('model').value!({ ...row, NwdVendorType: '', NwdOsVersion: null }, t, {})).toBe(
+      'CCR2004',
+    );
+    expect(column('reason').value!(row, t, {})).toBe('Fora do escopo');
+    // Unknown class codes and adapters still show the code until a label exists or loads.
+    expect(column('role').value!({ ...row, NwdDeviceClass: 'pdu' }, t, {})).toBe('pdu');
+    expect(perimeterTableConfig('support/remote', SESSION).columns[2].value!(row, t, {})).toBe(
+      'mikrotik_routeros · CCR2004 · 7.24',
+    );
+  });
+
   it('keeps the same table across session reloads and rebuilds only on a perimeter event', () => {
     const session = signal<Record<string, unknown> | null>(scoped());
     const version = signal(0);

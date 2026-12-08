@@ -1607,6 +1607,8 @@ export class SupportRemoteConsolePage {
     this.context.base,
     () => this.session(),
     () => this.perimeterVersion(),
+    // Catalog label of the adapter (MikroTik RouterOS), read when the cell renders.
+    (code) => this.deviceTypes().find((type) => type.code === text(code))?.label ?? text(code),
   );
   /** Open perimeter dialog and the table config it shows. */
   private perimeterDialog: {
