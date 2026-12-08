@@ -72,6 +72,8 @@ const loadNetworkConnectorPage = () =>
   import('./pages/network/connectors/connectors').then((m) => m.NetworkConnectorsPage);
 const loadNetworkDevicePage = () =>
   import('./pages/network/devices/devices').then((m) => m.NetworkDevicesPage);
+const loadNetworkDeviceGroupPage = () =>
+  import('./pages/network/device-groups/device-groups').then((m) => m.NetworkDeviceGroupsPage);
 
 export const routes: Routes = [
   // Raiz → dashboard
@@ -924,6 +926,17 @@ export const routes: Routes = [
                 loadComponent: loadNetworkDevicePage,
                 title: 'Network',
                 data: { scope: 'tenant', breadcrumb: 'network.devices' },
+              },
+              {
+                path: 'network/device-groups',
+                loadComponent: loadNetworkDeviceGroupPage,
+                title: 'Network',
+                canActivate: [permissionGuard],
+                data: {
+                  scope: 'tenant',
+                  breadcrumb: 'network.deviceGroup.title',
+                  permission: 'tenant.network.devices.read',
+                },
               },
               {
                 path: 'network/vlan-pools',
@@ -4163,6 +4176,12 @@ export const routes: Routes = [
                 loadComponent: loadNetworkDevicePage,
                 title: 'Network platform',
                 data: { breadcrumb: 'network.platformDevices' },
+              },
+              {
+                path: 'network/device-groups',
+                loadComponent: loadNetworkDeviceGroupPage,
+                title: 'Network platform',
+                data: { breadcrumb: 'network.deviceGroup.platformTitle' },
               },
               // Access gateways (mnscloud-access-gateway runtime) that open the device consoles.
               // Management VPN (master): hubs and the /32 addresses assigned to tenants.

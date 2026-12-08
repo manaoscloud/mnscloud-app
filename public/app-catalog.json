@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "1e1bd55285ed",
+  "version": "ff383e6c17b4",
   "language": "pt-BR",
   "entries": [
     {
@@ -6192,6 +6192,31 @@
       ]
     },
     {
+      "route": "/network/device-groups",
+      "menuPath": "Rede › Grupos",
+      "scope": "tenant",
+      "title": "Grupos de equipamentos",
+      "description": "Conjuntos nomeados de equipamentos de um cliente ou da infraestrutura própria, usados como escopo da IA no suporte remoto.",
+      "fields": [
+        {
+          "label": "Revisão",
+          "help": ""
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Cliente",
+          "help": "Deixe vazio para um grupo da infraestrutura própria. Não pode ser alterado depois de criar o grupo."
+        },
+        {
+          "label": "Descrição",
+          "help": ""
+        }
+      ]
+    },
+    {
       "route": "/network/devices",
       "menuPath": "Rede › Inventário",
       "scope": "tenant",
@@ -11796,6 +11821,31 @@
         },
         {
           "label": "Anotações",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/system/network/device-groups",
+      "menuPath": "Rede › Grupos",
+      "scope": "platform",
+      "title": "Grupos de equipamentos da plataforma",
+      "description": "Conjuntos nomeados de equipamentos da plataforma, usados como escopo da IA no suporte remoto da plataforma.",
+      "fields": [
+        {
+          "label": "Revisão",
+          "help": ""
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Cliente",
+          "help": "Deixe vazio para um grupo da infraestrutura própria. Não pode ser alterado depois de criar o grupo."
+        },
+        {
+          "label": "Descrição",
           "help": ""
         }
       ]

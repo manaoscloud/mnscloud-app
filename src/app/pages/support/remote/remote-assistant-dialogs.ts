@@ -1,5 +1,5 @@
 import { REMOTE_CONTEXT, REMOTE_DIALOG_CONTEXT } from './remote-context';
-import { Component, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule, NgModel } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -10,6 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { SnackbarService } from '../../../services/snackbar.service';
+import { FieldHelpComponent } from '../../../shared/forms/field-help';
 import { ReportProblemButtonComponent } from '../../../shared/support-report-dialog/report-problem-button';
 import {
   RemoteAssistService,
@@ -19,6 +20,11 @@ import {
   errorStatus,
   safeChangeKey,
 } from './remote-assistant';
+import {
+  DEFAULT_SCOPE_BUDGET,
+  DEFAULT_SCOPE_MAX_DEVICES,
+  SCOPE_MAX_DEVICES_CEILING,
+} from './remote-scope';
 
 const DIALOG_STYLES = `
   .fields {
@@ -54,6 +60,14 @@ const DIALOG_STYLES = `
   .meta {
     color: var(--mat-sys-color-on-surface-variant);
     font-size: 0.8125rem;
+  }
+  .scope-warning {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    color: var(--mat-sys-on-tertiary-container);
+    background: var(--mat-sys-tertiary-container);
   }
 `;
 
@@ -163,6 +177,7 @@ export class SupportRemoteProposalDecisionDialogComponent {
   standalone: true,
   providers: [REMOTE_DIALOG_CONTEXT, RemoteAssistService],
   imports: [
+    FieldHelpComponent,
     FormsModule,
     MatButtonModule,
     MatCheckboxModule,
@@ -229,6 +244,68 @@ export class SupportRemoteProposalDecisionDialogComponent {
                 >{{ 'support.remote.settings.customerApproval' | transloco }}</mat-checkbox
               >
               <p class="meta">{{ 'support.remote.settings.customerApprovalHelp' | transloco }}</p>
+              <section class="scope-settings">
+                <h3>{{ 'support.remote.scope.title' | transloco }}</h3>
+                <mat-checkbox
+                  name="scopeEnabled"
+                  class="scope-enabled"
+                  [disabled]="loading()"
+                  [ngModel]="scopeEnabled()"
+                  (ngModelChange)="scopeEnabled.set($event === true)"
+                  >{{ 'support.remote.settings.scopeEnabled' | transloco }}</mat-checkbox
+                >
+                <p class="meta">{{ 'support.remote.settings.scopeEnabledHelp' | transloco }}</p>
+                <mat-form-field appearance="outline">
+                  <mat-label>{{ 'support.remote.settings.scopeBudget' | transloco }}</mat-label>
+                  <input
+                    matInput
+                    type="number"
+                    name="scopeBudget"
+                    min="1"
+                    step="1"
+                    [disabled]="loading()"
+                    [ngModel]="scopeBudget()"
+                    (ngModelChange)="scopeBudget.set($event)"
+                  />
+                  <mns-field-help
+                    matIconSuffix
+                    [label]="'support.remote.settings.scopeBudget' | transloco"
+                    [text]="'support.remote.settings.scopeBudgetHelp' | transloco"
+                  />
+                  @if (scopeTouched() && !scopeBudgetValid()) {
+                    <mat-error>{{
+                      'support.remote.scope.field.budgetInvalid' | transloco
+                    }}</mat-error>
+                  }
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>{{ 'support.remote.settings.scopeMaxDevices' | transloco }}</mat-label>
+                  <input
+                    matInput
+                    type="number"
+                    name="scopeMaxDevices"
+                    min="1"
+                    [attr.max]="maxCeiling"
+                    step="1"
+                    [disabled]="loading()"
+                    [ngModel]="scopeMaxDevices()"
+                    (ngModelChange)="scopeMaxDevices.set($event)"
+                  />
+                  <mns-field-help
+                    matIconSuffix
+                    [label]="'support.remote.settings.scopeMaxDevices' | transloco"
+                    [text]="'support.remote.settings.scopeMaxDevicesHelp' | transloco"
+                  />
+                  @if (scopeTouched() && !scopeMaxDevicesValid()) {
+                    <mat-error>{{
+                      'support.remote.scope.field.maxDevicesInvalid' | transloco
+                    }}</mat-error>
+                  }
+                </mat-form-field>
+                <p class="scope-warning" role="note">
+                  {{ 'support.remote.settings.scopeWarning' | transloco }}
+                </p>
+              </section>
             }
           </div>
         </div>
@@ -267,6 +344,27 @@ export class SupportRemoteSettingsDialogComponent {
   readonly current = signal<SettingsRecord | null>(null);
   readonly prefix = signal('');
   readonly customerApproval = signal(false);
+  readonly maxCeiling = SCOPE_MAX_DEVICES_CEILING;
+  readonly scopeEnabled = signal(false);
+  readonly scopeBudget = signal<number | string | null>(DEFAULT_SCOPE_BUDGET);
+  readonly scopeMaxDevices = signal<number | string | null>(DEFAULT_SCOPE_MAX_DEVICES);
+  readonly scopeTouched = signal(false);
+  /** Values shown after loading: the scope is saved only when one of them changes. */
+  private scopeInitial = { enabled: false, budget: '', maxDevices: '' };
+  readonly scopeBudgetValid = computed(() => {
+    const value = Number(this.scopeBudget());
+    return this.scopeBudget() !== '' && this.scopeBudget() !== null && value > 0;
+  });
+  readonly scopeMaxDevicesValid = computed(() => {
+    const value = Number(this.scopeMaxDevices());
+    return (
+      this.scopeMaxDevices() !== '' &&
+      this.scopeMaxDevices() !== null &&
+      Number.isInteger(value) &&
+      value >= 1 &&
+      value <= SCOPE_MAX_DEVICES_CEILING
+    );
+  });
   private readonly prefixField = viewChild(NgModel);
 
   constructor() {
@@ -279,11 +377,33 @@ export class SupportRemoteSettingsDialogComponent {
       this.current.set(settings);
       this.prefix.set(settings.commentPrefix ?? '');
       this.customerApproval.set(settings.customerApprovalRequired);
+      this.scopeEnabled.set(settings.scopeEnabled);
+      this.scopeBudget.set(settings.scopeDefaultBudgetCredits ?? DEFAULT_SCOPE_BUDGET);
+      this.scopeMaxDevices.set(settings.scopeMaxDevices);
+      this.scopeInitial = this.scopeValues();
     } catch {
       this.snack.error('support.remote.settings.loadFailed');
     } finally {
       this.loading.set(false);
     }
+  }
+
+  private scopeValues() {
+    return {
+      enabled: this.scopeEnabled(),
+      budget: String(this.scopeBudget() ?? ''),
+      maxDevices: String(this.scopeMaxDevices() ?? ''),
+    };
+  }
+
+  /** The scope switch, budget or limit differ from what was loaded. */
+  scopeChanged(): boolean {
+    const now = this.scopeValues();
+    return (
+      now.enabled !== this.scopeInitial.enabled ||
+      now.budget !== this.scopeInitial.budget ||
+      now.maxDevices !== this.scopeInitial.maxDevices
+    );
   }
 
   async save() {
@@ -293,13 +413,22 @@ export class SupportRemoteSettingsDialogComponent {
     const field = this.prefixField();
     field?.control.markAsTouched();
     field?.control.updateValueAndValidity();
-    if (field?.invalid) return;
+    this.scopeTouched.set(true);
+    if (field?.invalid || !this.scopeBudgetValid() || !this.scopeMaxDevicesValid()) return;
     this.saving.set(true);
     try {
       const value = this.prefix().trim();
       let saved = await this.service.saveSettings(value || null, settings.revision);
       if (this.customerApproval() !== settings.customerApprovalRequired) {
         saved = await this.service.saveCustomerApproval(this.customerApproval(), saved.revision);
+      }
+      if (this.scopeChanged()) {
+        saved = await this.service.saveScopeSettings({
+          enabled: this.scopeEnabled(),
+          defaultBudgetCredits: Number(this.scopeBudget()),
+          maxDevices: Number(this.scopeMaxDevices()),
+          revision: saved.revision,
+        });
       }
       this.snack.success('support.remote.settings.saved');
       this.ref.close(saved);

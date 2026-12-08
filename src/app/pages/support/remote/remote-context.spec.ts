@@ -1,5 +1,6 @@
 import { permissionGuard } from '../../../core/guards/permission.guard';
 import { Injector, runInInjectionContext } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, ActivatedRouteSnapshot, Router } from '@angular/router';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ApiService } from '../../../services/api.service';
@@ -197,8 +198,14 @@ for (const platform of [false, true]) {
       );
       expect(launch.customer).toBe(platform ? '' : 'customer-a');
       const close = jasmine.createSpy('close');
+      // The dialog reads the scope settings (SC3); the tenant switch is off here.
+      const api = jasmine.createSpyObj('ApiService', ['get']);
+      api.get.and.resolveTo({ data: { scopeEnabled: false } });
       const injector = Injector.create({
+        parent: TestBed.inject(Injector),
         providers: [
+          { provide: ApiService, useValue: api },
+          RemoteAssistService,
           { provide: REMOTE_CONTEXT, useValue: context },
           { provide: MAT_DIALOG_DATA, useValue: { context, launch } },
           { provide: MatDialogRef, useValue: { close } },
