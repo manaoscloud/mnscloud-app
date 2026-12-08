@@ -1,4 +1,4 @@
-import { tenantBindingForm } from './tenant-ai-features';
+import { capableProviderUUIDs, tenantBindingForm } from './tenant-ai-features';
 
 describe('tenant AI binding form', () => {
   it('creates a tenant binding and clears voice settings for text', () => {
@@ -43,5 +43,52 @@ describe('tenant AI binding form', () => {
     expect(payload['expectedRevision']).toBe(7);
     expect(payload['voice']).toBe('coral');
     expect(payload['maxCallsPerHour']).toBe(25);
+  });
+  it('offers only the providers that can serve the feature', () => {
+    const providers = [
+      { AiTenantProviderUUID: 'p-openai', Kind: 'openai', Status: 1 },
+      { AiTenantProviderUUID: 'p-anthropic', Kind: 'anthropic', Status: 1 },
+      {
+        AiTenantProviderUUID: 'p-json',
+        Kind: 'openai_compatible',
+        CompatibleEndpointCode: 'json',
+        Status: 1,
+      },
+      { AiTenantProviderUUID: 'p-off', Kind: 'openai', Status: 0 },
+    ];
+    const endpoints = [
+      { code: 'json', name: 'Json', host: 'h', supportsJsonSchema: true, supportsTools: false },
+    ];
+    const agentic = { code: 'app.assistant.data', capability: 'text' };
+    const capable = capableProviderUUIDs(agentic, providers, endpoints);
+    expect(capable).toEqual(['p-openai', 'p-anthropic']);
+    expect(capableProviderUUIDs({ code: 'x', capability: 'text' }, providers, endpoints)).toEqual([
+      'p-openai',
+      'p-anthropic',
+      'p-json',
+    ]);
+    const field = tenantBindingForm({ ...agentic, capableProviderUUIDs: capable }).fields[0];
+    const accept = field.remoteLookup!.accept!;
+    expect(field.hidden).toBeFalse();
+    expect(accept(providers[0])).toBeTrue();
+    expect(accept(providers[2])).toBeFalse();
+    expect(accept(providers[3])).toBeFalse();
+  });
+  it('shows the hint instead of an empty provider select when none can serve', () => {
+    const config = tenantBindingForm({
+      code: 'speech.feature',
+      capability: 'speech',
+      capableProviderUUIDs: [],
+    });
+    const field = config.fields.find((item) => item.key === 'AiTenantProviderAtpUUID')!;
+    expect(config.dialogDescription).toBe('tenantAi.noCapableProvider');
+    expect(field.hidden).toBeTrue();
+    expect(field.required).toBeFalse();
+  });
+  it('keeps the kind rule when the candidates could not be loaded', () => {
+    const accept = tenantBindingForm({ code: 'speech.feature', capability: 'speech' }).fields[0]
+      .remoteLookup!.accept!;
+    expect(accept({ Kind: 'openai', Status: 1 })).toBeTrue();
+    expect(accept({ Kind: 'anthropic', Status: 1 })).toBeFalse();
   });
 });
