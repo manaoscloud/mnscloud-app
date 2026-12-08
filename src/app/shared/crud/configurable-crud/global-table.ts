@@ -61,7 +61,10 @@ export class GlobalTableComponent {
   });
 }
 
-/** Definition of a read-only global table; `key` names it for the per-user column preferences. */
+/**
+ * Definition of a read-only global table; `key` names it for the per-user column preferences.
+ * `searchEnabled: true` (remote tables) shows the search box, sent as `searchParam`.
+ */
 export type GlobalTableDefinition = Pick<
   ConfigurableCrudConfig,
   'uuidField' | 'columns' | 'emptyLabel'
@@ -71,6 +74,9 @@ export type GlobalTableDefinition = Pick<
       ConfigurableCrudConfig,
       | 'endpoint'
       | 'serverSidePagination'
+      | 'searchParam'
+      | 'searchEnabled'
+      | 'serverSideFiltering'
       | 'rowActions'
       | 'initialPageSize'
       | 'pageSizeOptions'

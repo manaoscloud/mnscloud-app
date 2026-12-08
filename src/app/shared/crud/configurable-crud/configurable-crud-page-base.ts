@@ -38,6 +38,7 @@ import { crudFieldSpan, TEXTAREA_ROWS } from './crud-field-layout';
 import { FieldHelpComponent } from '../../forms/field-help';
 import { payErrorMessage } from '../../payment/pay-error';
 import { gedRetentionErrorMessage } from '../../ged/ged-retention-error';
+import { networkDeviceGroupErrorKey } from '../../network/network-device-group-error';
 import { billingErrorText } from '../../billing/billing-error';
 import { ListFieldComponent, ListFieldConfig } from '../../forms/list-field';
 import {
@@ -854,8 +855,13 @@ export type ConfigurableCrudConfig = {
   serverSidePagination?: boolean;
   /** The server owns matching; never re-filter its page using projection fields. */
   serverSideFiltering?: boolean;
-  /** Aggregate endpoints without search can omit the search control and parameter. */
+  /**
+   * Aggregate endpoints without search can omit the search control and parameter. A read-only
+   * table shows the search box only with an explicit `true`.
+   */
   searchEnabled?: boolean;
+  /** Query parameter of the list search (default `search`), for APIs that name it otherwise. */
+  searchParam?: string;
   /** Send canonical column fields to APIs supporting global ordering. */
   serverSideSorting?: boolean;
   pageSizeOptions?: readonly number[];
@@ -4176,7 +4182,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       };
       for (const [key, value] of Object.entries(sort)) params.set(key, value);
     }
-    if (this.config.searchEnabled !== false && filters.search) params.set('search', filters.search);
+    if (this.config.searchEnabled !== false && filters.search)
+      params.set(this.config.searchParam ?? 'search', filters.search);
     if (this.statusFilterEnabled() && filters.status !== '')
       params.set('status', String(filters.status));
     for (const filter of this.listFilters()) {
@@ -4739,6 +4746,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     if (payMessage) return payMessage;
     const retentionMessage = gedRetentionErrorMessage(error);
     if (retentionMessage) return retentionMessage;
+    const networkGroupMessage = networkDeviceGroupErrorKey(error);
+    if (networkGroupMessage) return networkGroupMessage;
     const billing = billingErrorText(error);
     if (billing) {
       const module = billing.params?.['module'];

@@ -83,8 +83,21 @@ import {
   SupportRemoteRunDialogComponent,
 } from './remote-runbook-dialogs';
 import { RemoteRunbookService, sessionLevelAllowsRotation, stepStatusKey } from './remote-runbook';
-import { RemoteAssistService, sessionMode } from './remote-assistant';
+import {
+  RemoteAssistService,
+  assistRequestErrorKey,
+  sessionCreateErrorText,
+  sessionMode,
+} from './remote-assistant';
 import { DateTimeFormatService } from '../../../services/date-time-format.service';
+import { GlobalTableComponent } from '../../../shared/crud/configurable-crud/global-table';
+import {
+  SCOPE_PERMISSION,
+  isAiAttached,
+  perimeterTableOf,
+  sessionScope,
+  skippedReasonKeys,
+} from './remote-scope';
 
 const EVENT_PAGE = 500;
 /** Events that change the session itself: the header, members and devices are read again. */
@@ -100,6 +113,19 @@ const DETAIL_EVENTS = new Set([
   'ai_request',
   'ai_reply',
   'ai_error',
+  // Scope, AI budget and AI stop live on the session record (and the device list) too.
+  'scope_refreshed',
+  'ai_device_attached',
+  'ai_budget_raised',
+  'ai_budget_exhausted',
+  'ai_stopped',
+]);
+/** Events that change the perimeter table (attached flag or eligibility). */
+const PERIMETER_EVENTS = new Set([
+  'scope_refreshed',
+  'ai_device_attached',
+  'device_added',
+  'device_removed',
 ]);
 
 type UiState = {
@@ -169,6 +195,11 @@ const EVENT_TONES: Record<string, string> = {
   change_failed: 'bad',
   change_blocked: 'bad',
   credential_rotation_failed: 'bad',
+  scope_set: 'accent',
+  ai_device_attached: 'accent',
+  ai_budget_raised: 'accent',
+  ai_budget_exhausted: 'warn',
+  ai_stopped: 'warn',
 };
 
 const EVENT_ICONS: Record<string, string> = {
@@ -204,6 +235,12 @@ const EVENT_ICONS: Record<string, string> = {
   credential_rotation_started: 'key',
   credential_rotated: 'vpn_key',
   credential_rotation_failed: 'key_off',
+  scope_set: 'travel_explore',
+  scope_refreshed: 'sync',
+  ai_device_attached: 'add_link',
+  ai_budget_raised: 'savings',
+  ai_budget_exhausted: 'money_off',
+  ai_stopped: 'stop_circle',
 };
 
 /**
@@ -228,6 +265,7 @@ const EVENT_ICONS: Record<string, string> = {
     ...MNS_MENU,
     MnsDateTimePipe,
     ReportProblemButtonComponent,
+    GlobalTableComponent,
     SupportRemoteAssistantComponent,
     SupportRemoteTerminalComponent,
     MnsComposerInputDirective,
@@ -503,6 +541,36 @@ const EVENT_ICONS: Record<string, string> = {
       .badge .dot {
         width: 8px;
         height: 8px;
+      }
+      .badge.scope-badge mat-icon,
+      .chip .ai-attached {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+      }
+      .badge.scope-badge {
+        max-width: 100%;
+        background: var(--mat-sys-color-secondary-container);
+        color: var(--mat-sys-color-on-secondary-container);
+        border-color: transparent;
+        overflow-wrap: anywhere;
+        height: auto;
+        min-height: 26px;
+      }
+      .chip .ai-attached {
+        color: var(--mat-sys-color-tertiary);
+      }
+      .perimeter {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+      }
+      .perimeter-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
       }
       .people {
         display: flex;
@@ -1061,6 +1129,21 @@ const EVENT_ICONS: Record<string, string> = {
                 'support.remote.console.modeBadge'
                   | transloco: { mode: ('support.remote.ai.mode.' + mode() | transloco) }
               }}</span>
+              @if (scope().scoped) {
+                <span
+                  class="badge scope-badge"
+                  [matTooltip]="
+                    scope().snapshotAt
+                      ? ('support.remote.scope.snapshotAt'
+                        | transloco
+                          : { date: (scope().snapshotAt | mnsDateTime: 'short' : 'short') })
+                      : ''
+                  "
+                >
+                  <mat-icon>travel_explore</mat-icon>
+                  {{ scopeLabel() }}
+                </span>
+              }
             </div>
             <div class="people">
               <span
@@ -1090,6 +1173,19 @@ const EVENT_ICONS: Record<string, string> = {
                 <mat-icon>auto_awesome</mat-icon>
                 {{ 'support.remote.ai.title' | transloco }}
               </button>
+              @if (scope().scoped) {
+                <button
+                  type="button"
+                  class="pill outline perimeter-toggle"
+                  [class.on]="perimeterOpen()"
+                  [attr.aria-pressed]="perimeterOpen()"
+                  (click)="perimeterOpen.set(!perimeterOpen())"
+                  [matTooltip]="'support.remote.scope.perimeterHelp' | transloco"
+                >
+                  <mat-icon>travel_explore</mat-icon>
+                  {{ 'support.remote.scope.perimeter' | transloco }}
+                </button>
+              }
               <button
                 type="button"
                 class="pill outline"
@@ -1124,6 +1220,12 @@ const EVENT_ICONS: Record<string, string> = {
                   <mat-icon>dns</mat-icon>
                   <span>{{ 'support.remote.action.addDevice' | transloco }}</span>
                 </button>
+                @if (canRefreshScope()) {
+                  <button mat-menu-item mnsMenuItem type="button" (click)="refreshScope()">
+                    <mat-icon>sync</mat-icon>
+                    <span>{{ 'support.remote.scope.refresh' | transloco }}</span>
+                  </button>
+                }
                 <button mat-menu-item mnsMenuItem type="button" (click)="toggleWaiting()">
                   <mat-icon>hourglass_empty</mat-icon>
                   <span>{{
@@ -1141,6 +1243,19 @@ const EVENT_ICONS: Record<string, string> = {
             </mat-menu>
           </div>
           <div class="divider"></div>
+          @if (scope().scoped && perimeterOpen() && perimeterTable(); as table) {
+            <section
+              class="perimeter"
+              [attr.aria-label]="'support.remote.scope.perimeter' | transloco"
+            >
+              <div class="perimeter-head">
+                <div class="section-label">{{ 'support.remote.scope.perimeter' | transloco }}</div>
+              </div>
+              <div class="meta">{{ 'support.remote.scope.perimeterHelp' | transloco }}</div>
+              <mns-global-table [config]="table" [remote]="true" />
+            </section>
+            <div class="divider"></div>
+          }
           <div class="section-label">{{ 'support.remote.timeline.short' | transloco }}</div>
           @if (feedMode() === 'polling') {
             <div class="meta">{{ 'support.remote.feed.polling' | transloco }}</div>
@@ -1218,6 +1333,17 @@ const EVENT_ICONS: Record<string, string> = {
               >
                 <mat-icon>terminal</mat-icon>
                 <span class="label">{{ name(device) }}</span>
+                @if (aiAttached(device)) {
+                  <mat-icon
+                    class="ai-attached"
+                    [attr.aria-label]="'support.remote.scope.attachedByAi' | transloco"
+                    [matTooltip]="
+                      'support.remote.scope.attachedByAiReason'
+                        | transloco: { reason: text(device['SrdAttachReason']) || '—' }
+                    "
+                    >smart_toy</mat-icon
+                  >
+                }
                 @if (isTechnician() && !closed()) {
                   <button
                     mat-icon-button
@@ -1339,6 +1465,9 @@ const EVENT_ICONS: Record<string, string> = {
               [session]="current"
               [events]="events()"
               [technician]="isTechnician()"
+              [devices]="devices()"
+              [canStop]="canStopAi()"
+              [canRaiseBudget]="canRaiseBudget()"
               [canAssist]="canAssist()"
               [canConsole]="can('tenant.network.devices.console')"
               [canRun]="
@@ -1472,6 +1601,33 @@ export class SupportRemoteConsolePage {
     this.context.platform ? '' : pick(this.session(), 'CustomerName', 'RegCustomerName'),
   );
   readonly mode = computed(() => sessionMode(this.session()));
+  readonly scope = computed(() => sessionScope(this.session()));
+  readonly aiAttached = isAiAttached;
+  /** Scope chip text: kind plus the customer or group it covers. */
+  readonly scopeLabel = computed(() => {
+    const scope = this.scope();
+    const kind = this.transloco.translate(`support.remote.scope.kind.${scope.kind}`);
+    const target =
+      scope.kind === 'group'
+        ? scope.groupName
+        : scope.kind === 'customer'
+          ? pick(this.session(), 'CustomerName', 'RegCustomerName')
+          : '';
+    return target ? `${kind}: ${target}` : kind;
+  });
+  readonly perimeterOpen = signal(false);
+  /** Bumped by perimeter events: a new config reloads the table. */
+  private readonly perimeterVersion = signal(0);
+  /**
+   * Read-only perimeter of the session scope, searched and paged by the API (`query`). It depends
+   * only on the session UUID, whether it is scoped and the perimeter version: session reloads
+   * (AI replies, budget...) keep the same table, its page and its search.
+   */
+  readonly perimeterTable = perimeterTableOf(
+    this.context.base,
+    () => this.session(),
+    () => this.perimeterVersion(),
+  );
   private readonly dates = inject(DateTimeFormatService);
   /** Minute clock for "aberta há"; started in the constructor, stopped on destroy. */
   private readonly now = signal(Date.now());
@@ -1647,6 +1803,15 @@ export class SupportRemoteConsolePage {
   canTransfer = () =>
     !this.closed() && (this.isTechnician() || (this.canSupervise() && this.canWrite()));
   canMembers = () => !this.closed() && (this.isTechnician() || this.canSupervise());
+  /** Supervising viewer of this session (not the technician). */
+  private isSupervising = () =>
+    this.detail()?.myRole === 'supervisor' && this.canSupervise() && !this.closed();
+  /** "Parar IA": the technician or a supervisor of the session. */
+  canStopAi = () => this.isTechnician() || this.isSupervising();
+  /** "Ampliar orçamento": technician or supervisor, also with the scope permission. */
+  canRaiseBudget = () => this.canStopAi() && this.can(SCOPE_PERMISSION);
+  /** "Atualizar escopo": only the technician of a scoped session, with the scope permission. */
+  canRefreshScope = () => this.isTechnician() && this.scope().scoped && this.can(SCOPE_PERMISSION);
 
   // ------------------------------------------------------------------ tabs and persistence
 
@@ -1843,6 +2008,9 @@ export class SupportRemoteConsolePage {
         if (this.destroyed || uuid !== this.selected()) return;
         this.events.update((current) => mergeEvents(current, incoming));
         if (incoming.some((e) => DETAIL_EVENTS.has(e.SreKind))) this.scheduleDetail(uuid);
+        if (incoming.some((e) => PERIMETER_EVENTS.has(e.SreKind))) {
+          this.perimeterVersion.update((version) => version + 1);
+        }
       },
       onMode: (mode) => {
         if (!this.destroyed) this.feedMode.set(mode);
@@ -2037,7 +2205,22 @@ export class SupportRemoteConsolePage {
       number: Number.isFinite(Number(data['step'])) ? String(Number(data['step']) + 1) : '',
       username: text(data['username']),
       status: '',
+      reason: '',
+      used: text(data['creditsUsed']),
+      budget: text(data['budgetCredits'] ?? data['budget']),
+      scope: '',
     };
+    if (event.SreKind === 'ai_device_attached') {
+      params['device'] = text(data['deviceName']).trim() || params['device'];
+    } else if (event.SreKind === 'ai_budget_raised') {
+      params['from'] = text(data['from']) || '—';
+      params['to'] = text(data['to']);
+    } else if (event.SreKind === 'scope_set') {
+      params['scope'] = this.transloco.translate(
+        `support.remote.scope.kind.${sessionScope({ SrsScopeKind: data['scopeKind'] }).kind}`,
+      );
+      params['budget'] = text(data['budgetCredits']) || '—';
+    }
     if (event.SreKind === 'runbook_step') {
       params['status'] = this.transloco.translate(stepStatusKey(data['status']));
     } else if (event.SreKind === 'runbook_finished') {
@@ -2073,7 +2256,9 @@ export class SupportRemoteConsolePage {
       tone: modeChange ? 'accent' : (EVENT_TONES[event.SreKind] ?? ''),
       key: `support.remote.event.${kind}`,
       params,
-      text: ['note', 'summary', 'transferred', 'closed'].includes(event.SreKind)
+      text: ['note', 'summary', 'transferred', 'closed', 'ai_device_attached'].includes(
+        event.SreKind,
+      )
         ? text(event.SreText)
         : '',
       date: text(event.SreDateCreated),
@@ -2086,16 +2271,48 @@ export class SupportRemoteConsolePage {
     if (!this.canWrite() || this.tabs().length >= this.maxTabs) return;
     const result = await this.ask<NewSessionResult>(SupportRemoteNewDialogComponent, { launch });
     if (!result || this.destroyed) return;
-    const response = await this.api.post<unknown>(`${this.context.base}/sessions`, {
-      title: result.title,
-      level: result.level,
-      ...(!this.context.platform ? { customerUUID: result.customerUUID } : {}),
-      ticketUUID: result.ticketUUID,
-      deviceUUIDs: result.deviceUUIDs,
-    });
-    const created = unwrap<RemoteRecord & { session?: RemoteRecord }>(response);
+    const scoped = !!result.scopeKind && result.scopeKind !== 'devices';
+    let response: unknown;
+    try {
+      response = await this.api.post<unknown>(
+        `${this.context.base}/sessions`,
+        {
+          title: result.title,
+          level: result.level,
+          ...(!this.context.platform ? { customerUUID: result.customerUUID } : {}),
+          ticketUUID: result.ticketUUID,
+          deviceUUIDs: result.deviceUUIDs,
+          ...(scoped
+            ? {
+                scopeKind: result.scopeKind,
+                groupUUID: result.groupUUID ?? null,
+                aiAutonomy: result.aiAutonomy,
+                aiBudgetCredits: result.aiBudgetCredits ?? null,
+                scopeMaxDevices: result.scopeMaxDevices ?? null,
+              }
+            : {}),
+        },
+        { silent: true },
+      );
+    } catch (error) {
+      if (!this.destroyed) {
+        this.snack.error(sessionCreateErrorText(error), 7000);
+      }
+      return;
+    }
+    const created = unwrap<
+      RemoteRecord & { session?: RemoteRecord; skippedDeviceReasons?: unknown }
+    >(response);
     const uuid = text(created?.session?.['SrsUUID'] ?? created?.['SrsUUID']);
-    this.snack.success('support.remote.created');
+    const skipped = skippedReasonKeys(created?.skippedDeviceReasons);
+    if (skipped.length) {
+      // Devices that could not join say why (outside the scope, other customer, limit...).
+      this.snack.warning('support.remote.scope.skipped.title', 9000, {
+        reasons: skipped.map((key) => this.transloco.translate(key)).join(' '),
+      });
+    } else {
+      this.snack.success('support.remote.created');
+    }
     await this.loadTabs(uuid);
     if (uuid) {
       this.select(uuid);
@@ -2138,6 +2355,29 @@ export class SupportRemoteConsolePage {
     if (this.devices().some((d) => text(d['NetworkDeviceNwdUUID']) === result.uuid)) {
       this.openDevice(result.uuid);
     }
+  }
+
+  /** "Atualizar escopo": a new snapshot, so devices created since then become eligible. */
+  async refreshScope() {
+    if (!this.canRefreshScope()) return;
+    const result = await this.prompt({
+      title: 'support.remote.scope.refresh',
+      description: 'support.remote.scope.refreshHelp',
+      confirm: 'support.remote.scope.refreshConfirm',
+    });
+    if (!result) return;
+    try {
+      await this.api.post(
+        `${this.context.base}/sessions/${this.selected()}/scope/refresh`,
+        {},
+        { silent: true },
+      );
+      this.snack.success('support.remote.scope.refreshed');
+    } catch (error) {
+      this.snack.error(assistRequestErrorKey(error) || 'support.remote.scope.refreshFailed', 7000);
+    }
+    this.perimeterVersion.update((version) => version + 1);
+    await this.reloadDetail();
   }
 
   async removeDevice(device: RemoteRecord, event: Event) {

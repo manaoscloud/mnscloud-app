@@ -78,6 +78,8 @@ import {
   stepStatusKey,
 } from './remote-runbook';
 import { RemoteEvent, RemoteRecord, text } from './remote-session';
+import { aiAttachedCount, aiMeter, sessionScope } from './remote-scope';
+import { BudgetData, SupportRemoteBudgetDialogComponent } from './remote-dialogs';
 import { MnsComposerInputDirective } from '../../../shared/composer/composer-input.directive';
 import {
   InlineSpan,
@@ -353,6 +355,41 @@ export type RunbookRequest = {
         color: var(--mat-sys-color-on-surface-variant);
         font-size: 0.875rem;
       }
+      .thinking .stop-ai {
+        margin-left: auto;
+      }
+      .ai-meter {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 0.8125rem;
+        color: var(--mat-sys-color-on-surface-variant);
+      }
+      .ai-meter .meter-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .ai-meter .bar {
+        height: 6px;
+        border-radius: 3px;
+        overflow: hidden;
+        background: var(--mat-sys-color-surface-container-highest);
+      }
+      .ai-meter .bar span {
+        display: block;
+        height: 100%;
+        background: var(--mat-sys-color-primary);
+      }
+      .ai-meter.exhausted .bar span {
+        background: var(--mat-sys-color-error);
+      }
+      .ai-meter.exhausted .used {
+        color: var(--mat-sys-color-error);
+        font-weight: 500;
+      }
       .card {
         border: 1px solid var(--mat-sys-color-outline-variant);
         border-radius: 10px;
@@ -606,6 +643,46 @@ export type RunbookRequest = {
         ) | transloco
       }}
     </div>
+    @if (meterVisible()) {
+      <div
+        class="ai-meter"
+        role="status"
+        [class.exhausted]="meter().exhausted"
+        [attr.aria-label]="'support.remote.scope.meter.title' | transloco"
+      >
+        <div class="meter-row">
+          <span class="used">{{
+            (meter().budget === null
+              ? 'support.remote.scope.meter.usedOnly'
+              : 'support.remote.scope.meter.used'
+            ) | transloco: { used: meter().used, budget: meter().budget }
+          }}</span>
+          <span class="attached">{{
+            'support.remote.scope.meter.attached' | transloco: { count: attachedCount() }
+          }}</span>
+        </div>
+        @if (meter().budget !== null) {
+          <div class="bar"><span [style.width.%]="meter().percent"></span></div>
+        }
+        @if (meter().exhausted) {
+          <div class="meter-row">
+            <span>{{ 'support.remote.scope.meter.exhausted' | transloco }}</span>
+            @if (canRaiseBudget() && !closed()) {
+              <button
+                mat-stroked-button
+                type="button"
+                class="raise-budget"
+                [disabled]="budgetBusy()"
+                (click)="raiseBudget()"
+              >
+                <mat-icon>savings</mat-icon>
+                {{ 'support.remote.scope.budget.raise' | transloco }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
     @if (proposals().length) {
       <details
         class="proposals"
@@ -1046,6 +1123,18 @@ export type RunbookRequest = {
             <div class="thinking" role="status">
               <mat-icon>hourglass_top</mat-icon>
               {{ 'support.remote.ai.thinking' | transloco }}
+              @if (canStop() && !closed()) {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="stop-ai"
+                  [disabled]="stopping()"
+                  (click)="stop()"
+                >
+                  <mat-icon>stop_circle</mat-icon>
+                  {{ 'support.remote.ai.stop' | transloco }}
+                </button>
+              }
             </div>
           }
         </div>
@@ -1227,6 +1316,12 @@ export class SupportRemoteAssistantComponent {
   readonly events = input<readonly RemoteEvent[]>([]);
   /** The session technician with the write permission (mode and proposals). */
   readonly technician = input(false);
+  /** Devices of the session (count of the ones the AI attached). */
+  readonly devices = input<readonly RemoteRecord[]>([]);
+  /** "Parar IA": the technician or a supervisor of the session. */
+  readonly canStop = input(false);
+  /** "Ampliar orçamento": technician or supervisor with the scope permission. */
+  readonly canRaiseBudget = input(false);
   /** The technician who also holds `tenant.support.remote.assist` (chat). */
   readonly canAssist = input(false);
   readonly closed = input(false);
@@ -1297,6 +1392,14 @@ export class SupportRemoteAssistantComponent {
   /** "Nova resposta": something arrived while the technician reads further up. */
   readonly showJump = signal(false);
   readonly thinking = computed(() => assistThinking(this.session(), this.events()));
+  readonly meter = computed(() => aiMeter(this.session(), this.events()));
+  readonly attachedCount = computed(() => aiAttachedCount(this.devices()));
+  /** The meter shows on scoped sessions and on any session that has a credit budget. */
+  readonly meterVisible = computed(
+    () => sessionScope(this.session()).scoped || this.meter().budget !== null,
+  );
+  readonly stopping = signal(false);
+  readonly budgetBusy = signal(false);
   readonly hasOpenProposals = computed(() =>
     this.proposals().some((p) => ['proposed', 'approved', 'applying'].includes(p.SrpStatus)),
   );
@@ -1553,6 +1656,43 @@ export class SupportRemoteAssistantComponent {
       this.snack.error(assistRequestErrorKey(error) || 'support.remote.ai.sendFailed', 6000);
     } finally {
       this.sending.set(false);
+    }
+  }
+
+  /** Stops the AI run (`POST .../assist/stop`); the ai_stopped event ends "thinking". */
+  async stop() {
+    if (this.stopping() || !this.canStop()) return;
+    this.stopping.set(true);
+    try {
+      await this.service.stop(this.sessionUUID());
+      this.snack.success('support.remote.ai.stopped');
+    } catch (error) {
+      this.snack.error(assistRequestErrorKey(error) || 'support.remote.ai.stopFailed', 6000);
+    } finally {
+      this.stopping.set(false);
+      this.sessionChanged.emit();
+    }
+  }
+
+  /** "Ampliar orçamento" once the session budget is used up (only upward). */
+  async raiseBudget() {
+    const session = this.session();
+    const meter = this.meter();
+    if (!session || meter.budget === null || this.budgetBusy() || !this.canRaiseBudget()) return;
+    const value = await this.ask<number>(SupportRemoteBudgetDialogComponent, {
+      used: meter.used,
+      budget: meter.budget,
+    } satisfies BudgetData);
+    if (!value || this.destroyed) return;
+    this.budgetBusy.set(true);
+    try {
+      await this.service.raiseBudget(this.sessionUUID(), value, Number(session['SrsRevision']));
+      this.snack.success('support.remote.scope.budget.raised');
+    } catch (error) {
+      this.snack.error(assistRequestErrorKey(error) || 'support.remote.scope.budget.failed', 6000);
+    } finally {
+      this.budgetBusy.set(false);
+      this.sessionChanged.emit();
     }
   }
 
