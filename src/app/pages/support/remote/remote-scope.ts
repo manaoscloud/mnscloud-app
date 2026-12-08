@@ -6,6 +6,10 @@
  * (`SrsScopeKind`, `SrsAiBudgetCredits`, `SrdAttachedByAi`, ...); the API and the database decide
  * what is eligible, the App only shows it.
  */
+import { Signal, computed } from '@angular/core';
+
+import { ConfigurableCrudConfig } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
+import { defineGlobalTable } from '../../../shared/crud/configurable-crud/global-table';
 import { RemoteEvent, RemoteRecord, eventData, text } from './remote-session';
 
 export const REMOTE_SCOPE_KINDS = ['devices', 'customer', 'group', 'tenant_internal'] as const;
@@ -199,4 +203,100 @@ export function skippedReasonKey(reason: SkippedDeviceReason): string {
 export function skippedReasonKeys(reasons: unknown): string[] {
   if (!Array.isArray(reasons)) return [];
   return [...new Set(reasons.map((item) => skippedReasonKey((item ?? {}) as SkippedDeviceReason)))];
+}
+
+/** Read-only perimeter table of a scoped session: searched (`query`) and paged by the API. */
+export function perimeterTableConfig(base: string, sessionUUID: string): ConfigurableCrudConfig {
+  return defineGlobalTable({
+    key: 'support/remote/scope',
+    endpoint: `${base}/sessions/${sessionUUID}/scope`,
+    serverSidePagination: true,
+    serverSideFiltering: true,
+    searchEnabled: true,
+    searchParam: 'query',
+    uuidField: 'NwdUUID',
+    emptyLabel: 'support.remote.scope.perimeterEmpty',
+    columns: [
+      {
+        id: 'name',
+        label: 'support.remote.scope.column.name',
+        field: 'NwdName',
+        sortable: false,
+      },
+      {
+        id: 'role',
+        label: 'support.remote.scope.column.role',
+        field: 'NwdDeviceClass',
+        sortable: false,
+      },
+      {
+        id: 'vendor',
+        label: 'support.remote.scope.column.vendor',
+        field: 'NwdVendorType',
+        sortable: false,
+        value: (row) =>
+          [row['NwdVendorType'], row['NwdModel'], row['NwdOsVersion']]
+            .map(text)
+            .filter(Boolean)
+            .join(' · '),
+      },
+      {
+        id: 'site',
+        label: 'support.remote.scope.column.site',
+        field: 'SiteName',
+        sortable: false,
+      },
+      {
+        id: 'path',
+        label: 'support.remote.scope.column.path',
+        field: 'NwdNetworkPath',
+        sortable: false,
+        optional: true,
+      },
+      {
+        id: 'attached',
+        label: 'support.remote.scope.column.attached',
+        field: 'Attached',
+        kind: 'status',
+        sortable: false,
+        value: (row, translate) =>
+          translate(
+            Number(row['Attached']) === 1
+              ? 'support.remote.scope.attached.yes'
+              : 'support.remote.scope.attached.no',
+          ),
+        chipClass: (_value, row) =>
+          Number(row['Attached']) === 1 ? 'chip-success' : 'chip-skipped',
+      },
+      {
+        id: 'reason',
+        label: 'support.remote.scope.column.reason',
+        field: 'IneligibleReason',
+        sortable: false,
+        value: (row, translate) => {
+          const key = ineligibleReasonKey(row['IneligibleReason']);
+          return key ? translate(key) : translate('support.remote.scope.reason.eligible');
+        },
+      },
+    ],
+  });
+}
+
+/**
+ * Perimeter table of the open session. Only the session UUID, the scoped flag and the version
+ * (bumped by perimeter events) rebuild it: a new config recreates the table and fetches again.
+ */
+export function perimeterTableOf(
+  base: string,
+  session: () => RemoteRecord | null | undefined,
+  version: () => number,
+): Signal<ConfigurableCrudConfig | null> {
+  const uuid = computed(() => text(session()?.['SrsUUID']));
+  const scoped = computed(() => sessionScope(session()).scoped);
+  return computed(() => {
+    const sessionUUID = uuid();
+    const scopedSession = scoped();
+    version();
+    return sessionUUID && scopedSession ? perimeterTableConfig(base, sessionUUID) : null;
+  });
 }

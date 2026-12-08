@@ -46,26 +46,73 @@ export function groupBoundaryLabel(
     : translate('network.deviceGroup.ownInfrastructure');
 }
 
-function memberCollection(
+/**
+ * Device lookup of the member form: a customer group asks the API only for that customer's devices
+ * (`customerUUID`); an own-infrastructure group lists every device and the boundary filter below
+ * hides customer sites. `accept` stays as the safety net in both cases.
+ */
+export function memberDeviceLookupEndpoint(
   base: string,
+  group: ConfigurableCrudRecord | null,
+): string {
+  const customer = formText(group?.['RegCustomerRcuUUID']);
+  return `${base}/devices?status=1${customer ? `&customerUUID=${encodeURIComponent(customer)}` : ''}`;
+}
+
+const MEMBER_COLUMNS: ConfigurableCrudConfig['columns'] = [
+  {
+    id: 'device',
+    label: 'network.deviceGroup.device',
+    field: 'NwdName',
+    kind: 'identity',
+    uuidField: 'NetworkDeviceNwdUUID',
+  },
+  enumColumn(
+    { id: 'class', label: 'network.deviceClassLabel', field: 'NwdDeviceClass' },
+    'network.deviceClass',
+  ),
+  { id: 'model', label: 'Model', field: 'NwdModel' },
+  { id: 'osVersion', label: 'network.osVersion', field: 'NwdOsVersion' },
+  { id: 'site', label: 'network.site', field: 'SiteName' },
+  enumColumn({ id: 'path', label: 'network.pathLabel', field: 'NwdNetworkPath' }, 'network.path'),
+  {
+    id: 'remoteSupport',
+    label: 'network.remoteSupport.column',
+    field: 'NwdRemoteSupportEnabled',
+    value: (row, t) =>
+      t(
+        Number(row['NwdRemoteSupportEnabled'] ?? 0) === 1
+          ? 'network.remoteSupport.on'
+          : 'network.remoteSupport.off',
+      ),
+  },
+];
+
+/** Members of one group: add (write) and remove (write); no edit, no address, no credential. */
+export function memberCollectionConfig(
+  base: string,
+  groupUUID: string,
   canWrite: boolean,
   group: CurrentGroup,
-): ConfigurableCrudRelatedCollection {
-  return {
-    key: 'members',
-    label: 'network.deviceGroup.members',
-    emptyLabel: 'network.deviceGroup.noMembers',
-    addLabel: canWrite ? 'network.deviceGroup.addMember' : undefined,
+): ConfigurableCrudConfig {
+  return defineCrud({
+    endpoint: `${base}/device-groups/${groupUUID}/members`,
+    uuidField: 'NdmUUID',
+    pageTitle: 'network.deviceGroup.members',
+    pageDescription: 'network.deviceGroup.memberDialogDescription',
     createTitle: 'network.deviceGroup.addMember',
+    editTitle: 'network.deviceGroup.addMember',
+    createLabel: 'network.deviceGroup.addMember',
     dialogDescription: 'network.deviceGroup.memberDialogDescription',
+    emptyLabel: 'network.deviceGroup.noMembers',
     savedMessage: 'network.deviceGroup.memberAdded',
     deletedMessage: 'network.deviceGroup.memberRemoved',
     serverSidePagination: true,
+    statusFilter: false,
     bulkDelete: 'per-row',
-    endpoint: (groupUUID) => `${base}/device-groups/${groupUUID}/members`,
-    deleteEndpoint: (groupUUID, row) =>
-      `${base}/device-groups/${groupUUID}/members/${String(row['NetworkDeviceNwdUUID'] ?? '')}`,
-    uuidField: 'NdmUUID',
+    canCreate: canWrite,
+    canEdit: false,
+    canDelete: canWrite,
     initialValues: { deviceUUID: '' },
     fields: [
       {
@@ -81,7 +128,7 @@ function memberCollection(
         quickCreateExemptReason:
           'A member is an existing device of the group boundary; devices are created in Network › Inventory.',
         remoteLookup: {
-          endpoint: `${base}/devices?status=1`,
+          endpoint: memberDeviceLookupEndpoint(base, group()),
           uuidField: 'NwdUUID',
           labelField: 'NwdName',
           descriptionField: 'SiteName',
@@ -89,38 +136,30 @@ function memberCollection(
         },
       },
     ],
-    columns: [
-      {
-        id: 'device',
-        label: 'network.deviceGroup.device',
-        field: 'NwdName',
-        kind: 'identity',
-        uuidField: 'NetworkDeviceNwdUUID',
-      },
-      enumColumn(
-        { id: 'class', label: 'network.deviceClassLabel', field: 'NwdDeviceClass' },
-        'network.deviceClass',
-      ),
-      { id: 'model', label: 'Model', field: 'NwdModel' },
-      { id: 'osVersion', label: 'network.osVersion', field: 'NwdOsVersion' },
-      { id: 'site', label: 'network.site', field: 'SiteName' },
-      enumColumn(
-        { id: 'path', label: 'network.pathLabel', field: 'NwdNetworkPath' },
-        'network.path',
-      ),
-      {
-        id: 'remoteSupport',
-        label: 'network.remoteSupport.column',
-        field: 'NwdRemoteSupportEnabled',
-        value: (row, t) =>
-          t(
-            Number(row['NwdRemoteSupportEnabled'] ?? 0) === 1
-              ? 'network.remoteSupport.on'
-              : 'network.remoteSupport.off',
-          ),
-      },
-    ],
+    columns: MEMBER_COLUMNS,
     payload: (values) => ({ deviceUUID: formText(values['deviceUUID']) }),
+  });
+}
+
+function memberCollection(
+  base: string,
+  canWrite: boolean,
+  group: CurrentGroup,
+): ConfigurableCrudRelatedCollection {
+  const endpoint = (groupUUID: string) => `${base}/device-groups/${groupUUID}/members`;
+  return {
+    key: 'members',
+    label: 'network.deviceGroup.members',
+    emptyLabel: 'network.deviceGroup.noMembers',
+    endpoint,
+    deleteEndpoint: (groupUUID, row) =>
+      `${endpoint(groupUUID)}/${String(row['NetworkDeviceNwdUUID'] ?? '')}`,
+    uuidField: 'NdmUUID',
+    initialValues: {},
+    fields: [],
+    columns: [],
+    // Config form (like the device credentials): the rights follow tenant.network.devices.write.
+    config: (groupUUID) => memberCollectionConfig(base, groupUUID, canWrite, group),
   };
 }
 

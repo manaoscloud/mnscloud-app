@@ -855,7 +855,10 @@ export type ConfigurableCrudConfig = {
   serverSidePagination?: boolean;
   /** The server owns matching; never re-filter its page using projection fields. */
   serverSideFiltering?: boolean;
-  /** Aggregate endpoints without search can omit the search control and parameter. */
+  /**
+   * Aggregate endpoints without search can omit the search control and parameter. A read-only
+   * table shows the search box only with an explicit `true`.
+   */
   searchEnabled?: boolean;
   /** Query parameter of the list search (default `search`), for APIs that name it otherwise. */
   searchParam?: string;

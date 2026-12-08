@@ -147,6 +147,25 @@ export function errorReason(error: unknown): string {
   return typeof body?.reason === 'string' ? body.reason : '';
 }
 
+/** Text of a plain API failure (`error`, `message` or problem `detail`), '' when absent. */
+export function apiErrorMessage(error: unknown): string {
+  const body = (error as { error?: unknown } | null)?.error;
+  if (!body || typeof body !== 'object') return '';
+  const record = body as { error?: unknown; message?: unknown; detail?: unknown };
+  for (const value of [record.error, record.message, record.detail]) {
+    if (typeof value === 'string' && value.trim()) return value;
+  }
+  return '';
+}
+
+/**
+ * Toast of a failed session create: the translated scope/AI code, else the API message (as the
+ * global error handler shows it), else the generic failure.
+ */
+export function sessionCreateErrorText(error: unknown): string {
+  return assistRequestErrorKey(error) || apiErrorMessage(error) || 'support.remote.new.failed';
+}
+
 /** Translation key for a failed assistant/proposal request, or '' to keep the generic toast. */
 export function assistRequestErrorKey(error: unknown): string {
   const code = errorCode(error);

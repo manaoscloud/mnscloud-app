@@ -1,4 +1,4 @@
-import { NO_ERRORS_SCHEMA, provideZonelessChangeDetection } from '@angular/core';
+import { NO_ERRORS_SCHEMA, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
@@ -8,7 +8,15 @@ import { ApiService } from '../../../services/api.service';
 import { AuthService } from '../../../services/auth.service';
 import { SnackbarService } from '../../../services/snackbar.service';
 import { ReportProblemButtonComponent } from '../../../shared/support-report-dialog/report-problem-button';
-import { aiErrorKey, assistRequestErrorKey, assistThinking, settingsOf } from './remote-assistant';
+import { configurableCrudTestingModule } from '../../../shared/crud/configurable-crud/configurable-crud-testing';
+import { GlobalTableComponent } from '../../../shared/crud/configurable-crud/global-table';
+import {
+  aiErrorKey,
+  assistRequestErrorKey,
+  assistThinking,
+  sessionCreateErrorText,
+  settingsOf,
+} from './remote-assistant';
 import { SupportRemoteAssistantComponent } from './remote-assistant-panel';
 import { SupportRemoteSettingsDialogComponent } from './remote-assistant-dialogs';
 import { REMOTE_CONTEXT, remoteContext } from './remote-context';
@@ -19,6 +27,8 @@ import {
   aiMeter,
   groupFitsCustomer,
   ineligibleReasonKey,
+  perimeterTableConfig,
+  perimeterTableOf,
   scopeKindsFor,
   sessionScope,
   skippedReasonKey,
@@ -590,5 +600,107 @@ describe('remote settings AI scope block', () => {
       maxDevices: 120,
       revision: 4,
     });
+  });
+});
+
+describe('remote session create errors', () => {
+  it('shows the translated scope code, else the API message, else the generic failure', () => {
+    expect(
+      sessionCreateErrorText({ status: 409, error: { code: 'SUPPORT_REMOTE_SCOPE_LIMIT' } }),
+    ).toBe('support.remote.scope.error.limit');
+    expect(
+      sessionCreateErrorText({ status: 422, error: { code: 'OTHER', error: 'Ticket is closed' } }),
+    ).toBe('Ticket is closed');
+    expect(sessionCreateErrorText({ status: 400, error: { message: 'Invalid level' } })).toBe(
+      'Invalid level',
+    );
+    expect(sessionCreateErrorText({ status: 500, error: 'Bad gateway' })).toBe(
+      'support.remote.new.failed',
+    );
+    expect(sessionCreateErrorText(null)).toBe('support.remote.new.failed');
+  });
+});
+
+describe('remote perimeter table', () => {
+  const SESSION = '55555555-5555-4555-8555-555555555555';
+  const scoped = (extra: Record<string, unknown> = {}) => ({
+    SrsUUID: SESSION,
+    SrsScopeKind: 'customer',
+    ...extra,
+  });
+
+  it('keeps the same table across session reloads and rebuilds only on a perimeter event', () => {
+    const session = signal<Record<string, unknown> | null>(scoped());
+    const version = signal(0);
+    const table = perimeterTableOf('support/remote', session, version);
+    const first = table();
+    expect(first?.endpoint).toBe(`support/remote/sessions/${SESSION}/scope`);
+
+    // AI reply, budget...: a new session record with the same UUID and scope.
+    session.set(scoped({ SrsAiCreditsUsed: 12, AssistRunUUID: 'run' }));
+    expect(table()).toBe(first);
+
+    // ai_device_attached bumps the version once: one new table, one fetch.
+    version.update((value) => value + 1);
+    const second = table();
+    expect(second).not.toBe(first);
+    session.set(scoped({ SrsAiCreditsUsed: 13 }));
+    expect(table()).toBe(second);
+
+    session.set({ SrsUUID: SESSION, SrsScopeKind: 'devices' });
+    expect(table()).toBeNull();
+  });
+
+  it('searches the perimeter on the server with query', async () => {
+    const api = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'post', 'put', 'delete']);
+    api.get.and.resolveTo({ data: { items: [], total: 0 } });
+    const snack = jasmine.createSpyObj<SnackbarService>('SnackbarService', ['success', 'error']);
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule(
+      configurableCrudTestingModule({ page: GlobalTableComponent, api, snackbar: snack }),
+    ).compileComponents();
+    const fixture = TestBed.createComponent(GlobalTableComponent);
+    fixture.componentRef.setInput('config', perimeterTableConfig('support/remote', SESSION));
+    fixture.componentRef.setInput('remote', true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector(
+      '.read-only-search input',
+    ) as HTMLInputElement | null;
+    expect(input).withContext('read-only search box').not.toBeNull();
+    input!.value = 'olt';
+    input!.dispatchEvent(new Event('input'));
+    input!.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const urls = api.get.calls.allArgs().map(([url]) => String(url));
+    expect(
+      urls.some((url) => url.startsWith(`support/remote/sessions/${SESSION}/scope`)),
+    ).toBeTrue();
+    expect(urls.some((url) => url.includes('query=olt')))
+      .withContext(urls.join('\n'))
+      .toBeTrue();
+  });
+
+  it('keeps other read-only tables without a search box', async () => {
+    const api = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'post', 'put', 'delete']);
+    api.get.and.resolveTo({ data: { items: [], total: 0 } });
+    const snack = jasmine.createSpyObj<SnackbarService>('SnackbarService', ['success', 'error']);
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule(
+      configurableCrudTestingModule({ page: GlobalTableComponent, api, snackbar: snack }),
+    ).compileComponents();
+    const fixture = TestBed.createComponent(GlobalTableComponent);
+    const { searchEnabled: _search, ...config } = perimeterTableConfig('support/remote', SESSION);
+    fixture.componentRef.setInput('config', config);
+    fixture.componentRef.setInput('remote', true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.read-only-search')).toBeNull();
+    expect(fixture.nativeElement.querySelector('input[matinput]')).toBeNull();
   });
 });

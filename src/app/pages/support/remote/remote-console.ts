@@ -83,16 +83,18 @@ import {
   SupportRemoteRunDialogComponent,
 } from './remote-runbook-dialogs';
 import { RemoteRunbookService, sessionLevelAllowsRotation, stepStatusKey } from './remote-runbook';
-import { RemoteAssistService, assistRequestErrorKey, sessionMode } from './remote-assistant';
-import { DateTimeFormatService } from '../../../services/date-time-format.service';
 import {
-  GlobalTableComponent,
-  defineGlobalTable,
-} from '../../../shared/crud/configurable-crud/global-table';
+  RemoteAssistService,
+  assistRequestErrorKey,
+  sessionCreateErrorText,
+  sessionMode,
+} from './remote-assistant';
+import { DateTimeFormatService } from '../../../services/date-time-format.service';
+import { GlobalTableComponent } from '../../../shared/crud/configurable-crud/global-table';
 import {
   SCOPE_PERMISSION,
-  ineligibleReasonKey,
   isAiAttached,
+  perimeterTableOf,
   sessionScope,
   skippedReasonKeys,
 } from './remote-scope';
@@ -1616,83 +1618,16 @@ export class SupportRemoteConsolePage {
   readonly perimeterOpen = signal(false);
   /** Bumped by perimeter events: a new config reloads the table. */
   private readonly perimeterVersion = signal(0);
-  /** Read-only perimeter of the session scope, searched and paged by the API (`query`). */
-  readonly perimeterTable = computed(() => {
-    const uuid = text(this.session()?.['SrsUUID']);
-    this.perimeterVersion();
-    if (!uuid || !this.scope().scoped) return null;
-    return defineGlobalTable({
-      key: 'support/remote/scope',
-      endpoint: `${this.context.base}/sessions/${uuid}/scope`,
-      serverSidePagination: true,
-      searchParam: 'query',
-      uuidField: 'NwdUUID',
-      emptyLabel: 'support.remote.scope.perimeterEmpty',
-      columns: [
-        {
-          id: 'name',
-          label: 'support.remote.scope.column.name',
-          field: 'NwdName',
-          sortable: false,
-        },
-        {
-          id: 'role',
-          label: 'support.remote.scope.column.role',
-          field: 'NwdDeviceClass',
-          sortable: false,
-        },
-        {
-          id: 'vendor',
-          label: 'support.remote.scope.column.vendor',
-          field: 'NwdVendorType',
-          sortable: false,
-          value: (row) =>
-            [row['NwdVendorType'], row['NwdModel'], row['NwdOsVersion']]
-              .map(text)
-              .filter(Boolean)
-              .join(' · '),
-        },
-        {
-          id: 'site',
-          label: 'support.remote.scope.column.site',
-          field: 'SiteName',
-          sortable: false,
-        },
-        {
-          id: 'path',
-          label: 'support.remote.scope.column.path',
-          field: 'NwdNetworkPath',
-          sortable: false,
-          optional: true,
-        },
-        {
-          id: 'attached',
-          label: 'support.remote.scope.column.attached',
-          field: 'Attached',
-          kind: 'status',
-          sortable: false,
-          value: (row, translate) =>
-            translate(
-              Number(row['Attached']) === 1
-                ? 'support.remote.scope.attached.yes'
-                : 'support.remote.scope.attached.no',
-            ),
-          chipClass: (_value, row) =>
-            Number(row['Attached']) === 1 ? 'chip-success' : 'chip-skipped',
-        },
-        {
-          id: 'reason',
-          label: 'support.remote.scope.column.reason',
-          field: 'IneligibleReason',
-          sortable: false,
-          value: (row, translate) => {
-            const key = ineligibleReasonKey(row['IneligibleReason']);
-            return key ? translate(key) : translate('support.remote.scope.reason.eligible');
-          },
-        },
-      ],
-    });
-  });
+  /**
+   * Read-only perimeter of the session scope, searched and paged by the API (`query`). It depends
+   * only on the session UUID, whether it is scoped and the perimeter version: session reloads
+   * (AI replies, budget...) keep the same table, its page and its search.
+   */
+  readonly perimeterTable = perimeterTableOf(
+    this.context.base,
+    () => this.session(),
+    () => this.perimeterVersion(),
+  );
   private readonly dates = inject(DateTimeFormatService);
   /** Minute clock for "aberta há"; started in the constructor, stopped on destroy. */
   private readonly now = signal(Date.now());
@@ -2361,7 +2296,7 @@ export class SupportRemoteConsolePage {
       );
     } catch (error) {
       if (!this.destroyed) {
-        this.snack.error(assistRequestErrorKey(error) || 'support.remote.new.failed', 7000);
+        this.snack.error(sessionCreateErrorText(error), 7000);
       }
       return;
     }

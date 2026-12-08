@@ -109,6 +109,20 @@
 }
 
 <ng-template #crudTableBody>
+  <!-- A read-only table searches only when it opts in (`searchEnabled: true`, server search). -->
+  @if (config.readOnly && config.searchEnabled === true) {
+    <div class="filter-grid read-only-search">
+      <mat-form-field appearance="outline" class="span-1">
+        <mat-label>{{ 'Search' | transloco }}</mat-label>
+        <input
+          matInput
+          [value]="search()"
+          (input)="onSearchInput($any($event.target).value)"
+          (keyup.enter)="applySearchFilters()"
+        />
+      </mat-form-field>
+    </div>
+  }
   @if (!config.readOnly) {
     <div class="filter-grid">
       @if (config.searchEnabled !== false) {

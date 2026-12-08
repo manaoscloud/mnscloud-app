@@ -8,6 +8,7 @@ import {
   deviceGroupConfig,
   deviceInGroupBoundary,
   groupBoundaryLabel,
+  memberDeviceLookupEndpoint,
 } from './device-groups/device-groups';
 
 const CUSTOMER = '11111111-1111-4111-8111-111111111111';
@@ -88,22 +89,53 @@ describe('network device groups config', () => {
     expect(members?.field).toBe('MemberCount');
   });
 
-  it('manages members as a related collection by device UUID', () => {
+  it('manages members as a related collection by device UUID with the write rights', () => {
     const collection = deviceGroupConfig(false, allow).relatedCollections![0];
     expect(collection.endpoint(GROUP)).toBe(`network/device-groups/${GROUP}/members`);
     expect(collection.deleteEndpoint(GROUP, { NdmUUID: 'x', NetworkDeviceNwdUUID: DEVICE })).toBe(
       `network/device-groups/${GROUP}/members/${DEVICE}`,
     );
     expect(collection.updateEndpoint).toBeUndefined();
-    expect(collection.payload!({ deviceUUID: DEVICE })).toEqual({ deviceUUID: DEVICE });
-    expect(collection.fields[0].remoteLookup?.endpoint).toBe('network/devices?status=1');
+    const members = collection.config!(GROUP);
+    expect(members.endpoint).toBe(`network/device-groups/${GROUP}/members`);
+    expect(members.canCreate).toBeTrue();
+    expect(members.canDelete).toBeTrue();
+    expect(members.canEdit).toBeFalse();
+    expect(members.payload!({ deviceUUID: DEVICE }, false)).toEqual({ deviceUUID: DEVICE });
+    expect(members.fields[0].remoteLookup?.endpoint).toBe('network/devices?status=1');
     // Members never show an address or a credential.
-    const fields = collection.columns.map((column) => column.field ?? '');
+    const fields = members.columns.map((column) => column.field ?? '');
     expect(fields.some((field) => /host|address|credential|password/i.test(field))).toBeFalse();
+
+    const readOnly = deviceGroupConfig(
+      false,
+      (permission) => permission === 'tenant.network.devices.read',
+    ).relatedCollections![0].config!(GROUP);
+    expect(readOnly.canCreate).toBeFalse();
+    expect(readOnly.canDelete).toBeFalse();
 
     const platform = deviceGroupConfig(true, allow).relatedCollections![0];
     expect(platform.endpoint(GROUP)).toBe(`system/network/device-groups/${GROUP}/members`);
-    expect(platform.fields[0].remoteLookup?.endpoint).toBe('system/network/devices?status=1');
+    expect(platform.config!(GROUP).fields[0].remoteLookup?.endpoint).toBe(
+      'system/network/devices?status=1',
+    );
+  });
+
+  it('asks the API for the customer devices of a customer group only', () => {
+    expect(memberDeviceLookupEndpoint('network', { RegCustomerRcuUUID: CUSTOMER })).toBe(
+      `network/devices?status=1&customerUUID=${CUSTOMER}`,
+    );
+    expect(memberDeviceLookupEndpoint('network', { RegCustomerRcuUUID: null })).toBe(
+      'network/devices?status=1',
+    );
+    expect(memberDeviceLookupEndpoint('network', null)).toBe('network/devices?status=1');
+    const config = deviceGroupConfig(false, allow, () => ({
+      NdgUUID: GROUP,
+      RegCustomerRcuUUID: CUSTOMER,
+    }));
+    expect(config.relatedCollections![0].config!(GROUP).fields[0].remoteLookup?.endpoint).toBe(
+      `network/devices?status=1&customerUUID=${CUSTOMER}`,
+    );
   });
 
   it('offers only devices of the group boundary', () => {
@@ -123,8 +155,9 @@ describe('network device groups config', () => {
     expect(deviceInGroupBoundary(null, customerDevice)).toBeTrue();
 
     let current: Record<string, unknown> | null = customerGroup;
-    const accept = deviceGroupConfig(false, allow, () => current).relatedCollections![0].fields[0]
-      .remoteLookup!.accept!;
+    const accept = deviceGroupConfig(false, allow, () => current).relatedCollections![0].config!(
+      GROUP,
+    ).fields[0].remoteLookup!.accept!;
     expect(accept(customerDevice)).toBeTrue();
     current = ownGroup;
     expect(accept(customerDevice)).toBeFalse();
