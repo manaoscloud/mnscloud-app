@@ -42,7 +42,11 @@ import { SnackbarService } from '../../../services/snackbar.service';
 import { MNS_MENU } from '../../../shared/menu/mns-menu';
 import { MnsDateTimePipe } from '../../../shared/date-time/date-time.pipe';
 import { resolveApiUrl } from '../../../shared/runtime/app-runtime-config';
-import { openCrudComponentDialog } from '../../../shared/dialog/crud-dialog.util';
+import {
+  CrudDialogBinding,
+  openCrudComponentDialog,
+  openCrudTemplateDialog,
+} from '../../../shared/dialog/crud-dialog.util';
 import { ReportProblemButtonComponent } from '../../../shared/support-report-dialog/report-problem-button';
 import { remoteLookups } from './remote-lookup';
 import {
@@ -90,10 +94,13 @@ import {
   sessionMode,
 } from './remote-assistant';
 import { DateTimeFormatService } from '../../../services/date-time-format.service';
-import { GlobalTableComponent } from '../../../shared/crud/configurable-crud/global-table';
+import { ConfigurableCrudCollectionDialog } from '../../../shared/crud/configurable-crud/configurable-crud-collection-dialog';
+import { ConfigurableCrudConfig } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import {
   SCOPE_PERMISSION,
   isAiAttached,
+  perimeterDialogData,
+  perimeterDialogSync,
   perimeterTableOf,
   sessionScope,
   skippedReasonKeys,
@@ -265,7 +272,6 @@ const EVENT_ICONS: Record<string, string> = {
     ...MNS_MENU,
     MnsDateTimePipe,
     ReportProblemButtonComponent,
-    GlobalTableComponent,
     SupportRemoteAssistantComponent,
     SupportRemoteTerminalComponent,
     MnsComposerInputDirective,
@@ -559,18 +565,6 @@ const EVENT_ICONS: Record<string, string> = {
       }
       .chip .ai-attached {
         color: var(--mat-sys-color-tertiary);
-      }
-      .perimeter {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        min-width: 0;
-      }
-      .perimeter-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
       }
       .people {
         display: flex;
@@ -1177,9 +1171,8 @@ const EVENT_ICONS: Record<string, string> = {
                 <button
                   type="button"
                   class="pill outline perimeter-toggle"
-                  [class.on]="perimeterOpen()"
-                  [attr.aria-pressed]="perimeterOpen()"
-                  (click)="perimeterOpen.set(!perimeterOpen())"
+                  aria-haspopup="dialog"
+                  (click)="openPerimeter()"
                   [matTooltip]="'support.remote.scope.perimeterHelp' | transloco"
                 >
                   <mat-icon>travel_explore</mat-icon>
@@ -1243,19 +1236,6 @@ const EVENT_ICONS: Record<string, string> = {
             </mat-menu>
           </div>
           <div class="divider"></div>
-          @if (scope().scoped && perimeterOpen() && perimeterTable(); as table) {
-            <section
-              class="perimeter"
-              [attr.aria-label]="'support.remote.scope.perimeter' | transloco"
-            >
-              <div class="perimeter-head">
-                <div class="section-label">{{ 'support.remote.scope.perimeter' | transloco }}</div>
-              </div>
-              <div class="meta">{{ 'support.remote.scope.perimeterHelp' | transloco }}</div>
-              <mns-global-table [config]="table" [remote]="true" />
-            </section>
-            <div class="divider"></div>
-          }
           <div class="section-label">{{ 'support.remote.timeline.short' | transloco }}</div>
           @if (feedMode() === 'polling') {
             <div class="meta">{{ 'support.remote.feed.polling' | transloco }}</div>
@@ -1615,19 +1595,24 @@ export class SupportRemoteConsolePage {
           : '';
     return target ? `${kind}: ${target}` : kind;
   });
-  readonly perimeterOpen = signal(false);
   /** Bumped by perimeter events: a new config reloads the table. */
   private readonly perimeterVersion = signal(0);
   /**
    * Read-only perimeter of the session scope, searched and paged by the API (`query`). It depends
    * only on the session UUID, whether it is scoped and the perimeter version: session reloads
-   * (AI replies, budget...) keep the same table, its page and its search.
+   * (AI replies, budget...) keep the same table, its page and its search. It opens in a wide
+   * collection dialog (`openPerimeter`), which reloads on perimeter events while it is open.
    */
   readonly perimeterTable = perimeterTableOf(
     this.context.base,
     () => this.session(),
     () => this.perimeterVersion(),
   );
+  /** Open perimeter dialog and the table config it shows. */
+  private perimeterDialog: {
+    binding: CrudDialogBinding;
+    config: ConfigurableCrudConfig;
+  } | null = null;
   private readonly dates = inject(DateTimeFormatService);
   /** Minute clock for "aberta há"; started in the constructor, stopped on destroy. */
   private readonly now = signal(Date.now());
@@ -1778,7 +1763,48 @@ export class SupportRemoteConsolePage {
         if (previous.session === session && mark > previous.seq) this.terminalRef()?.activity();
       });
     });
+    // The open perimeter dialog follows the console table: a perimeter event reloads it, another
+    // session (or one without scope) closes it.
+    effect(() => {
+      const table = this.perimeterTable();
+      untracked(() => this.syncPerimeterDialog(table));
+    });
+    this.destroyRef.onDestroy(() => this.perimeterDialog?.binding.ref.close());
     void this.init();
+  }
+
+  /** Opens the read-only perimeter of the scoped session in a wide collection dialog. */
+  async openPerimeter(): Promise<void> {
+    const config = this.perimeterTable();
+    if (!config || this.perimeterDialog) return;
+    const binding = openCrudTemplateDialog(
+      this.dialog,
+      ConfigurableCrudCollectionDialog,
+      ['crud-form-dialog', 'crud-collection-dialog'],
+      { data: { ...perimeterDialogData(config), requestApi: this.api } },
+    );
+    const opened = { binding, config };
+    this.perimeterDialog = opened;
+    try {
+      await firstValueFrom(binding.ref.afterClosed());
+    } finally {
+      binding.stop();
+      if (this.perimeterDialog === opened) this.perimeterDialog = null;
+    }
+  }
+
+  private syncPerimeterDialog(table: ConfigurableCrudConfig | null): void {
+    const open = this.perimeterDialog;
+    if (!open) return;
+    const action = perimeterDialogSync(open.config, table);
+    if (action === 'close') {
+      open.binding.ref.close();
+    } else if (action === 'reload' && table) {
+      open.config = table;
+      (
+        open.binding.ref.componentInstance as ConfigurableCrudCollectionDialog | null
+      )?.refreshList();
+    }
   }
 
   // ------------------------------------------------------------------ permissions (UX only)

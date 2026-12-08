@@ -300,3 +300,31 @@ export function perimeterTableOf(
     return sessionUUID && scopedSession ? perimeterTableConfig(base, sessionUUID) : null;
   });
 }
+
+/**
+ * Data of the perimeter dialog: the same read-only table in a wide collection dialog (app.md
+ * "Global Table Component Baseline": tabular data in a dialog is a `ConfigurableCrudCollectionDialog`),
+ * with the perimeter title and description; the console session column is too narrow for it.
+ */
+export function perimeterDialogData(config: ConfigurableCrudConfig): ConfigurableCrudConfig {
+  return {
+    ...config,
+    pageTitle: 'support.remote.scope.perimeter',
+    pageDescription: 'support.remote.scope.perimeterHelp',
+    collectionDialog: true,
+    formOnly: false,
+  };
+}
+
+/**
+ * What the open perimeter dialog does when the console table changes: the same config keeps it,
+ * a new config of the same session (perimeter event) reloads it, and another session or an
+ * unscoped one closes it.
+ */
+export function perimeterDialogSync(
+  opened: ConfigurableCrudConfig,
+  current: ConfigurableCrudConfig | null,
+): 'keep' | 'reload' | 'close' {
+  if (!current || current.endpoint !== opened.endpoint) return 'close';
+  return current === opened ? 'keep' : 'reload';
+}
