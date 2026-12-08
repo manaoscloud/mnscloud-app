@@ -17937,6 +17937,7 @@
   "network.deviceGroup.members": "Equipamentos",
   "network.deviceGroup.noMembers": "Nenhum equipamento no grupo.",
   "network.deviceGroup.addMember": "Adicionar equipamento",
+  "network.deviceGroup.addMemberShort": "Adicionar",
   "network.deviceGroup.memberDialogDescription": "Escolha um equipamento da mesma fronteira do grupo: do cliente do grupo ou, sem cliente, da infraestrutura própria.",
   "network.deviceGroup.memberAdded": "Equipamento adicionado ao grupo.",
   "network.deviceGroup.memberRemoved": "Equipamento removido do grupo.",

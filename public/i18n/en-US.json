@@ -17936,6 +17936,7 @@
   "network.deviceGroup.members": "Devices",
   "network.deviceGroup.noMembers": "No devices in the group.",
   "network.deviceGroup.addMember": "Add device",
+  "network.deviceGroup.addMemberShort": "Add",
   "network.deviceGroup.memberDialogDescription": "Choose a device of the same boundary as the group: of the group customer or, without a customer, of the own infrastructure.",
   "network.deviceGroup.memberAdded": "Device added to the group.",
   "network.deviceGroup.memberRemoved": "Device removed from the group.",

@@ -102,6 +102,9 @@ describe('network device groups config', () => {
     expect(members.canDelete).toBeTrue();
     expect(members.canEdit).toBeFalse();
     expect(members.payload!({ deviceUUID: DEVICE }, false)).toEqual({ deviceUUID: DEVICE });
+    // The add button of the fixed-width list toolbar takes the short label; the dialog the full one.
+    expect(members.createLabel).toBe('network.deviceGroup.addMemberShort');
+    expect(members.createTitle).toBe('network.deviceGroup.addMember');
     expect(members.fields[0].remoteLookup?.endpoint).toBe('network/devices?status=1');
     // Members never show an address or a credential.
     const fields = members.columns.map((column) => column.field ?? '');

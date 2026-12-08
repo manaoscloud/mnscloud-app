@@ -9,6 +9,7 @@ import { AuthService } from '../../../services/auth.service';
 import { SnackbarService } from '../../../services/snackbar.service';
 import { ReportProblemButtonComponent } from '../../../shared/support-report-dialog/report-problem-button';
 import { configurableCrudTestingModule } from '../../../shared/crud/configurable-crud/configurable-crud-testing';
+import { ConfigurableCrudCollectionDialog } from '../../../shared/crud/configurable-crud/configurable-crud-collection-dialog';
 import { GlobalTableComponent } from '../../../shared/crud/configurable-crud/global-table';
 import {
   aiErrorKey,
@@ -27,6 +28,8 @@ import {
   aiMeter,
   groupFitsCustomer,
   ineligibleReasonKey,
+  perimeterDialogData,
+  perimeterDialogSync,
   perimeterTableConfig,
   perimeterTableOf,
   scopeKindsFor,
@@ -649,6 +652,70 @@ describe('remote perimeter table', () => {
 
     session.set({ SrsUUID: SESSION, SrsScopeKind: 'devices' });
     expect(table()).toBeNull();
+  });
+
+  it('opens the perimeter as a read-only collection dialog that follows the console table', () => {
+    const session = signal<Record<string, unknown> | null>(scoped());
+    const version = signal(0);
+    const table = perimeterTableOf('support/remote', session, version);
+    const opened = table()!;
+    const data = perimeterDialogData(opened);
+    expect(data.collectionDialog).toBeTrue();
+    expect(data.formOnly).toBeFalse();
+    expect(data.readOnly).toBeTrue();
+    expect(data.searchEnabled).toBeTrue();
+    expect(data.searchParam).toBe('query');
+    expect(data.endpoint).toBe(`support/remote/sessions/${SESSION}/scope`);
+    expect(data.pageTitle).toBe('support.remote.scope.perimeter');
+    expect(data.pageDescription).toBe('support.remote.scope.perimeterHelp');
+
+    // Session reloads keep the dialog; a perimeter event reloads it; another session closes it.
+    session.set(scoped({ SrsAiCreditsUsed: 4 }));
+    expect(perimeterDialogSync(opened, table())).toBe('keep');
+    version.update((value) => value + 1);
+    expect(perimeterDialogSync(opened, table())).toBe('reload');
+    session.set(scoped({ SrsUUID: '66666666-6666-4666-8666-666666666666' }));
+    expect(perimeterDialogSync(opened, table())).toBe('close');
+    session.set({ SrsUUID: SESSION, SrsScopeKind: 'devices' });
+    expect(perimeterDialogSync(opened, table())).toBe('close');
+  });
+
+  it('renders the perimeter dialog with its title, search and report problem', async () => {
+    const api = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'post', 'put', 'delete']);
+    api.get.and.resolveTo({ data: { items: [], total: 0 } });
+    const snack = jasmine.createSpyObj<SnackbarService>('SnackbarService', ['success', 'error']);
+    const close = jasmine.createSpy('close');
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule(
+      configurableCrudTestingModule({
+        page: ConfigurableCrudCollectionDialog,
+        api,
+        snackbar: snack,
+        providers: [
+          {
+            provide: MAT_DIALOG_DATA,
+            useValue: perimeterDialogData(perimeterTableConfig('support/remote', SESSION)),
+          },
+          { provide: MatDialogRef, useValue: { close } },
+        ],
+      }),
+    ).compileComponents();
+    const fixture = TestBed.createComponent(ConfigurableCrudCollectionDialog);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.dialog-header h2')?.textContent).toContain(
+      'support.remote.scope.perimeter',
+    );
+    expect(root.querySelector('.dialog-header mns-report-problem-button')).not.toBeNull();
+    expect(root.querySelector('.read-only-search input')).not.toBeNull();
+    const urls = api.get.calls.allArgs().map(([url]) => String(url));
+    expect(
+      urls.some((url) => url.startsWith(`support/remote/sessions/${SESSION}/scope`)),
+    ).toBeTrue();
+    (root.querySelector('.form-actions .secondary-actions button') as HTMLButtonElement).click();
+    expect(close).toHaveBeenCalled();
   });
 
   it('searches the perimeter on the server with query', async () => {
