@@ -10,6 +10,7 @@ import { Signal, computed } from '@angular/core';
 
 import { ConfigurableCrudConfig } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineGlobalTable } from '../../../shared/crud/configurable-crud/global-table';
+import { enumColumn } from '../../network/network-options';
 import { RemoteEvent, RemoteRecord, eventData, text } from './remote-session';
 
 export const REMOTE_SCOPE_KINDS = ['devices', 'customer', 'group', 'tenant_internal'] as const;
@@ -205,8 +206,20 @@ export function skippedReasonKeys(reasons: unknown): string[] {
   return [...new Set(reasons.map((item) => skippedReasonKey((item ?? {}) as SkippedDeviceReason)))];
 }
 
-/** Read-only perimeter table of a scoped session: searched (`query`) and paged by the API. */
-export function perimeterTableConfig(base: string, sessionUUID: string): ConfigurableCrudConfig {
+/** Catalog label of a device adapter code (`NwdVendorType`); the code itself until it loads. */
+export type DeviceTypeLabel = (code: unknown) => string;
+
+/**
+ * Read-only perimeter table of a scoped session: searched (`query`) and paged by the API. Six
+ * compact columns so Eligibility, the point of the dialog, fits without horizontal scroll: the
+ * site is the second line of the device, adapter, model and version share "Model", and the role
+ * and adapter show their labels as on the network pages (never the stored codes).
+ */
+export function perimeterTableConfig(
+  base: string,
+  sessionUUID: string,
+  typeLabel: DeviceTypeLabel = text,
+): ConfigurableCrudConfig {
   return defineGlobalTable({
     key: 'support/remote/scope',
     endpoint: `${base}/sessions/${sessionUUID}/scope`,
@@ -221,37 +234,34 @@ export function perimeterTableConfig(base: string, sessionUUID: string): Configu
         id: 'name',
         label: 'support.remote.scope.column.name',
         field: 'NwdName',
+        kind: 'identity',
+        uuidField: 'NwdUUID',
+        detail: (row) => text(row['SiteName']),
         sortable: false,
+        width: 'md',
       },
       {
-        id: 'role',
-        label: 'support.remote.scope.column.role',
-        field: 'NwdDeviceClass',
+        ...enumColumn(
+          { id: 'role', label: 'support.remote.scope.column.role', field: 'NwdDeviceClass' },
+          'network.deviceClass',
+        ),
         sortable: false,
+        width: 'xs',
       },
       {
-        id: 'vendor',
-        label: 'support.remote.scope.column.vendor',
-        field: 'NwdVendorType',
+        id: 'model',
+        label: 'support.remote.scope.column.model',
+        field: 'NwdModel',
         sortable: false,
+        width: 'sm',
         value: (row) =>
-          [row['NwdVendorType'], row['NwdModel'], row['NwdOsVersion']]
-            .map(text)
+          [
+            text(row['NwdVendorType']) ? typeLabel(row['NwdVendorType']) : '',
+            text(row['NwdModel']),
+            text(row['NwdOsVersion']),
+          ]
             .filter(Boolean)
             .join(' · '),
-      },
-      {
-        id: 'site',
-        label: 'support.remote.scope.column.site',
-        field: 'SiteName',
-        sortable: false,
-      },
-      {
-        id: 'path',
-        label: 'support.remote.scope.column.path',
-        field: 'NwdNetworkPath',
-        sortable: false,
-        optional: true,
       },
       {
         id: 'attached',
@@ -273,6 +283,7 @@ export function perimeterTableConfig(base: string, sessionUUID: string): Configu
         label: 'support.remote.scope.column.reason',
         field: 'IneligibleReason',
         sortable: false,
+        width: 'md',
         value: (row, translate) => {
           const key = ineligibleReasonKey(row['IneligibleReason']);
           return key ? translate(key) : translate('support.remote.scope.reason.eligible');
@@ -290,6 +301,7 @@ export function perimeterTableOf(
   base: string,
   session: () => RemoteRecord | null | undefined,
   version: () => number,
+  typeLabel: DeviceTypeLabel = text,
 ): Signal<ConfigurableCrudConfig | null> {
   const uuid = computed(() => text(session()?.['SrsUUID']));
   const scoped = computed(() => sessionScope(session()).scoped);
@@ -297,7 +309,7 @@ export function perimeterTableOf(
     const sessionUUID = uuid();
     const scopedSession = scoped();
     version();
-    return sessionUUID && scopedSession ? perimeterTableConfig(base, sessionUUID) : null;
+    return sessionUUID && scopedSession ? perimeterTableConfig(base, sessionUUID, typeLabel) : null;
   });
 }
 
