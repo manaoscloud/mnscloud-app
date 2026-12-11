@@ -447,6 +447,14 @@ export const NAV_ITEMS: NavItem[] = [
         route: '/conversations/quick-replies',
       },
       {
+        id: 'conversations/usage',
+        label: 'nav.conversations.usage',
+        icon: 'bar_chart',
+        category: 'reports',
+        route: '/conversations/usage',
+        permissions: ['tenant.conversations.usage.read'],
+      },
+      {
         id: 'conversations/accounts',
         label: 'nav.conversations.accounts',
         icon: 'manage_accounts',

@@ -3219,6 +3219,14 @@ export const routes: Routes = [
                 data: { permission: 'tenant.conversations.erp.read' },
               },
               {
+                path: 'conversations/usage',
+                canActivate: [permissionGuard],
+                loadComponent: () =>
+                  import('./pages/conversations/usage/usage').then((m) => m.ConversationsUsagePage),
+                title: 'Conversations • Usage | mnscloud',
+                data: { permission: 'tenant.conversations.usage.read' },
+              },
+              {
                 path: 'conversations/accounts',
                 loadComponent: () =>
                   import('./pages/conversations/accounts/accounts').then(

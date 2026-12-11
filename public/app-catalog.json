@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "533d662661ec",
+  "version": "203e316b5216",
   "language": "pt-BR",
   "entries": [
     {
@@ -1321,6 +1321,14 @@
           "help": ""
         }
       ]
+    },
+    {
+      "route": "/conversations/usage",
+      "menuPath": "Conversas › Consumo",
+      "scope": "tenant",
+      "title": "Consumo",
+      "description": "Totais mensais de mensagens e conversas em UTC. Apenas informativo; não gera cobranças.",
+      "fields": []
     },
     {
       "route": "/crm/accounts",

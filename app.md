@@ -2969,3 +2969,14 @@ Remote lookups may adapt rows with `mapItem`, format translated `description`, r
 still clear dependent selections/search/page; raw page length is counted before client filters.
 
 Master model forms expose part number, API adapter, sale/support dates and newline-separated discovery aliases. Tenant system-model details read the catalog item for aliases; expired support dates show an EOL chip. Picking a system model fills an empty device adapter only, preserving any existing choice. Remote lookup `fillOnlyEmpty` opts out of replacing earlier automatic fills.
+
+## Conversations usage
+
+`/conversations/usage` is the tenant staff's read-only monthly analysis, guarded by
+`tenant.conversations.usage.read` and the Conversations menu entitlement. It uses
+`DetailPageComponent`, shared searchable selectors, shared metric tiles and two
+`mns-global-table` surfaces for the API report. The month selector offers the current
+UTC month and eleven preceding months; accounts use the paginated canonical accounts
+lookup. Totals come from `GET conversations/usage`, without billing writes. Active
+attendants are explicitly a current snapshot. Failed reads do not display zero totals;
+filter and tenant/session changes discard previous results. No customer portal entry.

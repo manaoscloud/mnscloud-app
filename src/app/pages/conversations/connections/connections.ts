@@ -10,7 +10,7 @@ import {
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { openDataViewerDialog } from '../../../shared/data-viewer-dialog/data-viewer-dialog';
-import { CHANNEL_KINDS, CHANNEL_STATES } from '../conversation-options';
+import { CHANNEL_KINDS, CHANNEL_STATES, channelKindIcon } from '../conversation-options';
 import { openWebchatPreviewDialog } from './webchat-preview-dialog';
 import { ApiService } from '../../../services/api.service';
 
@@ -433,7 +433,13 @@ const config = defineCrud({
   },
   columns: [
     { id: 'name', label: 'Name', field: 'ChcName', uuidField: 'ChcUUID', kind: 'identity' },
-    { id: 'kind', label: 'Channel', field: 'ChcKind', options: CHANNEL_KINDS },
+    {
+      id: 'kind',
+      label: 'Channel',
+      field: 'ChcKind',
+      options: CHANNEL_KINDS,
+      icon: (row) => channelKindIcon(row['ChcKind']),
+    },
     { id: 'account', label: 'Account', field: 'AccountName', optional: true },
     {
       id: 'state',
