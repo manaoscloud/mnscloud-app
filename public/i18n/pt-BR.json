@@ -14667,7 +14667,7 @@
   "network.mgmtVpnAddresses.platform": "Plataforma",
   "network.mgmtVpnAddresses.address": "Endereço",
   "network.mgmtVpnAddresses.addressPlaceholder": "10.200.1.10",
-  "network.mgmtVpnAddresses.addressHelp": "IPv4 /32 dentro da faixa de gestão do concentrador.",
+  "network.mgmtVpnAddresses.addressHelp": "Vazio = próximo livre do pool do concentrador",
   "network.mgmtVpnAddresses.kind": "Tipo",
   "network.mgmtVpnAddresses.device": "Equipamento",
   "network.mgmtVpnAddresses.devicePlaceholder": "UUID do equipamento",
@@ -17944,5 +17944,14 @@
   "network.deviceGroup.customerHelp": "Deixe vazio para um grupo da infraestrutura própria. Não pode ser alterado depois de criar o grupo.",
   "network.deviceGroup.error.boundary": "O equipamento está fora da fronteira do grupo: grupo de cliente aceita só equipamentos de sites desse cliente; grupo próprio, só equipamentos fora de sites de cliente.",
   "network.deviceGroup.error.boundaryImmutable": "O cliente de um grupo não muda depois de criado.",
-  "network.deviceGroup.error.inUse": "O grupo está em uso por uma sessão de suporte remoto aberta e não pode ser excluído."
+  "network.deviceGroup.error.inUse": "O grupo está em uso por uma sessão de suporte remoto aberta e não pode ser excluído.",
+  "network.mgmtVpn.deviceNet": "Pool de equipamentos",
+  "network.mgmtVpn.deviceNetHelp": "Pool IPv4 usado para alocação automática de equipamentos. Vazio desativa a alocação automática.",
+  "network.mgmtVpn.excludedNets": "Faixas excluídas",
+  "network.mgmtVpn.excludedNetsHelp": "Redes IPv4 ou endereços /32 do concentrador que não podem ser atribuídos. Insira um CIDR por linha ou chip.",
+  "network.mgmtVpnAddresses.allocated": "Endereço atribuído: {{address}}.",
+  "network.mgmtVpn.error.poolNotConfigured": "O pool de equipamentos do concentrador não está configurado.",
+  "network.mgmtVpn.error.networkExhausted": "Não há endereços livres na faixa de alocação do concentrador.",
+  "network.mgmtVpn.error.addressExcluded": "O endereço pertence a uma faixa excluída.",
+  "network.mgmtVpn.error.invalid": "Verifique as redes e os campos da VPN de gestão."
 }

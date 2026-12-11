@@ -14666,7 +14666,7 @@
   "network.mgmtVpnAddresses.platform": "Plataforma",
   "network.mgmtVpnAddresses.address": "Dirección",
   "network.mgmtVpnAddresses.addressPlaceholder": "10.200.1.10",
-  "network.mgmtVpnAddresses.addressHelp": "IPv4 /32 dentro del rango de gestión del concentrador.",
+  "network.mgmtVpnAddresses.addressHelp": "Vacío = siguiente dirección libre del pool del concentrador",
   "network.mgmtVpnAddresses.kind": "Tipo",
   "network.mgmtVpnAddresses.device": "Equipo",
   "network.mgmtVpnAddresses.devicePlaceholder": "UUID del equipo",
@@ -17943,5 +17943,14 @@
   "network.deviceGroup.customerHelp": "Déjelo vacío para un grupo de la infraestructura propia. No se puede cambiar después de crear el grupo.",
   "network.deviceGroup.error.boundary": "El equipo está fuera de la frontera del grupo: un grupo de cliente solo acepta equipos de sitios de ese cliente; un grupo propio, solo equipos fuera de sitios de cliente.",
   "network.deviceGroup.error.boundaryImmutable": "El cliente de un grupo no cambia después de creado.",
-  "network.deviceGroup.error.inUse": "El grupo está en uso por una sesión de soporte remoto abierta y no se puede eliminar."
+  "network.deviceGroup.error.inUse": "El grupo está en uso por una sesión de soporte remoto abierta y no se puede eliminar.",
+  "network.mgmtVpn.deviceNet": "Pool de equipos",
+  "network.mgmtVpn.deviceNetHelp": "Pool IPv4 utilizado para la asignación automática de equipos. Vacío desactiva la asignación automática.",
+  "network.mgmtVpn.excludedNets": "Rangos excluidos",
+  "network.mgmtVpn.excludedNetsHelp": "Redes IPv4 o direcciones /32 del concentrador que no se pueden asignar. Introduzca un CIDR por línea o chip.",
+  "network.mgmtVpnAddresses.allocated": "Dirección asignada: {{address}}.",
+  "network.mgmtVpn.error.poolNotConfigured": "El pool de equipos del concentrador no está configurado.",
+  "network.mgmtVpn.error.networkExhausted": "No hay direcciones libres en el rango de asignación del concentrador.",
+  "network.mgmtVpn.error.addressExcluded": "La dirección pertenece a un rango excluido.",
+  "network.mgmtVpn.error.invalid": "Revise las redes y los campos de la VPN de gestión."
 }

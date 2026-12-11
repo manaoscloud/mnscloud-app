@@ -1,3 +1,4 @@
+import { mgmtVpnErrorMessage } from '../mgmt-vpn-error';
 import { tenantAiError } from '../../shared/ai/tenant-ai-error';
 import { registryWorkspaceErrorMessage } from '../../shared/registry/registry-workspace-error';
 import { commerceAccountErrorMessage } from '../../shared/commerce/commerce-account-error';
@@ -239,6 +240,7 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
       // Outros erros (422, 400, 500 etc.)
       // Billing codes first: their requiredEntitlement must not fall into the generic entitlement text.
       const commercialMessage =
+        mgmtVpnErrorMessage(error) ??
         tenantAiError(error) ??
         registryWorkspaceErrorMessage(error) ??
         commerceAccountErrorMessage(error) ??
