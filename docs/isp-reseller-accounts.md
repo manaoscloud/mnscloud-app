@@ -2,7 +2,7 @@
 
 ## Local implementation
 
-- New route `/isp/accounts`, scaffolded with `scripts/create-crud.mjs`, uses the shared resale CRUD.
+- Route `/resale/accounts/isp` (tab of Revenda), scaffolded with `scripts/create-crud.mjs`, uses the shared resale CRUD.
 - Account fields follow the API route contract: immutable customer workspace, name, notes, status,
   SCM authorization, headquarters IBGE code, exact string revision. Portal changes use PUT with a
   boolean; operator assignment uses POST; member lists use the paginated shared table.
