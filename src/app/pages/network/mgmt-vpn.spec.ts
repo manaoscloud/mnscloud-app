@@ -1,6 +1,10 @@
 import { mgmtVpnErrorMessage } from '../../core/mgmt-vpn-error';
 import { devicePayload, selectableMgmtVpnAddresses, usesMgmtVpnAddress } from './devices/devices';
-import { isGatewaySource, mgmtVpnAddressConfig, mgmtVpnAddressPayload } from './mgmt-vpn/mgmt-vpn-addresses';
+import {
+  isGatewaySource,
+  mgmtVpnAddressConfig,
+  mgmtVpnAddressPayload,
+} from './mgmt-vpn/mgmt-vpn-addresses';
 import { gatewayKeyState, mgmtVpnHubConfig, mgmtVpnHubPayload } from './mgmt-vpn/mgmt-vpn-hubs';
 
 describe('Management VPN hubs', () => {
@@ -26,8 +30,8 @@ describe('Management VPN hubs', () => {
       publicKey: null,
       mgmtNet: '10.200.0.0/16',
       gatewayNet: '10.200.255.0/24',
-    deviceNet: '10.200.1.0/24',
-    excludedNets: ['10.200.1.1/32', '10.200.1.128/25'],
+      deviceNet: '10.200.1.0/24',
+      excludedNets: ['10.200.1.1/32', '10.200.1.128/25'],
       gatewayUuid: null,
       status: 'disabled',
       notes: null,
@@ -36,7 +40,9 @@ describe('Management VPN hubs', () => {
   });
 
   it('exposes the pool and CIDR exclusions and allows clearing both on update', () => {
-    expect(mgmtVpnHubConfig.fields.find((field) => field.key === 'deviceNet')?.source).toBe('NvhDeviceNet');
+    expect(mgmtVpnHubConfig.fields.find((field) => field.key === 'deviceNet')?.source).toBe(
+      'NvhDeviceNet',
+    );
     const exclusions = mgmtVpnHubConfig.fields.find((field) => field.key === 'excludedNets');
     expect(exclusions?.source).toBe('ExcludedNets');
     expect(exclusions?.type).toBe('list');
@@ -80,7 +86,9 @@ describe('Management VPN addresses', () => {
   });
 
   it('allows automatic allocation by omitting an empty address', () => {
-    expect(mgmtVpnAddressConfig.fields.find((field) => field.key === 'address')?.required).toBeFalsy();
+    expect(
+      mgmtVpnAddressConfig.fields.find((field) => field.key === 'address')?.required,
+    ).toBeFalsy();
     for (const address of [undefined, '', '   ']) {
       expect(mgmtVpnAddressPayload({ hubUuid: 'H', address }, false)['address']).toBeUndefined();
     }

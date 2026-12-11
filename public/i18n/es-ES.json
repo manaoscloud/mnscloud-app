@@ -17951,6 +17951,5 @@
   "network.mgmtVpnAddresses.allocated": "Dirección asignada: {{address}}.",
   "network.mgmtVpn.error.poolNotConfigured": "El pool de equipos del concentrador no está configurado.",
   "network.mgmtVpn.error.networkExhausted": "No hay direcciones libres en el rango de asignación del concentrador.",
-  "network.mgmtVpn.error.addressExcluded": "La dirección pertenece a un rango excluido.",
-  "network.mgmtVpn.error.invalid": "Revise las redes y los campos de la VPN de gestión."
+  "network.mgmtVpn.error.addressExcluded": "La dirección pertenece a un rango excluido."
 }

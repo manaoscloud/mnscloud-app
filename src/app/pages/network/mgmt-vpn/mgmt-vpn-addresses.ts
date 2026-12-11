@@ -39,10 +39,11 @@ export function mgmtVpnAddressPayload(
     notes: textOrNull(values['notes']),
   };
   if (editing) return { ...common, revision: asText(values['revision']) };
+  const address = asText(values['address']).trim();
   return {
     hubUuid: textOrNull(values['hubUuid']),
     ownerUuid: textOrNull(values['ownerUuid']),
-    ...(asText(values['address']) ? { address: asText(values['address']) } : {}),
+    ...(address ? { address } : {}),
     ...common,
   };
 }
@@ -221,9 +222,7 @@ export class NetworkMgmtVpnAddressesPage extends ConfigurableCrudPageBase<Config
     return false;
   }
 
-  protected override afterSave(
-    context: ConfigurableCrudSaveContext<ConfigurableCrudRecord>,
-  ): void {
+  protected override afterSave(context: ConfigurableCrudSaveContext<ConfigurableCrudRecord>): void {
     const response = context.response as { data?: ConfigurableCrudRecord } | null;
     const address = asText(response?.data?.['NvaAddress']);
     this.snack.success(

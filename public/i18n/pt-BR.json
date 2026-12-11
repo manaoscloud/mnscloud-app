@@ -17952,6 +17952,5 @@
   "network.mgmtVpnAddresses.allocated": "Endereço atribuído: {{address}}.",
   "network.mgmtVpn.error.poolNotConfigured": "O pool de equipamentos do concentrador não está configurado.",
   "network.mgmtVpn.error.networkExhausted": "Não há endereços livres na faixa de alocação do concentrador.",
-  "network.mgmtVpn.error.addressExcluded": "O endereço pertence a uma faixa excluída.",
-  "network.mgmtVpn.error.invalid": "Verifique as redes e os campos da VPN de gestão."
+  "network.mgmtVpn.error.addressExcluded": "O endereço pertence a uma faixa excluída."
 }
