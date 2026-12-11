@@ -4750,11 +4750,16 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     if (networkGroupMessage) return networkGroupMessage;
     const billing = billingErrorText(error);
     if (billing) {
-      const module = billing.params?.['module'];
       return billing.params
-        ? this.t(billing.key, {
-            module: module?.startsWith('i18n:') ? this.t(module.slice(5)) : (module ?? ''),
-          })
+        ? this.t(
+            billing.key,
+            Object.fromEntries(
+              Object.entries(billing.params).map(([key, value]) => [
+                key,
+                value.startsWith('i18n:') ? this.t(value.slice(5)) : value,
+              ]),
+            ),
+          )
         : billing.key;
     }
     if (error && typeof error === 'object') {
