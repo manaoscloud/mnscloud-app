@@ -1,3 +1,4 @@
+import { mgmtVpnErrorMessage } from '../../../core/mgmt-vpn-error';
 import { Component } from '@angular/core';
 
 import {
@@ -40,6 +41,8 @@ export function mgmtVpnHubPayload(
     publicKey: textOrNull(values['publicKey']),
     mgmtNet: textOrNull(values['mgmtNet']),
     gatewayNet: textOrNull(values['gatewayNet']),
+    deviceNet: textOrNull(values['deviceNet']),
+    excludedNets: values['excludedNets'] ?? [],
     gatewayUuid: textOrNull(values['gatewayUuid']),
     status: values['status'] === 'disabled' ? 'disabled' : 'active',
     notes: textOrNull(values['notes']),
@@ -47,7 +50,7 @@ export function mgmtVpnHubPayload(
   return editing ? { ...body, revision: asText(values['revision']) } : body;
 }
 
-const config = defineCrud({
+export const mgmtVpnHubConfig = defineCrud({
   endpoint: ENDPOINT,
   uuidField: 'NvhUUID',
   pageTitle: 'network.mgmtVpn.title',
@@ -75,6 +78,8 @@ const config = defineCrud({
     publicKey: '',
     mgmtNet: '',
     gatewayNet: '',
+    deviceNet: '',
+    excludedNets: [],
     gatewayUuid: '',
     notes: '',
     revision: '',
@@ -122,6 +127,22 @@ const config = defineCrud({
       span: 1,
       placeholder: 'network.mgmtVpn.gatewayNetPlaceholder',
       help: 'network.mgmtVpn.gatewayNetHelp',
+    },
+    {
+      key: 'deviceNet',
+      source: 'NvhDeviceNet',
+      label: 'network.mgmtVpn.deviceNet',
+      span: 1,
+      help: 'network.mgmtVpn.deviceNetHelp',
+    },
+    {
+      key: 'excludedNets',
+      source: 'ExcludedNets',
+      label: 'network.mgmtVpn.excludedNets',
+      type: 'list',
+      listItem: 'ip-cidr',
+      span: 1,
+      help: 'network.mgmtVpn.excludedNetsHelp',
     },
     {
       key: 'gatewayUuid',
@@ -199,7 +220,11 @@ const config = defineCrud({
   styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class NetworkMgmtVpnHubsPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+  protected override errorMessage(error: unknown): string {
+    return mgmtVpnErrorMessage(error) ?? super.errorMessage(error);
+  }
+
   constructor() {
-    super(config);
+    super(mgmtVpnHubConfig);
   }
 }

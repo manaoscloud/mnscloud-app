@@ -14666,7 +14666,7 @@
   "network.mgmtVpnAddresses.platform": "Platform",
   "network.mgmtVpnAddresses.address": "Address",
   "network.mgmtVpnAddresses.addressPlaceholder": "10.200.1.10",
-  "network.mgmtVpnAddresses.addressHelp": "IPv4 /32 inside the hub management range.",
+  "network.mgmtVpnAddresses.addressHelp": "Empty = next available address from the hub pool",
   "network.mgmtVpnAddresses.kind": "Type",
   "network.mgmtVpnAddresses.device": "Device",
   "network.mgmtVpnAddresses.devicePlaceholder": "Device UUID",
@@ -17943,5 +17943,13 @@
   "network.deviceGroup.customerHelp": "Leave empty for a group of the own infrastructure. It cannot change after the group is created.",
   "network.deviceGroup.error.boundary": "The device is outside the group boundary: a customer group only takes devices of that customer sites; an own group only takes devices outside customer sites.",
   "network.deviceGroup.error.boundaryImmutable": "The customer of a group cannot change after it is created.",
-  "network.deviceGroup.error.inUse": "The group is used by an open remote support session and cannot be deleted."
+  "network.deviceGroup.error.inUse": "The group is used by an open remote support session and cannot be deleted.",
+  "network.mgmtVpn.deviceNet": "Device pool",
+  "network.mgmtVpn.deviceNetHelp": "IPv4 pool used for automatic device allocation. Leave empty to disable automatic allocation.",
+  "network.mgmtVpn.excludedNets": "Excluded ranges",
+  "network.mgmtVpn.excludedNetsHelp": "Hub IPv4 networks or /32 addresses that cannot be assigned. Enter one CIDR per line or chip.",
+  "network.mgmtVpnAddresses.allocated": "Address assigned: {{address}}.",
+  "network.mgmtVpn.error.poolNotConfigured": "The hub device pool is not configured.",
+  "network.mgmtVpn.error.networkExhausted": "There are no available addresses in the hub allocation range.",
+  "network.mgmtVpn.error.addressExcluded": "The address belongs to an excluded range."
 }

@@ -1,9 +1,11 @@
+import { mgmtVpnErrorMessage } from '../../../core/mgmt-vpn-error';
 import { Component } from '@angular/core';
 
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
+  ConfigurableCrudSaveContext,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { asText, prefixedOptions, textOrNull } from '../network-runtime-install';
@@ -37,15 +39,16 @@ export function mgmtVpnAddressPayload(
     notes: textOrNull(values['notes']),
   };
   if (editing) return { ...common, revision: asText(values['revision']) };
+  const address = asText(values['address']).trim();
   return {
     hubUuid: textOrNull(values['hubUuid']),
     ownerUuid: textOrNull(values['ownerUuid']),
-    address: textOrNull(values['address']),
+    ...(address ? { address } : {}),
     ...common,
   };
 }
 
-const config = defineCrud({
+export const mgmtVpnAddressConfig = defineCrud({
   endpoint: ENDPOINT,
   uuidField: 'NvaUUID',
   pageTitle: 'network.mgmtVpnAddresses.title',
@@ -142,7 +145,6 @@ const config = defineCrud({
       key: 'address',
       source: 'NvaAddress',
       label: 'network.mgmtVpnAddresses.address',
-      required: true,
       span: 1,
       placeholder: 'network.mgmtVpnAddresses.addressPlaceholder',
       help: 'network.mgmtVpnAddresses.addressHelp',
@@ -212,7 +214,25 @@ const config = defineCrud({
   styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class NetworkMgmtVpnAddressesPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+  protected override errorMessage(error: unknown): string {
+    return mgmtVpnErrorMessage(error) ?? super.errorMessage(error);
+  }
+
+  protected override showMetadataSaveSuccess(): boolean {
+    return false;
+  }
+
+  protected override afterSave(context: ConfigurableCrudSaveContext<ConfigurableCrudRecord>): void {
+    const response = context.response as { data?: ConfigurableCrudRecord } | null;
+    const address = asText(response?.data?.['NvaAddress']);
+    this.snack.success(
+      context.mode === 'create' && address
+        ? this.t('network.mgmtVpnAddresses.allocated', { address })
+        : this.t('network.mgmtVpnAddresses.saved'),
+    );
+  }
+
   constructor() {
-    super(config);
+    super(mgmtVpnAddressConfig);
   }
 }

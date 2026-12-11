@@ -1,6 +1,11 @@
+import { mgmtVpnErrorMessage } from '../../core/mgmt-vpn-error';
 import { devicePayload, selectableMgmtVpnAddresses, usesMgmtVpnAddress } from './devices/devices';
-import { isGatewaySource, mgmtVpnAddressPayload } from './mgmt-vpn/mgmt-vpn-addresses';
-import { gatewayKeyState, mgmtVpnHubPayload } from './mgmt-vpn/mgmt-vpn-hubs';
+import {
+  isGatewaySource,
+  mgmtVpnAddressConfig,
+  mgmtVpnAddressPayload,
+} from './mgmt-vpn/mgmt-vpn-addresses';
+import { gatewayKeyState, mgmtVpnHubConfig, mgmtVpnHubPayload } from './mgmt-vpn/mgmt-vpn-hubs';
 
 describe('Management VPN hubs', () => {
   const form = {
@@ -9,6 +14,8 @@ describe('Management VPN hubs', () => {
     publicKey: '',
     mgmtNet: '10.200.0.0/16',
     gatewayNet: '10.200.255.0/24',
+    deviceNet: '10.200.1.0/24',
+    excludedNets: ['10.200.1.1/32', '10.200.1.128/25'],
     gatewayUuid: '',
     status: 'disabled',
     notes: '',
@@ -23,11 +30,26 @@ describe('Management VPN hubs', () => {
       publicKey: null,
       mgmtNet: '10.200.0.0/16',
       gatewayNet: '10.200.255.0/24',
+      deviceNet: '10.200.1.0/24',
+      excludedNets: ['10.200.1.1/32', '10.200.1.128/25'],
       gatewayUuid: null,
       status: 'disabled',
       notes: null,
     });
     expect(mgmtVpnHubPayload(form, true)['revision']).toBe('3');
+  });
+
+  it('exposes the pool and CIDR exclusions and allows clearing both on update', () => {
+    expect(mgmtVpnHubConfig.fields.find((field) => field.key === 'deviceNet')?.source).toBe(
+      'NvhDeviceNet',
+    );
+    const exclusions = mgmtVpnHubConfig.fields.find((field) => field.key === 'excludedNets');
+    expect(exclusions?.source).toBe('ExcludedNets');
+    expect(exclusions?.type).toBe('list');
+    expect(exclusions?.listItem).toBe('ip-cidr');
+    const cleared = mgmtVpnHubPayload({ ...form, deviceNet: '', excludedNets: [] }, true);
+    expect(cleared['deviceNet']).toBeNull();
+    expect(cleared['excludedNets']).toEqual([]);
   });
 
   it('reads the gateway key state from the row', () => {
@@ -61,6 +83,26 @@ describe('Management VPN addresses', () => {
       notes: 'x',
       revision: '2',
     });
+  });
+
+  it('allows automatic allocation by omitting an empty address', () => {
+    expect(
+      mgmtVpnAddressConfig.fields.find((field) => field.key === 'address')?.required,
+    ).toBeFalsy();
+    for (const address of [undefined, '', '   ']) {
+      expect(mgmtVpnAddressPayload({ hubUuid: 'H', address }, false)['address']).toBeUndefined();
+    }
+  });
+
+  it('maps allocation errors by their stable API code', () => {
+    for (const [code, key] of [
+      ['NETWORK_MGMT_VPN_POOL_NOT_CONFIGURED', 'poolNotConfigured'],
+      ['NETWORK_MGMT_VPN_NETWORK_EXHAUSTED', 'networkExhausted'],
+      ['NETWORK_MGMT_VPN_ADDRESS_EXCLUDED', 'addressExcluded'],
+    ]) {
+      expect(mgmtVpnErrorMessage({ error: { code } })).toBe(`network.mgmtVpn.error.${key}`);
+    }
+    expect(mgmtVpnErrorMessage({ error: { code: 'OTHER' } })).toBeNull();
   });
 
   it('treats gateway source rows as read-only', () => {
