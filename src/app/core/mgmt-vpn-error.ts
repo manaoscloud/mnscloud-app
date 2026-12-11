@@ -1,4 +1,7 @@
 const messages: Record<string, string> = {
+  NETWORK_MGMT_VPN_PEER_INVALID: 'network.mgmtVpn.error.peerInvalid',
+  NETWORK_MGMT_VPN_PEER_IN_USE: 'network.mgmtVpn.error.peerInUse',
+  NETWORK_MGMT_VPN_ADDRESS_IN_USE: 'network.mgmtVpn.error.addressInUse',
   NETWORK_MGMT_VPN_POOL_NOT_CONFIGURED: 'network.mgmtVpn.error.poolNotConfigured',
   NETWORK_MGMT_VPN_NETWORK_EXHAUSTED: 'network.mgmtVpn.error.networkExhausted',
   NETWORK_MGMT_VPN_ADDRESS_EXCLUDED: 'network.mgmtVpn.error.addressExcluded',

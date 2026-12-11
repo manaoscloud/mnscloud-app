@@ -1,3 +1,4 @@
+import { listPayload } from '../../../shared/forms/list-field-value';
 import { mgmtVpnErrorMessage } from '../../../core/mgmt-vpn-error';
 import { Component } from '@angular/core';
 
@@ -42,6 +43,9 @@ export function mgmtVpnHubPayload(
     mgmtNet: textOrNull(values['mgmtNet']),
     gatewayNet: textOrNull(values['gatewayNet']),
     deviceNet: textOrNull(values['deviceNet']),
+    deviceTcpPorts: listPayload(values['deviceTcpPorts'], 'port').length
+      ? listPayload(values['deviceTcpPorts'], 'port')
+      : null,
     excludedNets: values['excludedNets'] ?? [],
     gatewayUuid: textOrNull(values['gatewayUuid']),
     status: values['status'] === 'disabled' ? 'disabled' : 'active',
@@ -79,6 +83,7 @@ export const mgmtVpnHubConfig = defineCrud({
     mgmtNet: '',
     gatewayNet: '',
     deviceNet: '',
+    deviceTcpPorts: [22, 443, 830, 8291],
     excludedNets: [],
     gatewayUuid: '',
     notes: '',
@@ -134,6 +139,15 @@ export const mgmtVpnHubConfig = defineCrud({
       label: 'network.mgmtVpn.deviceNet',
       span: 1,
       help: 'network.mgmtVpn.deviceNetHelp',
+    },
+    {
+      key: 'deviceTcpPorts',
+      source: 'NvhDeviceTcpPorts',
+      label: 'network.mgmtVpn.deviceTcpPorts',
+      type: 'list',
+      listItem: 'port',
+      span: 1,
+      help: 'network.mgmtVpn.deviceTcpPortsHelp',
     },
     {
       key: 'excludedNets',

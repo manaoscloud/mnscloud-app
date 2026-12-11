@@ -17961,5 +17961,21 @@
   "network.mgmtVpnAddresses.allocated": "Dirección asignada: {{address}}.",
   "network.mgmtVpn.error.poolNotConfigured": "El pool de equipos del concentrador no está configurado.",
   "network.mgmtVpn.error.networkExhausted": "No hay direcciones libres en el rango de asignación del concentrador.",
-  "network.mgmtVpn.error.addressExcluded": "La dirección pertenece a un rango excluido."
+  "network.mgmtVpn.error.addressExcluded": "La dirección pertenece a un rango excluido.",
+  "network.mgmtVpn.deviceTcpPorts": "Puertos TCP de gestión",
+  "network.mgmtVpn.deviceTcpPortsHelp": "Introduzca hasta 16 puertos enteros únicos de 1 a 65535. Vacío restaura el valor predeterminado del concentrador.",
+  "network.mgmtVpnAddresses.peerProtocol": "Protocolo del peer",
+  "network.mgmtVpnAddresses.peerProtocolHelp": "Deje vacío si el peer aún no está registrado.",
+  "network.mgmtVpn.peerProtocol.wireguard": "WireGuard",
+  "network.mgmtVpn.peerProtocol.sstp": "SSTP",
+  "network.mgmtVpn.peerProtocol.proxied": "Vía MikroTik",
+  "network.mgmtVpnAddresses.peerPublicKey": "Clave pública",
+  "network.mgmtVpnAddresses.peerName": "Nombre del secret",
+  "network.mgmtVpnAddresses.via": "MikroTik de acceso",
+  "network.mgmtVpnAddresses.viaHelp": "Seleccione una dirección con WireGuard o SSTP del mismo concentrador y propietario.",
+  "network.mgmtVpnAddresses.mgmtPorts": "Puertos adicionales",
+  "network.mgmtVpnAddresses.mgmtPortsHelp": "Introduzca hasta 16 puertos TCP enteros únicos de 1 a 65535, además de los puertos del concentrador.",
+  "network.mgmtVpn.error.peerInvalid": "Revise el protocolo, los campos del peer, el MikroTik de acceso y los puertos.",
+  "network.mgmtVpn.error.peerInUse": "La clave pública o el nombre del secret ya está en uso en este concentrador.",
+  "network.mgmtVpn.error.addressInUse": "La dirección está en uso, posiblemente como MikroTik de acceso. Elimine sus vínculos antes de borrarla."
 }

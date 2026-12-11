@@ -17961,5 +17961,21 @@
   "network.mgmtVpnAddresses.allocated": "Address assigned: {{address}}.",
   "network.mgmtVpn.error.poolNotConfigured": "The hub device pool is not configured.",
   "network.mgmtVpn.error.networkExhausted": "There are no available addresses in the hub allocation range.",
-  "network.mgmtVpn.error.addressExcluded": "The address belongs to an excluded range."
+  "network.mgmtVpn.error.addressExcluded": "The address belongs to an excluded range.",
+  "network.mgmtVpn.deviceTcpPorts": "Management TCP ports",
+  "network.mgmtVpn.deviceTcpPortsHelp": "Enter up to 16 unique integer ports from 1 to 65535. Leave empty to restore the hub default.",
+  "network.mgmtVpnAddresses.peerProtocol": "Peer protocol",
+  "network.mgmtVpnAddresses.peerProtocolHelp": "Leave empty if the peer has not been registered yet.",
+  "network.mgmtVpn.peerProtocol.wireguard": "WireGuard",
+  "network.mgmtVpn.peerProtocol.sstp": "SSTP",
+  "network.mgmtVpn.peerProtocol.proxied": "Via MikroTik",
+  "network.mgmtVpnAddresses.peerPublicKey": "Public key",
+  "network.mgmtVpnAddresses.peerName": "Secret name",
+  "network.mgmtVpnAddresses.via": "Access MikroTik",
+  "network.mgmtVpnAddresses.viaHelp": "Select a WireGuard or SSTP address belonging to the same hub and owner.",
+  "network.mgmtVpnAddresses.mgmtPorts": "Extra ports",
+  "network.mgmtVpnAddresses.mgmtPortsHelp": "Enter up to 16 unique integer TCP ports from 1 to 65535, in addition to the hub ports.",
+  "network.mgmtVpn.error.peerInvalid": "Check the protocol, peer fields, access MikroTik and port numbers.",
+  "network.mgmtVpn.error.peerInUse": "The public key or secret name is already in use on this hub.",
+  "network.mgmtVpn.error.addressInUse": "The address is in use, possibly as an access MikroTik. Remove its references before deleting it."
 }
