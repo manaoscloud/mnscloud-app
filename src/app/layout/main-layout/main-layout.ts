@@ -1,4 +1,4 @@
-import { networkCatalogPermissionAliases } from '../../core/guards/network-catalog-permissions';
+import { NavAccessService } from '../../services/nav-access.service';
 import { visibleNavigation } from '../navigation/nav-visibility';
 import { MatDialog } from '@angular/material/dialog';
 // ==========================================================
@@ -181,6 +181,7 @@ export class MainLayout {
   private readonly themeService = inject(ThemeService);
   private readonly auth = inject(AuthService);
   private readonly contextModes = inject(ContextModeService);
+  private readonly navAccess = inject(NavAccessService);
   private readonly tenantAccess = inject(TenantService);
   private readonly router = inject(Router);
   private readonly network = inject(NetworkService);
@@ -251,7 +252,7 @@ export class MainLayout {
   // =======================================================
   readonly environments = signal<UserEnvironment[]>([]);
   readonly activeEnvironmentId = signal<string | null>(null);
-  readonly commercialEntitlements = signal<string[]>([]);
+  readonly commercialEntitlements = this.navAccess.commercialEntitlements;
   readonly loadingEnvironments = signal<boolean>(false);
   readonly contextMode = this.contextModes.mode;
   readonly isMasterUser = this.contextModes.isMasterUser;
@@ -959,22 +960,7 @@ export class MainLayout {
   }
 
   private hasPermission(required: string): boolean {
-    if (networkCatalogPermissionAliases(required).some((alias) => this.hasPermission(alias)))
-      return true;
-    const normalizedRequired = required.toLowerCase();
-    const permissions = this.user()?.permissions ?? [];
-    return permissions.some((permission) => {
-      const normalizedPermission = String(permission ?? '').toLowerCase();
-      if (normalizedPermission === normalizedRequired) return true;
-      if (normalizedPermission === 'platform.master.access') return true;
-      if (normalizedPermission === 'tenant.*' && normalizedRequired.startsWith('tenant.'))
-        return true;
-      if (!normalizedPermission.includes('*')) return false;
-      const pattern = `^${normalizedPermission
-        .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-        .replace(/\*/g, '.*')}$`;
-      return new RegExp(pattern).test(normalizedRequired);
-    });
+    return this.navAccess.hasPermission(required);
   }
 
   private hasPermissions(item: NavItem): boolean {
@@ -1001,29 +987,7 @@ export class MainLayout {
   }
 
   private hasCommercialEntitlement(required?: string): boolean {
-    if (!required) return true;
-    if (this.isMasterUser() && this.effectiveContextMode() === 'master') return true;
-
-    const normalizedRequired = required.toLowerCase();
-    const requiredModulePrefix = normalizedRequired.endsWith('.*')
-      ? normalizedRequired.slice(0, -1)
-      : null;
-    return this.commercialEntitlements().some((grant) => {
-      const normalizedGrant = grant.toLowerCase();
-      if (normalizedGrant === normalizedRequired) return true;
-      if (
-        requiredModulePrefix &&
-        !normalizedGrant.includes('*') &&
-        normalizedGrant.startsWith(requiredModulePrefix)
-      ) {
-        return true;
-      }
-      if (!normalizedGrant.includes('*')) return false;
-      const pattern = `^${normalizedGrant
-        .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-        .replace(/\*/g, '.*')}$`;
-      return new RegExp(pattern).test(normalizedRequired);
-    });
+    return this.navAccess.hasCommercialEntitlement(required);
   }
 
   // menu final (filtrado)

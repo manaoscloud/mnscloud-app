@@ -31,6 +31,15 @@ export function visibleNavigation(
       return children.length ? [{ ...scoped, children }] : [];
     }
     if ((scope === 'tenant' || scope === 'both') && !checks.entitled(entitlement)) return [];
+    if (
+      item.anyOf?.length &&
+      !item.anyOf.some(
+        (rule) =>
+          checks.entitled(rule.entitlementCode) &&
+          checks.permitted({ ...scoped, permissions: rule.permissions, anyOf: undefined }),
+      )
+    )
+      return [];
     return checks.context(scoped) ? [scoped] : [];
   });
 }

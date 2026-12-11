@@ -3,7 +3,6 @@ import type { CanActivateFn, Route, Routes } from '@angular/router';
 /** Navigation-only groups. Existing tenant/master URLs and API contracts stay canonical. */
 const sections: Record<string, { label: string; group?: string }> = {
   '': { label: 'Overview' },
-  accounts: { label: 'Customer accounts' },
   vulnerabilities: { label: 'Vulnerabilities', group: 'Threats and Events' },
   servers: { label: 'Servers', group: 'Protection' },
   inventory: { label: 'Software inventory', group: 'Protection' },
