@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "203e316b5216",
+  "version": "efa862e8cd8a",
   "language": "pt-BR",
   "entries": [
     {
@@ -111,43 +111,6 @@
         {
           "label": "Expiração",
           "help": "Data e hora no seu fuso horário; a plataforma grava em UTC. Vazio = não expira."
-        },
-        {
-          "label": "Revisão",
-          "help": ""
-        },
-        {
-          "label": "Anotações",
-          "help": ""
-        }
-      ]
-    },
-    {
-      "route": "/authentication/accounts",
-      "menuPath": "Autenticação › Contas",
-      "scope": "tenant",
-      "title": "Contas",
-      "description": "Contas de autenticação do tenant, cada uma ligada a um cluster. NAS, perfis, grupos, domínios e acessos pertencem a uma conta.",
-      "fields": [
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "Autenticação CHAP",
-          "help": "Habilita suporte a CHAP armazenando senha reversível. Padrão desativado (PAP PBKDF2)."
-        },
-        {
-          "label": "Clusters",
-          "help": "Este vínculo não pode ser alterado após a criação."
-        },
-        {
-          "label": "Nome",
-          "help": ""
-        },
-        {
-          "label": "Cliente",
-          "help": "Cliente da revenda dono desta conta. Vazio = uso próprio. Não pode ser alterado depois."
         },
         {
           "label": "Revisão",
@@ -610,14 +573,6 @@
       "fields": []
     },
     {
-      "route": "/contracts/accounts",
-      "menuPath": "Contratos › Contas",
-      "scope": "tenant",
-      "title": "Contas de Contratos",
-      "description": "Gerencie contas de contratos internas e de revenda para clientes com controle de operadores e publicação no portal.",
-      "fields": []
-    },
-    {
       "route": "/contracts/approval-rules",
       "menuPath": "Contratos › Regras de aprovação",
       "scope": "tenant",
@@ -1029,35 +984,6 @@
         },
         {
           "label": "Observações internas",
-          "help": ""
-        }
-      ]
-    },
-    {
-      "route": "/conversations/accounts",
-      "menuPath": "Conversas › Contas",
-      "scope": "tenant",
-      "title": "Contas de conversas",
-      "description": "Contas de atendimento internas e de revenda para clientes do tenant.",
-      "fields": [
-        {
-          "label": "Nome",
-          "help": ""
-        },
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "Cliente",
-          "help": "Cliente do tenant a quem esta conta é revendida. O vínculo é imutável após a criação."
-        },
-        {
-          "label": "Anotações",
-          "help": ""
-        },
-        {
-          "label": "Revisão",
           "help": ""
         }
       ]
@@ -1924,35 +1850,6 @@
       "fields": []
     },
     {
-      "route": "/crm/workspaces",
-      "menuPath": "CRM › Workspaces",
-      "scope": "tenant",
-      "title": "Workspaces",
-      "description": "Workspaces de revenda do CRM para isolar funis, leads e oportunidades por cliente ou equipe interna.",
-      "fields": [
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "Cliente",
-          "help": "Cliente do tenant a quem este workspace é revendido. O vínculo é imutável após a criação."
-        },
-        {
-          "label": "Nome",
-          "help": ""
-        },
-        {
-          "label": "Anotações",
-          "help": ""
-        },
-        {
-          "label": "Revisão",
-          "help": ""
-        }
-      ]
-    },
-    {
       "route": "/customer-billing/charges",
       "menuPath": "Faturamento › Cobranças",
       "scope": "tenant",
@@ -2068,14 +1965,6 @@
       "scope": "tenant",
       "title": "Painel",
       "description": "",
-      "fields": []
-    },
-    {
-      "route": "/cyber-security/accounts",
-      "menuPath": "Cibersegurança › Contas",
-      "scope": "tenant",
-      "title": "Contas de clientes",
-      "description": "Gerencie as contas de clientes da revenda e as contas internas que agrupam a proteção e os cofres de segredos de cada cliente.",
       "fields": []
     },
     {
@@ -2595,35 +2484,6 @@
       "title": "Painel",
       "description": "",
       "fields": []
-    },
-    {
-      "route": "/dns/accounts",
-      "menuPath": "DNS › Contas",
-      "scope": "tenant",
-      "title": "Contas de clientes",
-      "description": "Gerencie contas de clientes da revenda para delegação e isolamento de escritórios protegidos por DNS.",
-      "fields": [
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "Cliente",
-          "help": "Cliente cadastrado para quem esta conta e seus escritórios serão delegados na revenda."
-        },
-        {
-          "label": "Nome",
-          "help": ""
-        },
-        {
-          "label": "Anotações",
-          "help": ""
-        },
-        {
-          "label": "Revisão",
-          "help": ""
-        }
-      ]
     },
     {
       "route": "/dns/cloud/site-rules",
@@ -3162,35 +3022,6 @@
         },
         {
           "label": "Modo",
-          "help": ""
-        },
-        {
-          "label": "Revisão",
-          "help": ""
-        }
-      ]
-    },
-    {
-      "route": "/ged/accounts",
-      "menuPath": "Gestão de documentos › Contas",
-      "scope": "tenant",
-      "title": "Contas do GED",
-      "description": "Organize os dossiês por cliente ou uso interno, com os recursos contratados e configurados pela revenda.",
-      "fields": [
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "Nome",
-          "help": ""
-        },
-        {
-          "label": "Cliente",
-          "help": "Deixe vazio para uso interno. O cliente fica vinculado à conta e não pode ser trocado na edição."
-        },
-        {
-          "label": "Anotações",
           "help": ""
         },
         {
@@ -4426,39 +4257,6 @@
       ]
     },
     {
-      "route": "/hr/accounts",
-      "menuPath": "Recursos humanos › Contas",
-      "scope": "tenant",
-      "title": "Contas de RH",
-      "description": "Atenda o RH de cada cliente da revenda em uma conta própria, separada do RH interno da revenda.",
-      "fields": [
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "Nome",
-          "help": ""
-        },
-        {
-          "label": "Espaço",
-          "help": "Espaço de cliente em Cadastros cujos colaboradores e empresas esta conta atende."
-        },
-        {
-          "label": "Anotações",
-          "help": ""
-        },
-        {
-          "label": "Interna",
-          "help": ""
-        },
-        {
-          "label": "Revisão",
-          "help": ""
-        }
-      ]
-    },
-    {
       "route": "/hr/dashboard",
       "menuPath": "Recursos humanos › Painel",
       "scope": "tenant",
@@ -5164,14 +4962,6 @@
       "fields": []
     },
     {
-      "route": "/infragis/accounts",
-      "menuPath": "InfraGIS › Contas",
-      "scope": "tenant",
-      "title": "Contas",
-      "description": "Gerencie as contas da revenda: a rede própria e uma conta por cliente, cada uma com seus projetos, ativos, operadores e publicação no Portal do Cliente.",
-      "fields": []
-    },
-    {
       "route": "/infragis/asset-types",
       "menuPath": "InfraGIS › Tipos de ativo",
       "scope": "tenant",
@@ -5692,43 +5482,6 @@
       ]
     },
     {
-      "route": "/isp/accounts",
-      "menuPath": "ISP › Contas",
-      "scope": "tenant",
-      "title": "Contas",
-      "description": "Gerencie contas de revenda ISP, seus espaços de clientes, operadores e publicação no portal.",
-      "fields": [
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "Nome",
-          "help": ""
-        },
-        {
-          "label": "Espaço do cliente",
-          "help": "Selecione o espaço do cliente no Cadastro. O proprietário não pode mudar após a criação."
-        },
-        {
-          "label": "Anotações",
-          "help": ""
-        },
-        {
-          "label": "Autorização SCM",
-          "help": "Número da autorização SCM da Anatel deste provedor."
-        },
-        {
-          "label": "Código IBGE da sede",
-          "help": "Código IBGE de sete dígitos do município da sede do provedor."
-        },
-        {
-          "label": "Revisão",
-          "help": ""
-        }
-      ]
-    },
-    {
       "route": "/isp/anatel",
       "menuPath": "ISP › Anatel SCM",
       "scope": "tenant",
@@ -6004,47 +5757,6 @@
         {
           "label": "Publicada no portal",
           "help": ""
-        },
-        {
-          "label": "Anotações",
-          "help": ""
-        }
-      ]
-    },
-    {
-      "route": "/logs/accounts",
-      "menuPath": "Logs › Contas",
-      "scope": "tenant",
-      "title": "Contas",
-      "description": "Contas de Logs do tenant. Cada conta fica em um cluster publicado e agrupa as fontes (equipamentos) que enviam logs.",
-      "fields": [
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "Cluster",
-          "help": "Cluster onde os logs desta conta são armazenados. Não pode ser alterado após a criação."
-        },
-        {
-          "label": "Nome",
-          "help": ""
-        },
-        {
-          "label": "Cliente",
-          "help": "Cliente cadastrado para quem esta conta é revendida. Vazio = uso interno. Não pode ser alterado depois."
-        },
-        {
-          "label": "Revisão",
-          "help": ""
-        },
-        {
-          "label": "Limite diário (MB)",
-          "help": "Volume máximo armazenado por dia nesta conta, em MB. Zera às 00:00 (horário de Brasília). Ao atingir, a conta para de receber logs até o dia seguinte ou até você aumentar o limite. Em branco = sem limite."
-        },
-        {
-          "label": "Aviso em (%)",
-          "help": "Percentual do limite diário em que você recebe uma notificação de aviso (uma vez por dia), entre 50 e 99."
         },
         {
           "label": "Anotações",
@@ -7602,33 +7314,12 @@
       ]
     },
     {
-      "route": "/sale/accounts",
-      "menuPath": "Vendas › Contas",
+      "route": "/resale/accounts",
+      "menuPath": "Revenda",
       "scope": "tenant",
-      "title": "Contas comerciais",
-      "description": "Separe catálogo, preços, compradores e orçamentos de cada loja de cliente da revenda, mantendo a conta interna.",
-      "fields": [
-        {
-          "label": "Status",
-          "help": ""
-        },
-        {
-          "label": "Nome",
-          "help": ""
-        },
-        {
-          "label": "Espaço de cadastros",
-          "help": "Espaço do cliente da revenda em Cadastros › Espaços. A conta interna é criada automaticamente."
-        },
-        {
-          "label": "Anotações",
-          "help": ""
-        },
-        {
-          "label": "Revisão",
-          "help": ""
-        }
-      ]
+      "title": "Revenda",
+      "description": "",
+      "fields": []
     },
     {
       "route": "/sale/brand",

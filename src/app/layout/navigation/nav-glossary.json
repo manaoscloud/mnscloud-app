@@ -152,7 +152,7 @@
     "system"
   ],
   "categories": {
-    "standard": ["operation", "registry", "reports", "settings", "resale", "platform"],
+    "standard": ["operation", "registry", "reports", "settings", "platform"],
     "domain": [
       "pipeline",
       "people",
@@ -182,5 +182,5 @@
     ]
   },
   "smallListMax": 4,
-  "smallListCategories": ["resale", "platform"]
+  "smallListCategories": ["platform"]
 }

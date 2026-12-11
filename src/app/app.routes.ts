@@ -5,6 +5,7 @@ import {
   cyberSecuritySectionRoutes,
 } from './pages/cyber-security/cyber-security-navigation';
 import { Routes } from '@angular/router';
+import { resaleAccountData } from './pages/resale/resale-account-modules';
 import { authGuard } from './core/guards/auth.guard';
 import { userResolver } from './core/resolvers/user.resolver';
 import { MainLayout } from './layout/main-layout/main-layout';
@@ -854,14 +855,6 @@ export const routes: Routes = [
                 data: cyberSecurityRouteData('secret-accounts', 'tenant'),
               },
               {
-                path: 'cyber-security/accounts',
-                title: 'Cyber Security • Customer accounts | mnscloud',
-                data: cyberSecurityRouteData('accounts', 'tenant'),
-                loadComponent: async () =>
-                  (await import('./pages/cyber-security/accounts/accounts'))
-                    .CyberSecurityAccountsPage,
-              },
-              {
                 path: 'cyber-security/dashboard',
                 redirectTo: 'cyber-security',
                 pathMatch: 'full',
@@ -899,13 +892,6 @@ export const routes: Routes = [
                   permission: 'tenant.logs.read',
                   breadcrumb: 'logs.search.title',
                 },
-              },
-              {
-                path: 'logs/accounts',
-                loadComponent: () =>
-                  import('./pages/logs/accounts/accounts').then((m) => m.LogsAccountPage),
-                title: 'Logs',
-                data: { scope: 'tenant', breadcrumb: 'logs.accounts' },
               },
               {
                 path: 'logs/sources',
@@ -1006,15 +992,6 @@ export const routes: Routes = [
                   import('./pages/website/editor/editor').then((m) => m.WebsiteEditorPage),
                 title: 'Website',
                 data: { scope: 'tenant', breadcrumb: 'website.editor' },
-              },
-              {
-                path: 'authentication/accounts',
-                loadComponent: () =>
-                  import('./pages/authentication/accounts/accounts').then(
-                    (m) => m.AuthenticationAccountPage,
-                  ),
-                title: 'Authentication',
-                data: { scope: 'tenant', breadcrumb: 'authentication.accounts' },
               },
               {
                 path: 'authentication/network-devices',
@@ -1191,19 +1168,7 @@ export const routes: Routes = [
                   import('./pages/crm/handoffs/handoffs').then((m) => m.CrmHandoffPage),
                 title: 'CRM',
               },
-              {
-                path: 'crm/workspaces',
-                loadComponent: () =>
-                  import('./pages/crm/workspaces/workspaces').then((m) => m.CrmWorkspacePage),
-                title: 'CRM',
-              },
 
-              {
-                path: 'ged/accounts',
-                loadComponent: () =>
-                  import('./pages/ged/accounts/accounts').then((m) => m.GedAccountsPage),
-                title: 'GED • Accounts | mnscloud',
-              },
               {
                 path: 'ged/archive',
                 loadComponent: () => import('./pages/ged/archive').then((m) => m.GedArchivePage),
@@ -1245,12 +1210,6 @@ export const routes: Routes = [
                 title: 'GED • Dossiers | mnscloud',
               },
               // Contracts & CLM
-              {
-                path: 'contracts/accounts',
-                loadComponent: () =>
-                  import('./pages/contracts/accounts/accounts').then((m) => m.ContractAccountsPage),
-                title: 'Contracts • Accounts | mnscloud',
-              },
               {
                 path: 'contracts/clauses',
                 loadComponent: () =>
@@ -1598,14 +1557,6 @@ export const routes: Routes = [
                   import('./pages/hr/time-punches/time-punches').then((m) => m.HrTimePunchesPage),
                 title: 'Human resources • Time punches | mnscloud',
               },
-              {
-                path: 'hr/accounts',
-                loadComponent: () =>
-                  import('./pages/hr/accounts/accounts').then((m) => m.HrAccountsPage),
-                title: 'Human resources • Accounts | mnscloud',
-                canActivate: [permissionGuard],
-                data: { permission: 'tenant.hr.accounts.read' },
-              },
 
               // Financial
               {
@@ -1942,12 +1893,104 @@ export const routes: Routes = [
                 title: 'Sale • Sellers | mnscloud',
               },
               {
-                path: 'sale/accounts',
+                path: 'resale/accounts',
                 loadComponent: () =>
-                  import('./pages/sales/account/account').then((m) => m.SaleAccountPage),
-                title: 'Sale • Accounts | mnscloud',
-                canActivate: [permissionGuard],
-                data: { permission: 'tenant.commerce.accounts.read' },
+                  import('./pages/resale/accounts/resale-accounts').then(
+                    (m) => m.ResaleAccountsPage,
+                  ),
+                title: 'Resale • Accounts | mnscloud',
+                data: { scope: 'tenant' },
+                children: [
+                  {
+                    path: 'authentication',
+                    loadComponent: () =>
+                      import('./pages/authentication/accounts/accounts').then(
+                        (m) => m.AuthenticationAccountPage,
+                      ),
+                    data: resaleAccountData('authentication', {
+                      breadcrumb: 'authentication.accounts',
+                    }),
+                  },
+                  {
+                    path: 'cyber-security',
+                    loadComponent: () =>
+                      import('./pages/cyber-security/accounts/accounts').then(
+                        (m) => m.CyberSecurityAccountsPage,
+                      ),
+                    data: resaleAccountData('cyber-security'),
+                  },
+                  {
+                    path: 'contracts',
+                    loadComponent: () =>
+                      import('./pages/contracts/accounts/accounts').then(
+                        (m) => m.ContractAccountsPage,
+                      ),
+                    data: resaleAccountData('contracts'),
+                  },
+                  {
+                    path: 'conversations',
+                    loadComponent: () =>
+                      import('./pages/conversations/accounts/accounts').then(
+                        (m) => m.ConversationsAccountsPage,
+                      ),
+                    data: resaleAccountData('conversations'),
+                  },
+                  {
+                    path: 'crm',
+                    loadComponent: () =>
+                      import('./pages/crm/workspaces/workspaces').then((m) => m.CrmWorkspacePage),
+                    data: resaleAccountData('crm'),
+                  },
+                  {
+                    path: 'dns',
+                    loadComponent: () =>
+                      import('./pages/dns/accounts/accounts').then((m) => m.DnsAccountsPage),
+                    data: resaleAccountData('dns', { context: 'dns' }),
+                  },
+                  {
+                    path: 'ged',
+                    loadComponent: () =>
+                      import('./pages/ged/accounts/accounts').then((m) => m.GedAccountsPage),
+                    data: resaleAccountData('ged'),
+                  },
+                  {
+                    path: 'infragis',
+                    loadComponent: () =>
+                      import('./pages/infragis/accounts/accounts').then(
+                        (m) => m.InfraGisAccountsPage,
+                      ),
+                    data: resaleAccountData('infragis', { context: 'infragis' }),
+                  },
+                  {
+                    path: 'isp',
+                    loadComponent: () =>
+                      import('./pages/isp/accounts/accounts').then((m) => m.IspAccountsPage),
+                    canActivate: [permissionGuard],
+                    data: resaleAccountData('isp', { permission: 'tenant.isp.accounts.read' }),
+                  },
+                  {
+                    path: 'logs',
+                    loadComponent: () =>
+                      import('./pages/logs/accounts/accounts').then((m) => m.LogsAccountPage),
+                    data: resaleAccountData('logs', { breadcrumb: 'logs.accounts' }),
+                  },
+                  {
+                    path: 'hr',
+                    loadComponent: () =>
+                      import('./pages/hr/accounts/accounts').then((m) => m.HrAccountsPage),
+                    canActivate: [permissionGuard],
+                    data: resaleAccountData('hr', { permission: 'tenant.hr.accounts.read' }),
+                  },
+                  {
+                    path: 'sale',
+                    loadComponent: () =>
+                      import('./pages/sales/account/account').then((m) => m.SaleAccountPage),
+                    canActivate: [permissionGuard],
+                    data: resaleAccountData('sale', {
+                      permission: 'tenant.commerce.accounts.read',
+                    }),
+                  },
+                ],
               },
               {
                 path: 'sale/quotation',
@@ -2072,14 +2115,6 @@ export const routes: Routes = [
               },
 
               // ISP
-              {
-                path: 'isp/accounts',
-                loadComponent: () =>
-                  import('./pages/isp/accounts/accounts').then((m) => m.IspAccountsPage),
-                title: 'ISP • Accounts | mnscloud',
-                canActivate: [permissionGuard],
-                data: { permission: 'tenant.isp.accounts.read' },
-              },
               {
                 path: 'isp/plans',
                 loadComponent: () => import('./pages/isp/plans/plans').then((m) => m.IspPlansPage),
@@ -2253,13 +2288,6 @@ export const routes: Routes = [
               },
               // InfraGIS
               {
-                path: 'infragis/accounts',
-                loadComponent: () =>
-                  import('./pages/infragis/accounts/accounts').then((m) => m.InfraGisAccountsPage),
-                title: 'InfraGIS • Accounts | mnscloud',
-                data: { scope: 'tenant', context: 'infragis' },
-              },
-              {
                 path: 'infragis/projects',
                 loadComponent: () =>
                   import('./pages/infragis/management/management').then(
@@ -2374,13 +2402,6 @@ export const routes: Routes = [
               },
 
               // Cloud DNS for companies (DNS module E1)
-              {
-                path: 'dns/accounts',
-                loadComponent: () =>
-                  import('./pages/dns/accounts/accounts').then((m) => m.DnsAccountsPage),
-                title: 'DNS • Accounts | mnscloud',
-                data: { scope: 'tenant', context: 'dns' },
-              },
               {
                 path: 'dns/cloud/sites',
                 loadComponent: () =>
@@ -3225,14 +3246,6 @@ export const routes: Routes = [
                   import('./pages/conversations/usage/usage').then((m) => m.ConversationsUsagePage),
                 title: 'Conversations • Usage | mnscloud',
                 data: { permission: 'tenant.conversations.usage.read' },
-              },
-              {
-                path: 'conversations/accounts',
-                loadComponent: () =>
-                  import('./pages/conversations/accounts/accounts').then(
-                    (m) => m.ConversationsAccountsPage,
-                  ),
-                title: 'Conversations • Accounts | mnscloud',
               },
               {
                 path: 'conversations/quick-replies',

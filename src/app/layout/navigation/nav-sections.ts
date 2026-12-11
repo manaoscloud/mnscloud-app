@@ -54,7 +54,6 @@ export const NAV_CATEGORY_ICONS: Record<string, string> = {
   registry: 'folder_open',
   reports: 'bar_chart',
   settings: 'settings',
-  resale: 'storefront',
   platform: 'admin_panel_settings',
   pipeline: 'filter_alt',
   people: 'group',
