@@ -1,0 +1,68 @@
+<mns-detail-page
+  title="conversationUsage.title"
+  description="conversationUsage.description"
+  [loading]="report.isLoading()"
+  (refresh)="refresh()"
+>
+  <section class="content-page-section">
+    <div class="form-grid">
+      <mns-search-select-field
+        fieldClass="span-1"
+        [label]="'conversationUsage.month' | transloco"
+        [options]="months()"
+        [value]="month()"
+        (valueChange)="selectMonth($event)"
+      />
+      <mns-search-select-field
+        fieldClass="span-1"
+        [label]="'Account' | transloco"
+        [options]="accountOptions()"
+        [value]="account()"
+        (valueChange)="selectAccount($event)"
+        [remoteSearch]="true"
+        [loading]="accounts.isLoading()"
+        [loadError]="!!accounts.error()"
+        [hasPrevious]="offset() > 0"
+        [hasNext]="hasNextAccounts()"
+        (searchChange)="searchAccounts($event)"
+        (pageChange)="pageAccounts($event)"
+      />
+    </div>
+    @if (report.error()) {
+      <p class="settings-page-feedback" role="alert">{{ 'conversationUsage.error' | transloco }}</p>
+    }
+    @if (data()) {
+      <div class="dashboard-grid">
+        @for (metric of metrics(); track metric.key) {
+          <article class="dashboard-metric">
+            <div>
+              <span class="dashboard-metric-label">{{
+                'conversationUsage.' + metric.key | transloco
+              }}</span><strong class="dashboard-metric-value">{{ metric.value }}</strong>
+            </div>
+          </article>
+        }
+      </div>
+      @if (!rows().length) {
+        <p role="status">{{ 'conversationUsage.empty' | transloco }}</p>
+      }
+      <section class="content-page-section">
+        <header class="content-page-section-header">
+          <h2>{{ 'conversationUsage.byChannel' | transloco }}</h2>
+        </header>
+        <mns-global-table [config]="usageTable" [rows]="rows()" [loading]="report.isLoading()" />
+      </section>
+      <section class="content-page-section">
+        <header class="content-page-section-header">
+          <h2>{{ 'conversationUsage.members' | transloco }}</h2>
+          <p class="settings-page-note">{{ 'conversationUsage.snapshot' | transloco }}</p>
+        </header>
+        <mns-global-table
+          [config]="membersTable"
+          [rows]="members()"
+          [loading]="report.isLoading()"
+        />
+      </section>
+    }
+  </section>
+</mns-detail-page>

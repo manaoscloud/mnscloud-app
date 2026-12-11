@@ -277,3 +277,18 @@ export function linkedLabel(row: ConfigurableCrudRecord): string {
     .filter(Boolean)
     .join(' · ');
 }
+
+/** Shared channel icons for connection inventory and usage reports. */
+export function channelKindIcon(kind: unknown): string {
+  const icons: Record<string, string> = {
+    internal: 'group',
+    webchat: 'language',
+    'whatsapp-cloud': 'chat',
+    'whatsapp-twilio': 'chat',
+    instagram: 'photo_camera',
+    messenger: 'sms',
+    telegram: 'send',
+    email: 'mail',
+  };
+  return icons[String(kind)] ?? 'forum';
+}
