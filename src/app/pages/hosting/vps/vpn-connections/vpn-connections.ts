@@ -556,9 +556,10 @@ export class HostingVpsVpnConnectionsPage extends ConfigurableCrudPageBase<Confi
     // Still editing = the save failed (the dialog shows why): the customer is left as it was.
     if (!current || this.editingRecord() === current || chosen === previous) return;
     try {
+      // Without portalEnabled the API publishes a new customer's connection at once
+      // (resale-portal-default-on); the row action hides it.
       await this.api.put(`hosting/vps/router/vpn-connections/${current['HvcUUID']}/portal`, {
         customerUUID: chosen,
-        portalEnabled: false,
       });
       this.refreshList();
     } catch (error) {
