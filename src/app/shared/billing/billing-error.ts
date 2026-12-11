@@ -87,6 +87,7 @@ const LABELED_MODULES = new Set([
   'infragis',
   'workorders',
   'realtime',
+  'conversations',
 ]);
 
 export interface BillingErrorText {
@@ -99,6 +100,28 @@ export interface BillingErrorText {
 export function billingErrorText(error: unknown): BillingErrorText | null {
   const body = (error as { error?: Record<string, unknown> } | null)?.error;
   const code = typeof body?.['code'] === 'string' ? body['code'] : null;
+  if (code === 'COMMERCIAL_ENTITLEMENT_REQUIRED') {
+    const module = String(body?.['requiredModule'] ?? body?.['module'] ?? '');
+    const entitlement = body?.['requiredEntitlement'] ?? body?.['entitlementCode'];
+    const decision = body?.['decision'];
+    const key =
+      decision === 'DENIED_POLICY_MISSING'
+        ? 'commercial.entitlement.policyMissing'
+        : decision === 'DENIED_TENANT_REQUIRED'
+          ? 'commercial.entitlement.tenantRequired'
+          : entitlement
+            ? 'commercial.entitlement.required'
+            : 'commercial.entitlement.requiredModule';
+    return {
+      key,
+      params: {
+        module: LABELED_MODULES.has(module)
+          ? `i18n:commercial.module.${module}`
+          : String(module || entitlement || '-'),
+        ...(key === 'commercial.entitlement.required' ? { entitlement: String(entitlement) } : {}),
+      },
+    };
+  }
   if (!code?.startsWith('BILLING_')) return null;
   const key = messages[code] ?? messages['BILLING_FAILED'];
   if (!key.includes('{{module}}')) return { key };
@@ -115,5 +138,7 @@ export function billingErrorText(error: unknown): BillingErrorText | null {
 export function billingErrorMessage(error: unknown): string | null {
   const text = billingErrorText(error);
   if (!text) return null;
-  return text.params ? `${text.key}|module=${text.params['module']}` : text.key;
+  return text.params
+    ? [text.key, ...Object.entries(text.params).map(([key, value]) => `${key}=${value}`)].join('|')
+    : text.key;
 }
