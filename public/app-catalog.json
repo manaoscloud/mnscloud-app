@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "ff383e6c17b4",
+  "version": "533d662661ec",
   "language": "pt-BR",
   "entries": [
     {
@@ -11971,6 +11971,14 @@
           "help": "Rede IPv4 das origens do gateway de acesso, uma por cliente."
         },
         {
+          "label": "Pool de equipamentos",
+          "help": "Pool IPv4 usado para alocação automática de equipamentos. Vazio desativa a alocação automática."
+        },
+        {
+          "label": "Faixas excluídas",
+          "help": "Redes IPv4 ou endereços /32 do concentrador que não podem ser atribuídos. Insira um CIDR por linha ou chip."
+        },
+        {
           "label": "Gateway de acesso",
           "help": "Gateway que entra no concentrador e abre os consoles."
         },
@@ -12001,7 +12009,7 @@
         },
         {
           "label": "Endereço",
-          "help": "IPv4 /32 dentro da faixa de gestão do concentrador."
+          "help": "Vazio = próximo livre do pool do concentrador"
         },
         {
           "label": "Equipamento",
