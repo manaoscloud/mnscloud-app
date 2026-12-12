@@ -119,6 +119,23 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
     { id: 'customer', field: 'CustomerName', label: 'Customer' },
     { id: 'workspace', field: 'WorkspaceName', label: 'ispAccount.workspace' },
     {
+      id: 'contractStatus',
+      field: 'contractStatus',
+      label: 'ispAccount.contractStatus',
+      value: (row, translate) => {
+        switch (row['contractStatus']) {
+          case 'open':
+            return translate('ispAccount.contractStatus.open');
+          case 'suspended':
+            return translate('ispAccount.contractStatus.suspended');
+          case 'none':
+            return translate('ispAccount.contractStatus.none');
+          default:
+            return '—';
+        }
+      },
+    },
+    {
       id: 'portal',
       field: 'IanPortalEnabled',
       label: 'ispAccount.portalEnabled',

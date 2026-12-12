@@ -2706,6 +2706,15 @@ Registry workspace, exact string revisions, portal publication and operator memb
 The internal account cannot be deleted or suspended. Account creation/deletion and member
 administration require `tenant.isp.accounts.all` in addition to the operation's RBAC.
 
+The read-only contract status column consumes `contractStatus` from `isp/accounts`:
+`open`, `suspended` and `none` render localized labels (PT: Aberto / Suspenso / Sem contrato).
+Missing or unknown values render `—`, never an inferred contract state based on `IanStatus`,
+identity or publication. This projection is not a form field or part of a write payload.
+Portal publication remains the existing customer-account action, requiring both
+`tenant.isp.accounts.all` and `tenant.isp.accounts.write`, with PUT and a string revision.
+Regression coverage: `pages/isp/accounts/accounts.spec.ts`. Lead validation includes the
+account specs, typecheck, CRUD/i18n/layout/fields validators and PT/EN/ES desktop/mobile review.
+
 Every operational ISP page has the shared paginated, remote-search account selector. It opens
 that page with `accountUUID`; changing accounts recreates the page so captured clients and open
 forms cannot migrate between accounts. Missing selection keeps the internal account. Dialogs
