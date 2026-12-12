@@ -1,13 +1,4 @@
-import {
-  computed,
-  DestroyRef,
-  Directive,
-  effect,
-  inject,
-  input,
-  OnInit,
-  Signal,
-} from '@angular/core';
+import { computed, Directive, effect, inject, input, Signal, untracked } from '@angular/core';
 
 import { DockId, DockLayoutService } from './dock-layout.service';
 
@@ -35,24 +26,24 @@ export interface DockPanelState {
     '(keydown.escape)': 'onEscape($event)',
   },
 })
-export abstract class DockHost implements OnInit {
+export abstract class DockHost {
   abstract readonly dockId: DockId;
   abstract readonly dock: DockPanelState;
   readonly handset = input(false);
   readonly layout = inject(DockLayoutService);
   readonly placement = computed(() => (this.handset() ? null : this.layout.placement(this.dockId)));
-  private readonly destroyRef = inject(DestroyRef);
-
   constructor() {
     effect(() => this.layout.setVisible(this.dockId, this.dock.visible()));
-  }
-
-  ngOnInit() {
-    const unregister = this.layout.register(this.dockId, {
-      toggle: () => this.dock.toggle(),
-      minimize: () => this.dock.minimize(),
+    // Effects first run after construction, when the subclass fields (dockId, dock) are set.
+    effect((onCleanup) => {
+      const unregister = untracked(() =>
+        this.layout.register(this.dockId, {
+          toggle: () => this.dock.toggle(),
+          minimize: () => this.dock.minimize(),
+        }),
+      );
+      onCleanup(unregister);
     });
-    this.destroyRef.onDestroy(unregister);
   }
 
   /** Esc inside the panel (outside the frame) minimizes it. */
