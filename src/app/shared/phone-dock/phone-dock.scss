@@ -1,8 +1,11 @@
 :host {
+  // Offsets and z-index come from DockLayoutService (side by side, draggable, last used on top).
   position: fixed;
   right: 16px;
   bottom: 16px;
   z-index: 1000;
+  // The host box must not catch clicks where the panel is hidden or absent.
+  pointer-events: none;
 }
 
 .phone-dock {
@@ -15,6 +18,7 @@
   background: var(--mat-sys-color-surface-container);
   color: var(--mat-sys-color-on-surface);
   box-shadow: 0 12px 32px rgb(0 0 0 / 24%);
+  pointer-events: auto;
   transition:
     transform 160ms ease,
     opacity 160ms ease;
@@ -24,6 +28,11 @@
     transform: translateY(calc(100% + 32px));
     opacity: 0;
     pointer-events: none;
+    visibility: hidden;
+    transition:
+      transform 160ms ease,
+      opacity 160ms ease,
+      visibility 0s linear 160ms;
   }
 
   &.is-ringing {
@@ -41,6 +50,18 @@
 
 .phone-dock-header {
   display: flex;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+
+  &.is-dragging {
+    cursor: grabbing;
+  }
+
+  .is-handset & {
+    cursor: default;
+    touch-action: auto;
+  }
   align-items: center;
   gap: 8px;
   padding: 4px 4px 4px 16px;

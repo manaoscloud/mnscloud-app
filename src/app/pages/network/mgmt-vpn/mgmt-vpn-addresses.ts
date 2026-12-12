@@ -1,3 +1,4 @@
+import { listPayload } from '../../../shared/forms/list-field-value';
 import { mgmtVpnErrorMessage } from '../../../core/mgmt-vpn-error';
 import { Component } from '@angular/core';
 
@@ -29,12 +30,18 @@ export function isGatewaySource(row: ConfigurableCrudRecord): boolean {
   return asText(row['NvaKind']) === 'gateway_source';
 }
 
-/** Create sends the whole assignment; update changes only the device and the notes. */
+/** Create includes the assignment; update retains it and replaces the peer configuration. */
 export function mgmtVpnAddressPayload(
   values: ConfigurableCrudRecord,
   editing: boolean,
 ): ConfigurableCrudRecord {
+  const protocol = textOrNull(values['peerProtocol']);
   const common = {
+    peerProtocol: protocol,
+    peerPublicKey: protocol === 'wireguard' ? textOrNull(values['peerPublicKey']) : null,
+    peerName: protocol === 'sstp' ? textOrNull(values['peerName']) : null,
+    viaUuid: protocol === 'proxied' ? textOrNull(values['viaUuid']) : null,
+    mgmtPorts: listPayload(values['mgmtPorts'], 'port'),
     deviceUuid: textOrNull(values['deviceUuid']),
     notes: textOrNull(values['notes']),
   };
@@ -70,6 +77,11 @@ export const mgmtVpnAddressConfig = defineCrud({
     ownerUuid: '',
     address: '',
     deviceUuid: '',
+    peerProtocol: '',
+    peerPublicKey: '',
+    peerName: '',
+    viaUuid: '',
+    mgmtPorts: [],
     notes: '',
     revision: '',
   },
@@ -158,6 +170,63 @@ export const mgmtVpnAddressConfig = defineCrud({
       placeholder: 'network.mgmtVpnAddresses.devicePlaceholder',
       help: 'network.mgmtVpnAddresses.deviceHelp',
     },
+    {
+      key: 'peerProtocol',
+      source: 'NvaPeerProtocol',
+      label: 'network.mgmtVpnAddresses.peerProtocol',
+      type: 'select',
+      span: 1,
+      options: prefixedOptions('network.mgmtVpn.peerProtocol', ['wireguard', 'sstp', 'proxied']),
+      help: 'network.mgmtVpnAddresses.peerProtocolHelp',
+    },
+    {
+      key: 'peerPublicKey',
+      source: 'NvaPeerPublicKey',
+      label: 'network.mgmtVpnAddresses.peerPublicKey',
+      reportMask: false,
+      span: 1,
+      hiddenWhen: ({ values }) => values['peerProtocol'] !== 'wireguard',
+      requiredWhen: ({ values }) => values['peerProtocol'] === 'wireguard',
+    },
+    {
+      key: 'peerName',
+      source: 'NvaPeerName',
+      label: 'network.mgmtVpnAddresses.peerName',
+      span: 1,
+      hiddenWhen: ({ values }) => values['peerProtocol'] !== 'sstp',
+      requiredWhen: ({ values }) => values['peerProtocol'] === 'sstp',
+    },
+    {
+      key: 'viaUuid',
+      source: 'ViaUUID',
+      label: 'network.mgmtVpnAddresses.via',
+      type: 'search-select',
+      span: 1,
+      hiddenWhen: ({ values }) => values['peerProtocol'] !== 'proxied',
+      requiredWhen: ({ values }) => values['peerProtocol'] === 'proxied',
+      remoteLookup: {
+        endpoint: ENDPOINT,
+        uuidField: 'NvaUUID',
+        labelField: 'NvaAddress',
+        selectedLabelField: 'ViaAddress',
+        parameters: { hub: 'hubUuid', owner: 'ownerUuid' },
+        parameterValue: (parameter, value) => parameter === 'owner' ? value || 'platform' : value,
+        accept: (row) => row['NvaKind'] === 'device' &&
+          (row['NvaPeerProtocol'] === 'wireguard' || row['NvaPeerProtocol'] === 'sstp'),
+      },
+      quickCreate: false,
+      quickCreateExemptReason: 'Register the access device peer in Management addresses first.',
+      help: 'network.mgmtVpnAddresses.viaHelp',
+    },
+    {
+      key: 'mgmtPorts',
+      source: 'NvaMgmtPorts',
+      label: 'network.mgmtVpnAddresses.mgmtPorts',
+      type: 'list',
+      listItem: 'port',
+      span: 1,
+      help: 'network.mgmtVpnAddresses.mgmtPortsHelp',
+    },
     { key: 'revision', source: 'NvaRevision', label: 'Revision', hidden: true },
     {
       key: 'notes',
@@ -177,6 +246,14 @@ export const mgmtVpnAddressConfig = defineCrud({
       kind: 'identity',
       uuidField: 'NvaUUID',
       detail: (row, t) => (isGatewaySource(row) ? t('network.mgmtVpn.kind.gateway_source') : ''),
+    },
+    {
+      id: 'peerProtocol',
+      label: 'network.mgmtVpnAddresses.peerProtocol',
+      field: 'NvaPeerProtocol',
+      value: (row, t) => row['NvaPeerProtocol']
+        ? t(`network.mgmtVpn.peerProtocol.${row['NvaPeerProtocol']}`)
+        : '—',
     },
     { id: 'hub', label: 'network.mgmtVpnAddresses.hub', field: 'HubName' },
     {

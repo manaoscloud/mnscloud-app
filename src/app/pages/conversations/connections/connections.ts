@@ -3,6 +3,7 @@ import { Component, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
+  ConfigurableCrudColumn,
   ConfigurableCrudField,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
@@ -241,6 +242,19 @@ export function storedOrigins(config: unknown): string[] {
   return entries.map((entry) => String(entry ?? '').trim()).filter(Boolean);
 }
 
+/** True for legacy webchat connections that still accept every website origin. */
+export function webchatOriginsMissing(record: ConfigurableCrudRecord): boolean {
+  const kind = record['ChcKind'] ?? record['kind'];
+  if (kind !== 'webchat') return false;
+  const config = record['ChcConfig'] ?? record['storedConfig'];
+  return storedOrigins(config).length === 0;
+}
+
+const WEBCHAT_ORIGINS_WARNING = 'No authorized website: accepts any website';
+const WEBCHAT_ORIGINS_WARNING_DETAIL = 'Edit the connection and add your website address.';
+const WEBCHAT_ORIGINS_FORM_NOTICE =
+  'This connection accepts conversations from any website. Enter your website address and save to restrict it.';
+
 function originLines(value: unknown): string[] {
   return String(value ?? '')
     .split(/[\n,]/)
@@ -399,6 +413,14 @@ const config = defineCrud({
   savedMessage: 'Channel connection saved.',
   deletedMessage: 'Channel connection removed.',
   deleteFailedMessage: 'Failed to remove the channel connection.',
+  formNotice: (context) =>
+    context?.editing &&
+    webchatOriginsMissing({
+      ChcKind: context.values['kind'],
+      ChcConfig: context.values['storedConfig'],
+    })
+      ? { tone: 'warning', icon: 'warning', message: WEBCHAT_ORIGINS_FORM_NOTICE }
+      : null,
   bulkDelete: 'per-row',
   serverSidePagination: true,
   initialValues: {
@@ -450,6 +472,14 @@ const config = defineCrud({
       chipClass: (value) =>
         value === 'connected' ? 'chip-success' : value === 'error' ? 'chip-failed' : 'chip-warning',
       detail: (row) => String(row['ChcLastError'] ?? ''),
+    },
+    {
+      id: 'webchatOriginsWarning',
+      label: 'Warning',
+      kind: 'status',
+      value: (row) => (webchatOriginsMissing(row) ? WEBCHAT_ORIGINS_WARNING : ''),
+      chipClass: (_value, row) => (webchatOriginsMissing(row) ? 'chip-warning' : ''),
+      visibleWhen: webchatOriginsMissing,
     },
     { id: 'open', label: 'Open conversations', field: 'OpenConversations', kind: 'number' },
     { id: 'secret', label: 'Credentials stored', field: 'HasSecret', kind: 'boolean' },
@@ -1101,5 +1131,12 @@ export class ConversationConnectionsPage extends ConfigurableCrudPageBase<Config
     if (!super.validatePayload(payload)) return false;
     const error = webchatFieldError(payload);
     return error ? this.rejectField(error.key, error.message, error.params) : true;
+  }
+
+  override statusChipTooltip(row: ConfigurableCrudRecord, column: ConfigurableCrudColumn): string {
+    if (column.id === 'webchatOriginsWarning' && webchatOriginsMissing(row)) {
+      return this.transloco.translate(WEBCHAT_ORIGINS_WARNING_DETAIL);
+    }
+    return super.statusChipTooltip(row, column);
   }
 }

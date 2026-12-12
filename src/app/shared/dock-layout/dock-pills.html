@@ -1,0 +1,85 @@
+@if (showConversations()) {
+  <div class="dock-pill">
+    <button
+      type="button"
+      class="dock-pill-main"
+      (click)="conversations.open()"
+      [attr.aria-label]="
+        'dockLayout.restore' | transloco: { name: ('conversationsDock.title' | transloco) }
+      "
+    >
+      <mat-icon aria-hidden="true">forum</mat-icon>
+      <span class="dock-pill-text">
+        <strong>{{ 'conversationsDock.title' | transloco }}</strong>
+        @if (conversations.badge() > 0) {
+          <span>{{
+            'conversationsDock.unread' | transloco: { count: conversations.badge() }
+          }}</span>
+        }
+      </span>
+      @if (conversations.badge() > 0) {
+        <span class="dock-pill-badge" aria-hidden="true">{{ conversations.badge() }}</span>
+      }
+    </button>
+  </div>
+}
+
+@if (showPhone()) {
+  <div class="dock-pill" [class.is-ringing]="phone.ringing()" [class.is-call]="call()">
+    <button
+      type="button"
+      class="dock-pill-main"
+      (click)="phone.open()"
+      [attr.aria-label]="
+        'dockLayout.restore' | transloco: { name: ('phoneDock.title' | transloco) }
+      "
+    >
+      <mat-icon aria-hidden="true">{{
+        phone.ringing() ? 'ring_volume' : call() ? 'phone_in_talk' : 'phone'
+      }}</mat-icon>
+      <span class="dock-pill-text" aria-live="polite">
+        <strong>{{
+          call()
+            ? caller() || ('phoneDock.unknownCaller' | transloco)
+            : ('phoneDock.title' | transloco)
+        }}</strong>
+        <span>{{ duration() || (phoneStatusKey() | transloco) }}</span>
+      </span>
+    </button>
+    @if (call(); as current) {
+      @if (current.answerable) {
+        <button
+          mat-icon-button
+          type="button"
+          class="dock-pill-answer"
+          (click)="answer($event)"
+          [matTooltip]="'dockLayout.answer' | transloco"
+          [attr.aria-label]="'dockLayout.answer' | transloco"
+        >
+          <mat-icon>call</mat-icon>
+        </button>
+      } @else {
+        <button
+          mat-icon-button
+          type="button"
+          (click)="toggleMute($event)"
+          [attr.aria-pressed]="current.muted"
+          [matTooltip]="(current.muted ? 'dockLayout.unmute' : 'dockLayout.mute') | transloco"
+          [attr.aria-label]="(current.muted ? 'dockLayout.unmute' : 'dockLayout.mute') | transloco"
+        >
+          <mat-icon>{{ current.muted ? 'mic_off' : 'mic' }}</mat-icon>
+        </button>
+      }
+      <button
+        mat-icon-button
+        type="button"
+        class="dock-pill-hangup"
+        (click)="hangup($event)"
+        [matTooltip]="'dockLayout.hangup' | transloco"
+        [attr.aria-label]="'dockLayout.hangup' | transloco"
+      >
+        <mat-icon>call_end</mat-icon>
+      </button>
+    }
+  </div>
+}

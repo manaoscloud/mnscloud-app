@@ -1,4 +1,5 @@
 import { IspAccountSelectorComponent } from '../../isp/isp-account-selector';
+import { resaleAccountsRoute } from '../../../pages/resale/resale-account-modules';
 import { ispAccountApi } from '../../isp/isp-account-context';
 import { crudUpdateUrl } from './crud-update-url';
 import { buildCsv, csvFilename, downloadCsv } from '../../export/csv';
@@ -521,6 +522,8 @@ export type ConfigurableCrudColumn = {
   width?: ConfigurableCrudColumnWidth;
   /** Hidden by default; users can show it from the table view menu. */
   optional?: boolean;
+  /** Show the cell only for rows matching this predicate (the column remains in the table). */
+  visibleWhen?: (row: ConfigurableCrudRecord) => boolean;
 };
 
 export type ConfigurableCrudColumnWidth = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
@@ -843,7 +846,7 @@ export type ConfigurableCrudConfig = {
     | Readonly<Record<string, string>>
     | (() => Readonly<Record<string, string>> | Promise<Readonly<Record<string, string>>>);
   /** Optional notice banner shown above the form tabs (for example missing prerequisite setup). */
-  formNotice?: () => ConfigurableCrudFormNotice | null;
+  formNotice?: (context?: ConfigurableCrudFieldContext) => ConfigurableCrudFormNotice | null;
   /** Captured request scope inherited by embedded collections and canonical quick-create. */
   requestApi?: ApiService;
   /** Capture an explicit scope chosen in a one-shot form. */
@@ -1529,16 +1532,22 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
 
   /** Explicit parent destination; never relies on browser history. */
   backLink(): string | null {
-    if (this.commerceAccountUUID() && this.commerceAccountPage()) return '/sale/accounts';
-    if (this.ispAccountUUID() && !this.ispAccountPage()) return '/isp/accounts';
-    if (this.hrAccountUUID() && this.hrAccountPage()) return '/hr/accounts';
+    if (this.commerceAccountUUID() && this.commerceAccountPage())
+      return resaleAccountsRoute('sale');
+    if (this.ispAccountUUID() && !this.ispAccountPage()) return resaleAccountsRoute('isp');
+    if (this.hrAccountUUID() && this.hrAccountPage()) return resaleAccountsRoute('hr');
     return this.registryWorkspaceUUID() && this.registryWorkspacePage()
       ? '/registry/workspaces'
       : null;
   }
 
   formNotice(): ConfigurableCrudFormNotice | null {
-    return this.config.formNotice?.() ?? null;
+    return (
+      this.config.formNotice?.({
+        editing: Boolean(this.editingRecord()),
+        values: this.formValues(),
+      }) ?? null
+    );
   }
 
   async runFormNoticeAction(notice: ConfigurableCrudFormNotice): Promise<void> {
@@ -4750,11 +4759,16 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     if (networkGroupMessage) return networkGroupMessage;
     const billing = billingErrorText(error);
     if (billing) {
-      const module = billing.params?.['module'];
       return billing.params
-        ? this.t(billing.key, {
-            module: module?.startsWith('i18n:') ? this.t(module.slice(5)) : (module ?? ''),
-          })
+        ? this.t(
+            billing.key,
+            Object.fromEntries(
+              Object.entries(billing.params).map(([key, value]) => [
+                key,
+                value.startsWith('i18n:') ? this.t(value.slice(5)) : value,
+              ]),
+            ),
+          )
         : billing.key;
     }
     if (error && typeof error === 'object') {

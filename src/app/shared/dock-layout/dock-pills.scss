@@ -1,0 +1,117 @@
+:host {
+  position: fixed;
+  bottom: 16px;
+  z-index: 998;
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+
+  &.is-empty {
+    display: none;
+  }
+}
+
+.dock-pill {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  height: 48px;
+  padding-right: 4px;
+  border-radius: 24px;
+  background: var(--mat-sys-color-surface-container-high);
+  color: var(--mat-sys-color-on-surface);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 24%);
+  pointer-events: auto;
+
+  &.is-call {
+    background: var(--mat-sys-color-primary-container);
+    color: var(--mat-sys-color-on-primary-container);
+  }
+
+  &.is-ringing {
+    outline: 2px solid var(--mat-sys-color-primary);
+    animation: dock-pill-ring 1.2s ease-in-out infinite;
+  }
+}
+
+.dock-pill-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px 0 16px;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-color-primary);
+    outline-offset: -2px;
+  }
+
+  > mat-icon {
+    flex: none;
+  }
+}
+
+.dock-pill-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 180px;
+  line-height: 1.2;
+
+  strong,
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span {
+    font-size: 12px;
+    opacity: 0.8;
+  }
+}
+
+.dock-pill-badge {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--mat-sys-color-error);
+  color: var(--mat-sys-color-on-error);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+.dock-pill-answer {
+  color: var(--mat-sys-color-primary);
+}
+
+.dock-pill-hangup {
+  color: var(--mat-sys-color-error);
+}
+
+@keyframes dock-pill-ring {
+  50% {
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-pill.is-ringing {
+    animation: none;
+  }
+}

@@ -768,3 +768,7 @@
 @if (conversationsDock.available()) {
   <mns-conversations-dock [handset]="isHandset()" />
 }
+
+@if (phoneDock.mounted() || conversationsDock.available()) {
+  <mns-dock-pills />
+}

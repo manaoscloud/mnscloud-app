@@ -247,12 +247,12 @@ enforces it with the label rules and requires one group icon per category
   (`nav-glossary.json` `areas`). Root modules of one area stay together.
 - **Categories** (`category` on child entries, `nav.category.<category>`): the standard ones keep
   this relative order: Operação (day to day), Cadastros (base data), Relatórios (CDR, sessions,
-  usage, events), Configurações (rules, types, parameters), Revenda (customer accounts of a resold
-  module), Plataforma (master-only entries, checked). Domain categories (`categories.domain`, for
+  usage, events), Configurações (rules, types, parameters), Plataforma (master-only entries,
+  checked). There is no Revenda category: customer accounts of a resold module live in the
+  `Revenda` root module (below). Domain categories (`categories.domain`, for
   example Funil, Fluxo de chamadas, Concessionárias) may sit between them. `Painel` and other
   uncategorized entries only come before the first title; one block per category; a category
-  title counts as ancestor context of its entries; lists of up to 4 entries only use Revenda and
-  Plataforma.
+  title counts as ancestor context of its entries; lists of up to 4 entries only use Plataforma.
 - Rendering (`layout/navigation/nav-sections.ts`), always on the menu the user actually sees
   (after permissions, entitlements and search): an area title appears above the first visible root
   of its area. In the **expanded menu** (desktop and mobile, user decision 2026-10-31) a category
@@ -268,15 +268,32 @@ enforces it with the label rules and requires one group icon per category
   expanded menu rows (40px pill, same label size and tints), never shrink (a long list scrolls
   inside the flyout) and the flyout is placed from its real height to stay inside the viewport
   (`fitCompactFlyout`).
-- Visibility is still inherited from the nearest ancestor (`filterMenu`): titles never change it,
-  and an entry that moves to another parent states its own `scope`/`entitlementCode`.
+- Visibility is still inherited (`visibleNavigation`): `scope` from the nearest ancestor that sets
+  it, titles never change it, and an entry that moves to another parent states its own
+  `scope`/`entitlementCode`. Entitlements **add up** along the path, like the API gate: a tenant
+  entry needs its own `entitlementCode` and every ancestor's (the module route policy
+  `module.<m>.*` on the module root plus the resource the entry asks for, e.g.
+  `module.hosting.vps.ip`); an empty `entitlementCode` clears the chain. The App match equals the
+  API one (`FuncBillingEntitlementMatches`): same code or a trailing-`*` grant that covers it, so a
+  resource grant never stands for its module. `nav-visibility.spec.ts` refuses a resource entry
+  outside its module code. A leaf with `anyOf` (list of `{ entitlementCode, permissions }`) is shown
+  when any rule passes.
+- **Revenda** (user decision 2026-12-11, workspace
+  `docs/handoffs/2026-12-11-resale-accounts-menu-assessment.md`): the root module `Revenda`
+  (area Comercial) opens `/resale/accounts`, one tab per resold module at
+  `/resale/accounts/<module>` (`pages/resale/resale-account-modules.ts`, tabs filtered by the
+  tenant's entitlement and the user's read permission through `NavAccessService`). Each tab is the
+  module's own accounts page. A module whose commercial unit is only identity (name, customer, kind,
+  portal) registers there and has no `Contas` entry in its own menu; technical service accounts
+  (PABX, Softswitch, SBC, SMTP, Armazenamento, Webhost, VPS) stay in their service. The former
+  module routes were removed without redirects.
 
 ## Cyber Security navigation
 
 Cybersecurity orders its resources by operator task under category titles: Dashboard; Threats
 (Alerts, Decisions, Events); Protection (Servers, Profiles, Services, Access lists); Access
 (Trusted nodes, API policies, and the Secrets group: Dashboard, List, Accounts, master-only
-Servers); Resale (customer Accounts). Menu labels follow the Navigation Label Contract; page
+Servers); customer accounts are in Revenda (`/resale/accounts/cyber-security`). Menu labels follow the Navigation Label Contract; page
 titles keep the full names. Categories are navigation-only and inherit existing commercial
 visibility. Preserve the canonical `/cyber-security/*` and `/system/cyber-security/*` URLs, API
 contracts and resource permissions. Route metadata supplies translated breadcrumbs.
@@ -2537,6 +2554,8 @@ server-side validation. Existing fields retain their configured/default length.
 - While the client is not reporting (never opened, or owned by another tab) the App polls
   `GET /conversations/unread-summary` every 60 s while the tab is visible. The App inbox page
   stays; it has no dock action.
+- Conversations › Connections warns on legacy webchat connections with no stored allowed origin;
+  editing and saving with a site address removes the warning and restricts the chat.
 
 ## Themed access experience
 
@@ -2691,10 +2710,19 @@ creation, translated by `commerceAccountErrorMessage` (`commerceAccount.contract
 
 ## ISP account request scope
 
-`isp/accounts` (ISP › Revenda › Contas) uses `resaleAccountCrud` with an immutable customer
+`isp/accounts` (Revenda › ISP tab, `/resale/accounts/isp`) uses `resaleAccountCrud` with an immutable customer
 Registry workspace, exact string revisions, portal publication and operator membership.
 The internal account cannot be deleted or suspended. Account creation/deletion and member
 administration require `tenant.isp.accounts.all` in addition to the operation's RBAC.
+
+The read-only contract status column consumes `contractStatus` from `isp/accounts`:
+`open`, `suspended` and `none` render localized labels (PT: Aberto / Suspenso / Sem contrato).
+Missing or unknown values render `—`, never an inferred contract state based on `IanStatus`,
+identity or publication. This projection is not a form field or part of a write payload.
+Portal publication remains the existing customer-account action, requiring both
+`tenant.isp.accounts.all` and `tenant.isp.accounts.write`, with PUT and a string revision.
+Regression coverage: `pages/isp/accounts/accounts.spec.ts`. Lead validation includes the
+account specs, typecheck, CRUD/i18n/layout/fields validators and PT/EN/ES desktop/mobile review.
 
 Every operational ISP page has the shared paginated, remote-search account selector. It opens
 that page with `accountUUID`; changing accounts recreates the page so captured clients and open
@@ -2709,7 +2737,7 @@ workspace UUID (`withIspAccount(accountUUID, workspaceUUID)`), the isolated clie
 `X-Registry-Workspace-UUID` to the canonical Registry company/workspace families. Financial pages
 honor `ispAccountUUID` (and optional `workspaceUUID`), avoiding collision with Commerce's
 `accountUUID`, show the fixed ISP account header instead of Commerce context, return to
-`/isp/accounts`, and pass their captured client to nested dialogs (including gateway method
+`/resale/accounts/isp`, and pass their captured client to nested dialogs (including gateway method
 routing). The API resolves subscriber workspaces from the selected account; the browser never
 infers ownership from a workspace query. Nested CRUDs, subscription actions and CGNAT script
 dialogs inherit the same client. Settings and reports also use that client. Network ISP-link forms
@@ -2734,7 +2762,7 @@ to open the account's Financial receivables, payment charges and gateway account
 
 ## HR account request scope
 
-`hr/accounts` (RH › Revenda › Contas) manages one HR account per Registry workspace: the internal
+`hr/accounts` (Revenda › Recursos humanos tab, `/resale/accounts/hr`) manages one HR account per Registry workspace: the internal
 account (the default of every HR page) and one account per customer workspace. Row actions open the
 HR pages with `hrAccountUUID` and `workspaceUUID`; `registryWorkspaceApi` resolves them into
 `ApiService.withHrAccount`, which sends `X-Hr-Account-UUID` only to HR resource routes (and the

@@ -160,12 +160,12 @@ test('split, out-of-order, unknown and late-uncategorized categories fail', () =
   assert.ok(errors.some((e) => e.includes('unknown category "nope"')));
 });
 
-test('platform holds master-only entries and small lists only use resale/platform', () => {
+test('platform holds master-only entries and small lists only use platform', () => {
   const errors = check(
     support([titled('support/a', 'operation'), titled('support/e', 'platform')]),
     structureLabels,
   );
-  assert.ok(errors.some((e) => e.includes('only uses the resale/platform categories')));
+  assert.ok(errors.some((e) => e.includes('only uses the platform categories')));
   assert.ok(errors.some((e) => e.includes('platform category holds only master-only entries')));
 });
 
