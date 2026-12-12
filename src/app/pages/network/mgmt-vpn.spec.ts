@@ -1,3 +1,4 @@
+import { remoteLookupParameters } from '../../shared/crud/configurable-crud/remote-lookup-parameters';
 import { mgmtVpnErrorMessage } from '../../core/mgmt-vpn-error';
 import { devicePayload, selectableMgmtVpnAddresses, usesMgmtVpnAddress } from './devices/devices';
 import {
@@ -15,6 +16,7 @@ describe('Management VPN hubs', () => {
     mgmtNet: '10.200.0.0/16',
     gatewayNet: '10.200.255.0/24',
     deviceNet: '10.200.1.0/24',
+    deviceTcpPorts: [22, 443],
     excludedNets: ['10.200.1.1/32', '10.200.1.128/25'],
     gatewayUuid: '',
     status: 'disabled',
@@ -31,6 +33,7 @@ describe('Management VPN hubs', () => {
       mgmtNet: '10.200.0.0/16',
       gatewayNet: '10.200.255.0/24',
       deviceNet: '10.200.1.0/24',
+      deviceTcpPorts: [22, 443],
       excludedNets: ['10.200.1.1/32', '10.200.1.128/25'],
       gatewayUuid: null,
       status: 'disabled',
@@ -52,6 +55,14 @@ describe('Management VPN hubs', () => {
     expect(cleared['excludedNets']).toEqual([]);
   });
 
+  it('loads and sends integer hub ports and restores defaults when cleared', () => {
+    expect(mgmtVpnHubConfig.fields.find((f) => f.key === 'deviceTcpPorts')?.source)
+      .toBe('NvhDeviceTcpPorts');
+    expect(mgmtVpnHubPayload({ ...form, deviceTcpPorts: ['22', '443'] }, true)['deviceTcpPorts'])
+      .toEqual([22, 443]);
+    expect(mgmtVpnHubPayload({ ...form, deviceTcpPorts: [] }, true)['deviceTcpPorts']).toBeNull();
+  });
+
   it('reads the gateway key state from the row', () => {
     expect(gatewayKeyState({})).toBe('none');
     expect(gatewayKeyState({ AccessGatewayAgwUUID: 'A' })).toBe('pending');
@@ -62,7 +73,7 @@ describe('Management VPN hubs', () => {
 });
 
 describe('Management VPN addresses', () => {
-  it('creates with the assignment and updates only device and notes', () => {
+  it('creates with the assignment and updates device, notes and peer fields', () => {
     const form = {
       hubUuid: 'H',
       ownerUuid: '',
@@ -75,10 +86,20 @@ describe('Management VPN addresses', () => {
       hubUuid: 'H',
       ownerUuid: null,
       address: '10.200.1.10',
+      peerProtocol: null,
+      peerPublicKey: null,
+      peerName: null,
+      viaUuid: null,
+      mgmtPorts: [],
       deviceUuid: null,
       notes: 'x',
     });
     expect(mgmtVpnAddressPayload(form, true)).toEqual({
+      peerProtocol: null,
+      peerPublicKey: null,
+      peerName: null,
+      viaUuid: null,
+      mgmtPorts: [],
       deviceUuid: null,
       notes: 'x',
       revision: '2',
@@ -99,10 +120,53 @@ describe('Management VPN addresses', () => {
       ['NETWORK_MGMT_VPN_POOL_NOT_CONFIGURED', 'poolNotConfigured'],
       ['NETWORK_MGMT_VPN_NETWORK_EXHAUSTED', 'networkExhausted'],
       ['NETWORK_MGMT_VPN_ADDRESS_EXCLUDED', 'addressExcluded'],
+      ['NETWORK_MGMT_VPN_PEER_INVALID', 'peerInvalid'],
+      ['NETWORK_MGMT_VPN_PEER_IN_USE', 'peerInUse'],
+      ['NETWORK_MGMT_VPN_ADDRESS_IN_USE', 'addressInUse'],
     ]) {
       expect(mgmtVpnErrorMessage({ error: { code } })).toBe(`network.mgmtVpn.error.${key}`);
     }
     expect(mgmtVpnErrorMessage({ error: { code: 'OTHER' } })).toBeNull();
+  });
+
+  it('shows and requires only the selected protocol fields', () => {
+    for (const protocol of ['', 'wireguard', 'sstp', 'proxied']) {
+      const context = { editing: true, values: { peerProtocol: protocol } };
+      for (const [key, expected] of [['peerPublicKey', 'wireguard'], ['peerName', 'sstp'], ['viaUuid', 'proxied']]) {
+        const field = mgmtVpnAddressConfig.fields.find((f) => f.key === key)!;
+        expect(field.hiddenWhen?.(context)).toBe(protocol !== expected);
+        expect(field.requiredWhen?.(context)).toBe(protocol === expected);
+      }
+    }
+  });
+
+  it('sends each protocol and clears incompatible fields on create and update', () => {
+    for (const editing of [false, true]) {
+      for (const protocol of ['', 'wireguard', 'sstp', 'proxied']) {
+        const payload = mgmtVpnAddressPayload({ peerProtocol: protocol, peerPublicKey: ' key ', peerName: ' secret ', viaUuid: 'V', mgmtPorts: ['22', 443] }, editing);
+        expect(payload['peerProtocol']).toBe(protocol || null);
+        expect(payload['peerPublicKey']).toBe(protocol === 'wireguard' ? 'key' : null);
+        expect(payload['peerName']).toBe(protocol === 'sstp' ? 'secret' : null);
+        expect(payload['viaUuid']).toBe(protocol === 'proxied' ? 'V' : null);
+        expect(payload['mgmtPorts']).toEqual([22, 443]);
+      }
+    }
+  });
+
+  it('scopes the access lookup to hub and owner and offers only direct device peers', () => {
+    const lookup = mgmtVpnAddressConfig.fields.find((f) => f.key === 'viaUuid')!.remoteLookup!;
+    expect(lookup.selectedLabelField).toBe('ViaAddress');
+    expect(remoteLookupParameters(lookup.parameters, { hubUuid: 'H', ownerUuid: '' }, lookup.parameterValue))
+      .toEqual({ ready: true, query: 'hub=H&owner=platform' });
+    expect(remoteLookupParameters(lookup.parameters, { hubUuid: 'H', ownerUuid: 'O' }, lookup.parameterValue).query)
+      .toBe('hub=H&owner=O');
+    expect(remoteLookupParameters(lookup.parameters, { hubUuid: '', ownerUuid: '' }, lookup.parameterValue).ready).toBeFalse();
+    for (const protocol of [null, 'proxied', 'sstp', 'wireguard']) {
+      expect(lookup.accept?.({ NvaKind: 'device', NvaPeerProtocol: protocol }))
+        .toBe(protocol === 'sstp' || protocol === 'wireguard');
+      expect(lookup.accept?.({ NvaKind: 'gateway_source', NvaPeerProtocol: protocol })).toBeFalse();
+    }
+    expect(mgmtVpnAddressConfig.columns.find((c) => c.id === 'peerProtocol')?.field).toBe('NvaPeerProtocol');
   });
 
   it('treats gateway source rows as read-only', () => {
