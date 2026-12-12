@@ -6,7 +6,12 @@ import {
   mgmtVpnAddressConfig,
   mgmtVpnAddressPayload,
 } from './mgmt-vpn/mgmt-vpn-addresses';
-import { gatewayKeyState, mgmtVpnHubConfig, mgmtVpnHubPayload } from './mgmt-vpn/mgmt-vpn-hubs';
+import {
+  gatewayKeyState,
+  mgmtVpnHubConfig,
+  mgmtVpnHubPayload,
+  MGMT_VPN_RECONCILE_MODE_OPTIONS,
+} from './mgmt-vpn/mgmt-vpn-hubs';
 
 describe('Management VPN hubs', () => {
   const form = {
@@ -20,6 +25,10 @@ describe('Management VPN hubs', () => {
     excludedNets: ['10.200.1.1/32', '10.200.1.128/25'],
     gatewayUuid: '',
     status: 'disabled',
+    deviceUuid: 'D1',
+    apiAddress: '10.200.0.10',
+    apiTlsSha256: 'a'.repeat(64),
+    reconcileMode: 'report',
     notes: '',
     revision: '3',
   };
@@ -36,6 +45,10 @@ describe('Management VPN hubs', () => {
       deviceTcpPorts: [22, 443],
       excludedNets: ['10.200.1.1/32', '10.200.1.128/25'],
       gatewayUuid: null,
+      deviceUuid: 'D1',
+      apiAddress: '10.200.0.10',
+      apiTlsSha256: 'a'.repeat(64),
+      reconcileMode: 'report',
       status: 'disabled',
       notes: null,
     });
@@ -69,6 +82,25 @@ describe('Management VPN hubs', () => {
     expect(
       gatewayKeyState({ AccessGatewayAgwUUID: 'A', GatewayKeyReportedAt: '2026-11-13 10:00:00' }),
     ).toBe('reported');
+  });
+
+  it('configures the concentrator fields and synchronization history tab', () => {
+    expect(MGMT_VPN_RECONCILE_MODE_OPTIONS.map((option) => option.value)).toEqual([
+      'off',
+      'report',
+      'apply',
+    ]);
+    expect(mgmtVpnHubConfig.tabLabels?.network).toBe('network.mgmtVpn.concentratorTab');
+    expect(mgmtVpnHubConfig.fields.filter((field) => field.tab === 'network').map((field) => field.key)).toEqual([
+      'deviceUuid',
+      'apiAddress',
+      'apiTlsSha256',
+      'reconcileMode',
+    ]);
+    expect(mgmtVpnHubConfig.relatedCollections?.[0].endpoint('H')).toBe(
+      'system/network/mgmt-vpn/hubs/H/reconcile',
+    );
+    expect(mgmtVpnHubConfig.relatedCollections?.[0].config?.('H').readOnly).toBeTrue();
   });
 });
 

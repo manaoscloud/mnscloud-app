@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "b95d1ee7ab8c",
+  "version": "91bcbd8447d8",
   "language": "pt-BR",
   "entries": [
     {
@@ -11684,6 +11684,22 @@
         {
           "label": "Gateway de acesso",
           "help": "Gateway que entra no concentrador e abre os consoles."
+        },
+        {
+          "label": "Equipamento do concentrador",
+          "help": ""
+        },
+        {
+          "label": "Endereço da API",
+          "help": "Endereço IPv4 do concentrador alcançável pelo túnel do gateway."
+        },
+        {
+          "label": "Pin do certificado (SHA-256)",
+          "help": "Pin SHA-256 do certificado www-ssl do concentrador."
+        },
+        {
+          "label": "Modo de sincronização",
+          "help": "O gateway lê o estado desejado e informa divergências; Aplicar também altera os objetos gerenciados do concentrador."
         },
         {
           "label": "Revisão",
