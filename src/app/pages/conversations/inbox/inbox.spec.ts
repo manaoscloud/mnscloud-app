@@ -6,6 +6,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiService } from '../../../services/api.service';
 import { AuthService } from '../../../services/auth.service';
 import { PhoneDialer } from '../../../shared/phone-dock/phone-dialer';
+import { PhoneDockService } from '../../../shared/phone-dock/phone-dock.service';
 import { TenantService } from '../../../services/tenant.service';
 import {
   apiErrorCode,
@@ -64,6 +65,8 @@ class FakeDestroyRef implements DestroyRef {
     return () => undefined;
   }
 }
+
+const phoneCall = signal<{ answered: boolean } | null>(null);
 
 describe('ConversationsInboxPage', () => {
   let apiMock: {
@@ -217,6 +220,7 @@ describe('ConversationsInboxPage', () => {
         { provide: ApiService, useValue: apiMock },
         { provide: AuthService, useValue: authMock },
         { provide: PhoneDialer, useValue: phoneDialerMock },
+        { provide: PhoneDockService, useValue: { currentCall: phoneCall } },
         { provide: MatDialog, useValue: dialogMock },
         { provide: MatSnackBar, useValue: snackBarMock },
         { provide: DestroyRef, useClass: FakeDestroyRef },
@@ -234,6 +238,28 @@ describe('ConversationsInboxPage', () => {
 
     expect(page.conversations()).toHaveSize(4);
     expect(page.unreadCount()).toBe(2);
+  });
+
+  it('notes a live phone call, then the server wrap-up, beside the own status', async () => {
+    const page = createPage();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    phoneCall.set(null);
+    page.presence.set({ CvpStatus: 'available', CvpMobileDuty: 0, CvpCapacity: 5 });
+    expect(page.callNote()).toBeNull();
+    phoneCall.set({ answered: true });
+    expect(page.callNote()).toBe('conversations.presence.onCall');
+    phoneCall.set(null);
+    const until = new Date(page.now() + 20_000).toISOString();
+    page.presence.set({
+      CvpStatus: 'available',
+      CvpMobileDuty: 0,
+      CvpCapacity: 5,
+      CvpOnCallUntil: until,
+    });
+    expect(page.callNote()).toBe('conversations.presence.wrapUp');
+    expect(page.onCall(until)).toBeTrue();
+    expect(page.onCall(new Date(page.now() - 1_000).toISOString())).toBeFalse();
+    expect(page.onCall(null)).toBeFalse();
   });
 
   it('filters active conversations by default (excluding resolved)', async () => {

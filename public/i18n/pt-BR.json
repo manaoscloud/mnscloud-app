@@ -8780,6 +8780,8 @@
   "conversations.presence.busy": "Ocupado",
   "conversations.presence.away": "Ausente",
   "conversations.presence.offline": "Offline",
+  "conversations.presence.onCall": "Em chamada",
+  "conversations.presence.wrapUp": "Pós-atendimento",
   "conversations.offer.waiting": "Aguardando aceite",
   "conversations.offer.accept": "Aceitar",
   "conversations.transfer.title": "Transferir",

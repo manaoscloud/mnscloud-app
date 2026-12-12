@@ -25,10 +25,12 @@ describe('ConversationsDockService', () => {
   const navigate = jasmine.createSpy();
   const warning = jasmine.createSpy();
   const dial = jasmine.createSpy();
+  const post = jasmine.createSpy();
   const phoneAvailable = signal(true);
+  const currentCall = signal<{ answered: boolean } | null>(null);
   let service: ConversationsDockService;
 
-  const frame = (): Window => 
+  const frame = (): Window =>
     ({
       postMessage: jasmine.createSpy(),
       focus: jasmine.createSpy(),
@@ -52,16 +54,22 @@ describe('ConversationsDockService', () => {
     navigate.calls.reset();
     warning.calls.reset();
     dial.calls.reset();
+    post.calls.reset();
+    post.and.resolveTo({});
     phoneAvailable.set(true);
+    currentCall.set(null);
     // Headless Chrome may report the document as hidden, which pauses the unread poll.
     spyOnProperty(document, 'visibilityState', 'get').and.returnValue('visible');
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
-        { provide: ApiService, useValue: { get } },
+        { provide: ApiService, useValue: { get, post } },
         { provide: Router, useValue: { navigate } },
         { provide: SnackbarService, useValue: { warning } },
-        { provide: PhoneDockService, useValue: { available: phoneAvailable, dial } },
+        {
+          provide: PhoneDockService,
+          useValue: { available: phoneAvailable, dial, currentCall },
+        },
       ],
     });
     service = TestBed.inject(ConversationsDockService);
@@ -71,6 +79,56 @@ describe('ConversationsDockService', () => {
     // The service holds a real Web Lock while it owns the client; free it for the next spec.
     service.signOut();
     service.setAvailable(false);
+  });
+
+  it('reports an established call to the presence and its end, only with Conversas', async () => {
+    const onCall = () =>
+      post.calls.allArgs().filter(([path]) => path === 'conversations/presence/on-call');
+    currentCall.set({ answered: false });
+    TestBed.tick();
+    service.setAvailable(true);
+    TestBed.tick();
+    expect(onCall().length).toBe(0);
+    currentCall.set({ answered: true });
+    TestBed.tick();
+    expect(onCall()).toEqual([
+      ['conversations/presence/on-call', { active: true }, { silent: true }],
+    ]);
+    currentCall.set(null);
+    TestBed.tick();
+    expect(onCall()[1]).toEqual([
+      'conversations/presence/on-call',
+      { active: false },
+      { silent: true },
+    ]);
+    service.setAvailable(false);
+    currentCall.set({ answered: true });
+    TestBed.tick();
+    expect(onCall().length).toBe(2);
+  });
+
+  it('renews the in-call signal every minute while the call lasts', async () => {
+    jasmine.clock().install();
+    try {
+      service.setAvailable(true);
+      currentCall.set({ answered: true });
+      TestBed.tick();
+      jasmine.clock().tick(60_000);
+      jasmine.clock().tick(60_000);
+      const actives = post.calls
+        .allArgs()
+        .filter(([path, body]) => path === 'conversations/presence/on-call' && body.active);
+      expect(actives.length).toBe(3);
+      currentCall.set(null);
+      TestBed.tick();
+      jasmine.clock().tick(120_000);
+      expect(
+        post.calls.allArgs().filter(([path]) => path === 'conversations/presence/on-call').length,
+      ).toBe(4);
+    } finally {
+      service.setAvailable(false);
+      jasmine.clock().uninstall();
+    }
   });
 
   it('polls the unread summary into the badge while never opened', async () => {
