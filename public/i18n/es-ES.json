@@ -17268,7 +17268,7 @@
     "mute": "Silenciar micrófono",
     "unmute": "Activar micrófono",
     "hangup": "Colgar",
-    "dragHint": "Arrastre el encabezado para mover. Doble clic vuelve a la posición automática."
+    "dragHint": "Arrastre el encabezado (o Alt+Shift+flechas) para mover; cerca del borde se ajusta. Doble clic vuelve a la posición automática; Esc minimiza. Alt+Shift+P abre el Teléfono y Alt+Shift+C abre Conversaciones."
   },
   "conversationsDock": {
     "title": "Conversaciones",

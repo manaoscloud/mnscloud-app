@@ -17269,7 +17269,7 @@
     "mute": "Silenciar microfone",
     "unmute": "Ativar microfone",
     "hangup": "Desligar",
-    "dragHint": "Arraste pelo cabeçalho para mover. Clique duplo volta à posição automática."
+    "dragHint": "Arraste pelo cabeçalho (ou Alt+Shift+setas) para mover; perto da borda ele encaixa. Clique duplo volta à posição automática; Esc minimiza. Alt+Shift+P abre o Telefone e Alt+Shift+C abre Conversas."
   },
   "conversationsDock": {
     "title": "Conversas",

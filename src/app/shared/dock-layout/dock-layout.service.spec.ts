@@ -109,4 +109,78 @@ describe('DockLayoutService', () => {
     service.setVisible('conversations', true);
     expect(service.pillsRight()).toBe(16 + DOCK_WIDTH.phone + 16 + DOCK_WIDTH.conversations + 16);
   });
+
+  it('minimizes the other panel when both do not fit side by side', () => {
+    (Object.getOwnPropertyDescriptor(window, 'innerWidth')?.get as jasmine.Spy).and.returnValue(
+      700,
+    );
+    create();
+    const phone = { toggle: jasmine.createSpy('toggle'), minimize: jasmine.createSpy('minimize') };
+    service.register('phone', phone);
+    service.setVisible('phone', true);
+    service.setVisible('conversations', true);
+
+    expect(phone.minimize).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps both panels when they fit side by side', () => {
+    create();
+    const phone = { toggle: jasmine.createSpy('toggle'), minimize: jasmine.createSpy('minimize') };
+    service.register('phone', phone);
+    service.setVisible('phone', true);
+    service.setVisible('conversations', true);
+
+    expect(phone.minimize).not.toHaveBeenCalled();
+  });
+
+  it('snaps a dropped panel to a near edge and back to its slot in the corner', () => {
+    create();
+    service.move('phone', { x: 20, y: 100 });
+    service.commit('phone');
+    expect(service.placement('phone')).toEqual(jasmine.objectContaining({ left: 16, top: 100 }));
+
+    const maxX = 1600 - DOCK_WIDTH.phone;
+    const maxY = 900 - Math.min(640, 900 - 96);
+    service.move('phone', { x: maxX - 10, y: maxY - 10 });
+    service.commit('phone');
+    expect(service.isMoved('phone')).toBeFalse();
+  });
+
+  it('moves a panel from the keyboard, starting at its automatic position', () => {
+    create();
+    service.nudge('conversations', -24, 0, { x: 800, y: 200 });
+    expect(service.placement('conversations')).toEqual(
+      jasmine.objectContaining({ left: 776, top: 200 }),
+    );
+    service.nudge('conversations', 0, 24, { x: 0, y: 0 });
+    expect(service.placement('conversations')).toEqual(
+      jasmine.objectContaining({ left: 776, top: 224 }),
+    );
+  });
+
+  it('opens or minimizes a dock with Alt+Shift+P and Alt+Shift+C', () => {
+    create();
+    const phone = { toggle: jasmine.createSpy('phone'), minimize: jasmine.createSpy() };
+    const conversations = {
+      toggle: jasmine.createSpy('conversations'),
+      minimize: jasmine.createSpy(),
+    };
+    const unregister = service.register('phone', phone);
+    service.register('conversations', conversations);
+
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { code: 'KeyP', altKey: true, shiftKey: true }),
+    );
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { code: 'KeyC', altKey: true, shiftKey: true }),
+    );
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', altKey: true }));
+    unregister();
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { code: 'KeyP', altKey: true, shiftKey: true }),
+    );
+
+    expect(phone.toggle).toHaveBeenCalledTimes(1);
+    expect(conversations.toggle).toHaveBeenCalledTimes(1);
+  });
 });

@@ -17268,7 +17268,7 @@
     "mute": "Mute microphone",
     "unmute": "Unmute microphone",
     "hangup": "Hang up",
-    "dragHint": "Drag the header to move. Double-click returns to the automatic position."
+    "dragHint": "Drag the header (or Alt+Shift+arrows) to move; near an edge it snaps. Double-click returns to the automatic position; Esc minimizes. Alt+Shift+P opens Phone and Alt+Shift+C opens Conversations."
   },
   "conversationsDock": {
     "title": "Conversations",

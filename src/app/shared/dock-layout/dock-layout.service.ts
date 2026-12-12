@@ -8,6 +8,12 @@ export interface DockPoint {
   y: number;
 }
 
+/** What the layout may ask of a mounted dock (keyboard shortcuts, making room). */
+export interface DockControls {
+  toggle(): void;
+  minimize(): void;
+}
+
 /** Inline position of a dock host: either a free point (dragged) or a bottom-right slot. */
 export interface DockPlacement {
   left: number | null;
@@ -30,6 +36,12 @@ const BASE_Z = 999;
 /** Room kept for the minimized-dock pills beside the open panels. */
 const PILLS_MIN_WIDTH = 220;
 const STORAGE_KEY = 'mns.dockLayout.v1';
+/** A dropped panel this close to a screen edge (px) snaps to it. */
+const SNAP_DISTANCE = 32;
+/** Keyboard move step (px). */
+export const DOCK_NUDGE = 24;
+/** Alt+Shift shortcuts that open or minimize each dock (`KeyboardEvent.code`). */
+const SHORTCUTS: Readonly<Record<string, DockId>> = { KeyP: 'phone', KeyC: 'conversations' };
 
 /**
  * Screen layout of the floating panels (Phone, Conversations). Open panels without a position of
@@ -46,13 +58,33 @@ export class DockLayoutService {
   private readonly positions = signal<Partial<Record<DockId, DockPoint>>>(this.load());
   private readonly front = signal<DockId>('phone');
   private readonly viewport = signal(this.readViewport());
+  private readonly controls = new Map<DockId, DockControls>();
 
   constructor() {
     if (typeof window !== 'undefined') {
       window.addEventListener('resize', () => this.viewport.set(this.readViewport()), {
         passive: true,
       });
+      window.addEventListener('keydown', (event) => this.onShortcut(event));
     }
+  }
+
+  /** A mounted dock registers its controls; returns the unregister function. */
+  register(id: DockId, controls: DockControls): () => void {
+    this.controls.set(id, controls);
+    return () => {
+      if (this.controls.get(id) === controls) this.controls.delete(id);
+    };
+  }
+
+  /** Alt+Shift+P (Phone) and Alt+Shift+C (Conversations) open or minimize the dock. */
+  onShortcut(event: KeyboardEvent) {
+    if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey) return;
+    const id = SHORTCUTS[event.code];
+    const controls = id ? this.controls.get(id) : undefined;
+    if (!controls) return;
+    event.preventDefault();
+    controls.toggle();
   }
 
   /** Right offset (px) of each auto-placed dock; docks that do not fit side by side share the corner. */
@@ -91,7 +123,26 @@ export class DockLayoutService {
   setVisible(id: DockId, visible: boolean) {
     if (this.visible()[id] === visible) return;
     this.visible.update((current) => ({ ...current, [id]: visible }));
-    if (visible) this.bringToFront(id);
+    if (!visible) return;
+    this.bringToFront(id);
+    this.makeRoom(id);
+  }
+
+  /**
+   * Narrow screens: when the panel just opened does not fit beside the other open auto-placed
+   * panels, those are minimized (they stay one click away as pills) instead of being covered.
+   */
+  private makeRoom(id: DockId) {
+    const positions = this.positions();
+    if (positions[id]) return;
+    const others = ORDER.filter(
+      (other) => other !== id && this.visible()[other] && !positions[other],
+    );
+    if (!others.length) return;
+    const total =
+      [id, ...others].reduce((sum, dock) => sum + DOCK_WIDTH[dock], 0) + GAP * others.length;
+    if (total + MARGIN * 2 <= this.viewport().width) return;
+    for (const other of others) this.controls.get(other)?.minimize();
   }
 
   bringToFront(id: DockId) {
@@ -120,9 +171,37 @@ export class DockLayoutService {
     if (persist) this.save();
   }
 
-  /** Saves the current positions (end of a drag). */
-  commit() {
+  /**
+   * End of a drag: snaps the panel to a nearby screen edge; dropped in the bottom-right corner it
+   * returns to its automatic slot. Saves the positions.
+   */
+  commit(id?: DockId) {
+    if (id) this.snap(id);
     this.save();
+  }
+
+  /** Keyboard move by (dx, dy) px; `from` is the panel's current screen box when auto-placed. */
+  nudge(id: DockId, dx: number, dy: number, from: DockPoint) {
+    const start = this.positions()[id] ?? from;
+    this.move(id, { x: start.x + dx, y: start.y + dy }, true);
+  }
+
+  private snap(id: DockId) {
+    const point = this.positions()[id];
+    if (!point) return;
+    const { maxX, maxY } = this.bounds(id);
+    let { x, y } = point;
+    const right = maxX - x <= SNAP_DISTANCE;
+    const bottom = maxY - y <= SNAP_DISTANCE;
+    if (right && bottom) {
+      this.reset(id);
+      return;
+    }
+    if (x <= SNAP_DISTANCE) x = Math.min(MARGIN, maxX);
+    else if (right) x = Math.max(0, maxX - MARGIN);
+    if (y <= SNAP_DISTANCE) y = Math.min(MARGIN, maxY);
+    else if (bottom) y = Math.max(0, maxY - MARGIN);
+    this.positions.update((current) => ({ ...current, [id]: { x, y } }));
   }
 
   /** Returns a dragged dock to its automatic side-by-side slot. */
@@ -136,12 +215,19 @@ export class DockLayoutService {
     this.save();
   }
 
-  /** Keeps the whole panel inside the viewport (panel height follows the dock SCSS). */
-  private clamp(id: DockId, point: DockPoint): DockPoint {
+  /** Largest top-left point that keeps the whole panel inside the viewport. */
+  private bounds(id: DockId) {
     const { width, height } = this.viewport();
     const panelHeight = Math.min(PANEL_MAX_HEIGHT, height - PANEL_HEIGHT_INSET);
-    const maxX = Math.max(0, width - DOCK_WIDTH[id]);
-    const maxY = Math.max(0, height - panelHeight);
+    return {
+      maxX: Math.max(0, width - DOCK_WIDTH[id]),
+      maxY: Math.max(0, height - panelHeight),
+    };
+  }
+
+  /** Keeps the whole panel inside the viewport (panel height follows the dock SCSS). */
+  private clamp(id: DockId, point: DockPoint): DockPoint {
+    const { maxX, maxY } = this.bounds(id);
     return {
       x: Math.round(Math.min(Math.max(point.x, 0), maxX)),
       y: Math.round(Math.min(Math.max(point.y, 0), maxY)),
