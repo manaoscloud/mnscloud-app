@@ -17264,6 +17264,11 @@
   "network.model.discoveryAliasesHelp": "Um identificador por linha (até 20 linhas e 1000 caracteres).",
   "network.model.eol": "EOL",
   "dockLayout": {
+    "restore": "Abrir {{name}}",
+    "answer": "Atender",
+    "mute": "Silenciar microfone",
+    "unmute": "Ativar microfone",
+    "hangup": "Desligar",
     "dragHint": "Arraste pelo cabeçalho para mover. Clique duplo volta à posição automática."
   },
   "conversationsDock": {

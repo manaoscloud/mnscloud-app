@@ -100,4 +100,13 @@ describe('DockLayoutService', () => {
     expect(service.placement('phone').right).toBe(16);
     expect(service.placement('conversations').right).toBe(16);
   });
+
+  it('puts the minimized pills beside the open panels, or in the corner', () => {
+    create();
+    expect(service.pillsRight()).toBe(16);
+    service.setVisible('phone', true);
+    expect(service.pillsRight()).toBe(16 + DOCK_WIDTH.phone + 16);
+    service.setVisible('conversations', true);
+    expect(service.pillsRight()).toBe(16 + DOCK_WIDTH.phone + 16 + DOCK_WIDTH.conversations + 16);
+  });
 });
