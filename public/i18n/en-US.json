@@ -16443,7 +16443,7 @@
   "isp.legalRecords.queryTab": "Judicial Query",
   "isp.legalRecords.auditTab": "Audit Trail",
   "isp.legalRecords.formTitle": "Court Order Parameters",
-  "isp.legalRecords.legalNotice": "Attention: all connection log queries are permanently logged and cryptographically signed.",
+  "isp.legalRecords.legalNotice": "Attention: every connection record query is stored permanently and traceably, with an integrity hash of the result.",
   "isp.legalRecords.publicIp": "Requested Public IP",
   "isp.legalRecords.port": "Connection Port",
   "isp.legalRecords.timestamp": "Event Timestamp",
@@ -18045,5 +18045,14 @@
   "conversations.call.outgoing": "Outgoing call",
   "conversations.call.answered": "Answered by {{agent}} · {{duration}}",
   "conversations.call.missed": "Missed",
-  "conversations.call.unanswered": "No answer"
+  "conversations.call.unanswered": "No answer",
+  "isp.legalRecords.ambiguousTitle": "Ambiguous Result",
+  "isp.legalRecords.ambiguousMessage": "{{ count }} subscribers match the given IP, port and time. No subscriber is named; check the session records before answering.",
+  "isp.legalRecords.evidence": "Evidence",
+  "isp.legalRecords.evidenceSession": "authentication session holding the IP at the given time",
+  "isp.legalRecords.evidenceStatic": "current fixed IP of the subscription (no session recorded at that time)",
+  "isp.legalRecords.evidenceSessionLine": "Session {{ id }}: start {{ start }}, end {{ stop }}",
+  "isp.legalRecords.open": "open",
+  "isp.legalRecords.subscriptionDeleted": "The subscription was deleted after the event.",
+  "isp.legalRecords.cgnatBasisCurrent": "The CGNAT mapping uses the current CGNAT profile settings."
 }
