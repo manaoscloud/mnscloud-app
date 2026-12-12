@@ -18025,5 +18025,10 @@
   "network.mgmtVpn.error.reconcileInvalid": "La configuración de sincronización de la VPN de gestión no es válida.",
   "No authorized website: accepts any website": "Sin sitio autorizado: acepta cualquier sitio",
   "Edit the connection and add your website address.": "Edite la conexión y agregue la dirección de su sitio.",
-  "This connection accepts conversations from any website. Enter your website address and save to restrict it.": "Esta conexión acepta conversaciones de cualquier sitio. Indique la dirección de su sitio y guarde para restringirla."
+  "This connection accepts conversations from any website. Enter your website address and save to restrict it.": "Esta conexión acepta conversaciones de cualquier sitio. Indique la dirección de su sitio y guarde para restringirla.",
+  "conversations.call.incoming": "Llamada recibida",
+  "conversations.call.outgoing": "Llamada realizada",
+  "conversations.call.answered": "Atendida por {{agent}} · {{duration}}",
+  "conversations.call.missed": "No atendida",
+  "conversations.call.unanswered": "Sin respuesta"
 }

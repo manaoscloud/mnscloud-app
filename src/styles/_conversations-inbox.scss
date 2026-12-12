@@ -504,6 +504,20 @@
     background: var(--mns-note-container);
     color: var(--mns-on-note-container);
   }
+
+  // App phone call on the timeline (dock-ux-u7b-call-timeline).
+  &.is-call {
+    align-self: center;
+    border: 1px solid var(--mat-sys-outline-variant, rgba(128, 128, 128, 0.4));
+    border-radius: 12px;
+    background: var(--mat-sys-surface-container);
+    color: var(--mat-sys-on-surface);
+    text-align: center;
+
+    &.is-missed .inbox-msg-author mat-icon {
+      color: var(--mat-sys-error);
+    }
+  }
 }
 
 .inbox-msg-author {
