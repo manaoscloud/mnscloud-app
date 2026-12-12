@@ -99,7 +99,10 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
       hqIbgeCode: String(values['hqIbgeCode'] ?? '').trim() || null,
       brandName: String(values['brandName'] ?? '').trim() || null,
       brandLogoUrl: String(values['brandLogoUrl'] ?? '').trim() || null,
-      brandPrimaryColor: String(values['brandPrimaryColor'] ?? '').trim().toUpperCase() || null,
+      brandPrimaryColor:
+        String(values['brandPrimaryColor'] ?? '')
+          .trim()
+          .toUpperCase() || null,
     };
     if (editing) payload['revision'] = String(values['revision'] ?? '');
     else payload['workspaceUUID'] = values['workspaceUUID'];

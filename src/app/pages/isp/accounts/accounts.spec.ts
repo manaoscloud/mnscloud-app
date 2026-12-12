@@ -52,12 +52,15 @@ describe('ISP account brand fields', () => {
       ]),
     );
     expect(
-      ISP_ACCOUNTS_CONFIG.payload!({
-        name: 'Provider',
-        brandName: '  Acme ISP  ',
-        brandLogoUrl: ' https://example.test/logo.svg ',
-        brandPrimaryColor: '#a1b2c3',
-      }, false),
+      ISP_ACCOUNTS_CONFIG.payload!(
+        {
+          name: 'Provider',
+          brandName: '  Acme ISP  ',
+          brandLogoUrl: ' https://example.test/logo.svg ',
+          brandPrimaryColor: '#a1b2c3',
+        },
+        false,
+      ),
     ).toMatchObject({
       brandName: 'Acme ISP',
       brandLogoUrl: 'https://example.test/logo.svg',
