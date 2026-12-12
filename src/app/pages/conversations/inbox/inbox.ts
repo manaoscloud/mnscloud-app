@@ -25,6 +25,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { ApiService } from '../../../services/api.service';
+import { PhoneDockService } from '../../../shared/phone-dock/phone-dock.service';
 import { AuthService } from '../../../services/auth.service';
 import { TenantService } from '../../../services/tenant.service';
 import { PhoneDialer } from '../../../shared/phone-dock/phone-dialer';
@@ -94,6 +95,8 @@ export interface PresenceItem {
   CvpLastHeartbeatAt?: string | null;
   OpenAssigned?: number;
   Eligible?: number | boolean;
+  /** UTC: in a phone call (or its wrap-up) until; no automatic offers meanwhile. */
+  CvpOnCallUntil?: string | null;
 }
 
 export interface PresenceTeamMember {
@@ -104,6 +107,7 @@ export interface PresenceTeamMember {
   CvpCapacity?: number;
   OpenAssigned?: number;
   Eligible?: number | boolean;
+  CvpOnCallUntil?: string | null;
 }
 
 /** Remaining time of an offer as m:ss (0:00 once expired); null when there is no offer. */
@@ -435,6 +439,7 @@ export class ConversationsInboxPage {
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly phoneDock = inject(PhoneDockService);
   private readonly datePipe = new DatePipe('en-US');
 
   readonly timelineContainer = viewChild<ElementRef<HTMLDivElement>>('timelineContainer');
@@ -611,6 +616,11 @@ export class ConversationsInboxPage {
   readonly team = signal<PresenceTeamMember[]>([]);
   readonly now = signal(Date.now());
   readonly presenceStatus = computed<PresenceStatus>(() => this.presence()?.CvpStatus ?? 'offline');
+  /** Phone call note beside the own status: live call from the dock, else the server wrap-up. */
+  readonly callNote = computed<string | null>(() => {
+    if (this.phoneDock.currentCall()?.answered) return 'conversations.presence.onCall';
+    return this.onCall(this.presence()?.CvpOnCallUntil) ? 'conversations.presence.wrapUp' : null;
+  });
 
   constructor() {
     queueMicrotask(() => {
@@ -701,6 +711,11 @@ export class ConversationsInboxPage {
     } catch {
       this.snackBar.open(this.t('conversations.presenceFailed'), 'OK', { duration: 3000 });
     }
+  }
+
+  /** True while a CvpOnCallUntil is still in the future. */
+  onCall(until: string | null | undefined): boolean {
+    return Boolean(until) && Date.parse(until as string) > this.now();
   }
 
   presenceLabel(status?: string | null): string {

@@ -23,6 +23,86 @@ export const MGMT_VPN_HUB_STATUS_OPTIONS = prefixedOptions('network.mgmtVpn.stat
   'disabled',
 ]);
 
+export const MGMT_VPN_RECONCILE_MODE_OPTIONS = prefixedOptions('network.mgmtVpn.reconcileMode', [
+  'off',
+  'report',
+  'apply',
+]);
+
+const MGMT_VPN_RECONCILE_RESULTS = prefixedOptions('network.mgmtVpn.reconcileResult', [
+  'in_sync',
+  'drift',
+  'applied',
+  'failed',
+  'unreachable',
+  'blocked',
+]);
+
+function jsonValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'string') {
+    try {
+      return JSON.stringify(JSON.parse(value), null, 2);
+    } catch {
+      return value;
+    }
+  }
+  return JSON.stringify(value, null, 2) ?? '—';
+}
+
+function reconcileHistoryConfig(parentUUID: string) {
+  return defineCrud({
+    endpoint: `system/network/mgmt-vpn/hubs/${parentUUID}/reconcile`,
+    uuidField: 'NvrUUID',
+    pageTitle: 'network.mgmtVpn.syncTab',
+    pageDescription: 'network.mgmtVpn.syncDescription',
+    dialogDescription: 'network.mgmtVpn.syncDescription',
+    createTitle: 'network.mgmtVpn.syncTab',
+    editTitle: 'network.mgmtVpn.syncTab',
+    searchPlaceholder: 'Search',
+    emptyLabel: 'network.mgmtVpn.syncEmpty',
+    deleteTitle: 'Delete',
+    deleteMessage: 'Delete',
+    deleteSelectedTitle: 'Delete',
+    deleteSelectedMessage: 'Delete',
+    savedMessage: 'network.mgmtVpn.saved',
+    deletedMessage: 'network.mgmtVpn.deleted',
+    deleteFailedMessage: 'network.mgmtVpn.deleted',
+    readOnly: true,
+    serverSidePagination: false,
+    pagination: false,
+    initialValues: {},
+    fields: [],
+    columns: [
+      {
+        id: 'result',
+        label: 'network.mgmtVpn.syncResult',
+        field: 'NvrResult',
+        kind: 'status',
+        options: MGMT_VPN_RECONCILE_RESULTS,
+        value: (row, t) => {
+          const result = String(row['NvrResult'] ?? '');
+          return result ? t(`network.mgmtVpn.reconcileResult.${result}`) : '—';
+        },
+      },
+      { id: 'observedAt', label: 'network.mgmtVpn.syncDate', field: 'NvrObservedAt' },
+      {
+        id: 'plan',
+        label: 'network.mgmtVpn.syncPlan',
+        field: 'NvrPlan',
+        value: (row) => jsonValue(row['NvrPlan']),
+      },
+      {
+        id: 'unregistered',
+        label: 'network.mgmtVpn.syncUnregistered',
+        field: 'NvrUnregistered',
+        value: (row) => jsonValue(row['NvrUnregistered']),
+      },
+      { id: 'error', label: 'network.mgmtVpn.syncError', field: 'NvrError' },
+    ],
+  });
+}
+
 /** Gateway key state shown in the list: the key the gateway reported, or still waiting for it. */
 export function gatewayKeyState(row: ConfigurableCrudRecord): 'reported' | 'pending' | 'none' {
   if (!asText(row['AccessGatewayAgwUUID'])) return 'none';
@@ -48,6 +128,10 @@ export function mgmtVpnHubPayload(
       : null,
     excludedNets: values['excludedNets'] ?? [],
     gatewayUuid: textOrNull(values['gatewayUuid']),
+    deviceUuid: textOrNull(values['deviceUuid']),
+    apiAddress: textOrNull(values['apiAddress']),
+    apiTlsSha256: textOrNull(values['apiTlsSha256']),
+    reconcileMode: values['reconcileMode'] || 'off',
     status: values['status'] === 'disabled' ? 'disabled' : 'active',
     notes: textOrNull(values['notes']),
   };
@@ -86,6 +170,10 @@ export const mgmtVpnHubConfig = defineCrud({
     deviceTcpPorts: [22, 443, 830, 8291],
     excludedNets: [],
     gatewayUuid: '',
+    deviceUuid: '',
+    apiAddress: '',
+    apiTlsSha256: '',
+    reconcileMode: 'off',
     notes: '',
     revision: '',
   },
@@ -176,6 +264,50 @@ export const mgmtVpnHubConfig = defineCrud({
       quickCreateExemptReason:
         'Access gateways are installed from Network > Gateways; create it there.',
     },
+    {
+      key: 'deviceUuid',
+      source: 'NetworkDeviceNwdUUID',
+      label: 'network.mgmtVpn.concentratorDevice',
+      type: 'search-select',
+      tab: 'network',
+      span: 1,
+      remoteLookup: {
+        endpoint: 'system/network/devices?status=1',
+        uuidField: 'NwdUUID',
+        labelField: 'NwdName',
+        selectedLabelField: 'NetworkDeviceName',
+      },
+      quickCreate: false,
+      quickCreateExemptReason: 'Register platform equipment in Network > Devices first.',
+    },
+    {
+      key: 'apiAddress',
+      source: 'NvhApiAddress',
+      label: 'network.mgmtVpn.apiAddress',
+      tab: 'network',
+      span: 1,
+      placeholder: 'network.mgmtVpn.apiAddressPlaceholder',
+      help: 'network.mgmtVpn.apiAddressHelp',
+    },
+    {
+      key: 'apiTlsSha256',
+      source: 'NvhApiTlsSha256',
+      label: 'network.mgmtVpn.apiTlsSha256',
+      tab: 'network',
+      span: 1,
+      placeholder: 'network.mgmtVpn.apiTlsSha256Placeholder',
+      help: 'network.mgmtVpn.apiTlsSha256Help',
+    },
+    {
+      key: 'reconcileMode',
+      source: 'NvhReconcileMode',
+      label: 'network.mgmtVpn.reconcileMode',
+      type: 'select',
+      options: MGMT_VPN_RECONCILE_MODE_OPTIONS,
+      tab: 'network',
+      span: 1,
+      help: 'network.mgmtVpn.reconcileModeHelp',
+    },
     { key: 'revision', source: 'NvhRevision', label: 'Revision', hidden: true },
     {
       key: 'notes',
@@ -185,6 +317,21 @@ export const mgmtVpnHubConfig = defineCrud({
       tab: 'notes',
       span: 4,
       rows: 4,
+    },
+  ],
+  tabLabels: { network: 'network.mgmtVpn.concentratorTab' },
+  relatedCollections: [
+    {
+      key: 'reconcileHistory',
+      label: 'network.mgmtVpn.syncTab',
+      emptyLabel: 'network.mgmtVpn.syncEmpty',
+      endpoint: (parentUUID) => `system/network/mgmt-vpn/hubs/${parentUUID}/reconcile`,
+      deleteEndpoint: () => '',
+      uuidField: 'NvrUUID',
+      initialValues: {},
+      fields: [],
+      columns: [],
+      config: (parentUUID) => reconcileHistoryConfig(parentUUID),
     },
   ],
   columns: [
