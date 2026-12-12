@@ -4,6 +4,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApiService } from '../../services/api.service';
 import { AppUpdateService } from '../../services/app-update.service';
 import { PhoneDialer } from './phone-dialer';
+import type { OpenInAppKind } from '../conversations-dock/conversations-bridge';
 import { SnackbarService } from '../../services/snackbar.service';
 import {
   dialableNumber,
@@ -28,6 +29,22 @@ export interface DockCall {
   answered: boolean;
   recorded: boolean;
   matches: string[];
+  /** Record of who is calling (customer first, then CRM contact, then lead), for screen pop. */
+  record?: { kind: OpenInAppKind; uuid: string } | null;
+}
+
+/** First linked record of a recorded call: customer, CRM contact, then CRM lead. */
+export function callRecord(item: Record<string, unknown>): DockCall['record'] {
+  const links: Array<[OpenInAppKind, string]> = [
+    ['customer', 'RegCustomerRcuUUID'],
+    ['crm-contact', 'CrmContactCcoUUID'],
+    ['crm-lead', 'CrmLeadCleUUID'],
+  ];
+  for (const [kind, field] of links) {
+    const uuid = item[field];
+    if (typeof uuid === 'string' && uuid.length > 0) return { kind, uuid };
+  }
+  return null;
 }
 
 type DockChannelMessage =
@@ -330,8 +347,9 @@ export class PhoneDockService {
       const matches = [item['CustomerName'], item['CrmContactName'], item['CrmLeadName']].filter(
         (value): value is string => typeof value === 'string' && value.length > 0,
       );
+      const record = callRecord(item);
       this.currentCall.update((current) =>
-        current?.uuid === call.uuid ? { ...current, recorded: true, matches } : current,
+        current?.uuid === call.uuid ? { ...current, recorded: true, matches, record } : current,
       );
     } catch {
       // Not entitled or offline: the phone keeps working without the CRM record.

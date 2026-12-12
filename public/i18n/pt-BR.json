@@ -9026,6 +9026,8 @@
   "Wrong number": "Número errado",
   "Call": "Ligar",
   "phoneDock.unknownCaller": "Contato não identificado",
+  "phoneDock.openConversation": "Abrir conversa",
+  "phoneDock.openRecord": "Abrir cadastro",
   "nav.voip.phone.calls": "Chamadas",
   "Upload logo": "Enviar logo",
   "Upload favicon": "Enviar favicon",

@@ -24,6 +24,15 @@ const HIGHLIGHT_MS = 4_000;
 /** Renewal of the in-call presence signal; the server expires it after 120 s without one. */
 const ON_CALL_RENEW_MS = 60_000;
 
+/**
+ * Digits a contact phone must end with to match a caller (last 10, or all when shorter); null
+ * below 8 digits (extensions and short codes never pop a conversation).
+ */
+export function callerKey(remote: string): string | null {
+  const digits = remote.replace(/\D/g, '');
+  return digits.length >= 8 ? digits.slice(-Math.min(digits.length, 10)) : null;
+}
+
 export type ConversationsDockState = 'closed' | 'open' | 'minimized';
 
 type DockChannelMessage = { type: 'takeover' } | { type: 'released' };
@@ -62,6 +71,8 @@ export class ConversationsDockService {
   readonly unread = signal<UnreadSummary | null>(null);
   /** Brief highlight of the topbar button after a new assignment. */
   readonly highlighted = signal(false);
+  /** Open conversation of the current caller (screen pop, dock-ux-u7a). */
+  readonly callConversation = signal<string | null>(null);
 
   readonly visible = computed(() => this.state() === 'open');
   /** Topbar badge: assigned unread plus unassigned open. */
@@ -102,11 +113,49 @@ export class ConversationsDockService {
     this.channel?.addEventListener('message', (event) =>
       this.onChannelMessage(event.data as DockChannelMessage),
     );
+    // Screen pop: find the open conversation of whoever is calling (dock-ux-u7a).
+    effect(() => {
+      const call = this.phoneDock.currentCall();
+      const key = this.available() && call ? `${call.uuid}|${call.remote}` : null;
+      untracked(() => this.lookupCaller(key, call?.uuid ?? null, call?.remote ?? ''));
+    });
     // An established phone call keeps the agent out of the automatic distribution (dock-ux-u6a).
     effect(() => {
       const inCall = this.available() && Boolean(this.phoneDock.currentCall()?.answered);
       untracked(() => this.reportCall(inCall));
     });
+  }
+
+  /** Opens the conversation found for the current caller in the dock. */
+  async openCallConversation() {
+    const uuid = this.callConversation();
+    if (uuid) await this.openConversation(uuid);
+  }
+
+  private callerLookupKey: string | null = null;
+
+  private async lookupCaller(key: string | null, callUuid: string | null, remote: string) {
+    if (key === this.callerLookupKey) return;
+    this.callerLookupKey = key;
+    this.callConversation.set(null);
+    const digits = key ? callerKey(remote) : null;
+    if (!digits) return;
+    try {
+      // The list applies the caller's conversation visibility and leaves resolved ones out.
+      const response = await this.api.get<{ data?: { items?: Array<Record<string, unknown>> } }>(
+        `conversations?${new URLSearchParams({ search: digits.slice(-8), limit: '10' })}`,
+        { silent: true },
+      );
+      const match = (response?.data?.items ?? []).find((item) =>
+        String(item['ContactPhone'] ?? '')
+          .replace(/\D/g, '')
+          .endsWith(digits),
+      );
+      if (this.phoneDock.currentCall()?.uuid !== callUuid) return;
+      this.callConversation.set(typeof match?.['CnvUUID'] === 'string' ? match['CnvUUID'] : null);
+    } catch {
+      // Without Conversas or offline: the call goes on without the shortcut.
+    }
   }
 
   /** Sends the in-call signal (renewed while the call lasts) and its end (server wrap-up). */

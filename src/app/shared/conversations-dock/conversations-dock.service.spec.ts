@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { ApiService } from '../../services/api.service';
 import { SnackbarService } from '../../services/snackbar.service';
 import { PhoneDockService } from '../phone-dock/phone-dock.service';
-import { ConversationsDockService } from './conversations-dock.service';
+import { callerKey, ConversationsDockService } from './conversations-dock.service';
 
 /**
  * Polls a condition until it holds (or fails after ~1 s). Jasmine `expect` records a failure
@@ -27,7 +27,7 @@ describe('ConversationsDockService', () => {
   const dial = jasmine.createSpy();
   const post = jasmine.createSpy();
   const phoneAvailable = signal(true);
-  const currentCall = signal<{ answered: boolean } | null>(null);
+  const currentCall = signal<{ answered: boolean; uuid?: string; remote?: string } | null>(null);
   let service: ConversationsDockService;
 
   const frame = (): Window =>
@@ -79,6 +79,62 @@ describe('ConversationsDockService', () => {
     // The service holds a real Web Lock while it owns the client; free it for the next spec.
     service.signOut();
     service.setAvailable(false);
+  });
+
+  it('keeps the last 10 digits of a caller, nothing for short numbers', () => {
+    expect(callerKey('+55 (92) 99999-0001')).toBe('2999990001');
+    expect(callerKey('92999990001')).toBe('2999990001');
+    expect(callerKey('33330001')).toBe('33330001');
+    expect(callerKey('2001')).toBeNull();
+    expect(callerKey('')).toBeNull();
+  });
+
+  it('pops the open conversation of the caller and clears it when the call ends', async () => {
+    get.and.callFake((path: string) =>
+      Promise.resolve(
+        path.startsWith('conversations?')
+          ? {
+              data: {
+                items: [
+                  { CnvUUID: 'other', ContactPhone: '+5511999990001' },
+                  { CnvUUID: 'mine', ContactPhone: '+5592999990001' },
+                ],
+              },
+            }
+          : { data: { assignedUnread: 0, unassignedOpen: 0, assignedOpen: 0 } },
+      ),
+    );
+    service.setAvailable(true);
+    currentCall.set({ answered: false, uuid: 'call-1', remote: '092 99999-0001' });
+    TestBed.tick();
+    await waitFor(() => service.callConversation() === 'mine');
+    expect(get).toHaveBeenCalledWith('conversations?search=99990001&limit=10', { silent: true });
+    const open = spyOn(service, 'openConversation').and.resolveTo();
+    await service.openCallConversation();
+    expect(open).toHaveBeenCalledWith('mine');
+    currentCall.set(null);
+    TestBed.tick();
+    expect(service.callConversation()).toBeNull();
+  });
+
+  it('does not pop without Conversas, for short numbers or without a match', async () => {
+    currentCall.set({ answered: false, uuid: 'call-2', remote: '+5592999990001' });
+    TestBed.tick();
+    expect(get).not.toHaveBeenCalledWith(
+      jasmine.stringMatching(/^conversations\?/),
+      jasmine.anything(),
+    );
+    service.setAvailable(true);
+    currentCall.set({ answered: false, uuid: 'call-3', remote: '2001' });
+    TestBed.tick();
+    expect(get).not.toHaveBeenCalledWith(
+      jasmine.stringMatching(/^conversations\?/),
+      jasmine.anything(),
+    );
+    currentCall.set({ answered: false, uuid: 'call-4', remote: '+5592999990009' });
+    TestBed.tick();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(service.callConversation()).toBeNull();
   });
 
   it('reports an established call to the presence and its end, only with Conversas', async () => {

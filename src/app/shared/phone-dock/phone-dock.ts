@@ -3,8 +3,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { openInAppTarget } from '../conversations-dock/conversations-bridge';
+import { ConversationsDockService } from '../conversations-dock/conversations-dock.service';
 import { DockDragDirective } from '../dock-layout/dock-drag.directive';
 import { DockHost } from '../dock-layout/dock-host';
 
@@ -30,6 +33,8 @@ import { PhoneDockService } from './phone-dock.service';
 })
 export class PhoneDock extends DockHost {
   readonly dock = inject(PhoneDockService);
+  readonly conversations = inject(ConversationsDockService);
+  private readonly router = inject(Router);
   readonly dockId = 'phone' as const;
   private readonly frame = viewChild<ElementRef<HTMLIFrameElement>>('frame');
 
@@ -45,6 +50,14 @@ export class PhoneDock extends DockHost {
     if (state.registration === 'registering') return 'phoneDock.status.registering';
     return state.signedIn ? 'phoneDock.status.offline' : 'phoneDock.status.signedOut';
   });
+
+  /** Screen pop: opens the caller's record (customer, CRM contact or lead) in the App. */
+  openCallRecord() {
+    const record = this.dock.currentCall()?.record;
+    if (!record) return;
+    const target = openInAppTarget(record.kind, record.uuid);
+    void this.router.navigate(target.commands, { queryParams: target.queryParams });
+  }
 
   onFrameLoad() {
     this.dock.attachFrame(this.frame()?.nativeElement.contentWindow ?? null);
