@@ -1,4 +1,4 @@
-import { ISP_ACCOUNTS_CONFIG } from './accounts';
+import { ISP_ACCOUNTS_CONFIG, ispAccountBrandValidationError } from './accounts';
 
 describe('ISP account contract status', () => {
   const column = ISP_ACCOUNTS_CONFIG.columns.find((item) => item.id === 'contractStatus')!;
@@ -40,4 +40,51 @@ describe('ISP account contract status', () => {
       expect(Object.prototype.hasOwnProperty.call(payload, 'contractStatus')).toBe(false);
     }
   });
+});
+
+describe('ISP account brand fields', () => {
+  it('maps persisted brand fields and normalizes the write payload', () => {
+    const sources = Object.fromEntries(
+      ISP_ACCOUNTS_CONFIG.fields.map((field) => [field.key, field.source]),
+    );
+    expect(sources['brandName']).toBe('IanBrandName');
+    expect(sources['brandLogoUrl']).toBe('IanBrandLogoUrl');
+    expect(sources['brandPrimaryColor']).toBe('IanBrandPrimaryColor');
+    const payload = ISP_ACCOUNTS_CONFIG.payload!(
+      {
+        name: 'Provider',
+        brandName: '  Acme ISP  ',
+        brandLogoUrl: ' https://example.test/logo.svg ',
+        brandPrimaryColor: '#a1b2c3',
+      },
+      false,
+    ) as Record<string, unknown>;
+    expect(payload['brandName']).toBe('Acme ISP');
+    expect(payload['brandLogoUrl']).toBe('https://example.test/logo.svg');
+    expect(payload['brandPrimaryColor']).toBe('#A1B2C3');
+  });
+
+  it('accepts empty optional brand values and valid values', () => {
+    expect(ispAccountBrandValidationError({})).toBeNull();
+    expect(
+      ispAccountBrandValidationError({
+        brandName: 'Acme ISP',
+        brandLogoUrl: 'https://example.test/logo.svg',
+        brandPrimaryColor: '#a1b2c3',
+      }),
+    ).toBeNull();
+  });
+
+  const invalid: ReadonlyArray<readonly [string, string]> = [
+    ['brandName', 'x'.repeat(121)],
+    ['brandLogoUrl', 'http://example.test/logo.svg'],
+    ['brandLogoUrl', 'https://example.test/logo.svg\nforged'],
+    ['brandPrimaryColor', '#12345'],
+    ['brandPrimaryColor', 'red'],
+  ];
+  for (const [field, value] of invalid) {
+    it(`rejects invalid ${field} value ${JSON.stringify(value).slice(0, 20)}`, () => {
+      expect(ispAccountBrandValidationError({ [field]: value })?.field).toBe(field as never);
+    });
+  }
 });

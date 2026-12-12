@@ -16,6 +16,28 @@ import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { ApiService } from '../../../services/api.service';
 import { ispAccountIdentityAction } from './identity-action';
 
+const ISP_BRAND_LOGO_URL = /^https:\/\/\S+$/i;
+const ISP_BRAND_PRIMARY_COLOR = /^#[0-9a-f]{6}$/i;
+
+export type IspAccountBrandField = 'brandName' | 'brandLogoUrl' | 'brandPrimaryColor';
+
+export function ispAccountBrandValidationError(
+  values: ConfigurableCrudRecord,
+): { field: IspAccountBrandField; message: string } | null {
+  const text = (key: IspAccountBrandField) => String(values[key] ?? '').trim();
+  const name = text('brandName');
+  if (name.length > 120) return { field: 'brandName', message: 'ispAccount.brandNameTooLong' };
+  const logoUrl = text('brandLogoUrl');
+  if (logoUrl && (!ISP_BRAND_LOGO_URL.test(logoUrl) || logoUrl.length > 500)) {
+    return { field: 'brandLogoUrl', message: 'ispAccount.invalidBrandLogoUrl' };
+  }
+  const primaryColor = text('brandPrimaryColor');
+  if (primaryColor && !ISP_BRAND_PRIMARY_COLOR.test(primaryColor)) {
+    return { field: 'brandPrimaryColor', message: 'ispAccount.invalidBrandPrimaryColor' };
+  }
+  return null;
+}
+
 const ISP_FINANCIAL_PAGES = [
   [
     'financial/receivables',
@@ -59,7 +81,15 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
   pageDescription: 'ispAccount.description',
   bulkDelete: 'per-row',
   canDeleteRow: (row) => row['IanKind'] === 'customer',
-  initialValues: { workspaceUUID: null, name: '', notes: '', status: 1 },
+  initialValues: {
+    workspaceUUID: null,
+    name: '',
+    notes: '',
+    status: 1,
+    brandName: '',
+    brandLogoUrl: '',
+    brandPrimaryColor: '',
+  },
   payload: (values, editing) => {
     const payload: Record<string, unknown> = {
       name: values['name'],
@@ -67,6 +97,12 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
       status: Number(values['status'] ?? 1) === 0 ? 0 : 1,
       anatelGrant: String(values['anatelGrant'] ?? '').trim() || null,
       hqIbgeCode: String(values['hqIbgeCode'] ?? '').trim() || null,
+      brandName: String(values['brandName'] ?? '').trim() || null,
+      brandLogoUrl: String(values['brandLogoUrl'] ?? '').trim() || null,
+      brandPrimaryColor:
+        String(values['brandPrimaryColor'] ?? '')
+          .trim()
+          .toUpperCase() || null,
     };
     if (editing) payload['revision'] = String(values['revision'] ?? '');
     else payload['workspaceUUID'] = values['workspaceUUID'];
@@ -111,6 +147,25 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
       source: 'IanHqIbgeCode',
       label: 'ispAccount.hqIbgeCode',
       help: 'ispAccount.hqIbgeCodeHelp',
+    },
+    {
+      key: 'brandName',
+      source: 'IanBrandName',
+      label: 'ispAccount.brandName',
+      help: 'ispAccount.brandNameHelp',
+      breakBefore: true,
+    },
+    {
+      key: 'brandLogoUrl',
+      source: 'IanBrandLogoUrl',
+      label: 'ispAccount.brandLogoUrl',
+      help: 'ispAccount.brandLogoUrlHelp',
+    },
+    {
+      key: 'brandPrimaryColor',
+      source: 'IanBrandPrimaryColor',
+      label: 'ispAccount.brandPrimaryColor',
+      help: 'ispAccount.brandPrimaryColorHelp',
     },
     { ...accountFields.find((field) => field.key === 'revision')!, label: 'documents.revision' },
   ],
@@ -255,5 +310,11 @@ export class IspAccountsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
         ...actions,
       ],
     });
+  }
+
+  protected override validatePayload(payload: ConfigurableCrudRecord): boolean {
+    if (!super.validatePayload(payload)) return false;
+    const error = ispAccountBrandValidationError(payload);
+    return error ? this.rejectField(error.field, error.message) : true;
   }
 }
