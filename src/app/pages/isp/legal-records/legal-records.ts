@@ -20,8 +20,23 @@ import {
   defineGlobalTable,
 } from '../../../shared/crud/configurable-crud/global-table';
 
+export interface LegalRecordSession {
+  sessionId: string | null;
+  startedAt: string | null;
+  stoppedAt: string | null;
+}
+
+export interface LegalRecordEvidence {
+  kind: 'session' | 'current_static_assignment';
+  sessions: LegalRecordSession[];
+}
+
 export interface LegalRecordQueryResult {
   found: boolean;
+  ambiguous?: boolean;
+  candidateCount?: number;
+  cgnatBasis?: 'current_profiles' | null;
+  evidence?: LegalRecordEvidence | null;
   resolvedIpType: 'cgnat' | 'public_direct';
   targetPublicIp: string;
   targetPort: number;
@@ -48,6 +63,7 @@ export interface LegalRecordQueryResult {
     planName: string;
     framedIp: string | null;
     accessUsername: string | null;
+    subscriptionDeleted?: boolean;
   } | null;
   audit: {
     uuid: string;
@@ -55,7 +71,22 @@ export interface LegalRecordQueryResult {
     courtDocumentNumber: string;
     reason: string;
     exportHash: string;
+    exportHashAlgorithm?: string;
   };
+}
+
+/** Title key of a query result: identified, ambiguous or not found. */
+export function legalRecordTitleKey(res: LegalRecordQueryResult): string {
+  if (res.found) return 'isp.legalRecords.foundTitle';
+  return res.ambiguous ? 'isp.legalRecords.ambiguousTitle' : 'isp.legalRecords.notFoundTitle';
+}
+
+/** Evidence label key, or null when the API returned no evidence. */
+export function legalRecordEvidenceKey(res: LegalRecordQueryResult): string | null {
+  const kind = res.evidence?.kind;
+  if (kind === 'session') return 'isp.legalRecords.evidenceSession';
+  if (kind === 'current_static_assignment') return 'isp.legalRecords.evidenceStatic';
+  return null;
 }
 
 export interface LegalRecordAuditItem {
@@ -210,14 +241,7 @@ export interface LegalRecordAuditItem {
                     <mat-icon [style.color]="res.found ? 'green' : 'crimson'">
                       {{ res.found ? 'check_circle' : 'warning' }}
                     </mat-icon>
-                    <h3 style="margin: 0;">
-                      {{
-                        (res.found
-                          ? 'isp.legalRecords.foundTitle'
-                          : 'isp.legalRecords.notFoundTitle'
-                        ) | transloco
-                      }}
-                    </h3>
+                    <h3 style="margin: 0;">{{ titleKey(res) | transloco }}</h3>
                   </div>
                   <span style="font-size: 0.85rem; color: var(--mat-sys-outline, #777);">
                     Tipo IP: <strong>{{ res.resolvedIpType }}</strong>
@@ -290,10 +314,50 @@ export interface LegalRecordAuditItem {
                       </div>
                     }
                   </div>
+                } @else if (res.ambiguous) {
+                  <p
+                    class="legal-ambiguous"
+                    style="color: var(--mat-sys-error, #ba1a1a); margin: 0 0 1rem 0;"
+                  >
+                    {{
+                      'isp.legalRecords.ambiguousMessage'
+                        | transloco: { count: res.candidateCount ?? 0 }
+                    }}
+                  </p>
                 } @else {
                   <p style="color: var(--mat-sys-error, #ba1a1a); margin: 0 0 1rem 0;">
                     {{ 'isp.legalRecords.noSubscriberMatch' | transloco }}
                   </p>
+                }
+                @if (evidenceKey(res); as evKey) {
+                  <div class="legal-evidence" style="margin: 0 0 1rem 0; font-size: 0.85rem;">
+                    <strong>{{ 'isp.legalRecords.evidence' | transloco }}:</strong>
+                    {{ evKey | transloco }}
+                    @for (session of res.evidence?.sessions ?? []; track $index) {
+                      @if (session.sessionId) {
+                        <div style="color: var(--mat-sys-on-surface-variant, #555);">
+                          {{
+                            'isp.legalRecords.evidenceSessionLine'
+                              | transloco
+                                : {
+                                    id: session.sessionId,
+                                    start: session.startedAt ?? '-',
+                                    stop:
+                                      session.stoppedAt ?? ('isp.legalRecords.open' | transloco),
+                                  }
+                          }}
+                        </div>
+                      }
+                    }
+                    @if (res.subscriber?.subscriptionDeleted) {
+                      <div>{{ 'isp.legalRecords.subscriptionDeleted' | transloco }}</div>
+                    }
+                    @if (res.cgnatBasis === 'current_profiles') {
+                      <div style="color: var(--mat-sys-on-surface-variant, #555);">
+                        {{ 'isp.legalRecords.cgnatBasisCurrent' | transloco }}
+                      </div>
+                    }
+                  </div>
                 }
 
                 <div
@@ -373,6 +437,9 @@ export class IspLegalRecordsPage {
       { id: 'hash', label: 'isp.legalRecords.hash', field: 'IlaExportHash' },
     ],
   });
+
+  readonly titleKey = legalRecordTitleKey;
+  readonly evidenceKey = legalRecordEvidenceKey;
 
   publicIp = '';
   port: number | null = null;

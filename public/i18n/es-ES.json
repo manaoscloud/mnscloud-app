@@ -16444,7 +16444,7 @@
   "isp.legalRecords.queryTab": "Consulta Judicial",
   "isp.legalRecords.auditTab": "Pista de Auditoría",
   "isp.legalRecords.formTitle": "Parámetros de la Orden Judicial",
-  "isp.legalRecords.legalNotice": "Atención: todas las consultas de registros de conexión se guardan de forma permanente con firma criptográfica.",
+  "isp.legalRecords.legalNotice": "Atención: todas las consultas de registros de conexión se graban de forma permanente y rastreable, con hash de integridad del resultado.",
   "isp.legalRecords.publicIp": "IP Pública Solicitada",
   "isp.legalRecords.port": "Puerto de Conexión",
   "isp.legalRecords.timestamp": "Fecha/Hora del Hecho",
@@ -18046,5 +18046,14 @@
   "conversations.call.outgoing": "Llamada realizada",
   "conversations.call.answered": "Atendida por {{agent}} · {{duration}}",
   "conversations.call.missed": "No atendida",
-  "conversations.call.unanswered": "Sin respuesta"
+  "conversations.call.unanswered": "Sin respuesta",
+  "isp.legalRecords.ambiguousTitle": "Resultado Ambiguo",
+  "isp.legalRecords.ambiguousMessage": "{{ count }} suscriptores coinciden con la IP, el puerto y la hora indicados. No se indica ningún suscriptor; revise los registros de sesión antes de responder.",
+  "isp.legalRecords.evidence": "Evidencia",
+  "isp.legalRecords.evidenceSession": "sesión de autenticación con la IP en la hora indicada",
+  "isp.legalRecords.evidenceStatic": "IP fija actual de la suscripción (sin sesión registrada en esa hora)",
+  "isp.legalRecords.evidenceSessionLine": "Sesión {{ id }}: inicio {{ start }}, fin {{ stop }}",
+  "isp.legalRecords.open": "abierta",
+  "isp.legalRecords.subscriptionDeleted": "La suscripción fue eliminada después del hecho.",
+  "isp.legalRecords.cgnatBasisCurrent": "El mapeo CGNAT usa la configuración actual de los perfiles CGNAT."
 }
