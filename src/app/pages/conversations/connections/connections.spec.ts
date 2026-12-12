@@ -4,6 +4,7 @@ import {
   metaPayload,
   CREATABLE_CHANNEL_KINDS,
   storedOrigins,
+  webchatOriginsMissing,
   webchatConfig,
   webchatFieldError,
   websiteOrigin,
@@ -33,6 +34,15 @@ describe('conversation connections form', () => {
     ]);
     expect(storedOrigins(null)).toEqual([]);
     expect(storedOrigins('[1]')).toEqual([]);
+  });
+
+  it('flags only webchat connections whose stored origins are empty', () => {
+    expect(webchatOriginsMissing({ ChcKind: 'webchat', ChcConfig: { allowedOrigins: [] } })).toBeTrue();
+    expect(webchatOriginsMissing({ ChcKind: 'webchat', ChcConfig: '{"allowedOrigins":""}' })).toBeTrue();
+    expect(webchatOriginsMissing({ ChcKind: 'webchat', ChcConfig: '{"origins":""}' })).toBeTrue();
+    expect(webchatOriginsMissing({ ChcKind: 'webchat', ChcConfig: '{not-json' })).toBeTrue();
+    expect(webchatOriginsMissing({ ChcKind: 'internal', ChcConfig: {} })).toBeFalse();
+    expect(webchatOriginsMissing({ ChcKind: 'webchat', ChcConfig: { origins: ['https://a.com'] } })).toBeFalse();
   });
 
   it('builds the website chat config from fields and keeps unknown keys', () => {

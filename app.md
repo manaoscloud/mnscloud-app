@@ -2547,6 +2547,8 @@ server-side validation. Existing fields retain their configured/default length.
 - While the client is not reporting (never opened, or owned by another tab) the App polls
   `GET /conversations/unread-summary` every 60 s while the tab is visible. The App inbox page
   stays; it has no dock action.
+- Conversations › Connections warns on legacy webchat connections with no stored allowed origin;
+  editing and saving with a site address removes the warning and restricts the chat.
 
 ## Themed access experience
 

@@ -3,6 +3,7 @@ import { Component, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
+  ConfigurableCrudColumn,
   ConfigurableCrudField,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
@@ -241,6 +242,42 @@ export function storedOrigins(config: unknown): string[] {
   return entries.map((entry) => String(entry ?? '').trim()).filter(Boolean);
 }
 
+/** True for legacy webchat connections that still accept every website origin. */
+export function webchatOriginsMissing(record: ConfigurableCrudRecord): boolean {
+  const kind = record['ChcKind'] ?? record['kind'];
+  if (kind !== 'webchat') return false;
+  const config = record['ChcConfig'] ?? record['storedConfig'];
+  return storedOrigins(config).length === 0;
+}
+
+function webchatOriginsWarning(locale =
+  typeof document === 'undefined' ? 'en-US' : document.documentElement.lang,
+): string {
+  if (locale.toLowerCase().startsWith('pt')) return 'Sem site autorizado: aceita qualquer site';
+  if (locale.toLowerCase().startsWith('es')) return 'Sin sitio autorizado: acepta cualquier sitio';
+  return 'No authorized website: accepts any website';
+}
+
+function webchatOriginsWarningDescription(locale =
+  typeof document === 'undefined' ? 'en-US' : document.documentElement.lang,
+): string {
+  if (locale.toLowerCase().startsWith('pt')) return 'Edite a conexão e adicione o endereço do seu site.';
+  if (locale.toLowerCase().startsWith('es')) return 'Edite la conexión y agregue la dirección de su sitio.';
+  return 'Edit the connection and add your website address.';
+}
+
+function webchatOriginsFormNotice(locale =
+  typeof document === 'undefined' ? 'en-US' : document.documentElement.lang,
+): string {
+  if (locale.toLowerCase().startsWith('pt')) {
+    return 'Esta conexão aceita conversas de qualquer site. Informe o endereço do seu site e salve para restringir.';
+  }
+  if (locale.toLowerCase().startsWith('es')) {
+    return 'Esta conexión acepta conversaciones de cualquier sitio. Indique la dirección de su sitio y guarde para restringirla.';
+  }
+  return 'This connection accepts conversations from any website. Enter your website address and save to restrict it.';
+}
+
 function originLines(value: unknown): string[] {
   return String(value ?? '')
     .split(/[\n,]/)
@@ -399,6 +436,10 @@ const config = defineCrud({
   savedMessage: 'Channel connection saved.',
   deletedMessage: 'Channel connection removed.',
   deleteFailedMessage: 'Failed to remove the channel connection.',
+  formNotice: ({ editing, values }) =>
+    editing && webchatOriginsMissing({ ChcKind: values['kind'], ChcConfig: values['storedConfig'] })
+      ? { tone: 'warning', icon: 'warning', message: webchatOriginsFormNotice() }
+      : null,
   bulkDelete: 'per-row',
   serverSidePagination: true,
   initialValues: {
@@ -450,6 +491,14 @@ const config = defineCrud({
       chipClass: (value) =>
         value === 'connected' ? 'chip-success' : value === 'error' ? 'chip-failed' : 'chip-warning',
       detail: (row) => String(row['ChcLastError'] ?? ''),
+    },
+    {
+      id: 'webchatOriginsWarning',
+      label: 'Warning',
+      kind: 'status',
+      value: (row) => (webchatOriginsMissing(row) ? webchatOriginsWarning() : ''),
+      chipClass: (_value, row) => (webchatOriginsMissing(row) ? 'chip-warning' : ''),
+      visibleWhen: webchatOriginsMissing,
     },
     { id: 'open', label: 'Open conversations', field: 'OpenConversations', kind: 'number' },
     { id: 'secret', label: 'Credentials stored', field: 'HasSecret', kind: 'boolean' },
@@ -1101,5 +1150,12 @@ export class ConversationConnectionsPage extends ConfigurableCrudPageBase<Config
     if (!super.validatePayload(payload)) return false;
     const error = webchatFieldError(payload);
     return error ? this.rejectField(error.key, error.message, error.params) : true;
+  }
+
+  override statusChipTooltip(row: ConfigurableCrudRecord, column: ConfigurableCrudColumn): string {
+    if (column.id === 'webchatOriginsWarning' && webchatOriginsMissing(row)) {
+      return webchatOriginsWarningDescription();
+    }
+    return super.statusChipTooltip(row, column);
   }
 }
