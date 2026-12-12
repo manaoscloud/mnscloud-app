@@ -139,6 +139,25 @@ export interface MessageItem {
   CnmMediaImportState?: 'none' | 'pending' | 'done' | 'failed' | null;
   CnmMediaScanState?: MediaScanState | null;
   CnmError?: string | null;
+  /** App phone call recorded on the timeline (dock-ux-u7b-call-timeline); null otherwise. */
+  Call?: MessageCall | null;
+}
+
+/** Call summary of a timeline message written when an App phone call ended. */
+export interface MessageCall {
+  Direction: 'incoming' | 'outgoing';
+  Result: 'answered' | 'missed' | 'unanswered';
+  DurationSeconds?: number | null;
+  AgentName?: string | null;
+}
+
+/** m:ss (or h:mm:ss) of a call duration in seconds. */
+export function callDuration(seconds: number | null | undefined): string {
+  const total = Math.max(0, Math.floor(seconds ?? 0));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const ss = String(total % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 
 /** Shape of `CnmMediaJson` (never a URL; files are read through the authenticated proxy). */
@@ -1697,6 +1716,9 @@ export class ConversationsInboxPage {
       `conversations.delivery.${delivery && DELIVERY_ICONS[delivery] ? delivery : 'queued'}`,
     );
   }
+
+  /** Template access to the call duration formatter. */
+  readonly callDuration = callDuration;
 
   formatTime(iso?: string | null): string {
     if (!iso) return '';

@@ -18040,5 +18040,10 @@
   "network.mgmtVpn.error.reconcileInvalid": "The management VPN synchronization settings are invalid.",
   "No authorized website: accepts any website": "No authorized website: accepts any website",
   "Edit the connection and add your website address.": "Edit the connection and add your website address.",
-  "This connection accepts conversations from any website. Enter your website address and save to restrict it.": "This connection accepts conversations from any website. Enter your website address and save to restrict it."
+  "This connection accepts conversations from any website. Enter your website address and save to restrict it.": "This connection accepts conversations from any website. Enter your website address and save to restrict it.",
+  "conversations.call.incoming": "Incoming call",
+  "conversations.call.outgoing": "Outgoing call",
+  "conversations.call.answered": "Answered by {{agent}} · {{duration}}",
+  "conversations.call.missed": "Missed",
+  "conversations.call.unanswered": "No answer"
 }

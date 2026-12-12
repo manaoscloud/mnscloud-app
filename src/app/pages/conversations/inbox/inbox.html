@@ -544,7 +544,45 @@
                 </ng-template>
 
                 @for (msg of messages(); track msg.CnmUUID) {
-                  @if (msg.CnmDirection === 'internal' || msg.CnmKind === 'note') {
+                  @if (msg.Call; as call) {
+                    <article class="inbox-msg is-call" [class.is-missed]="call.Result !== 'answered'">
+                      <span class="inbox-msg-author">
+                        <mat-icon>{{
+                          call.Result !== 'answered'
+                            ? 'phone_missed'
+                            : call.Direction === 'incoming'
+                              ? 'call_received'
+                              : 'call_made'
+                        }}</mat-icon>
+                        {{
+                          (call.Direction === 'incoming'
+                            ? 'conversations.call.incoming'
+                            : 'conversations.call.outgoing'
+                          ) | transloco
+                        }}
+                      </span>
+                      <span class="inbox-msg-body">
+                        @if (call.Result === 'answered') {
+                          {{
+                            'conversations.call.answered'
+                              | transloco
+                                : {
+                                    duration: callDuration(call.DurationSeconds),
+                                    agent: call.AgentName || ('conversations.me' | transloco),
+                                  }
+                          }}
+                        } @else {
+                          {{
+                            (call.Result === 'missed'
+                              ? 'conversations.call.missed'
+                              : 'conversations.call.unanswered'
+                            ) | transloco
+                          }}
+                        }
+                      </span>
+                      <span class="inbox-msg-meta">{{ formatTime(msg.CnmSentAt) }}</span>
+                    </article>
+                  } @else if (msg.CnmDirection === 'internal' || msg.CnmKind === 'note') {
                     <article class="inbox-msg is-note">
                       <span class="inbox-msg-author">
                         <mat-icon>lock</mat-icon>

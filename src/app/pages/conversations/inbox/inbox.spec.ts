@@ -11,6 +11,7 @@ import { TenantService } from '../../../services/tenant.service';
 import {
   apiErrorCode,
   attachmentErrorKey,
+  callDuration,
   ConversationsInboxPage,
   ConversationItem,
   MessageItem,
@@ -1152,5 +1153,15 @@ describe('attachmentErrorKey', () => {
       'conversations.storageUnavailable',
     );
     expect(attachmentErrorKey('OTHER')).toBeNull();
+  });
+});
+
+describe('callDuration', () => {
+  it('formats call durations as m:ss and h:mm:ss', () => {
+    expect(callDuration(75)).toBe('1:15');
+    expect(callDuration(5)).toBe('0:05');
+    expect(callDuration(3725)).toBe('1:02:05');
+    expect(callDuration(null)).toBe('0:00');
+    expect(callDuration(-3)).toBe('0:00');
   });
 });
