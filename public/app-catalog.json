@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "efa862e8cd8a",
+  "version": "b95d1ee7ab8c",
   "language": "pt-BR",
   "entries": [
     {
@@ -11674,6 +11674,10 @@
           "help": "Pool IPv4 usado para alocação automática de equipamentos. Vazio desativa a alocação automática."
         },
         {
+          "label": "Portas TCP de gestão",
+          "help": "Informe até 16 portas inteiras de 1 a 65535, sem repetição. Vazio restaura o padrão do concentrador."
+        },
+        {
           "label": "Faixas excluídas",
           "help": "Redes IPv4 ou endereços /32 do concentrador que não podem ser atribuídos. Insira um CIDR por linha ou chip."
         },
@@ -11713,6 +11717,26 @@
         {
           "label": "Equipamento",
           "help": "Opcional. O cliente também escolhe o endereço no cadastro do equipamento."
+        },
+        {
+          "label": "Protocolo do peer",
+          "help": "Deixe vazio se o peer ainda não foi registrado."
+        },
+        {
+          "label": "Chave pública",
+          "help": ""
+        },
+        {
+          "label": "Nome do secret",
+          "help": ""
+        },
+        {
+          "label": "MikroTik de acesso",
+          "help": "Selecione um endereço com WireGuard ou SSTP do mesmo concentrador e dono."
+        },
+        {
+          "label": "Portas extras",
+          "help": "Informe até 16 portas TCP inteiras de 1 a 65535, sem repetição, além das portas do concentrador."
         },
         {
           "label": "Revisão",
