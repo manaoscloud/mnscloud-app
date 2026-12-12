@@ -8,7 +8,13 @@
     [attr.aria-label]="'phoneDock.title' | transloco"
     [attr.aria-hidden]="!dock.visible()"
   >
-    <header class="phone-dock-header">
+    <header
+      class="phone-dock-header"
+      [mnsDockDrag]="dockId"
+      [dockDragDisabled]="handset()"
+      [matTooltip]="handset() ? '' : ('dockLayout.dragHint' | transloco)"
+      matTooltipShowDelay="800"
+    >
       <mat-icon aria-hidden="true">{{ dock.callActive() ? 'phone_in_talk' : 'phone' }}</mat-icon>
       <div class="phone-dock-title">
         <strong>{{ 'phoneDock.title' | transloco }}</strong>

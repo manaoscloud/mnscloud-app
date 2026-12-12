@@ -17258,6 +17258,9 @@
   "network.model.discoveryAliases": "Discovery aliases",
   "network.model.discoveryAliasesHelp": "One match string per line (up to 20 lines and 1000 characters).",
   "network.model.eol": "EOL",
+  "dockLayout": {
+    "dragHint": "Drag the header to move. Double-click returns to the automatic position."
+  },
   "conversationsDock": {
     "title": "Conversations",
     "buttonWithUnread": "Open Conversations ({{count}} pending)",
