@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { ApiService } from '../../services/api.service';
@@ -21,6 +21,8 @@ const POPOUT_NAME = 'mnscloud-conversations';
 const POLL_MS = 60_000;
 const POPOUT_WATCH_MS = 1_000;
 const HIGHLIGHT_MS = 4_000;
+/** Renewal of the in-call presence signal; the server expires it after 120 s without one. */
+const ON_CALL_RENEW_MS = 60_000;
 
 export type ConversationsDockState = 'closed' | 'open' | 'minimized';
 
@@ -77,12 +79,12 @@ export class ConversationsDockService {
   private popoutReady = false;
   private environmentId: string | null | undefined = undefined;
   private releaseLock: (() => void) | null = null;
-  private pending: Array<{ type: ConversationsCommandType; payload: Record<string, unknown> }> =
-    [];
+  private pending: Array<{ type: ConversationsCommandType; payload: Record<string, unknown> }> = [];
   private sequence = 0;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private watchTimer: ReturnType<typeof setInterval> | null = null;
   private highlightTimer: ReturnType<typeof setTimeout> | null = null;
+  private onCallTimer: ReturnType<typeof setInterval> | null = null;
   private readonly channel: BroadcastChannel | null =
     typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CHANNEL_NAME);
 
@@ -100,6 +102,28 @@ export class ConversationsDockService {
     this.channel?.addEventListener('message', (event) =>
       this.onChannelMessage(event.data as DockChannelMessage),
     );
+    // An established phone call keeps the agent out of the automatic distribution (dock-ux-u6a).
+    effect(() => {
+      const inCall = this.available() && Boolean(this.phoneDock.currentCall()?.answered);
+      untracked(() => this.reportCall(inCall));
+    });
+  }
+
+  /** Sends the in-call signal (renewed while the call lasts) and its end (server wrap-up). */
+  private reportCall(inCall: boolean) {
+    if (inCall === Boolean(this.onCallTimer)) return;
+    if (inCall) {
+      this.onCallTimer = setInterval(() => this.postOnCall(true), ON_CALL_RENEW_MS);
+    } else {
+      clearInterval(this.onCallTimer!);
+      this.onCallTimer = null;
+    }
+    this.postOnCall(inCall);
+  }
+
+  private postOnCall(active: boolean) {
+    // Best effort: without the signal the server simply keeps the agent's chosen status.
+    this.api.post('conversations/presence/on-call', { active }, { silent: true }).catch(() => {});
   }
 
   /** Layout hook: starts the unread poll while available and the client is not reporting. */

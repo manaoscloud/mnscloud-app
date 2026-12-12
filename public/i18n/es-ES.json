@@ -8779,6 +8779,8 @@
   "conversations.presence.busy": "Ocupado",
   "conversations.presence.away": "Ausente",
   "conversations.presence.offline": "Offline",
+  "conversations.presence.onCall": "En llamada",
+  "conversations.presence.wrapUp": "Posatención",
   "conversations.offer.waiting": "Esperando aceptación",
   "conversations.offer.accept": "Aceptar",
   "conversations.transfer.title": "Transferir",

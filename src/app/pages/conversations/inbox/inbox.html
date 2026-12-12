@@ -32,9 +32,12 @@
             [matTooltip]="'conversations.presence.title' | transloco"
           >
             <span class="presence-dot" [attr.data-status]="presenceStatus()"></span>
-            <span class="app-workspace-chip-label">{{
-              presenceLabel(presenceStatus()) | transloco
-            }}</span>
+            <span class="app-workspace-chip-label"
+              >{{ presenceLabel(presenceStatus()) | transloco }}
+              @if (callNote(); as note) {
+                · {{ note | transloco }}
+              }
+            </span>
             <mat-icon>arrow_drop_down</mat-icon>
           </button>
           <mat-menu #presenceMenu="matMenu" class="mns-menu mns-menu-compact">
@@ -366,8 +369,18 @@
                   <mat-menu #transferMenu="matMenu" class="mns-menu mns-menu-compact">
                     @for (member of team(); track member.AgentUserUUID) {
                       <button mat-menu-item mnsMenuItem (click)="transferTo(conv, member)">
-                        <span class="presence-dot" [attr.data-status]="member.CvpStatus"></span>
-                        <mns-menu-label>{{ member.Name }}</mns-menu-label>
+                        <span
+                          class="presence-dot"
+                          [attr.data-status]="
+                            onCall(member.CvpOnCallUntil) ? 'busy' : member.CvpStatus
+                          "
+                        ></span>
+                        <mns-menu-label
+                          >{{ member.Name }}
+                          @if (onCall(member.CvpOnCallUntil)) {
+                            · {{ 'conversations.presence.onCall' | transloco }}
+                          }
+                        </mns-menu-label>
                       </button>
                     } @empty {
                       <button mat-menu-item mnsMenuItem disabled>
