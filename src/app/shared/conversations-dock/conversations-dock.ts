@@ -1,5 +1,14 @@
 import { CdkTrapFocus } from '@angular/cdk/a11y';
-import { Component, computed, effect, ElementRef, inject, input, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -35,6 +44,7 @@ import { ConversationsDockService } from './conversations-dock.service';
     '[style.z-index]': 'layout.placement(dockId).zIndex',
     '(pointerdown)': 'layout.bringToFront(dockId)',
     '(focusin)': 'layout.bringToFront(dockId)',
+    '(keydown.escape)': 'onEscape($event)',
   },
   styleUrl: './conversations-dock.scss',
 })
@@ -49,6 +59,18 @@ export class ConversationsDock {
 
   constructor() {
     effect(() => this.layout.setVisible(this.dockId, this.dock.visible()));
+    const unregister = this.layout.register(this.dockId, {
+      toggle: () => this.dock.toggle(),
+      minimize: () => this.dock.minimize(),
+    });
+    inject(DestroyRef).onDestroy(unregister);
+  }
+
+  /** Esc inside the panel (outside the frame) minimizes it. */
+  onEscape(event: Event) {
+    if (!this.dock.visible()) return;
+    event.preventDefault();
+    this.dock.minimize();
   }
 
   onFrameLoad() {

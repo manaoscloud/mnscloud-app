@@ -1,4 +1,13 @@
-import { Component, computed, effect, ElementRef, inject, input, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -34,6 +43,7 @@ import { PhoneDockService } from './phone-dock.service';
     '[style.z-index]': 'layout.placement(dockId).zIndex',
     '(pointerdown)': 'layout.bringToFront(dockId)',
     '(focusin)': 'layout.bringToFront(dockId)',
+    '(keydown.escape)': 'onEscape($event)',
   },
   styleUrl: './phone-dock.scss',
 })
@@ -48,6 +58,11 @@ export class PhoneDock {
 
   constructor() {
     effect(() => this.layout.setVisible(this.dockId, this.dock.visible()));
+    const unregister = this.layout.register(this.dockId, {
+      toggle: () => this.dock.toggle(),
+      minimize: () => this.dock.minimize(),
+    });
+    inject(DestroyRef).onDestroy(unregister);
   }
 
   readonly statusKey = computed(() => {
@@ -62,6 +77,13 @@ export class PhoneDock {
     if (state.registration === 'registering') return 'phoneDock.status.registering';
     return state.signedIn ? 'phoneDock.status.offline' : 'phoneDock.status.signedOut';
   });
+
+  /** Esc inside the panel (outside the frame) minimizes it. */
+  onEscape(event: Event) {
+    if (!this.dock.visible()) return;
+    event.preventDefault();
+    this.dock.minimize();
+  }
 
   onFrameLoad() {
     this.dock.attachFrame(this.frame()?.nativeElement.contentWindow ?? null);

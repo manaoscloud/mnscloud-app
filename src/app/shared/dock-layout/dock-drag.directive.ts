@@ -1,11 +1,19 @@
 import { Directive, ElementRef, inject, input, signal } from '@angular/core';
 
-import { DockId, DockLayoutService } from './dock-layout.service';
+import { DOCK_NUDGE, DockId, DockLayoutService } from './dock-layout.service';
+
+const ARROWS: Readonly<Record<string, [number, number]>> = {
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+};
 
 /**
  * Drag handle of a floating dock (put on its header). Dragging moves the whole panel; pointer
- * capture keeps the drag going while the pointer crosses the panel's iframe. A double click returns
- * the panel to its automatic slot. Buttons inside the header keep working as before.
+ * capture keeps the drag going while the pointer crosses the panel's iframe; dropped near an edge
+ * it snaps. Alt+Shift+arrows move it from the keyboard. A double click returns the panel to its
+ * automatic slot. Buttons inside the header keep working as before.
  */
 @Directive({
   selector: '[mnsDockDrag]',
@@ -17,6 +25,10 @@ import { DockId, DockLayoutService } from './dock-layout.service';
     '(pointerup)': 'onPointerEnd($event)',
     '(pointercancel)': 'onPointerEnd($event)',
     '(dblclick)': 'onDoubleClick($event)',
+    '(keydown)': 'onKeyDown($event)',
+    '[attr.tabindex]': 'dockDragDisabled() ? null : 0',
+    '[attr.aria-keyshortcuts]':
+      "dockDragDisabled() ? null : 'Alt+Shift+ArrowUp Alt+Shift+ArrowDown Alt+Shift+ArrowLeft Alt+Shift+ArrowRight'",
   },
 })
 export class DockDragDirective {
@@ -56,7 +68,7 @@ export class DockDragDirective {
     if (this.host.nativeElement.hasPointerCapture?.(event.pointerId)) {
       this.host.nativeElement.releasePointerCapture(event.pointerId);
     }
-    if (this.dragging()) this.layout.commit();
+    if (this.dragging()) this.layout.commit(this.dockId());
     this.offset = null;
     this.pointerId = null;
     this.dragging.set(false);
@@ -65,6 +77,20 @@ export class DockDragDirective {
   onDoubleClick(event: MouseEvent) {
     if (this.dockDragDisabled() || this.fromControl(event)) return;
     this.layout.reset(this.dockId());
+  }
+
+  /** Alt+Shift+arrows move the panel from the keyboard. */
+  onKeyDown(event: KeyboardEvent) {
+    const step = ARROWS[event.key];
+    if (!step || !event.altKey || !event.shiftKey || this.dockDragDisabled()) return;
+    const panel = this.host.nativeElement.parentElement;
+    if (!panel) return;
+    event.preventDefault();
+    const rect = panel.getBoundingClientRect();
+    this.layout.nudge(this.dockId(), step[0] * DOCK_NUDGE, step[1] * DOCK_NUDGE, {
+      x: rect.left,
+      y: rect.top,
+    });
   }
 
   private fromControl(event: Event): boolean {
