@@ -1,6 +1,7 @@
 import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { ApiService } from '../../services/api.service';
 import { DockHost } from './dock-host';
 import { DockLayoutService } from './dock-layout.service';
 
@@ -22,7 +23,15 @@ describe('DockHost', () => {
     panel.visible.set(true);
     panel.toggle.calls.reset();
     panel.minimize.calls.reset();
-    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        {
+          provide: ApiService,
+          useValue: { get: () => Promise.resolve({ data: {} }), put: () => Promise.resolve({}) },
+        },
+      ],
+    });
   });
 
   it('places the host, registers shortcuts and minimizes on Esc', async () => {
