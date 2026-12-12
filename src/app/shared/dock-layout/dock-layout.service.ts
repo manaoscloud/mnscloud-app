@@ -1,4 +1,6 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
+
+import { ApiService } from '../../services/api.service';
 
 /** Floating panels of the App shell that share the screen. */
 export type DockId = 'phone' | 'conversations';
@@ -36,6 +38,11 @@ const BASE_Z = 999;
 /** Room kept for the minimized-dock pills beside the open panels. */
 const PILLS_MIN_WIDTH = 220;
 const STORAGE_KEY = 'mns.dockLayout.v1';
+/** Set once the browser's cached positions were copied to the user profile. */
+const MIGRATED_KEY = 'mns.dockLayout.profile';
+const PROFILE_ENDPOINT = 'user/dock-layout';
+/** Wait after the last change before saving to the profile (ms). */
+const PROFILE_SAVE_DELAY = 800;
 /** A dropped panel this close to a screen edge (px) snaps to it. */
 const SNAP_DISTANCE = 32;
 /** Keyboard move step (px). */
@@ -59,6 +66,9 @@ export class DockLayoutService {
   private readonly front = signal<DockId>('phone');
   private readonly viewport = signal(this.readViewport());
   private readonly controls = new Map<DockId, DockControls>();
+  private readonly api = inject(ApiService);
+  private profileLoad: Promise<void> | null = null;
+  private profileSaveTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -72,6 +82,7 @@ export class DockLayoutService {
   /** A mounted dock registers its controls; returns the unregister function. */
   register(id: DockId, controls: DockControls): () => void {
     this.controls.set(id, controls);
+    void this.loadProfile();
     return () => {
       if (this.controls.get(id) === controls) this.controls.delete(id);
     };
@@ -242,26 +253,86 @@ export class DockLayoutService {
   private load(): Partial<Record<DockId, DockPoint>> {
     try {
       const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
-      if (!raw) return {};
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      const result: Partial<Record<DockId, DockPoint>> = {};
-      for (const id of ORDER) {
-        const value = parsed[id] as Partial<DockPoint> | undefined;
-        if (value && Number.isFinite(value.x) && Number.isFinite(value.y)) {
-          result[id] = { x: Number(value.x), y: Number(value.y) };
-        }
-      }
-      return result;
+      return raw ? this.parsePositions(JSON.parse(raw)) : {};
     } catch {
       return {};
     }
   }
 
+  /** Known docks with a finite, non-negative integer point; anything else is dropped. */
+  private parsePositions(value: unknown): Partial<Record<DockId, DockPoint>> {
+    const result: Partial<Record<DockId, DockPoint>> = {};
+    if (!value || typeof value !== 'object') return result;
+    for (const id of ORDER) {
+      const point = (value as Record<string, Partial<DockPoint> | undefined>)[id];
+      if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
+        result[id] = {
+          x: Math.max(0, Math.round(Number(point.x))),
+          y: Math.max(0, Math.round(Number(point.y))),
+        };
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Positions follow the user: read from the profile once per page (the browser copy is only a
+   * cache). The first time, positions cached by this browser before the profile existed are copied
+   * to it. Any failure keeps the cached positions.
+   */
+  loadProfile(): Promise<void> {
+    this.profileLoad ??= (async () => {
+      try {
+        const response = await this.api.get<{ data?: unknown }>(PROFILE_ENDPOINT, { silent: true });
+        const remote = this.parsePositions(response?.data);
+        const local = this.positions();
+        if (!Object.keys(remote).length && Object.keys(local).length && !this.readFlag()) {
+          this.writeFlag();
+          this.saveProfile();
+          return;
+        }
+        this.writeFlag();
+        this.positions.set(remote);
+        this.saveLocal();
+      } catch {
+        // Offline or older API: keep the browser copy.
+      }
+    })();
+    return this.profileLoad;
+  }
+
   private save() {
+    this.saveLocal();
+    if (this.profileSaveTimer) clearTimeout(this.profileSaveTimer);
+    this.profileSaveTimer = setTimeout(() => this.saveProfile(), PROFILE_SAVE_DELAY);
+  }
+
+  private saveProfile() {
+    this.profileSaveTimer = null;
+    void this.api.put(PROFILE_ENDPOINT, this.positions(), { silent: true }).catch(() => undefined);
+  }
+
+  private saveLocal() {
     try {
       globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(this.positions()));
     } catch {
       // Storage full or blocked: the position still applies for this page.
+    }
+  }
+
+  private readFlag(): boolean {
+    try {
+      return globalThis.localStorage?.getItem(MIGRATED_KEY) === '1';
+    } catch {
+      return true;
+    }
+  }
+
+  private writeFlag() {
+    try {
+      globalThis.localStorage?.setItem(MIGRATED_KEY, '1');
+    } catch {
+      // Blocked storage: nothing to migrate next time either.
     }
   }
 }
