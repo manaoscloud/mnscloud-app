@@ -9526,7 +9526,7 @@
   "Storage bucket deleted successfully.": "Bucket excluído com sucesso.",
   "Storage bucket verification queued.": "Verificação do bucket adicionada à fila.",
   "Accepts new files": "Aceita novos arquivos",
-  "Bucket permissions":"Permissões do bucket",
+  "Bucket permissions": "Permissões do bucket",
   "Choose which modules and environments may use this bucket.": "Escolha quais módulos e ambientes podem utilizar este bucket.",
   "New bucket permission": "Nova permissão do bucket",
   "Edit bucket permission": "Editar permissão do bucket",
