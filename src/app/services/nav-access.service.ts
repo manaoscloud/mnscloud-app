@@ -39,30 +39,28 @@ export class NavAccessService {
     return (required ?? []).every((permission) => this.hasPermission(permission));
   }
 
+  /**
+   * Same rule as the API gate (`FuncBillingEntitlementMatches`, used by
+   * `ProcBillingEntitlementAssert`): a grant satisfies the requirement when it is the same code or
+   * a wildcard that covers it. A resource grant (`module.cyber-security.secret-accounts`) never
+   * satisfies a module requirement (`module.cyber-security.*`): the API answers 402 for it, so the
+   * App must not show the entry either.
+   */
   hasCommercialEntitlement(required?: string): boolean {
     if (!required) return true;
     if (this.contextModes.isMasterUser() && this.contextModes.effectiveMode() === 'master')
       return true;
 
     const normalizedRequired = required.toLowerCase();
-    const requiredModulePrefix = normalizedRequired.endsWith('.*')
-      ? normalizedRequired.slice(0, -1)
-      : null;
     return this.commercialEntitlements().some((grant) => {
       const normalizedGrant = grant.toLowerCase();
       if (normalizedGrant === normalizedRequired) return true;
       if (
-        requiredModulePrefix &&
-        !normalizedGrant.includes('*') &&
-        normalizedGrant.startsWith(requiredModulePrefix)
-      ) {
-        return true;
-      }
-      if (!normalizedGrant.includes('*')) return false;
-      const pattern = `^${normalizedGrant
-        .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-        .replace(/\*/g, '.*')}$`;
-      return new RegExp(pattern).test(normalizedRequired);
+        !normalizedGrant.endsWith('*') ||
+        normalizedGrant.indexOf('*') !== normalizedGrant.length - 1
+      )
+        return false;
+      return normalizedRequired.startsWith(normalizedGrant.slice(0, -1));
     });
   }
 }
