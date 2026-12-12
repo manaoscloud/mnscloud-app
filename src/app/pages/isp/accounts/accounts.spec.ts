@@ -44,28 +44,24 @@ describe('ISP account contract status', () => {
 
 describe('ISP account brand fields', () => {
   it('maps persisted brand fields and normalizes the write payload', () => {
-    expect(ISP_ACCOUNTS_CONFIG.fields).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ key: 'brandName', source: 'IanBrandName' }),
-        expect.objectContaining({ key: 'brandLogoUrl', source: 'IanBrandLogoUrl' }),
-        expect.objectContaining({ key: 'brandPrimaryColor', source: 'IanBrandPrimaryColor' }),
-      ]),
+    const sources = Object.fromEntries(
+      ISP_ACCOUNTS_CONFIG.fields.map((field) => [field.key, field.source]),
     );
-    expect(
-      ISP_ACCOUNTS_CONFIG.payload!(
-        {
-          name: 'Provider',
-          brandName: '  Acme ISP  ',
-          brandLogoUrl: ' https://example.test/logo.svg ',
-          brandPrimaryColor: '#a1b2c3',
-        },
-        false,
-      ),
-    ).toMatchObject({
-      brandName: 'Acme ISP',
-      brandLogoUrl: 'https://example.test/logo.svg',
-      brandPrimaryColor: '#A1B2C3',
-    });
+    expect(sources['brandName']).toBe('IanBrandName');
+    expect(sources['brandLogoUrl']).toBe('IanBrandLogoUrl');
+    expect(sources['brandPrimaryColor']).toBe('IanBrandPrimaryColor');
+    const payload = ISP_ACCOUNTS_CONFIG.payload!(
+      {
+        name: 'Provider',
+        brandName: '  Acme ISP  ',
+        brandLogoUrl: ' https://example.test/logo.svg ',
+        brandPrimaryColor: '#a1b2c3',
+      },
+      false,
+    ) as Record<string, unknown>;
+    expect(payload['brandName']).toBe('Acme ISP');
+    expect(payload['brandLogoUrl']).toBe('https://example.test/logo.svg');
+    expect(payload['brandPrimaryColor']).toBe('#A1B2C3');
   });
 
   it('accepts empty optional brand values and valid values', () => {
@@ -79,13 +75,16 @@ describe('ISP account brand fields', () => {
     ).toBeNull();
   });
 
-  it.each([
+  const invalid: ReadonlyArray<readonly [string, string]> = [
     ['brandName', 'x'.repeat(121)],
     ['brandLogoUrl', 'http://example.test/logo.svg'],
     ['brandLogoUrl', 'https://example.test/logo.svg\nforged'],
     ['brandPrimaryColor', '#12345'],
     ['brandPrimaryColor', 'red'],
-  ] as const)('rejects invalid %s values', (field, value) => {
-    expect(ispAccountBrandValidationError({ [field]: value })?.field).toBe(field);
-  });
+  ];
+  for (const [field, value] of invalid) {
+    it(`rejects invalid ${field} value ${JSON.stringify(value).slice(0, 20)}`, () => {
+      expect(ispAccountBrandValidationError({ [field]: value })?.field).toBe(field as never);
+    });
+  }
 });
