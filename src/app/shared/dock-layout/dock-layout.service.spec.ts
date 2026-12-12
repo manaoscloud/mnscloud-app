@@ -1,24 +1,36 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { ApiService } from '../../services/api.service';
 import { DOCK_WIDTH, DockLayoutService } from './dock-layout.service';
 
 describe('DockLayoutService', () => {
   const key = 'mns.dockLayout.v1';
   let service: DockLayoutService;
+  let api: { get: jasmine.Spy; put: jasmine.Spy };
 
   function create() {
-    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection(), { provide: ApiService, useValue: api }],
+    });
     service = TestBed.inject(DockLayoutService);
   }
 
   beforeEach(() => {
     localStorage.removeItem(key);
+    localStorage.removeItem('mns.dockLayout.profile');
+    api = {
+      get: jasmine.createSpy('get').and.resolveTo({ data: {} }),
+      put: jasmine.createSpy('put').and.resolveTo({}),
+    };
     spyOnProperty(window, 'innerWidth').and.returnValue(1600);
     spyOnProperty(window, 'innerHeight').and.returnValue(900);
   });
 
-  afterEach(() => localStorage.removeItem(key));
+  afterEach(() => {
+    localStorage.removeItem(key);
+    localStorage.removeItem('mns.dockLayout.profile');
+  });
 
   it('places the open docks side by side from the bottom-right corner', () => {
     create();
@@ -182,5 +194,62 @@ describe('DockLayoutService', () => {
 
     expect(phone.toggle).toHaveBeenCalledTimes(1);
     expect(conversations.toggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes the positions from the user profile', async () => {
+    localStorage.setItem('mns.dockLayout.profile', '1');
+    localStorage.setItem(key, JSON.stringify({ phone: { x: 5, y: 5 } }));
+    api.get.and.resolveTo({ data: { conversations: { x: 300, y: 40 } } });
+    create();
+    await service.loadProfile();
+
+    expect(api.get).toHaveBeenCalledWith('user/dock-layout', { silent: true });
+    expect(service.isMoved('phone')).toBeFalse();
+    expect(service.placement('conversations')).toEqual(
+      jasmine.objectContaining({ left: 300, top: 40 }),
+    );
+    expect(JSON.parse(localStorage.getItem(key) ?? '{}')).toEqual({
+      conversations: { x: 300, y: 40 },
+    });
+  });
+
+  it('copies the browser positions to an empty profile once', async () => {
+    localStorage.setItem(key, JSON.stringify({ phone: { x: 40, y: 60 } }));
+    create();
+    await service.loadProfile();
+
+    expect(api.put).toHaveBeenCalledWith(
+      'user/dock-layout',
+      { phone: { x: 40, y: 60 } },
+      { silent: true },
+    );
+    expect(localStorage.getItem('mns.dockLayout.profile')).toBe('1');
+  });
+
+  it('keeps the browser positions when the profile cannot be read', async () => {
+    localStorage.setItem(key, JSON.stringify({ phone: { x: 40, y: 60 } }));
+    api.get.and.rejectWith(new Error('offline'));
+    create();
+    await service.loadProfile();
+
+    expect(service.placement('phone')).toEqual(jasmine.objectContaining({ left: 40, top: 60 }));
+  });
+
+  it('saves to the profile shortly after the last change', () => {
+    jasmine.clock().install();
+    try {
+      create();
+      service.nudge('phone', 24, 0, { x: 100, y: 100 });
+      service.nudge('phone', 24, 0, { x: 100, y: 100 });
+      expect(api.put).not.toHaveBeenCalled();
+      jasmine.clock().tick(1000);
+      expect(api.put).toHaveBeenCalledOnceWith(
+        'user/dock-layout',
+        { phone: { x: 148, y: 100 } },
+        { silent: true },
+      );
+    } finally {
+      jasmine.clock().uninstall();
+    }
   });
 });

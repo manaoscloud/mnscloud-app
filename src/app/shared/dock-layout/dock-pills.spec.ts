@@ -2,6 +2,7 @@ import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 
+import { ApiService } from '../../services/api.service';
 import { ConversationsDockService } from '../conversations-dock/conversations-dock.service';
 import { PhoneDockService } from '../phone-dock/phone-dock.service';
 import { DockPills, formatCallDuration } from './dock-pills';
@@ -44,6 +45,10 @@ describe('DockPills', () => {
       ],
       providers: [
         provideZonelessChangeDetection(),
+        {
+          provide: ApiService,
+          useValue: { get: () => Promise.resolve({ data: {} }), put: () => Promise.resolve({}) },
+        },
         { provide: PhoneDockService, useValue: phone },
         { provide: ConversationsDockService, useValue: conversations },
       ],
