@@ -17258,6 +17258,9 @@
   "network.model.discoveryAliases": "Identificadores de descubrimiento",
   "network.model.discoveryAliasesHelp": "Un identificador por línea (hasta 20 líneas y 1000 caracteres).",
   "network.model.eol": "EOL",
+  "dockLayout": {
+    "dragHint": "Arrastre el encabezado para mover. Doble clic vuelve a la posición automática."
+  },
   "conversationsDock": {
     "title": "Conversaciones",
     "buttonWithUnread": "Abrir Conversaciones ({{count}} pendientes)",
