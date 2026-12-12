@@ -429,10 +429,12 @@
                   </div>
                 }
                 @if (cardStatusColumn(); as statusColumn) {
-                  <ng-container
-                    [ngTemplateOutlet]="crudCell"
-                    [ngTemplateOutletContext]="{ $implicit: row, column: statusColumn }"
-                  />
+                  @if (!statusColumn.visibleWhen || statusColumn.visibleWhen(row)) {
+                    <ng-container
+                      [ngTemplateOutlet]="crudCell"
+                      [ngTemplateOutletContext]="{ $implicit: row, column: statusColumn }"
+                    />
+                  }
                 }
                 @if (hasRowActions()) {
                   <div class="actions-col crud-card-actions">
@@ -446,13 +448,15 @@
               @if (cardFieldColumns().length) {
                 <dl class="crud-card-fields">
                   @for (column of cardFieldColumns(); track column.id) {
-                    <dt>{{ column.label | transloco }}</dt>
-                    <dd>
-                      <ng-container
-                        [ngTemplateOutlet]="crudCell"
-                        [ngTemplateOutletContext]="{ $implicit: row, column: column }"
-                      />
-                    </dd>
+                    @if (!column.visibleWhen || column.visibleWhen(row)) {
+                      <dt>{{ column.label | transloco }}</dt>
+                      <dd>
+                        <ng-container
+                          [ngTemplateOutlet]="crudCell"
+                          [ngTemplateOutletContext]="{ $implicit: row, column: column }"
+                        />
+                      </dd>
+                    }
                   }
                 </dl>
               }
@@ -506,10 +510,12 @@
                 [class]="column.className ?? ''"
                 [class.status-col]="column.kind === 'status'"
               >
-                <ng-container
-                  [ngTemplateOutlet]="crudCell"
-                  [ngTemplateOutletContext]="{ $implicit: row, column: column }"
-                />
+                @if (!column.visibleWhen || column.visibleWhen(row)) {
+                  <ng-container
+                    [ngTemplateOutlet]="crudCell"
+                    [ngTemplateOutletContext]="{ $implicit: row, column: column }"
+                  />
+                }
               </td>
             </ng-container>
           }

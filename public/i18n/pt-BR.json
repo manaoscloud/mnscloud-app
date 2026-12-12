@@ -17985,5 +17985,8 @@
   "network.mgmtVpnAddresses.mgmtPortsHelp": "Informe até 16 portas TCP inteiras de 1 a 65535, sem repetição, além das portas do concentrador.",
   "network.mgmtVpn.error.peerInvalid": "Confira o protocolo, os campos do peer, o MikroTik de acesso e as portas informadas.",
   "network.mgmtVpn.error.peerInUse": "A chave pública ou o nome do secret já está em uso neste concentrador.",
-  "network.mgmtVpn.error.addressInUse": "O endereço está em uso, inclusive como MikroTik de acesso. Remova os vínculos antes de excluí-lo."
+  "network.mgmtVpn.error.addressInUse": "O endereço está em uso, inclusive como MikroTik de acesso. Remova os vínculos antes de excluí-lo.",
+  "No authorized website: accepts any website": "Sem site autorizado: aceita qualquer site",
+  "Edit the connection and add your website address.": "Edite a conexão e adicione o endereço do seu site.",
+  "This connection accepts conversations from any website. Enter your website address and save to restrict it.": "Esta conexão aceita conversas de qualquer site. Informe o endereço do seu site e salve para restringir."
 }
