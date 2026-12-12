@@ -1,17 +1,14 @@
 import { Component, computed, effect, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatIconModule } from '@angular/material/icon';
 import {
   ActivatedRoute,
-  NavigationEnd,
   Router,
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { filter, map } from 'rxjs';
 import { NavAccessService } from '../../../services/nav-access.service';
 import { RESALE_ACCOUNT_MODULES } from '../resale-account-modules';
 
@@ -92,14 +89,6 @@ export class ResaleAccountsPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  private readonly url = toSignal(
-    this.router.events.pipe(
-      filter((event) => event instanceof NavigationEnd),
-      map(() => this.router.url),
-    ),
-    { initialValue: this.router.url },
-  );
-
   /** Modules shown as tabs: contracted by the tenant and readable by the user (fail-closed). */
   readonly modules = computed(() => {
     this.access.commercialEntitlements();
@@ -111,9 +100,11 @@ export class ResaleAccountsPage {
   });
 
   constructor() {
-    // /resale/accounts alone opens the first visible module.
+    // /resale/accounts alone opens the first visible module. It waits for the router to be idle:
+    // every navigation reloads the user (resolver), which recomputes the tabs, and starting a new
+    // navigation from inside another one cancels it, so the redirect would never finish.
     effect(() => {
-      this.url();
+      if (this.router.currentNavigation()) return;
       const first = this.modules()[0];
       if (first && !this.route.firstChild) {
         void this.router.navigate([first.code], { relativeTo: this.route, replaceUrl: true });
