@@ -32,6 +32,7 @@ import { PhoneDockButton } from '../../shared/phone-dock/phone-dock-button';
 import { openAssistantDialog, type AssistantScreen } from '../../shared/assistant/assistant-dialog';
 import { PhoneDockService } from '../../shared/phone-dock/phone-dock.service';
 import { ConversationsDock } from '../../shared/conversations-dock/conversations-dock';
+import { DockPills } from '../../shared/dock-layout/dock-pills';
 import { ConversationsDockButton } from '../../shared/conversations-dock/conversations-dock-button';
 import { ConversationsDockService } from '../../shared/conversations-dock/conversations-dock.service';
 import { isSignedStorageUrl } from '../../shared/storage/signed-url';
@@ -158,6 +159,7 @@ interface UserAccessResponse {
     PhoneDock,
     PhoneDockButton,
     ConversationsDock,
+    DockPills,
     ConversationsDockButton,
     HelpVideoButtonComponent,
     MatBadgeModule,

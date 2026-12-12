@@ -17263,6 +17263,11 @@
   "network.model.discoveryAliasesHelp": "Un identificador por línea (hasta 20 líneas y 1000 caracteres).",
   "network.model.eol": "EOL",
   "dockLayout": {
+    "restore": "Abrir {{name}}",
+    "answer": "Contestar",
+    "mute": "Silenciar micrófono",
+    "unmute": "Activar micrófono",
+    "hangup": "Colgar",
     "dragHint": "Arrastre el encabezado para mover. Doble clic vuelve a la posición automática."
   },
   "conversationsDock": {
