@@ -27,6 +27,8 @@ const GAP = 16;
 const PANEL_MAX_HEIGHT = 640;
 const PANEL_HEIGHT_INSET = 96;
 const BASE_Z = 999;
+/** Room kept for the minimized-dock pills beside the open panels. */
+const PILLS_MIN_WIDTH = 220;
 const STORAGE_KEY = 'mns.dockLayout.v1';
 
 /**
@@ -68,6 +70,21 @@ export class DockLayoutService {
       if (fits && visible[id]) right += DOCK_WIDTH[id] + GAP;
     }
     return slots;
+  });
+
+  /**
+   * Right offset (px) of the minimized-dock pills: beside the open auto-placed docks, or back in
+   * the corner (under the panels) when there is no room.
+   */
+  readonly pillsRight = computed(() => {
+    const visible = this.visible();
+    const positions = this.positions();
+    const widths = ORDER.filter((id) => visible[id] && !positions[id]).map((id) => DOCK_WIDTH[id]);
+    if (!widths.length) return MARGIN;
+    const sideBySide = widths.reduce((sum, w) => sum + w, 0) + GAP * (widths.length - 1);
+    const fits = sideBySide + MARGIN * 2 <= this.viewport().width;
+    const right = MARGIN + (fits ? sideBySide : Math.max(...widths)) + GAP;
+    return right + PILLS_MIN_WIDTH + MARGIN <= this.viewport().width ? right : MARGIN;
   });
 
   /** Reports whether a dock is open on screen (minimized or closed docks free their slot). */

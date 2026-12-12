@@ -17263,6 +17263,11 @@
   "network.model.discoveryAliasesHelp": "One match string per line (up to 20 lines and 1000 characters).",
   "network.model.eol": "EOL",
   "dockLayout": {
+    "restore": "Open {{name}}",
+    "answer": "Answer",
+    "mute": "Mute microphone",
+    "unmute": "Unmute microphone",
+    "hangup": "Hang up",
     "dragHint": "Drag the header to move. Double-click returns to the automatic position."
   },
   "conversationsDock": {

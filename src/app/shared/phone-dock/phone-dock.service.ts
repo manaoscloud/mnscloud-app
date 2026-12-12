@@ -198,6 +198,11 @@ export class PhoneDockService {
     this.send('phone.hangup');
   }
 
+  /** Mutes or unmutes the microphone of the current call. */
+  mute(muted: boolean) {
+    this.send('phone.mute', { muted });
+  }
+
   /** App sign-out: ends the phone's MNSCloud session in the frame, then turns the phone off. */
   async signOut() {
     if (this.mounted() && this.frame && this.frameReady()) {
