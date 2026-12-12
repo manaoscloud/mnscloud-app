@@ -1,4 +1,5 @@
 import { IspAccountSelectorComponent } from '../../isp/isp-account-selector';
+import { resaleAccountsRoute } from '../../../pages/resale/resale-account-modules';
 import { ispAccountApi } from '../../isp/isp-account-context';
 import { crudUpdateUrl } from './crud-update-url';
 import { buildCsv, csvFilename, downloadCsv } from '../../export/csv';
@@ -1529,9 +1530,10 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
 
   /** Explicit parent destination; never relies on browser history. */
   backLink(): string | null {
-    if (this.commerceAccountUUID() && this.commerceAccountPage()) return '/sale/accounts';
-    if (this.ispAccountUUID() && !this.ispAccountPage()) return '/isp/accounts';
-    if (this.hrAccountUUID() && this.hrAccountPage()) return '/hr/accounts';
+    if (this.commerceAccountUUID() && this.commerceAccountPage())
+      return resaleAccountsRoute('sale');
+    if (this.ispAccountUUID() && !this.ispAccountPage()) return resaleAccountsRoute('isp');
+    if (this.hrAccountUUID() && this.hrAccountPage()) return resaleAccountsRoute('hr');
     return this.registryWorkspaceUUID() && this.registryWorkspacePage()
       ? '/registry/workspaces'
       : null;
@@ -4750,11 +4752,16 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     if (networkGroupMessage) return networkGroupMessage;
     const billing = billingErrorText(error);
     if (billing) {
-      const module = billing.params?.['module'];
       return billing.params
-        ? this.t(billing.key, {
-            module: module?.startsWith('i18n:') ? this.t(module.slice(5)) : (module ?? ''),
-          })
+        ? this.t(
+            billing.key,
+            Object.fromEntries(
+              Object.entries(billing.params).map(([key, value]) => [
+                key,
+                value.startsWith('i18n:') ? this.t(value.slice(5)) : value,
+              ]),
+            ),
+          )
         : billing.key;
     }
     if (error && typeof error === 'object') {

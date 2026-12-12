@@ -59,67 +59,68 @@ interface SignerCeremonyData {
     MatProgressSpinnerModule,
     RouterLink,
   ],
+  styleUrl: '../public-document-page.scss',
   template: `
-    <div class="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div class="sm:mx-auto sm:w-full sm:max-w-3xl">
-        <div class="text-center mb-8">
-          <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">
+    <div class="pdp-page">
+      <div class="pdp-wrap">
+        <div class="pdp-header">
+          <h1 class="pdp-title">
             Cerimônia de Assinatura Eletrônica
           </h1>
-          <p class="mt-2 text-sm text-slate-600">
+          <p class="pdp-subtitle">
             Validade Jurídica conforme MP 2.200-2/2001, Lei 14.063/2020 e Lei 14.620/2023 (Art. 784, §4º CPC)
           </p>
         </div>
 
-        <div class="bg-white py-8 px-6 shadow sm:rounded-lg sm:px-10 border border-slate-200">
+        <div class="pdp-card">
           @if (ceremonyResource.isLoading()) {
-            <div class="flex flex-col items-center justify-center py-12">
+            <div class="pdp-center">
               <mat-spinner diameter="48"></mat-spinner>
-              <p class="mt-4 text-slate-600 font-medium">Carregando dados da cerimônia de assinatura...</p>
+              <p class="pdp-loading-text">Carregando dados da cerimônia de assinatura...</p>
             </div>
           } @else if (errorMessage() || ceremonyResource.error()) {
-            <div class="rounded-md bg-red-50 p-6 text-center">
-              <mat-icon class="text-red-500 text-4xl mb-2">error_outline</mat-icon>
-              <h3 class="text-lg font-semibold text-red-800">Assinatura Indisponível</h3>
-              <p class="mt-2 text-sm text-red-700">{{ errorMessage() || 'Cerimônia de assinatura não encontrada ou expirada.' }}</p>
+            <div class="pdp-alert pdp-alert-error">
+              <mat-icon class="pdp-big-icon">error_outline</mat-icon>
+              <h3 class="pdp-alert-title">Assinatura Indisponível</h3>
+              <p class="pdp-alert-text">{{ errorMessage() || 'Cerimônia de assinatura não encontrada ou expirada.' }}</p>
             </div>
           } @else if (completed()) {
-            <div class="rounded-md bg-emerald-50 p-6 text-center">
-              <mat-icon class="text-emerald-500 text-5xl mb-2">check_circle</mat-icon>
-              <h3 class="text-xl font-bold text-emerald-900">Documento Assinado com Sucesso!</h3>
-              <p class="mt-2 text-sm text-emerald-800">
+            <div class="pdp-alert pdp-alert-success">
+              <mat-icon class="pdp-big-icon">check_circle</mat-icon>
+              <h3 class="pdp-alert-title">Documento Assinado com Sucesso!</h3>
+              <p class="pdp-alert-text">
                 Sua manifestação de vontade e evidências digitais foram autenticadas e encadeadas com hash criptográfico SHA-256 no diário de assinaturas.
               </p>
               @if (actionResult()?.envelopeStatus === 'completed') {
-                <div class="mt-4 p-3 bg-emerald-100 rounded text-emerald-900 font-medium text-sm">
+                <div class="pdp-alert-note">
                   Todos os signatários completaram a assinatura. O documento tornou-se um título executivo com integridade preservada.
                 </div>
               }
             </div>
           } @else if (ceremonyResource.value(); as ceremony) {
-            <div class="space-y-6">
+            <div class="pdp-stack">
               <!-- Document Details -->
-              <div class="border-b border-slate-200 pb-4">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 uppercase tracking-wide">
+              <div class="pdp-section">
+                <span class="pdp-badge pdp-badge-info pdp-badge-upper">
                   {{ ceremony.Envelope.CteStatus }}
                 </span>
-                <h2 class="text-2xl font-bold text-slate-800 mt-2">
+                <h2 class="pdp-heading">
                   {{ ceremony.Envelope.CteTitle }}
                 </h2>
-                <div class="mt-2 text-sm text-slate-600 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="pdp-grid pdp-meta">
                   <div><strong>Documento:</strong> {{ ceremony.Envelope.DocumentTitle }}</div>
-                  <div><strong>Código Verificador:</strong> <span class="font-mono text-xs">{{ ceremony.Envelope.CteVerificationCode }}</span></div>
-                  <div class="sm:col-span-2">
+                  <div><strong>Código Verificador:</strong> <span class="pdp-mono-inline">{{ ceremony.Envelope.CteVerificationCode }}</span></div>
+                  <div class="pdp-span-2">
                     <strong>Hash SHA-256 Original:</strong>
-                    <span class="font-mono text-xs block break-all text-slate-500">{{ ceremony.Envelope.CteOriginalSha256 }}</span>
+                    <span class="pdp-mono pdp-muted">{{ ceremony.Envelope.CteOriginalSha256 }}</span>
                   </div>
                 </div>
               </div>
 
               <!-- Signer Identification -->
-              <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
-                <h3 class="text-sm font-semibold text-slate-700 uppercase tracking-wider mb-2">Seus Dados de Signatário</h3>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-slate-800">
+              <div class="pdp-panel">
+                <h3 class="pdp-section-title">Seus Dados de Signatário</h3>
+                <div class="pdp-grid">
                   <div><strong>Nome:</strong> {{ ceremony.CtsName }}</div>
                   <div><strong>E-mail:</strong> {{ ceremony.CtsEmail }}</div>
                   @if (ceremony.CtsTaxID) {
@@ -132,18 +133,18 @@ interface SignerCeremonyData {
 
               <!-- Parties Table -->
               <div>
-                <h3 class="text-sm font-semibold text-slate-700 uppercase tracking-wider mb-2">Quadro de Signatários</h3>
-                <ul class="divide-y divide-slate-200 border border-slate-200 rounded-md">
+                <h3 class="pdp-section-title">Quadro de Signatários</h3>
+                <ul class="pdp-list">
                   @for (s of ceremony.AllSigners; track s.CtsName) {
-                    <li class="py-2.5 px-4 flex items-center justify-between text-sm">
-                      <div class="flex items-center gap-2">
-                        <mat-icon [class.text-emerald-500]="s.CtsStatus === 'signed'" [class.text-slate-400]="s.CtsStatus !== 'signed'" class="text-base">
+                    <li class="pdp-list-item">
+                      <div class="pdp-inline">
+                        <mat-icon [class.pdp-icon-ok]="s.CtsStatus === 'signed'" [class.pdp-icon-pending]="s.CtsStatus !== 'signed'">
                           {{ s.CtsStatus === 'signed' ? 'check_circle' : 'schedule' }}
                         </mat-icon>
-                        <span class="font-medium text-slate-900">{{ s.CtsName }}</span>
-                        <span class="text-xs text-slate-500">({{ s.CtsRole }})</span>
+                        <span class="pdp-strong">{{ s.CtsName }}</span>
+                        <span class="pdp-small pdp-muted">({{ s.CtsRole }})</span>
                       </div>
-                      <span class="text-xs font-semibold px-2 py-0.5 rounded" [class.bg-emerald-100]="s.CtsStatus === 'signed'" [class.text-emerald-800]="s.CtsStatus === 'signed'" [class.bg-slate-100]="s.CtsStatus !== 'signed'">
+                      <span class="pdp-badge" [class.pdp-badge-ok]="s.CtsStatus === 'signed'">
                         {{ s.CtsStatus === 'signed' ? 'Assinado' : 'Pendente' }}
                       </span>
                     </li>
@@ -152,21 +153,21 @@ interface SignerCeremonyData {
               </div>
 
               @if (ceremony.CtsStatus === 'signed') {
-                <div class="p-4 bg-emerald-50 rounded text-center text-emerald-800 font-medium">
+                <div class="pdp-closed pdp-alert-success">
                   Você já assinou este documento em {{ ceremony.CtsSignedAt | date:'dd/MM/yyyy HH:mm:ss' }}.
                 </div>
               } @else {
                 <!-- Agreement and Sign Action -->
-                <div class="pt-4 border-t border-slate-200 space-y-4">
-                  <div class="flex items-start">
+                <div class="pdp-footer">
+                  <div class="pdp-check">
                     <mat-checkbox [(ngModel)]="agreed" color="primary">
-                      <span class="text-xs text-slate-700 leading-normal">
+                      <span class="pdp-check-text">
                         Li e concordo com os termos do documento acima especificado, manifestando expressamente minha concordância e assinatura eletrônica avançada com plena validade jurídica e eficácia executiva.
                       </span>
                     </mat-checkbox>
                   </div>
 
-                  <div class="flex flex-col sm:flex-row gap-3 justify-end pt-2">
+                  <div class="pdp-buttons">
                     <button mat-button color="warn" (click)="decline()" [disabled]="submitting()">
                       Recusar Assinatura
                     </button>

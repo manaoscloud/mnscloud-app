@@ -1,0 +1,423 @@
+// Shared look of the public no-login document pages (GED and contract signing/verification).
+// Material system tokens always carry a fallback: the page can render before the theme is applied.
+
+:host {
+  display: block;
+}
+
+.pdp-page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  background: var(--mat-sys-color-surface-container-low, #f4f6f8);
+  color: var(--mat-sys-color-on-surface, #1a1c1e);
+}
+
+.pdp-wrap {
+  width: 100%;
+  max-width: 768px;
+  margin: 0 auto;
+}
+
+.pdp-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.pdp-title {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--mat-sys-color-on-surface, #1a1c1e);
+}
+
+.pdp-subtitle {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: var(--mat-sys-color-on-surface-variant, #44474e);
+}
+
+.pdp-code {
+  margin: 8px 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  color: var(--mat-sys-color-on-surface-variant, #44474e);
+  word-break: break-all;
+}
+
+.pdp-card {
+  box-sizing: border-box;
+  padding: 24px;
+  background: var(--mat-sys-color-surface, #fff);
+  color: var(--mat-sys-color-on-surface, #1a1c1e);
+  border: 1px solid var(--mat-sys-color-outline-variant, #c4c6d0);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+@media (min-width: 640px) {
+  .pdp-card {
+    padding: 32px;
+  }
+}
+
+.pdp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.pdp-stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pdp-section {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--mat-sys-color-outline-variant, #c4c6d0);
+}
+
+.pdp-footer {
+  padding-top: 16px;
+  border-top: 1px solid var(--mat-sys-color-outline-variant, #c4c6d0);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pdp-heading {
+  margin: 8px 0 0;
+  font-size: 1.375rem;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--mat-sys-color-on-surface, #1a1c1e);
+}
+
+.pdp-section-title {
+  margin: 0 0 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--mat-sys-color-on-surface-variant, #44474e);
+}
+
+.pdp-panel {
+  padding: 16px;
+  background: var(--mat-sys-color-surface-container-low, #f4f6f8);
+  color: var(--mat-sys-color-on-surface, #1a1c1e);
+  border: 1px solid var(--mat-sys-color-outline-variant, #c4c6d0);
+  border-radius: 12px;
+}
+
+.pdp-meta {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: var(--mat-sys-color-on-surface-variant, #44474e);
+}
+
+.pdp-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--mat-sys-color-on-surface, #1a1c1e);
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+@media (min-width: 640px) {
+  .pdp-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pdp-span-2 {
+    grid-column: 1 / -1;
+  }
+}
+
+.pdp-mono {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  word-break: break-all;
+}
+
+.pdp-mono-inline {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+}
+
+.pdp-strong {
+  font-weight: 600;
+}
+
+.pdp-muted {
+  color: var(--mat-sys-color-on-surface-variant, #44474e);
+}
+
+.pdp-small {
+  font-size: 0.75rem;
+}
+
+.pdp-pre-line {
+  white-space: pre-line;
+  margin: 12px 0 0;
+  font-size: 0.875rem;
+}
+
+.pdp-link {
+  font-size: 0.875rem;
+  color: var(--mat-sys-color-primary, #0b57d0);
+  text-decoration: underline;
+}
+
+.pdp-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--mat-sys-color-outline-variant, #c4c6d0);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.pdp-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  font-size: 0.875rem;
+
+  & + & {
+    border-top: 1px solid var(--mat-sys-color-outline-variant, #c4c6d0);
+  }
+}
+
+.pdp-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pdp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--mat-sys-color-surface-container-high, #e8eaf0);
+  color: var(--mat-sys-color-on-surface, #1a1c1e);
+}
+
+.pdp-badge-upper {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pdp-badge-ok {
+  background: var(--mat-sys-color-primary-container, #d3e3fd);
+  color: var(--mat-sys-color-on-primary-container, #041e49);
+}
+
+.pdp-badge-info {
+  background: var(--mat-sys-color-secondary-container, #dde3ea);
+  color: var(--mat-sys-color-on-secondary-container, #151c22);
+}
+
+.pdp-badge-seal {
+  background: #e0e7ff;
+  color: #312e81;
+}
+
+.pdp-badge-time {
+  background: #cffafe;
+  color: #155e75;
+}
+
+.pdp-icon-ok {
+  color: var(--mat-sys-color-primary, #0b57d0);
+}
+
+.pdp-icon-pending {
+  color: var(--mat-sys-color-outline, #74777f);
+}
+
+.pdp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.pdp-actions-end {
+  justify-content: flex-end;
+  padding-top: 8px;
+}
+
+.pdp-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 0;
+  text-align: center;
+}
+
+.pdp-center-text {
+  text-align: center;
+}
+
+.pdp-loading-text {
+  margin: 16px 0 0;
+  font-weight: 500;
+  color: var(--mat-sys-color-on-surface-variant, #44474e);
+}
+
+.pdp-alert {
+  box-sizing: border-box;
+  padding: 24px;
+  border-radius: 8px;
+  text-align: center;
+  background: var(--mat-sys-color-surface-container, #eceef4);
+  color: var(--mat-sys-color-on-surface, #1a1c1e);
+}
+
+.pdp-alert-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  text-align: left;
+}
+
+.pdp-alert-warn {
+  background: #fff4e5;
+  color: #663c00;
+  border: 1px solid #f5d9a8;
+}
+
+.pdp-alert-error {
+  background: var(--mat-sys-color-error-container, #f9dedc);
+  color: var(--mat-sys-color-on-error-container, #410e0b);
+}
+
+.pdp-alert-success {
+  background: var(--mat-sys-color-primary-container, #d3e3fd);
+  color: var(--mat-sys-color-on-primary-container, #041e49);
+}
+
+.pdp-alert-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: inherit;
+}
+
+.pdp-alert-text {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: inherit;
+}
+
+.pdp-alert-note {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.5);
+  color: inherit;
+}
+
+.pdp-closed {
+  padding: 16px;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 500;
+  background: var(--mat-sys-color-surface-container, #eceef4);
+  color: var(--mat-sys-color-on-surface, #1a1c1e);
+}
+
+.pdp-big-icon {
+  width: 48px;
+  height: 48px;
+  font-size: 48px;
+  margin-bottom: 8px;
+}
+
+.pdp-error-text {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--mat-sys-color-error, #b3261e);
+}
+
+.pdp-field-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--mat-sys-color-on-surface, #1a1c1e);
+}
+
+.pdp-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  font: inherit;
+  font-size: 0.875rem;
+  background: var(--mat-sys-color-surface, #fff);
+  color: var(--mat-sys-color-on-surface, #1a1c1e);
+  border: 1px solid var(--mat-sys-color-outline, #74777f);
+  border-radius: 6px;
+}
+
+.pdp-check {
+  display: flex;
+  align-items: flex-start;
+}
+
+.pdp-check-text {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--mat-sys-color-on-surface, #1a1c1e);
+}
+
+.pdp-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .pdp-buttons {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+}
+
+.pdp-flush {
+  margin: 0;
+}
+
+.pdp-top {
+  margin-top: 16px;
+}
+
+.pdp-upper {
+  text-transform: uppercase;
+}

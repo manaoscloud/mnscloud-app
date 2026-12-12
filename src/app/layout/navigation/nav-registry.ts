@@ -6,6 +6,12 @@
 
 export type MenuScope = 'public' | 'tenant' | 'master' | 'both';
 
+/** One way to reach an entry: the commercial entitlement plus the permissions it needs. */
+export interface NavAccessRule {
+  entitlementCode?: string;
+  permissions?: string[];
+}
+
 export interface NavItem {
   id: string;
   /** Transloco key, always `nav.<id>` with `/` replaced by `.`. */
@@ -22,6 +28,9 @@ export interface NavItem {
   children?: NavItem[];
 
   permissions?: string[];
+  /** Leaf shown when any rule passes (entries that gather several modules, e.g. Revenda › Contas). */
+  anyOf?: NavAccessRule[];
+
   /** Server-confirmed navigation hint, never a global permission. */
   resourceAccess?: 'voipCapacityRead' | 'cyberPlatform';
 
@@ -158,13 +167,6 @@ export const NAV_ITEMS: NavItem[] = [
         category: 'settings',
         route: '/crm/loss-reasons',
       },
-      {
-        id: 'crm/workspaces',
-        label: 'nav.crm.workspaces',
-        icon: 'workspaces',
-        category: 'settings',
-        route: '/crm/workspaces',
-      },
     ],
   },
   {
@@ -264,16 +266,6 @@ export const NAV_ITEMS: NavItem[] = [
         permissions: ['tenant.sale.sellers.read'],
       },
       {
-        id: 'sale/accounts',
-        label: 'nav.sale.accounts',
-        icon: 'storefront',
-        // Customer accounts belong to Revenda, but "Revenda" repeats the stem of "Vendas"
-        // (check:nav); base commercial data stays with the catalog under Cadastros.
-        category: 'registry',
-        route: '/sale/accounts',
-        permissions: ['tenant.commerce.accounts.read'],
-      },
-      {
         id: 'sale/seller-ai',
         label: 'nav.sale.seller-ai',
         icon: 'auto_awesome',
@@ -289,6 +281,32 @@ export const NAV_ITEMS: NavItem[] = [
         route: '/sale/seller-report',
         permissions: ['tenant.sale.sellers.report.read'],
       },
+    ],
+  },
+  {
+    id: 'resale',
+    label: 'nav.resale',
+    icon: 'storefront',
+    area: 'commercial',
+    route: '/resale/accounts',
+    requiresEnvironment: true,
+    // Same rules as RESALE_ACCOUNT_MODULES (pages/resale), kept equal by nav-visibility.spec.ts.
+    anyOf: [
+      { entitlementCode: 'module.authentication.account' },
+      {
+        entitlementCode: 'module.cyber-security.*',
+        permissions: ['tenant.cyber-security.accounts.read'],
+      },
+      { entitlementCode: 'module.contracts.*', permissions: ['tenant.contracts.accounts.read'] },
+      { entitlementCode: 'module.conversations.*' },
+      { entitlementCode: 'module.crm.*' },
+      { entitlementCode: 'module.dns.cloud' },
+      { entitlementCode: 'module.ged.*', permissions: ['tenant.ged.accounts.read'] },
+      { entitlementCode: 'module.infragis.*', permissions: ['tenant.infragis.accounts.read'] },
+      { entitlementCode: 'module.isp.*', permissions: ['tenant.isp.accounts.read'] },
+      { entitlementCode: 'module.logs.account' },
+      { entitlementCode: 'module.hr.*', permissions: ['tenant.hr.accounts.read'] },
+      { entitlementCode: 'module.sale.*', permissions: ['tenant.commerce.accounts.read'] },
     ],
   },
   {
@@ -447,11 +465,12 @@ export const NAV_ITEMS: NavItem[] = [
         route: '/conversations/quick-replies',
       },
       {
-        id: 'conversations/accounts',
-        label: 'nav.conversations.accounts',
-        icon: 'manage_accounts',
-        category: 'resale',
-        route: '/conversations/accounts',
+        id: 'conversations/usage',
+        label: 'nav.conversations.usage',
+        icon: 'bar_chart',
+        category: 'reports',
+        route: '/conversations/usage',
+        permissions: ['tenant.conversations.usage.read'],
       },
     ],
   },
@@ -725,6 +744,14 @@ export const NAV_ITEMS: NavItem[] = [
         route: '/registry/customer-complexes',
       },
       {
+        id: 'registry/workspaces',
+        label: 'nav.registry.workspaces',
+        icon: 'domain',
+        category: 'people',
+        route: '/registry/workspaces',
+        permissions: ['tenant.registry.workspaces.read', 'tenant.registry.workspaces.all'],
+      },
+      {
         id: 'registry/suppliers',
         label: 'nav.registry.suppliers',
         icon: 'inventory_2',
@@ -810,14 +837,6 @@ export const NAV_ITEMS: NavItem[] = [
         category: 'classifications',
         route: '/registry/document-types',
         permissions: ['tenant.registry.document-types.read'],
-      },
-      {
-        id: 'registry/workspaces',
-        label: 'nav.registry.workspaces',
-        icon: 'domain',
-        category: 'resale',
-        route: '/registry/workspaces',
-        permissions: ['tenant.registry.workspaces.read', 'tenant.registry.workspaces.all'],
       },
     ],
   },
@@ -1266,14 +1285,6 @@ export const NAV_ITEMS: NavItem[] = [
         permissions: ['tenant.hr.department-approvers.read'],
       },
       {
-        id: 'hr/accounts',
-        label: 'nav.hr.accounts',
-        icon: 'manage_accounts',
-        category: 'resale',
-        route: '/hr/accounts',
-        permissions: ['tenant.hr.accounts.read'],
-      },
-      {
         id: 'hr/rep-p',
         label: 'nav.hr.rep-p',
         icon: 'verified',
@@ -1354,16 +1365,6 @@ export const NAV_ITEMS: NavItem[] = [
         permissions: ['tenant.ged.accounts.read'],
         requiresEnvironment: true,
       },
-      {
-        id: 'ged/accounts',
-        label: 'nav.ged.accounts',
-        icon: 'account_tree',
-        category: 'resale',
-        route: '/ged/accounts',
-        entitlementCode: 'module.ged.*',
-        permissions: ['tenant.ged.accounts.read'],
-        requiresEnvironment: true,
-      },
     ],
   },
   {
@@ -1435,16 +1436,6 @@ export const NAV_ITEMS: NavItem[] = [
         route: '/contracts/obligations',
         entitlementCode: 'module.contracts.*',
         permissions: ['tenant.contracts.documents.read'],
-        requiresEnvironment: true,
-      },
-      {
-        id: 'contracts/accounts',
-        label: 'nav.contracts.accounts',
-        icon: 'manage_accounts',
-        category: 'resale',
-        route: '/contracts/accounts',
-        entitlementCode: 'module.contracts.*',
-        permissions: ['tenant.contracts.accounts.read'],
         requiresEnvironment: true,
       },
       {
@@ -1623,16 +1614,6 @@ export const NAV_ITEMS: NavItem[] = [
         entitlementCode: 'module.infragis.*',
         requiresEnvironment: true,
         permissions: ['tenant.infragis.statuses.read'],
-      },
-      {
-        id: 'infragis/accounts',
-        label: 'nav.infragis.accounts',
-        icon: 'manage_accounts',
-        category: 'resale',
-        route: '/infragis/accounts',
-        entitlementCode: 'module.infragis.*',
-        requiresEnvironment: true,
-        permissions: ['tenant.infragis.accounts.read'],
       },
       {
         id: 'infragis/provider-settings',
@@ -2372,6 +2353,46 @@ export const NAV_ITEMS: NavItem[] = [
     requiresEnvironment: true,
     children: [
       {
+        id: 'isp/subscriptions',
+        label: 'nav.isp.subscriptions',
+        icon: 'wifi',
+        category: 'operation',
+        route: '/isp/subscriptions',
+        permissions: ['tenant.isp.subscriptions.read'],
+      },
+      {
+        id: 'isp/hold-batches',
+        label: 'nav.isp.hold-batches',
+        icon: 'lock_clock',
+        category: 'operation',
+        route: '/isp/hold-batches',
+        permissions: ['tenant.isp.subscriptions.read'],
+      },
+      {
+        id: 'isp/access-services',
+        label: 'nav.isp.access-services',
+        icon: 'settings_input_antenna',
+        category: 'operation',
+        route: '/isp/access-services',
+        permissions: ['tenant.isp.access.read'],
+      },
+      {
+        id: 'isp/access-alarms',
+        label: 'nav.isp.access-alarms',
+        icon: 'notifications_active',
+        category: 'operation',
+        route: '/isp/access-alarms',
+        permissions: ['tenant.isp.access.read'],
+      },
+      {
+        id: 'isp/access-onus',
+        label: 'nav.isp.access-onus',
+        icon: 'router',
+        category: 'operation',
+        route: '/isp/access-onus',
+        permissions: ['tenant.isp.access.read'],
+      },
+      {
         id: 'isp/plans',
         label: 'nav.isp.plans',
         icon: 'sell',
@@ -2440,58 +2461,10 @@ export const NAV_ITEMS: NavItem[] = [
         permissions: ['tenant.isp.settings.read'],
       },
       {
-        id: 'isp/accounts',
-        label: 'nav.isp.accounts',
-        icon: 'storefront',
-        category: 'resale',
-        route: '/isp/accounts',
-        permissions: ['tenant.isp.accounts.read'],
-      },
-      {
-        id: 'isp/subscriptions',
-        label: 'nav.isp.subscriptions',
-        icon: 'wifi',
-        category: 'resale',
-        route: '/isp/subscriptions',
-        permissions: ['tenant.isp.subscriptions.read'],
-      },
-      {
-        id: 'isp/hold-batches',
-        label: 'nav.isp.hold-batches',
-        icon: 'lock_clock',
-        category: 'resale',
-        route: '/isp/hold-batches',
-        permissions: ['tenant.isp.subscriptions.read'],
-      },
-      {
-        id: 'isp/access-services',
-        label: 'nav.isp.access-services',
-        icon: 'settings_input_antenna',
-        category: 'resale',
-        route: '/isp/access-services',
-        permissions: ['tenant.isp.access.read'],
-      },
-      {
-        id: 'isp/access-alarms',
-        label: 'nav.isp.access-alarms',
-        icon: 'notifications_active',
-        category: 'resale',
-        route: '/isp/access-alarms',
-        permissions: ['tenant.isp.access.read'],
-      },
-      {
-        id: 'isp/access-onus',
-        label: 'nav.isp.access-onus',
-        icon: 'router',
-        category: 'resale',
-        route: '/isp/access-onus',
-        permissions: ['tenant.isp.access.read'],
-      },
-      {
         id: 'isp/access-profiles',
         label: 'nav.isp.access-profiles',
         icon: 'tune',
-        category: 'resale',
+        category: 'settings',
         route: '/isp/access-profiles',
         permissions: ['tenant.isp.access.read'],
       },
@@ -2510,15 +2483,6 @@ export const NAV_ITEMS: NavItem[] = [
         route: '/authentication/dashboard',
         masterRoute: '/system/authentication/dashboard',
         entitlementCode: 'module.authentication.account',
-      },
-      {
-        id: 'authentication/accounts',
-        label: 'nav.authentication.accounts',
-        icon: 'badge',
-        category: 'operation',
-        route: '/authentication/accounts',
-        entitlementCode: 'module.authentication.account',
-        requiresEnvironment: true,
       },
       {
         id: 'authentication/accesses',
@@ -3062,15 +3026,6 @@ export const NAV_ITEMS: NavItem[] = [
         entitlementCode: 'module.dns.cloud',
       },
       {
-        id: 'dns-cloud/accounts',
-        label: 'nav.dns-cloud.accounts',
-        icon: 'manage_accounts',
-        category: 'resale',
-        route: '/dns/accounts',
-        requiresEnvironment: true,
-        entitlementCode: 'module.dns.cloud',
-      },
-      {
         id: 'dns/clusters',
         label: 'nav.dns.clusters',
         icon: 'hub',
@@ -3186,20 +3141,10 @@ export const NAV_ITEMS: NavItem[] = [
         id: 'logs/searches',
         label: 'nav.logs.searches',
         icon: 'search',
-        category: 'reports',
         requiresEnvironment: true,
         route: '/logs/searches',
         entitlementCode: 'module.logs.account',
         permissions: ['tenant.logs.read'],
-      },
-      {
-        id: 'logs/accounts',
-        label: 'nav.logs.accounts',
-        icon: 'inventory_2',
-        category: 'resale',
-        requiresEnvironment: true,
-        route: '/logs/accounts',
-        entitlementCode: 'module.logs.account',
       },
       {
         id: 'logs/clusters',
@@ -3829,15 +3774,6 @@ export const NAV_ITEMS: NavItem[] = [
             requiresEnvironment: false,
           },
         ],
-      },
-      {
-        id: 'cyber-security/accounts',
-        label: 'nav.cyber-security.accounts',
-        icon: 'manage_accounts',
-        category: 'resale',
-        route: '/cyber-security/accounts',
-        permissions: ['tenant.cyber-security.accounts.read'],
-        requiresEnvironment: true,
       },
     ],
   },

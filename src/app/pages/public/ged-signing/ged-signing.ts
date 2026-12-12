@@ -61,34 +61,35 @@ function tokenHeaders(token: string): HttpHeaders {
     RouterLink,
     TranslocoPipe,
   ],
+  styleUrl: '../public-document-page.scss',
   template: `
-    <div class="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div class="sm:mx-auto sm:w-full sm:max-w-3xl">
-        <div class="text-center mb-8">
-          <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">
+    <div class="pdp-page">
+      <div class="pdp-wrap">
+        <div class="pdp-header">
+          <h1 class="pdp-title">
             {{ 'ged.public.sign.title' | transloco }}
           </h1>
         </div>
 
-        <div class="bg-white py-8 px-6 shadow sm:rounded-lg sm:px-10 border border-slate-200">
+        <div class="pdp-card">
           @if (view.isLoading()) {
-            <div class="flex flex-col items-center justify-center py-12">
+            <div class="pdp-center">
               <mat-spinner diameter="48"></mat-spinner>
-              <p class="mt-4 text-slate-600 font-medium">
+              <p class="pdp-loading-text">
                 {{ 'ged.public.sign.loading' | transloco }}
               </p>
             </div>
           } @else if (view.error()) {
-            <div class="rounded-md bg-red-50 p-6 text-center" role="alert">
-              <mat-icon class="text-red-500 text-4xl mb-2">error_outline</mat-icon>
-              <p class="mt-2 text-sm text-red-700">{{ loadErrorKey() | transloco }}</p>
+            <div class="pdp-alert pdp-alert-error" role="alert">
+              <mat-icon class="pdp-big-icon">error_outline</mat-icon>
+              <p class="pdp-alert-text">{{ loadErrorKey() | transloco }}</p>
             </div>
           } @else if (done(); as result) {
-            <div class="rounded-md bg-emerald-50 p-6 text-center" role="status">
-              <mat-icon class="text-emerald-500 text-5xl mb-2">
+            <div class="pdp-alert pdp-alert-success" role="status">
+              <mat-icon class="pdp-big-icon">
                 {{ result.signer.state === 'declined' ? 'info' : 'check_circle' }}
               </mat-icon>
-              <h3 class="text-xl font-bold text-emerald-900">
+              <h3 class="pdp-alert-title">
                 {{
                   (result.signer.state === 'declined'
                     ? 'ged.public.sign.declinedDone'
@@ -96,27 +97,27 @@ function tokenHeaders(token: string): HttpHeaders {
                   ) | transloco
                 }}
               </h3>
-              <p class="mt-2 text-sm text-emerald-800">
+              <p class="pdp-alert-text">
                 {{ 'ged.public.sign.verificationCode' | transloco }}:
-                <span class="font-mono font-semibold">{{ result.request }}</span>
+                <span class="pdp-mono-inline pdp-strong">{{ result.request }}</span>
               </p>
               <a
                 mat-stroked-button
-                class="mt-4"
+                class="pdp-top"
                 [routerLink]="['/verify', 'ged', result.request]"
               >
                 {{ 'ged.public.sign.verifyLink' | transloco }}
               </a>
             </div>
           } @else if (view.hasValue() && view.value(); as data) {
-            <div class="space-y-6">
-              <div class="border-b border-slate-200 pb-4">
-                <p class="text-sm text-slate-600">
+            <div class="pdp-stack">
+              <div class="pdp-section">
+                <p class="pdp-meta pdp-flush">
                   {{ 'ged.public.sign.requestedBy' | transloco }}
                   <strong>{{ data.tenantName }}</strong>
                 </p>
-                <h2 class="text-2xl font-bold text-slate-800 mt-2">{{ data.title }}</h2>
-                <div class="mt-2 text-sm text-slate-600 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <h2 class="pdp-heading">{{ data.title }}</h2>
+                <div class="pdp-grid pdp-meta">
                   @if (data.typeName) {
                     <div>
                       <strong>{{ 'ged.public.sign.type' | transloco }}:</strong>
@@ -137,12 +138,12 @@ function tokenHeaders(token: string): HttpHeaders {
                   }
                 </div>
                 @if (data.message) {
-                  <p class="mt-3 text-sm text-slate-700 whitespace-pre-line">{{ data.message }}</p>
+                  <p class="pdp-pre-line">{{ data.message }}</p>
                 }
               </div>
 
-              <div class="space-y-2">
-                <div class="flex flex-wrap items-center gap-3">
+              <div class="pdp-stack-sm">
+                <div class="pdp-actions">
                   <button
                     mat-stroked-button
                     type="button"
@@ -154,7 +155,7 @@ function tokenHeaders(token: string): HttpHeaders {
                   </button>
                   @if (opened(); as doc) {
                     <a
-                      class="text-sm underline"
+                      class="pdp-link"
                       [href]="doc.url"
                       target="_blank"
                       rel="noopener"
@@ -163,24 +164,24 @@ function tokenHeaders(token: string): HttpHeaders {
                     </a>
                   }
                   @if (data.document.pageCount) {
-                    <span class="text-xs text-slate-500">
+                    <span class="pdp-small pdp-muted">
                       {{ 'ged.public.sign.pages' | transloco }}: {{ data.document.pageCount }}
                     </span>
                   }
                 </div>
                 @if (!opened() && !documentErrorKey()) {
-                  <p class="text-xs text-slate-600">{{ 'ged.public.sign.openFirst' | transloco }}</p>
+                  <p class="pdp-small pdp-muted pdp-flush">{{ 'ged.public.sign.openFirst' | transloco }}</p>
                 }
                 @if (documentErrorKey(); as key) {
-                  <p class="text-sm text-red-700" role="alert">{{ key | transloco }}</p>
+                  <p class="pdp-error-text" role="alert">{{ key | transloco }}</p>
                 }
               </div>
 
-              <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
-                <h3 class="text-sm font-semibold text-slate-700 uppercase tracking-wider mb-2">
+              <div class="pdp-panel">
+                <h3 class="pdp-section-title">
                   {{ 'ged.public.sign.you' | transloco }}
                 </h3>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-slate-800">
+                <div class="pdp-grid">
                   <div>
                     <strong>{{ 'Name' | transloco }}:</strong> {{ data.signer.name }}
                   </div>
@@ -191,14 +192,14 @@ function tokenHeaders(token: string): HttpHeaders {
               </div>
 
               <div>
-                <h3 class="text-sm font-semibold text-slate-700 uppercase tracking-wider mb-2">
+                <h3 class="pdp-section-title">
                   {{ 'ged.signature.signers' | transloco }}
                 </h3>
-                <ul class="divide-y divide-slate-200 border border-slate-200 rounded-md">
+                <ul class="pdp-list">
                   @for (item of data.signers; track $index) {
-                    <li class="py-2.5 px-4 flex items-center justify-between text-sm">
-                      <span class="font-medium text-slate-900">{{ item.name }}</span>
-                      <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100">
+                    <li class="pdp-list-item">
+                      <span class="pdp-strong">{{ item.name }}</span>
+                      <span class="pdp-badge">
                         {{ signerStateKey(item.state) | transloco }}
                       </span>
                     </li>
@@ -207,27 +208,27 @@ function tokenHeaders(token: string): HttpHeaders {
               </div>
 
               @if (data.signer.state !== 'pending' || data.state !== 'sent') {
-                <div class="p-4 bg-slate-100 rounded text-center text-slate-800 font-medium">
+                <div class="pdp-closed">
                   {{ closedKey(data) | transloco }}
                 </div>
               } @else {
-                <div class="pt-4 border-t border-slate-200 space-y-4">
+                <div class="pdp-footer">
                   @if (errorKey(); as key) {
-                    <p class="text-sm text-red-700" role="alert">{{ key | transloco }}</p>
+                    <p class="pdp-error-text" role="alert">{{ key | transloco }}</p>
                   }
                   @if (declining()) {
-                    <label class="block text-sm font-medium text-slate-700" for="ged-decline-reason">
+                    <label class="pdp-field-label" for="ged-decline-reason">
                       {{ 'ged.public.sign.reason' | transloco }}
                     </label>
                     <textarea
                       id="ged-decline-reason"
-                      class="w-full border border-slate-300 rounded-md p-2 text-sm"
+                      class="pdp-textarea"
                       rows="4"
                       maxlength="500"
                       [ngModel]="reason()"
                       (ngModelChange)="reason.set($event)"
                     ></textarea>
-                    <div class="flex flex-col sm:flex-row gap-3 justify-end">
+                    <div class="pdp-buttons">
                       <button
                         mat-button
                         type="button"
@@ -252,11 +253,11 @@ function tokenHeaders(token: string): HttpHeaders {
                       [ngModel]="agreed()"
                       (ngModelChange)="agreed.set($event)"
                     >
-                      <span class="text-xs text-slate-700 leading-normal">
+                      <span class="pdp-check-text">
                         {{ 'ged.public.sign.agree' | transloco }}
                       </span>
                     </mat-checkbox>
-                    <div class="flex flex-col sm:flex-row gap-3 justify-end pt-2">
+                    <div class="pdp-buttons">
                       <button
                         mat-button
                         color="warn"
