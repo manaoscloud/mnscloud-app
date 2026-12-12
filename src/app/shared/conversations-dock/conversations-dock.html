@@ -9,7 +9,13 @@
     [cdkTrapFocus]="handset() && dock.visible()"
     [cdkTrapFocusAutoCapture]="handset() && dock.visible()"
   >
-    <header class="conversations-dock-header">
+    <header
+      class="conversations-dock-header"
+      [mnsDockDrag]="dockId"
+      [dockDragDisabled]="handset()"
+      [matTooltip]="handset() ? '' : ('dockLayout.dragHint' | transloco)"
+      matTooltipShowDelay="800"
+    >
       <mat-icon aria-hidden="true">forum</mat-icon>
       <div class="conversations-dock-title">
         <strong>{{ 'conversationsDock.title' | transloco }}</strong>
