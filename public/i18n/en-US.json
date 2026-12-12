@@ -17984,5 +17984,8 @@
   "network.mgmtVpnAddresses.mgmtPortsHelp": "Enter up to 16 unique integer TCP ports from 1 to 65535, in addition to the hub ports.",
   "network.mgmtVpn.error.peerInvalid": "Check the protocol, peer fields, access MikroTik and port numbers.",
   "network.mgmtVpn.error.peerInUse": "The public key or secret name is already in use on this hub.",
-  "network.mgmtVpn.error.addressInUse": "The address is in use, possibly as an access MikroTik. Remove its references before deleting it."
+  "network.mgmtVpn.error.addressInUse": "The address is in use, possibly as an access MikroTik. Remove its references before deleting it.",
+  "No authorized website: accepts any website": "No authorized website: accepts any website",
+  "Edit the connection and add your website address.": "Edit the connection and add your website address.",
+  "This connection accepts conversations from any website. Enter your website address and save to restrict it.": "This connection accepts conversations from any website. Enter your website address and save to restrict it."
 }

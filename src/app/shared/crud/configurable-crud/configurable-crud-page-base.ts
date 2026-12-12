@@ -846,7 +846,7 @@ export type ConfigurableCrudConfig = {
     | Readonly<Record<string, string>>
     | (() => Readonly<Record<string, string>> | Promise<Readonly<Record<string, string>>>);
   /** Optional notice banner shown above the form tabs (for example missing prerequisite setup). */
-  formNotice?: (context: ConfigurableCrudFieldContext) => ConfigurableCrudFormNotice | null;
+  formNotice?: (context?: ConfigurableCrudFieldContext) => ConfigurableCrudFormNotice | null;
   /** Captured request scope inherited by embedded collections and canonical quick-create. */
   requestApi?: ApiService;
   /** Capture an explicit scope chosen in a one-shot form. */

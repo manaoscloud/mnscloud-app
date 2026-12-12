@@ -250,33 +250,10 @@ export function webchatOriginsMissing(record: ConfigurableCrudRecord): boolean {
   return storedOrigins(config).length === 0;
 }
 
-function webchatOriginsWarning(locale =
-  typeof document === 'undefined' ? 'en-US' : document.documentElement.lang,
-): string {
-  if (locale.toLowerCase().startsWith('pt')) return 'Sem site autorizado: aceita qualquer site';
-  if (locale.toLowerCase().startsWith('es')) return 'Sin sitio autorizado: acepta cualquier sitio';
-  return 'No authorized website: accepts any website';
-}
-
-function webchatOriginsWarningDescription(locale =
-  typeof document === 'undefined' ? 'en-US' : document.documentElement.lang,
-): string {
-  if (locale.toLowerCase().startsWith('pt')) return 'Edite a conexão e adicione o endereço do seu site.';
-  if (locale.toLowerCase().startsWith('es')) return 'Edite la conexión y agregue la dirección de su sitio.';
-  return 'Edit the connection and add your website address.';
-}
-
-function webchatOriginsFormNotice(locale =
-  typeof document === 'undefined' ? 'en-US' : document.documentElement.lang,
-): string {
-  if (locale.toLowerCase().startsWith('pt')) {
-    return 'Esta conexão aceita conversas de qualquer site. Informe o endereço do seu site e salve para restringir.';
-  }
-  if (locale.toLowerCase().startsWith('es')) {
-    return 'Esta conexión acepta conversaciones de cualquier sitio. Indique la dirección de su sitio y guarde para restringirla.';
-  }
-  return 'This connection accepts conversations from any website. Enter your website address and save to restrict it.';
-}
+const WEBCHAT_ORIGINS_WARNING = 'No authorized website: accepts any website';
+const WEBCHAT_ORIGINS_WARNING_DETAIL = 'Edit the connection and add your website address.';
+const WEBCHAT_ORIGINS_FORM_NOTICE =
+  'This connection accepts conversations from any website. Enter your website address and save to restrict it.';
 
 function originLines(value: unknown): string[] {
   return String(value ?? '')
@@ -436,9 +413,13 @@ const config = defineCrud({
   savedMessage: 'Channel connection saved.',
   deletedMessage: 'Channel connection removed.',
   deleteFailedMessage: 'Failed to remove the channel connection.',
-  formNotice: ({ editing, values }) =>
-    editing && webchatOriginsMissing({ ChcKind: values['kind'], ChcConfig: values['storedConfig'] })
-      ? { tone: 'warning', icon: 'warning', message: webchatOriginsFormNotice() }
+  formNotice: (context) =>
+    context?.editing &&
+    webchatOriginsMissing({
+      ChcKind: context.values['kind'],
+      ChcConfig: context.values['storedConfig'],
+    })
+      ? { tone: 'warning', icon: 'warning', message: WEBCHAT_ORIGINS_FORM_NOTICE }
       : null,
   bulkDelete: 'per-row',
   serverSidePagination: true,
@@ -496,7 +477,7 @@ const config = defineCrud({
       id: 'webchatOriginsWarning',
       label: 'Warning',
       kind: 'status',
-      value: (row) => (webchatOriginsMissing(row) ? webchatOriginsWarning() : ''),
+      value: (row) => (webchatOriginsMissing(row) ? WEBCHAT_ORIGINS_WARNING : ''),
       chipClass: (_value, row) => (webchatOriginsMissing(row) ? 'chip-warning' : ''),
       visibleWhen: webchatOriginsMissing,
     },
@@ -1154,7 +1135,7 @@ export class ConversationConnectionsPage extends ConfigurableCrudPageBase<Config
 
   override statusChipTooltip(row: ConfigurableCrudRecord, column: ConfigurableCrudColumn): string {
     if (column.id === 'webchatOriginsWarning' && webchatOriginsMissing(row)) {
-      return webchatOriginsWarningDescription();
+      return this.transloco.translate(WEBCHAT_ORIGINS_WARNING_DETAIL);
     }
     return super.statusChipTooltip(row, column);
   }
