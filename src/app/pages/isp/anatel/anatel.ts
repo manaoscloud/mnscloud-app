@@ -1,6 +1,7 @@
 import { IspAccountSelectorComponent } from '../../../shared/isp/isp-account-selector';
 import { injectIspAccountApi } from '../../../shared/isp/isp-account-context';
 import { Component, computed, inject, resource, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -8,7 +9,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { PageShellComponent } from '../../../shared/pages/page-shell';
 import { SnackbarService } from '../../../services/snackbar.service';
@@ -19,11 +20,34 @@ import {
 
 export interface AnatelReportItem {
   [key: string]: unknown;
-  CodigoMunicipio: string;
-  TipoPessoa: 'F' | 'J';
-  Tecnologia: string;
-  FaixaVelocidade: string;
+  PrestadorCNPJ: string;
+  MunicipioIBGE: string;
+  TipoPessoa: 'PF' | 'PJ';
+  Tecnologia: number;
+  FaixaVelocidade: number;
   QuantidadeAcessos: number;
+}
+
+/** API refusal codes of the Anatel report (the report never invents an issuer or municipality). */
+const ANATEL_ERROR_KEYS: Record<string, string> = {
+  ISP_ANATEL_ISSUER_CNPJ_MISSING: 'isp.anatel.errorIssuerCnpj',
+  ISP_ANATEL_ISSUER_GRANT_MISSING: 'isp.anatel.errorIssuerGrant',
+  ISP_ANATEL_MUNICIPALITY_MISSING: 'isp.anatel.errorMunicipality',
+  ISP_ACCOUNT_UNAVAILABLE: 'isp.anatel.errorAccount',
+};
+
+export async function anatelErrorKey(error: unknown): Promise<string> {
+  let body: unknown = error instanceof HttpErrorResponse ? error.error : null;
+  if (body instanceof Blob) {
+    try {
+      body = JSON.parse(await body.text());
+    } catch {
+      body = null;
+    }
+  }
+  const code =
+    body && typeof body === 'object' ? String((body as { code?: unknown }).code ?? '') : '';
+  return ANATEL_ERROR_KEYS[code] ?? 'isp.anatel.errorGeneric';
 }
 
 export interface AnatelSummaryData {
@@ -102,6 +126,16 @@ export interface AnatelSummaryData {
           </div>
         </mat-card>
 
+        @if (errorKey(); as key) {
+          <mat-card
+            appearance="outlined"
+            role="alert"
+            style="padding: 1.25rem; margin-bottom: 1.5rem;"
+          >
+            <mat-icon style="vertical-align: middle; color: var(--mat-sys-error);">error</mat-icon>
+            <span style="margin-left: 0.5rem;">{{ key | transloco }}</span>
+          </mat-card>
+        }
         <!-- Summary KPIs -->
         @if (summary(); as data) {
           <div
@@ -124,10 +158,10 @@ export interface AnatelSummaryData {
               }}</span>
               <div style="margin-top: 0.5rem; font-size: 0.95rem;">
                 <div>
-                  PF: <strong>{{ getCountByPerson('F') | number }}</strong>
+                  PF: <strong>{{ getCountByPerson('PF') | number }}</strong>
                 </div>
                 <div>
-                  PJ: <strong>{{ getCountByPerson('J') | number }}</strong>
+                  PJ: <strong>{{ getCountByPerson('PJ') | number }}</strong>
                 </div>
               </div>
             </mat-card>
@@ -153,6 +187,7 @@ export interface AnatelSummaryData {
 export class IspAnatelPage {
   private readonly api = injectIspAccountApi('isp/anatel');
   private readonly snackbar = inject(SnackbarService);
+  private readonly transloco = inject(TranslocoService);
 
   readonly exporting = signal(false);
 
@@ -181,14 +216,22 @@ export class IspAnatelPage {
 
   readonly selectedYear = signal(this.currentYear);
   readonly selectedMonth = signal(new Date().getMonth() + 1);
+  readonly errorKey = signal<string | null>(null);
 
   readonly summaryResource = resource({
     params: () => ({ year: this.selectedYear(), month: this.selectedMonth() }),
     loader: async ({ params }) => {
-      const res = await this.api.get<{ status: string; data: AnatelSummaryData }>(
-        `isp/anatel/summary?year=${params.year}&month=${params.month}`,
-      );
-      return res.data;
+      this.errorKey.set(null);
+      try {
+        const res = await this.api.get<{ status: string; data: AnatelSummaryData }>(
+          `isp/anatel/summary?year=${params.year}&month=${params.month}`,
+          { silent: true },
+        );
+        return res.data;
+      } catch (error) {
+        this.errorKey.set(await anatelErrorKey(error));
+        return null;
+      }
     },
   });
 
@@ -198,10 +241,10 @@ export class IspAnatelPage {
 
   readonly anatelTable = defineGlobalTable({
     ['key']: 'isp/anatel/breakdown',
-    uuidField: 'CodigoMunicipio',
+    uuidField: 'MunicipioIBGE',
     emptyLabel: 'isp.anatel.noData',
     columns: [
-      { id: 'municipality', label: 'isp.anatel.colMunicipality', field: 'CodigoMunicipio' },
+      { id: 'municipality', label: 'isp.anatel.colMunicipality', field: 'MunicipioIBGE' },
       { id: 'personType', label: 'isp.anatel.colPersonType', field: 'TipoPessoa' },
       { id: 'technology', label: 'isp.anatel.colTechnology', field: 'Tecnologia' },
       { id: 'speed', label: 'isp.anatel.colSpeed', field: 'FaixaVelocidade' },
@@ -218,7 +261,7 @@ export class IspAnatelPage {
     this.summaryResource.reload();
   }
 
-  getCountByPerson(type: 'F' | 'J'): number {
+  getCountByPerson(type: 'PF' | 'PJ'): number {
     const items = this.summary()?.items ?? [];
     return items
       .filter((i) => i.TipoPessoa === type)
@@ -230,19 +273,22 @@ export class IspAnatelPage {
     try {
       const year = this.selectedYear();
       const month = this.selectedMonth();
-      const blob = await this.api.getBlob(`isp/anatel/export?year=${year}&month=${month}`);
+      const blob = await this.api.getBlob(`isp/anatel/export?year=${year}&month=${month}`, {
+        silent: true,
+      });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `anatel_dici_${year}_${String(month).padStart(2, '0')}.csv`;
+      link.download = `anatel_scm_${year}_${String(month).padStart(2, '0')}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      this.snackbar.success('Relatório SCM exportado com sucesso.');
+      this.snackbar.success(this.transloco.translate('isp.anatel.exported'));
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Falha ao exportar CSV da Anatel.';
-      this.snackbar.error(msg);
+      const key = await anatelErrorKey(err);
+      this.errorKey.set(key);
+      this.snackbar.error(this.transloco.translate(key));
     } finally {
       this.exporting.set(false);
     }
