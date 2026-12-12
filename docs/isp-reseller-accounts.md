@@ -4,7 +4,8 @@
 
 - Route `/resale/accounts/isp` (tab of Revenda), scaffolded with `scripts/create-crud.mjs`, uses the shared resale CRUD.
 - Account fields follow the API route contract: immutable customer workspace, name, notes, status,
-  SCM authorization, headquarters IBGE code, exact string revision. Portal changes use PUT with a
+  SCM authorization, headquarters IBGE code, provider brand (name, HTTPS logo URL and `#RRGGBB`
+  primary color), exact string revision. Portal changes use PUT with a
   boolean; operator assignment uses POST; member lists use the paginated shared table.
 - The shared selector covers plans, subscriptions, pools, fixed IPs, CGNAT, settings, legal records
   and Anatel. Nested forms inherit the captured client. Account changes reload the same URL with
@@ -36,7 +37,9 @@ No external file change is required by this implementation.
 Abra **ISP › Revenda › Contas** para criar uma conta no espaço de trabalho de um cliente.
 O espaço define o proprietário e não pode mudar depois da criação. A conta interna representa o
 próprio provedor e não pode ser suspensa nem excluída. Os campos de autorização SCM e código IBGE
-identificam o provedor para os dados regulatórios.
+identificam o provedor para os dados regulatórios. A identidade visual opcional (nome, URL HTTPS do
+logo e cor primária em `#RRGGBB`) é aplicada no portal do assinante; campos vazios mantêm o fallback
+do provedor.
 
 Use **Vincular operador** para atribuir acesso à conta. O operador também precisa das permissões
 ISP correspondentes. A ação de publicação controla a presença da conta no portal.
