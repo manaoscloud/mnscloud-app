@@ -292,7 +292,7 @@ export const NAV_ITEMS: NavItem[] = [
     requiresEnvironment: true,
     // Same rules as RESALE_ACCOUNT_MODULES (pages/resale), kept equal by nav-visibility.spec.ts.
     anyOf: [
-      { entitlementCode: 'module.authentication.account' },
+      { entitlementCode: 'module.authentication.*' },
       {
         entitlementCode: 'module.cyber-security.*',
         permissions: ['tenant.cyber-security.accounts.read'],
@@ -304,7 +304,7 @@ export const NAV_ITEMS: NavItem[] = [
       { entitlementCode: 'module.ged.*', permissions: ['tenant.ged.accounts.read'] },
       { entitlementCode: 'module.infragis.*', permissions: ['tenant.infragis.accounts.read'] },
       { entitlementCode: 'module.isp.*', permissions: ['tenant.isp.accounts.read'] },
-      { entitlementCode: 'module.logs.account' },
+      { entitlementCode: 'module.logs.*' },
       { entitlementCode: 'module.hr.*', permissions: ['tenant.hr.accounts.read'] },
       { entitlementCode: 'module.sale.*', permissions: ['tenant.commerce.accounts.read'] },
     ],
@@ -366,6 +366,8 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'nav.website',
     icon: 'language',
     area: 'commercial',
+    // API route policy of the module; each entry adds the resource it needs (inherited, cumulative).
+    entitlementCode: 'module.website.*',
     children: [
       {
         id: 'website/sites',
@@ -2475,6 +2477,8 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'nav.authentication',
     icon: 'verified_user',
     area: 'telecom',
+    // API route policy of the module; each entry adds the resource it needs (inherited, cumulative).
+    entitlementCode: 'module.authentication.*',
     children: [
       {
         id: 'authentication/dashboard',
@@ -3128,6 +3132,8 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'nav.logs',
     icon: 'receipt_long',
     area: 'infrastructure',
+    // API route policy of the module; each entry adds the resource it needs (inherited, cumulative).
+    entitlementCode: 'module.logs.*',
     children: [
       {
         id: 'logs/sources',

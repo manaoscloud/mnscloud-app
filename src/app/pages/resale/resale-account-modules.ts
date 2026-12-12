@@ -8,7 +8,10 @@ export interface ResaleAccountModule {
   code: string;
   /** Transloco key of the module name (the module's root menu label). */
   label: string;
-  /** Commercial entitlement the tenant needs (fail-closed in the menu and the tabs). */
+  /**
+   * Commercial entitlement the tenant needs (fail-closed in the menu and the tabs): the code of the
+   * API route policy of the module's accounts list, so the tab shows exactly when the list answers.
+   */
   entitlementCode: string;
   /** Permissions the user needs to read the module's accounts. */
   permissions?: string[];
@@ -19,7 +22,7 @@ export const RESALE_ACCOUNT_MODULES: readonly ResaleAccountModule[] = [
   {
     code: 'authentication',
     label: 'nav.authentication',
-    entitlementCode: 'module.authentication.account',
+    entitlementCode: 'module.authentication.*',
   },
   {
     code: 'cyber-security',
@@ -54,7 +57,7 @@ export const RESALE_ACCOUNT_MODULES: readonly ResaleAccountModule[] = [
     entitlementCode: 'module.isp.*',
     permissions: ['tenant.isp.accounts.read'],
   },
-  { code: 'logs', label: 'nav.logs', entitlementCode: 'module.logs.account' },
+  { code: 'logs', label: 'nav.logs', entitlementCode: 'module.logs.*' },
   {
     code: 'hr',
     label: 'nav.hr',

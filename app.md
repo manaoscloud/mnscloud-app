@@ -268,9 +268,16 @@ enforces it with the label rules and requires one group icon per category
   expanded menu rows (40px pill, same label size and tints), never shrink (a long list scrolls
   inside the flyout) and the flyout is placed from its real height to stay inside the viewport
   (`fitCompactFlyout`).
-- Visibility is still inherited from the nearest ancestor (`filterMenu`): titles never change it,
-  and an entry that moves to another parent states its own `scope`/`entitlementCode`. A leaf with
-  `anyOf` (list of `{ entitlementCode, permissions }`) is shown when any rule passes.
+- Visibility is still inherited (`visibleNavigation`): `scope` from the nearest ancestor that sets
+  it, titles never change it, and an entry that moves to another parent states its own
+  `scope`/`entitlementCode`. Entitlements **add up** along the path, like the API gate: a tenant
+  entry needs its own `entitlementCode` and every ancestor's (the module route policy
+  `module.<m>.*` on the module root plus the resource the entry asks for, e.g.
+  `module.hosting.vps.ip`); an empty `entitlementCode` clears the chain. The App match equals the
+  API one (`FuncBillingEntitlementMatches`): same code or a trailing-`*` grant that covers it, so a
+  resource grant never stands for its module. `nav-visibility.spec.ts` refuses a resource entry
+  outside its module code. A leaf with `anyOf` (list of `{ entitlementCode, permissions }`) is shown
+  when any rule passes.
 - **Revenda** (user decision 2026-12-11, workspace
   `docs/handoffs/2026-12-11-resale-accounts-menu-assessment.md`): the root module `Revenda`
   (area Comercial) opens `/resale/accounts`, one tab per resold module at
