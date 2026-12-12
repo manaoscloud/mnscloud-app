@@ -124,6 +124,13 @@
   color: var(--mat-sys-color-on-primary-container);
 }
 
+.phone-dock-caller-actions {
+  display: flex;
+  flex-shrink: 0;
+  margin-left: auto;
+  color: inherit;
+}
+
 .phone-dock-caller-text {
   display: flex;
   flex-direction: column;

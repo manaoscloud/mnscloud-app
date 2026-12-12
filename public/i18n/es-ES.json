@@ -9025,6 +9025,8 @@
   "Wrong number": "Número equivocado",
   "Call": "Llamar",
   "phoneDock.unknownCaller": "Contacto no identificado",
+  "phoneDock.openConversation": "Abrir conversación",
+  "phoneDock.openRecord": "Abrir registro",
   "nav.voip.phone.calls": "Llamadas",
   "Upload logo": "Enviar logo",
   "Upload favicon": "Enviar favicon",
