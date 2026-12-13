@@ -6,6 +6,8 @@ import { PageShellComponent } from './page-shell';
 
 @Component({
   selector: 'mns-settings-page',
+  // `title` is an input; drop the static host attribute so the browser shows no native tooltip.
+  host: { '[attr.title]': 'null' },
   standalone: true,
   imports: [PageShellComponent, MatButtonModule, MatIconModule, TranslocoPipe],
   template: `
