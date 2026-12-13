@@ -982,30 +982,7 @@
               (valueChange)="setFieldValue(field.key, $event)"
             />
           }
-          @case ('textarea') {
-            <mat-form-field appearance="outline" [class]="fieldClass(field)">
-              <mat-label
-                >{{ translatedFieldLabel(field) }}{{ isFieldRequired(field) ? '*' : '' }}</mat-label
-              >
-              <textarea
-                matInput
-                [mnsInvalid]="hasFieldError(field)"
-                [placeholder]="field.placeholder ? (field.placeholder | transloco) : ''"
-                [rows]="fieldRows(field)"
-                [autocomplete]="field.autocomplete ?? 'off'"
-                [attr.data-field-key]="field.key"
-                [attr.data-report-mask]="reportMask(field)"
-                [value]="fieldValueString(field.key)"
-                (input)="setFieldValue(field.key, $any($event.target).value)"
-              ></textarea>
-              @if (fieldHelp(field); as help) {
-                <mns-field-help matIconSuffix [label]="translatedFieldLabel(field)" [text]="help" />
-              }
-              @if (hasFieldError(field)) {
-                <mat-error>{{ fieldErrorText(field) }}</mat-error>
-              }
-            </mat-form-field>
-          }
+          @case ('textarea') { <ng-container *ngTemplateOutlet="crudTextareaField; context: { $implicit: field, section: 'form' }" /> }
           @case ('file') {
             <div
               [class]="'crud-file-field ' + fieldClass(field)"
@@ -1330,35 +1307,7 @@
                       }
                     </mat-form-field>
                   }
-                  @case ('textarea') {
-                    <mat-form-field appearance="outline" [class]="fieldClass(field)">
-                      <mat-label
-                        >{{ translatedFieldLabel(field) }}{{ currencyLabelSuffix(field)
-                        }}{{ isFieldRequired(field) ? '*' : '' }}</mat-label
-                      >
-                      <textarea
-                        matInput
-                        [mnsInvalid]="hasFieldError(field)"
-                        [placeholder]="field.placeholder ? (field.placeholder | transloco) : ''"
-                        [rows]="fieldRows(field)"
-                        [autocomplete]="field.autocomplete ?? 'off'"
-                        [attr.data-field-key]="field.key"
-                        [attr.data-report-mask]="reportMask(field)"
-                        [value]="fieldValueString(field.key)"
-                        (input)="setFieldValue(field.key, $any($event.target).value)"
-                      ></textarea>
-                      @if (fieldHelp(field); as help) {
-                        <mns-field-help
-                          matIconSuffix
-                          [label]="translatedFieldLabel(field)"
-                          [text]="help"
-                        />
-                      }
-                      @if (hasFieldError(field)) {
-                        <mat-error>{{ fieldErrorText(field) }}</mat-error>
-                      }
-                    </mat-form-field>
-                  }
+                  @case ('textarea') { <ng-container *ngTemplateOutlet="crudTextareaField; context: { $implicit: field, section: 'sections' }" /> }
                   @case ('file') {
                     <div
                       [class]="'crud-file-field ' + fieldClass(field)"
@@ -1814,6 +1763,7 @@
               @for (field of networkFields(); track field.key) {
                 <div class="crud-field-contents">
                   @switch (resolvedFieldType(field)) {
+                    @case ('textarea') { <ng-container *ngTemplateOutlet="crudTextareaField; context: { $implicit: field, section: 'network' }" /> }
                     @case ('search-select') {
                       <mns-search-select-field
                         [attr.data-field-key]="field.key"
@@ -2509,35 +2459,7 @@
                         }
                       </mat-form-field>
                     }
-                    @case ('textarea') {
-                      <mat-form-field appearance="outline" [class]="fieldClass(field)">
-                        <mat-label
-                          >{{ translatedFieldLabel(field) }}{{ currencyLabelSuffix(field)
-                          }}{{ isFieldRequired(field) ? '*' : '' }}</mat-label
-                        >
-                        <textarea
-                          matInput
-                          [mnsInvalid]="hasFieldError(field)"
-                          [placeholder]="field.placeholder ? (field.placeholder | transloco) : ''"
-                          [rows]="fieldRows(field)"
-                          [autocomplete]="field.autocomplete ?? 'off'"
-                          [attr.data-field-key]="field.key"
-                          [attr.data-report-mask]="reportMask(field)"
-                          [value]="fieldValueString(field.key)"
-                          (input)="setFieldValue(field.key, $any($event.target).value)"
-                        ></textarea>
-                        @if (fieldHelp(field); as help) {
-                          <mns-field-help
-                            matIconSuffix
-                            [label]="translatedFieldLabel(field)"
-                            [text]="help"
-                          />
-                        }
-                        @if (hasFieldError(field)) {
-                          <mat-error>{{ fieldErrorText(field) }}</mat-error>
-                        }
-                      </mat-form-field>
-                    }
+                    @case ('textarea') { <ng-container *ngTemplateOutlet="crudTextareaField; context: { $implicit: field, section: 'financial' }" /> }
                     @default {
                       <mat-form-field appearance="outline" [class]="fieldClass(field)">
                         <mat-label
@@ -2980,33 +2902,7 @@
                         }
                       </mat-form-field>
                     }
-                    @case ('textarea') {
-                      <mat-form-field appearance="outline" [class]="fieldClass(field)">
-                        <mat-label
-                          >{{ translatedFieldLabel(field) }}{{ currencyLabelSuffix(field)
-                          }}{{ isFieldRequired(field) ? '*' : '' }}</mat-label
-                        >
-                        <textarea
-                          matInput
-                          [mnsInvalid]="hasFieldError(field)"
-                          [attr.data-field-key]="field.key"
-                          [rows]="fieldRows(field)"
-                          [placeholder]="field.placeholder ? (field.placeholder | transloco) : ''"
-                          [value]="fieldValueString(field.key)"
-                          (input)="setFieldValue(field.key, $any($event.target).value)"
-                        ></textarea>
-                        @if (fieldHelp(field); as help) {
-                          <mns-field-help
-                            matIconSuffix
-                            [label]="translatedFieldLabel(field)"
-                            [text]="help"
-                          />
-                        }
-                        @if (hasFieldError(field)) {
-                          <mat-error>{{ fieldErrorText(field) }}</mat-error>
-                        }
-                      </mat-form-field>
-                    }
+                    @case ('textarea') { <ng-container *ngTemplateOutlet="crudTextareaField; context: { $implicit: field, section: 'transform' }" /> }
                     @default {
                       <mat-form-field appearance="outline" [class]="fieldClass(field)">
                         <mat-label
@@ -3837,4 +3733,34 @@
     (valueChange)="setFieldValue(field.key, $event)"
     (draftError)="setListDraftError(field, $event)"
   />
+</ng-template>
+
+<ng-template #crudTextareaField let-field let-section="section">
+  <mat-form-field
+    appearance="outline"
+    [class]="fieldClass(field)"
+    [attr.data-field-section]="section"
+  >
+    <mat-label
+      >{{ translatedFieldLabel(field) }}{{ currencyLabelSuffix(field)
+      }}{{ isFieldRequired(field) ? '*' : '' }}</mat-label
+    >
+    <textarea
+      matInput
+      [mnsInvalid]="hasFieldError(field)"
+      [placeholder]="field.placeholder ? (field.placeholder | transloco) : ''"
+      [rows]="fieldRows(field)"
+      [autocomplete]="field.autocomplete ?? 'off'"
+      [attr.data-field-key]="field.key"
+      [attr.data-report-mask]="reportMask(field)"
+      [value]="fieldValueString(field.key)"
+      (input)="setFieldValue(field.key, $any($event.target).value)"
+    ></textarea>
+    @if (fieldHelp(field); as help) {
+      <mns-field-help matIconSuffix [label]="translatedFieldLabel(field)" [text]="help" />
+    }
+    @if (hasFieldError(field)) {
+      <mat-error>{{ fieldErrorText(field) }}</mat-error>
+    }
+  </mat-form-field>
 </ng-template>
