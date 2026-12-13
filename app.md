@@ -396,6 +396,12 @@ save, and any new one) uses one global design, based on the topbar Activity Cent
   visually hidden translated suffix for screen readers. Hidden items never light an ancestor and a
   page without a menu entry lights only the bell, so new notification types need no App change
   when their route is a menu page. There are no per-item badge flags in `nav-registry.ts`.
+- The badge leads to the row: a page whose notifications name one record marks that record in its
+  list. Agents (`/system/monitoring/agents`, `monitoring.disk`): `agentAlarmsByName()`
+  (`pages/monitoring/agents/agent-alarms.ts`) reads the newest 100 notifications, the newest event
+  per `agentName` decides (warning/error = alarm, read or unread; info = recovered), and the page
+  shows an Alarm chip (tooltip = bell text), a `N com alarme` summary, the `Com alarme` filter and
+  lists those Agents first.
 - Preserve the activity panel's 22rem desktop width, 12px radius, compact uppercase heading,
   divided rows and viewport-bounded scrolling. At 480px and below use 8px side margins.
 - Text and icon triggers share the toolbar-scoped Material state-layer tokens: primary color,
