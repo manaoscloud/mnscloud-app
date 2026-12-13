@@ -38,12 +38,14 @@ export class MgmtVpnEnrollFormDialog extends ConfigurableCrudCollectionDialog {
   }
 }
 
+/** Whether a device row uses the management VPN network path. */
+export function isMgmtVpnDevice(row: ConfigurableCrudRecord): boolean {
+  return formText(row['NwdNetworkPath']) === 'mgmt_vpn';
+}
+
 /** Whether a device row uses the management VPN path with a MikroTik RouterOS adapter. */
 export function isMikrotikMgmtVpnDevice(row: ConfigurableCrudRecord): boolean {
-  return (
-    formText(row['NwdNetworkPath']) === 'mgmt_vpn' &&
-    formText(row['NwdVendorType']) === 'mikrotik_routeros'
-  );
+  return isMgmtVpnDevice(row) && formText(row['NwdVendorType']) === 'mikrotik_routeros';
 }
 
 /** Extracts the major RouterOS version (6 or 7) from the stored OS version string. */

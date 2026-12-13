@@ -65,6 +65,31 @@ describe('cyber security notifications', () => {
     expect(notificationTitle(back, t)).toBe('notifications.securityAgentRestored:agent-web-1');
   });
 
+  it('shows management VPN tunnel down and restored notifications', () => {
+    const titled = (key: string, params?: Record<string, string>) =>
+      `${key}:${params?.['device'] ?? ''}`;
+    const down = item('mgmt_vpn.tunnel', {
+      kind: 'down',
+      device: 'RTR-SP-1',
+      address: '10.200.1.10',
+      downSince: '2026-12-13T10:00:00Z',
+    });
+    expect(notificationIcon(down)).toBe('portable_wifi_off');
+    expect(notificationTitle(down, titled)).toBe('notifications.mgmtVpnTunnelDown:RTR-SP-1');
+    expect(notificationDescription(down, 'pt-BR')).toBe('10.200.1.10');
+
+    const restored = item('mgmt_vpn.tunnel', {
+      kind: 'restored',
+      device: 'RTR-SP-1',
+      address: '10.200.1.10',
+    });
+    expect(notificationIcon(restored)).toBe('lan');
+    expect(notificationTitle(restored, titled)).toBe(
+      'notifications.mgmtVpnTunnelRestored:RTR-SP-1',
+    );
+    expect(notificationDescription(restored, 'pt-BR')).toBe('10.200.1.10');
+  });
+
   it('shows an urgent vulnerability with its servers', () => {
     const urgent = item('security.vulnerability', {
       kind: 'urgent',

@@ -71,6 +71,8 @@ export function notificationIcon(item: InboxNotification): string {
       return item.params['kind'] === 'restored' ? 'verified_user' : 'gpp_maybe';
     case 'security.agent':
       return item.params['kind'] === 'restored' ? 'lan' : 'portable_wifi_off';
+    case 'mgmt_vpn.tunnel':
+      return item.params['kind'] === 'restored' ? 'lan' : 'portable_wifi_off';
     case 'security.vulnerability':
       return 'bug_report';
     case 'security.network_device':
@@ -179,6 +181,13 @@ export function notificationTitle(item: InboxNotification, t: Translate): string
           ? 'notifications.securityAgentRestored'
           : 'notifications.securityAgentOffline',
         { server: param('server') },
+      );
+    case 'mgmt_vpn.tunnel':
+      return t(
+        param('kind') === 'restored'
+          ? 'notifications.mgmtVpnTunnelRestored'
+          : 'notifications.mgmtVpnTunnelDown',
+        { device: param('device'), address: param('address') },
       );
     case 'security.vulnerability':
       return t('notifications.securityVulnerability', {
@@ -293,6 +302,8 @@ export function notificationDescription(item: InboxNotification, language: strin
                 ? item.params['extensions']
                 : item.type === 'dns.monitor.target'
                   ? item.params['failing'] || item.params['target']
+                  : item.type === 'mgmt_vpn.tunnel'
+                    ? item.params['address']
                   : item.type === 'ops.approval'
                     ? [item.params['method'], item.params['path']].filter(Boolean).join(' ') ||
                       item.params['reason'] ||

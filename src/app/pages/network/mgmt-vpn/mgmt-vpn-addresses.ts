@@ -1,15 +1,25 @@
 import { listPayload } from '../../../shared/forms/list-field-value';
 import { mgmtVpnErrorMessage } from '../../../core/mgmt-vpn-error';
+import { openDataViewerDialog } from '../../../shared/data-viewer-dialog/data-viewer-dialog';
 import { Component } from '@angular/core';
 
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
+  ConfigurableCrudRowAction,
   ConfigurableCrudSaveContext,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { asText, prefixedOptions, textOrNull } from '../network-runtime-install';
+import {
+  addressRowToDeviceState,
+  formatRelativeHandshake,
+  formatTunnelBytesPair,
+  mgmtVpnStateDialogData,
+  sshStateLabel,
+  tunnelStateChipClass,
+} from './mgmt-vpn-state';
 
 /**
  * Rede › Endereços de gerência (master, `/system/network/mgmt-vpn/addresses`): the /32 addresses of
@@ -279,7 +289,66 @@ export const mgmtVpnAddressConfig = defineCrud({
       value: (row) => asText(row['DeviceName']),
       detail: (row) => asText(row['DeviceNetworkPath']),
     },
+    {
+      id: 'tunnelState',
+      label: 'network.mgmtVpnAddresses.tunnel',
+      field: 'TunnelState',
+      kind: 'status',
+      options: prefixedOptions('network.mgmtVpn.tunnelState', ['up', 'down', 'unknown']),
+      chipClass: (value) => tunnelStateChipClass(value),
+      visibleWhen: (row) => !isGatewaySource(row),
+    },
+    {
+      id: 'lastHandshake',
+      label: 'network.mgmtVpnAddresses.lastHandshake',
+      field: 'LastHandshakeAt',
+      value: (row, t) => formatRelativeHandshake(row['LastHandshakeAt'], t),
+      visibleWhen: (row) => !isGatewaySource(row),
+    },
+    {
+      id: 'sshState',
+      label: 'network.mgmtVpnAddresses.ssh',
+      field: 'SshState',
+      value: (row, t) => sshStateLabel(row['SshState'], t),
+      visibleWhen: (row) => !isGatewaySource(row),
+    },
+    {
+      id: 'bytes',
+      label: 'network.mgmtVpnAddresses.bytes',
+      field: 'RxBytes',
+      value: (row) => formatTunnelBytesPair(row['RxBytes'], row['TxBytes']),
+      optional: true,
+    },
+    {
+      id: 'peerEndpoint',
+      label: 'network.mgmtVpnAddresses.peerEndpoint',
+      field: 'PeerEndpoint',
+      optional: true,
+    },
+    {
+      id: 'connectedAt',
+      label: 'network.mgmtVpnAddresses.connectedAt',
+      field: 'ConnectedAt',
+      kind: 'datetime',
+      optional: true,
+    },
+    {
+      id: 'downSince',
+      label: 'network.mgmtVpnAddresses.downSince',
+      field: 'DownSince',
+      kind: 'datetime',
+      optional: true,
+    },
     { id: 'notes', label: 'Notes', field: 'NvaNotes', optional: true },
+  ],
+  rowActions: [
+    {
+      key: 'view-state',
+      label: 'network.mgmtVpn.state.action',
+      icon: 'lan',
+      tooltip: 'network.mgmtVpn.state.tooltip',
+      visible: (row) => !isGatewaySource(row),
+    },
   ],
 });
 
@@ -291,6 +360,21 @@ export const mgmtVpnAddressConfig = defineCrud({
   styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class NetworkMgmtVpnAddressesPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+  override async handleRowAction(
+    action: ConfigurableCrudRowAction,
+    row: ConfigurableCrudRecord,
+  ): Promise<void> {
+    if (action.key === 'view-state') {
+      const deviceName = asText(row['DeviceName']) || asText(row['NvaAddress']);
+      openDataViewerDialog(
+        this.dialog,
+        mgmtVpnStateDialogData(deviceName, addressRowToDeviceState(row)),
+      );
+      return;
+    }
+    return super.handleRowAction(action, row);
+  }
+
   protected override errorMessage(error: unknown): string {
     return mgmtVpnErrorMessage(error) ?? super.errorMessage(error);
   }

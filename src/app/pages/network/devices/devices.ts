@@ -14,6 +14,7 @@ import { injectPlatformScope } from '../../../core/scope/route-scope';
 import { mgmtVpnErrorMessage } from '../../../core/mgmt-vpn-error';
 import { AuthService } from '../../../services/auth.service';
 import { openInstallCommandDialog } from '../../../shared/install-command-dialog/open-install-command-dialog';
+import { openDataViewerDialog } from '../../../shared/data-viewer-dialog/data-viewer-dialog';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudConfig,
@@ -76,10 +77,15 @@ import {
   canShowPeerKeyAction,
   enrollScriptDialogData,
   enrollScriptFormConfig,
+  isMgmtVpnDevice,
   isMikrotikMgmtVpnDevice,
   peerKeyFormConfig,
   removalScriptDialogData,
 } from './device-mgmt-vpn-enroll';
+import {
+  type MgmtVpnDeviceStateResponse,
+  mgmtVpnStateDialogData,
+} from '../mgmt-vpn/mgmt-vpn-state';
 
 type Translate = (key: string) => string;
 
@@ -683,6 +689,13 @@ export function deviceConfig(
           ),
       },
       {
+        key: 'mgmt-vpn-state',
+        label: 'network.mgmtVpn.state.action',
+        icon: 'lan',
+        tooltip: 'network.mgmtVpn.state.tooltip',
+        visible: (row) => isMgmtVpnDevice(row),
+      },
+      {
         key: 'mgmt-vpn-enroll-script',
         label: 'network.mgmtVpn.enrollScript.action',
         icon: 'code',
@@ -882,6 +895,7 @@ export class NetworkDevicesPage extends ConfigurableCrudPageBase<ConfigurableCru
     }
     if (action.key === 'console') return this.openConsole(row);
     if (action.key === 'access-test') return this.testAccess(row);
+    if (action.key === 'mgmt-vpn-state') return this.openMgmtVpnState(row);
     if (action.key === 'mgmt-vpn-enroll-script') return this.openEnrollScript(row);
     if (action.key === 'mgmt-vpn-peer-key')
       return this.openFormOnlyDialog(
@@ -893,6 +907,23 @@ export class NetworkDevicesPage extends ConfigurableCrudPageBase<ConfigurableCru
 
   protected override errorMessage(error: unknown): string {
     return mgmtVpnErrorMessage(error) ?? super.errorMessage(error);
+  }
+
+  private async openMgmtVpnState(row: ConfigurableCrudRecord): Promise<void> {
+    const uuid = String(row['NwdUUID'] ?? '');
+    const deviceName = String(row['NwdName'] ?? '');
+    try {
+      const response = await this.api.get<{ data?: MgmtVpnDeviceStateResponse }>(
+        `${this.base}/devices/${encodeURIComponent(uuid)}/mgmt-vpn/state`,
+      );
+      if (!response?.data) return;
+      openDataViewerDialog(
+        this.dialog,
+        mgmtVpnStateDialogData(deviceName, response.data, () => void this.openMgmtVpnState(row)),
+      );
+    } catch (error) {
+      this.snack.error(this.t(mgmtVpnErrorMessage(error) ?? 'network.mgmtVpn.state.loadFailed'));
+    }
   }
 
   private async openEnrollScript(row: ConfigurableCrudRecord): Promise<void> {
