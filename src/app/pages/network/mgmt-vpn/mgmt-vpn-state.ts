@@ -122,6 +122,13 @@ export function formatTunnelBytesPair(rxBytes: unknown, txBytes: unknown): strin
 }
 
 /** Maps a master address row (`FuncNetworkMgmtVpnAddressJson`) into `MgmtVpnDeviceStateResponse`. */
+/** ISO instant (UTC) of a database datetime, or null. */
+export function utcIso(value: unknown): string | null {
+  if (value === null || value === undefined || value === '') return null;
+  const ms = value instanceof Date ? value.getTime() : parseUtcInstant(String(value));
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
 export function addressRowToDeviceState(
   row: ConfigurableCrudRecord,
 ): MgmtVpnDeviceStateResponse {
@@ -134,17 +141,17 @@ export function addressRowToDeviceState(
     peerProtocol:
       protocol === 'wireguard' || protocol === 'sstp' || protocol === 'proxied' ? protocol : null,
     tunnelState: normalizeTunnelState(row['TunnelState']),
-    lastHandshakeAt: row['LastHandshakeAt'] ? String(row['LastHandshakeAt']) : null,
+    lastHandshakeAt: utcIso(row['LastHandshakeAt']),
     rxBytes: (row['RxBytes'] as number | string | null | undefined) ?? null,
     txBytes: (row['TxBytes'] as number | string | null | undefined) ?? null,
     endpoint: row['PeerEndpoint'] ? String(row['PeerEndpoint']) : null,
     sshState: ssh === 'ok' || ssh === 'failed' || ssh === 'unknown' ? ssh : null,
-    sshCheckedAt: row['SshCheckedAt'] ? String(row['SshCheckedAt']) : null,
+    sshCheckedAt: utcIso(row['SshCheckedAt']),
     sshError: row['SshError'] ? String(row['SshError']) : null,
-    connectedAt: row['ConnectedAt'] ? String(row['ConnectedAt']) : null,
-    downSince: row['DownSince'] ? String(row['DownSince']) : null,
+    connectedAt: utcIso(row['ConnectedAt']),
+    downSince: utcIso(row['DownSince']),
     alertOpen: Boolean(Number(row['AlertOpen'] ?? 0)),
-    observedAt: row['ObservedAt'] ? String(row['ObservedAt']) : null,
+    observedAt: utcIso(row['ObservedAt']),
   };
 }
 
