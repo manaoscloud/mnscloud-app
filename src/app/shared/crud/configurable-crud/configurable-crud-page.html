@@ -982,12 +982,7 @@
               (valueChange)="setFieldValue(field.key, $event)"
             />
           }
-          @case ('textarea') {
-            <ng-container
-              [ngTemplateOutlet]="crudTextareaField"
-              [ngTemplateOutletContext]="{ $implicit: field }"
-            />
-          }
+          @case ('textarea') { <ng-container *ngTemplateOutlet="crudTextareaField; context: { $implicit: field }" /> }
           @case ('file') {
             <div
               [class]="'crud-file-field ' + fieldClass(field)"
@@ -1312,12 +1307,7 @@
                       }
                     </mat-form-field>
                   }
-                  @case ('textarea') {
-                    <ng-container
-                      [ngTemplateOutlet]="crudTextareaField"
-                      [ngTemplateOutletContext]="{ $implicit: field }"
-                    />
-                  }
+                  @case ('textarea') { <ng-container *ngTemplateOutlet="crudTextareaField; context: { $implicit: field }" /> }
                   @case ('file') {
                     <div
                       [class]="'crud-file-field ' + fieldClass(field)"
@@ -1773,12 +1763,7 @@
               @for (field of networkFields(); track field.key) {
                 <div class="crud-field-contents">
                   @switch (resolvedFieldType(field)) {
-                    @case ('textarea') {
-                      <ng-container
-                        [ngTemplateOutlet]="crudTextareaField"
-                        [ngTemplateOutletContext]="{ $implicit: field }"
-                      />
-                    }
+                    @case ('textarea') { <ng-container *ngTemplateOutlet="crudTextareaField; context: { $implicit: field }" /> }
                     @case ('search-select') {
                       <mns-search-select-field
                         [attr.data-field-key]="field.key"
@@ -2474,12 +2459,7 @@
                         }
                       </mat-form-field>
                     }
-                    @case ('textarea') {
-                      <ng-container
-                        [ngTemplateOutlet]="crudTextareaField"
-                        [ngTemplateOutletContext]="{ $implicit: field }"
-                      />
-                    }
+                    @case ('textarea') { <ng-container *ngTemplateOutlet="crudTextareaField; context: { $implicit: field }" /> }
                     @default {
                       <mat-form-field appearance="outline" [class]="fieldClass(field)">
                         <mat-label
@@ -2922,12 +2902,7 @@
                         }
                       </mat-form-field>
                     }
-                    @case ('textarea') {
-                      <ng-container
-                        [ngTemplateOutlet]="crudTextareaField"
-                        [ngTemplateOutletContext]="{ $implicit: field }"
-                      />
-                    }
+                    @case ('textarea') { <ng-container *ngTemplateOutlet="crudTextareaField; context: { $implicit: field }" /> }
                     @default {
                       <mat-form-field appearance="outline" [class]="fieldClass(field)">
                         <mat-label
