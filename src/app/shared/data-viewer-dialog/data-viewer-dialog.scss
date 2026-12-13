@@ -31,6 +31,21 @@
   -webkit-overflow-scrolling: touch;
 }
 
+.data-viewer-loading {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 12rem;
+  text-align: center;
+}
+
+.data-viewer-loading p {
+  margin: 0;
+}
+
 .data-viewer-section {
   display: grid;
   gap: 0.75rem;

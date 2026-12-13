@@ -22,43 +22,50 @@
 
   <div class="dialog-content">
     <div class="data-viewer-content">
-      @if (headline() || summary()) {
-        <section class="data-viewer-summary">
-          @if (headline()) {
-            <strong class="data-viewer-headline monospace">{{ headline() }}</strong>
-          }
-          @if (summary(); as text) {
-            <p>{{ text.key | transloco: text.params }}</p>
-          }
-        </section>
-      }
-      @if (details().length) {
-        <section class="data-viewer-section">
-          <dl class="data-viewer-grid">
-            @for (detail of details(); track detail.label) {
-              <div class="data-viewer-detail" [class.is-wide]="detail.wide">
-                <dt>{{ detail.label | transloco }}</dt>
-                <ng-container *ngTemplateOutlet="detailValueTpl; context: { $implicit: detail }" />
-              </div>
+      @if (loadingText()) {
+        <div class="data-viewer-loading">
+          <mat-progress-spinner mode="indeterminate" diameter="40" />
+          <p role="status" aria-live="polite">{{ loadingText() | transloco }}</p>
+        </div>
+      } @else {
+        @if (headline() || summary()) {
+          <section class="data-viewer-summary">
+            @if (headline()) {
+              <strong class="data-viewer-headline monospace">{{ headline() }}</strong>
             }
-          </dl>
-        </section>
-      }
+            @if (summary(); as text) {
+              <p>{{ text.key | transloco: text.params }}</p>
+            }
+          </section>
+        }
+        @if (details().length) {
+          <section class="data-viewer-section">
+            <dl class="data-viewer-grid">
+              @for (detail of details(); track detail.label) {
+                <div class="data-viewer-detail" [class.is-wide]="detail.wide">
+                  <dt>{{ detail.label | transloco }}</dt>
+                  <ng-container *ngTemplateOutlet="detailValueTpl; context: { $implicit: detail }" />
+                </div>
+              }
+            </dl>
+          </section>
+        }
 
-      @for (section of sections(); track section.title) {
-        <section class="data-viewer-section">
-          @if (section.collapsed) {
-            <details class="data-viewer-collapsible">
-              <summary>
-                <h3>{{ section.title | transloco }}</h3>
-              </summary>
+        @for (section of sections(); track section.title) {
+          <section class="data-viewer-section">
+            @if (section.collapsed) {
+              <details class="data-viewer-collapsible">
+                <summary>
+                  <h3>{{ section.title | transloco }}</h3>
+                </summary>
+                <ng-container *ngTemplateOutlet="sectionBody; context: { $implicit: section }" />
+              </details>
+            } @else {
+              <h3>{{ section.title | transloco }}</h3>
               <ng-container *ngTemplateOutlet="sectionBody; context: { $implicit: section }" />
-            </details>
-          } @else {
-            <h3>{{ section.title | transloco }}</h3>
-            <ng-container *ngTemplateOutlet="sectionBody; context: { $implicit: section }" />
-          }
-        </section>
+            }
+          </section>
+        }
       }
     </div>
   </div>
@@ -70,7 +77,7 @@
       </button>
     </div>
     <div class="primary-actions">
-      @if (action(); as primary) {
+      @if (!loadingText() && action(); as primary) {
         <button
           mat-flat-button
           color="primary"
