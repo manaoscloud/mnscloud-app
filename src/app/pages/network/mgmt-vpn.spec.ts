@@ -423,7 +423,6 @@ describe('NetworkDevicesPage management VPN enrollment actions', () => {
   };
 
   let api: jasmine.SpyObj<ApiService>;
-  let dialogOpenSpy: jasmine.Spy;
 
   beforeEach(async () => {
     api = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'post', 'put', 'delete']);
@@ -437,14 +436,6 @@ describe('NetworkDevicesPage management VPN enrollment actions', () => {
     await TestBed.configureTestingModule(
       configurableCrudTestingModule({ page: NetworkDevicesPage, api, snackbar: snack }),
     ).compileComponents();
-    const dialog = TestBed.inject(MatDialog);
-    dialogOpenSpy = spyOn(dialog, 'open').and.callFake(
-      () =>
-        ({
-          afterClosed: () => of(undefined),
-          close: () => {},
-        }) as unknown as MatDialogRef<unknown>,
-    );
   });
 
   afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((el) => el.remove()));
@@ -453,6 +444,17 @@ describe('NetworkDevicesPage management VPN enrollment actions', () => {
     const fixture = TestBed.createComponent(NetworkDevicesPage);
     fixture.detectChanges();
     const page = fixture.componentInstance;
+    const dialog = fixture.debugElement.injector.get(MatDialog);
+    const dialogOpenSpy = spyOn(dialog, 'open').and.callFake(
+      () =>
+        ({
+          afterClosed: () => of(undefined),
+          keydownEvents: () => of(),
+          updateSize: () => {},
+          updatePosition: () => {},
+          close: () => {},
+        }) as unknown as MatDialogRef<unknown>,
+    );
 
     const openFormSpy = spyOn(
       page as unknown as {
