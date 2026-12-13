@@ -74,15 +74,16 @@ export class GedStoragePage {
     this.loading.set(true);
     this.error.set(null);
     try {
+      // The API answers the record itself in `data` (no `item` wrapper).
       const [storage, settings] = await Promise.all([
-        this.api.get<{ data?: { item?: StorageSummary } }>('ged/storage'),
+        this.api.get<{ data?: StorageSummary }>('ged/storage'),
         this.api.get<{
-          data?: { item?: { DefaultStorageLimitBytes: number | null; Revision?: number } };
+          data?: { DefaultStorageLimitBytes: number | null; Revision?: number };
         }>('ged/settings'),
       ]);
-      const summary = storage.data?.item ?? EMPTY;
-      const bytes = settings.data?.item?.DefaultStorageLimitBytes ?? null;
-      this.revision = Number(settings.data?.item?.Revision ?? 0);
+      const summary = storage.data ?? EMPTY;
+      const bytes = settings.data?.DefaultStorageLimitBytes ?? null;
+      this.revision = Number(settings.data?.Revision ?? 0);
       this.summary.set(summary);
       this.defaultLimitGb.set(bytes == null ? null : Number(bytes) / 1024 ** 3);
       this.baseline.set(String(this.defaultLimitGb()));
@@ -105,16 +106,18 @@ export class GedStoragePage {
     this.success.set(null);
     try {
       const response = await this.api.put<{
-        data?: { item?: { DefaultStorageLimitBytes: number | null } };
+        data?: { DefaultStorageLimitBytes: number | null };
       }>('ged/settings', {
         defaultStorageLimitBytes: value == null ? null : Math.round(value * 1024 ** 3),
         revision: this.revision,
       });
       const bytes =
-        response.data?.item?.DefaultStorageLimitBytes ??
+        response.data?.DefaultStorageLimitBytes ??
         (value == null ? null : Math.round(value * 1024 ** 3));
       this.defaultLimitGb.set(bytes == null ? null : Number(bytes) / 1024 ** 3);
       this.baseline.set(String(this.defaultLimitGb()));
+      // The setting revision moves by one on every save (0 -> 1 on the first one).
+      this.revision += 1;
       this.success.set('ged.storage.saved');
     } catch {
       this.error.set(this.i18n.t('ged.storage.saveFailed'));
