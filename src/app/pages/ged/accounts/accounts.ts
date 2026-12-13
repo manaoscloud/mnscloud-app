@@ -94,6 +94,48 @@ export const GED_ACCOUNTS_CONFIG = defineCrud({
   ],
 });
 
+type GedAccountFormFields = NonNullable<Parameters<typeof defineCrud>[0]['fields']>;
+
+/** One row action that edits a GED account through `ged/accounts/:uuid/<suffix>` with the row revision. */
+function gedAccountFormAction(options: {
+  key: string;
+  icon: string;
+  suffix: string;
+  text: string;
+  visible: () => boolean;
+  payload: (values: ConfigurableCrudRecord) => ConfigurableCrudRecord;
+  fields: GedAccountFormFields;
+}) {
+  return {
+    key: options.key,
+    label: `${options.text}.action`,
+    icon: options.icon,
+    visible: options.visible,
+    form: (row: ConfigurableCrudRecord) =>
+      defineCrud({
+        endpoint: 'ged/accounts',
+        uuidField: 'GacUUID',
+        editRecordUUID: String(row['GacUUID']),
+        updateEndpoint: (current) => `ged/accounts/${current['GacUUID']}/${options.suffix}`,
+        pageTitle: `${options.text}.action`,
+        pageDescription: `${options.text}.description`,
+        editTitle: `${options.text}.action`,
+        savedMessage: `${options.text}.saved`,
+        payload: options.payload,
+        fields: [
+          ...options.fields,
+          {
+            key: 'revision',
+            source: 'GacRevision',
+            label: 'documents.revision',
+            hiddenWhen: () => true,
+          },
+        ],
+        columns: [],
+      }),
+  };
+}
+
 @Component({
   selector: 'app-accounts',
   standalone: true,
@@ -106,6 +148,9 @@ export class GedAccountsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
     const auth = inject(AuthService);
     const canManage = () =>
       hasEffectivePermission(auth.user()?.permissions ?? [], 'tenant.ged.accounts.all');
+    const canWrite = () =>
+      canManage() &&
+      hasEffectivePermission(auth.user()?.permissions ?? [], 'tenant.ged.accounts.write');
     super({
       ...GED_ACCOUNTS_CONFIG,
       canCreate: canManage(),
@@ -129,95 +174,57 @@ export class GedAccountsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
           operatorsDescription: 'ged.operatorsDescription',
           canManage,
         }),
-        {
+        gedAccountFormAction({
           key: 'operation-storage',
-          label: 'ged.operation.action',
           icon: 'storage',
-          visible: () =>
-            canManage() &&
-            hasEffectivePermission(auth.user()?.permissions ?? [], 'tenant.ged.accounts.write'),
-          form: (row) =>
-            defineCrud({
-              endpoint: 'ged/accounts',
-              uuidField: 'GacUUID',
-              editRecordUUID: String(row['GacUUID']),
-              updateEndpoint: (current) => `ged/accounts/${current['GacUUID']}/operation`,
-              pageTitle: 'ged.operation.action',
-              pageDescription: 'ged.operation.description',
-              editTitle: 'ged.operation.action',
-              savedMessage: 'ged.operation.saved',
-              payload: gedAccountOperationPayload,
-              fields: [
-                {
-                  key: 'operationMode',
-                  source: 'GacOperationMode',
-                  label: 'ged.operation.mode.field',
-                  type: 'select',
-                  span: 1,
-                  options: [
-                    { value: 'customer', label: 'ged.operation.mode.customer' },
-                    { value: 'reseller', label: 'ged.operation.mode.reseller' },
-                  ],
-                },
-                {
-                  key: 'storageLimitGb',
-                  source: 'GacStorageLimitBytes',
-                  label: 'ged.storage.limitGb',
-                  type: 'number',
-                  span: 1,
-                  help: 'ged.storage.limitHelp',
-                  fromRecord: (value) => {
-                    const bytes = (value as Record<string, unknown>)['GacStorageLimitBytes'];
-                    return bytes == null ? null : Number(bytes) / 1024 ** 3;
-                  },
-                },
-                {
-                  key: 'revision',
-                  source: 'GacRevision',
-                  label: 'documents.revision',
-                  hiddenWhen: () => true,
-                },
+          suffix: 'operation',
+          text: 'ged.operation',
+          visible: canWrite,
+          payload: gedAccountOperationPayload,
+          fields: [
+            {
+              key: 'operationMode',
+              source: 'GacOperationMode',
+              label: 'ged.operation.mode.field',
+              type: 'select',
+              span: 1,
+              options: [
+                { value: 'customer', label: 'ged.operation.mode.customer' },
+                { value: 'reseller', label: 'ged.operation.mode.reseller' },
               ],
-              columns: [],
-            }),
-        },
-        {
+            },
+            {
+              key: 'storageLimitGb',
+              source: 'GacStorageLimitBytes',
+              label: 'ged.storage.limitGb',
+              type: 'number',
+              span: 1,
+              help: 'ged.storage.limitHelp',
+              fromRecord: (value) => {
+                const bytes = (value as Record<string, unknown>)['GacStorageLimitBytes'];
+                return bytes == null ? null : Number(bytes) / 1024 ** 3;
+              },
+            },
+          ],
+        }),
+        gedAccountFormAction({
           key: 'ai-limit',
-          label: 'ged.aiLimit.action',
           icon: 'savings',
-          visible: () =>
-            canManage() &&
-            hasEffectivePermission(auth.user()?.permissions ?? [], 'tenant.ged.accounts.write'),
-          form: (row) =>
-            defineCrud({
-              endpoint: 'ged/accounts',
-              uuidField: 'GacUUID',
-              editRecordUUID: String(row['GacUUID']),
-              updateEndpoint: (current) => `ged/accounts/${current['GacUUID']}/ai-limit`,
-              pageTitle: 'ged.aiLimit.action',
-              pageDescription: 'ged.aiLimit.description',
-              editTitle: 'ged.aiLimit.action',
-              savedMessage: 'ged.aiLimit.saved',
-              payload: gedAccountAiLimitPayload,
-              fields: [
-                {
-                  key: 'limitUsd',
-                  source: 'GacAiMonthlyLimitUsd',
-                  label: 'ged.aiLimit.field',
-                  type: 'number',
-                  span: 1,
-                  help: 'ged.aiLimit.help',
-                },
-                {
-                  key: 'revision',
-                  source: 'GacRevision',
-                  label: 'documents.revision',
-                  hiddenWhen: () => true,
-                },
-              ],
-              columns: [],
-            }),
-        },
+          suffix: 'ai-limit',
+          text: 'ged.aiLimit',
+          visible: canWrite,
+          payload: gedAccountAiLimitPayload,
+          fields: [
+            {
+              key: 'limitUsd',
+              source: 'GacAiMonthlyLimitUsd',
+              label: 'ged.aiLimit.field',
+              type: 'number',
+              span: 1,
+              help: 'ged.aiLimit.help',
+            },
+          ],
+        }),
         {
           key: 'portal-upload',
           label: 'ged.portalUpload.action',
