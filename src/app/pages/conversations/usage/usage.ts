@@ -62,7 +62,7 @@ export class ConversationsUsagePage {
     loader: ({ params }) => this.service.accounts(params.search, params.offset),
   });
   readonly accountOptions = computed(() => {
-    const options = (this.accounts.hasValue() ? this.accounts.value() : []).map((row) => ({
+    const options = (this.accounts.hasValue() ? this.accounts.value().items : []).map((row) => ({
       value: row.CvaUUID,
       label: row.CvaName,
     }));
@@ -146,7 +146,10 @@ export class ConversationsUsagePage {
     this.offset.update((offset) => Math.max(0, offset + direction * 50));
   }
   hasNextAccounts(): boolean {
-    return this.accounts.hasValue() && this.accounts.value().length === 50;
+    return (
+      this.accounts.hasValue() &&
+      this.offset() + this.accounts.value().items.length < this.accounts.value().total
+    );
   }
   refresh(): void {
     this.report.reload();

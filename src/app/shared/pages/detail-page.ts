@@ -5,6 +5,9 @@ import { PageShellComponent } from './page-shell';
   selector: 'mns-detail-page',
   standalone: true,
   imports: [PageShellComponent],
+  // `title` is an input holding an i18n key; drop the static host attribute so the browser does
+  // not show the raw key as a native tooltip over the whole page.
+  host: { '[attr.title]': 'null' },
   template: `
     <mns-page-shell
       [title]="title()"

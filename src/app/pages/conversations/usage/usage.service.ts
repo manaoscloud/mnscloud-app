@@ -28,6 +28,10 @@ export interface UsageAccount {
   CvaUUID: string;
   CvaName: string;
 }
+export interface UsageAccountPage {
+  items: UsageAccount[];
+  total: number;
+}
 
 @Injectable({ providedIn: 'root' })
 export class ConversationUsageService {
@@ -43,13 +47,15 @@ export class ConversationUsageService {
     ).data;
   }
 
-  async accounts(search: string, offset: number): Promise<UsageAccount[]> {
+  async accounts(search: string, offset: number): Promise<UsageAccountPage> {
     const query = new URLSearchParams({ search, limit: '50', offset: String(offset) });
-    return (
-      await this.api.get<{ data: UsageAccount[] }>(`conversations/accounts?${query}`, {
-        timeout: 30000,
-      })
+    const page = (
+      await this.api.get<{
+        data: { items: UsageAccount[]; total: number; limit: number; offset: number };
+      }>(`conversations/accounts?${query}`, { timeout: 30000 })
     ).data;
+    const items = Array.isArray(page?.items) ? page.items : [];
+    return { items, total: typeof page?.total === 'number' ? page.total : items.length };
   }
 }
 
