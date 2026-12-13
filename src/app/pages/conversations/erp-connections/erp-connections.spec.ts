@@ -101,7 +101,6 @@ describe('ERP integrations form', () => {
         erpField0: 'admin',
         erpField1: 'secret',
         status: 1,
-        reachMode: 'public',
         timeoutMs: 8000,
       },
       false,
@@ -111,6 +110,21 @@ describe('ERP integrations form', () => {
     expect(payload['Fields']).toEqual({ user: 'admin', token: 'secret' });
     expect(payload['CecTimeoutMs']).toBe(8000);
     expect(payload['CecPolicy']).toBeDefined();
+    expect(payload['CecReachMode']).toBe('public');
+  });
+
+  it('never sends the connector reach mode and keeps the stored mode on edit', () => {
+    const payload = erpConnectionPayload(
+      {
+        name: 'ERP',
+        baseUrl: 'https://erp.example.com',
+        revision: 3,
+        status: 1,
+        reachMode: 'connector',
+      },
+      true,
+    );
+    expect('CecReachMode' in payload).toBeFalse();
   });
 
   it('starts reads enabled and writes disabled', () => {

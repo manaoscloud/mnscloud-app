@@ -77,11 +77,6 @@ export const ERP_STATES = [
   { value: 'disabled', label: 'Disabled' },
 ];
 
-const REACH_MODES = [
-  { value: 'public', label: 'Public internet' },
-  { value: 'connector', label: 'Connector' },
-] as const;
-
 export function erpSlotField(values: ConfigurableCrudRecord, index: number) {
   return erpKind(values['kind'])?.fields[index];
 }
@@ -259,7 +254,9 @@ export function erpConnectionPayload(
     ...(!editing || Object.keys(fields).length ? { Fields: fields } : {}),
     CecPolicy: erpPolicyPayload(values),
     CecTlsPinSha256: String(values['tlsPin'] ?? '').trim(),
-    CecReachMode: values['reachMode'] === 'connector' ? 'connector' : 'public',
+    // Private-network ERPs (connector) are not available yet: new connections are public and an
+    // edit keeps the stored mode.
+    ...(editing ? {} : { CecReachMode: 'public' }),
     ...(timeout === undefined ? {} : { CecTimeoutMs: timeout }),
     ...(concurrency === undefined ? {} : { CecMaxConcurrency: concurrency }),
     ...(rate === undefined ? {} : { CecRatePerMinute: rate }),
@@ -302,7 +299,6 @@ const config = defineCrud({
     baseUrl: '',
     ConversationAccountCvaUUID: null,
     tlsPin: '',
-    reachMode: 'public',
     timeoutMs: 10000,
     maxConcurrency: 4,
     ratePerMinute: 120,
@@ -435,17 +431,6 @@ const config = defineCrud({
       tab: 'advanced',
       placeholder: '64 hexadecimal characters',
       help: 'Optional. When set, only the ERP that presents this certificate is accepted.',
-      span: 1,
-    },
-    {
-      key: 'reachMode',
-      source: 'CecReachMode',
-      label: 'How the ERP is reached',
-      type: 'search-select',
-      tab: 'advanced',
-      options: REACH_MODES,
-      translateOptions: true,
-      help: 'Use Connector for an ERP inside a private network, reached through a connector of your team.',
       span: 1,
     },
     {
