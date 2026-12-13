@@ -23,6 +23,11 @@ const CONSUMER_SCOPES: readonly ConfigurableCrudOption[] = [
   { value: 'all-tenants', label: 'All environments' },
 ];
 
+const YES_NO: readonly ConfigurableCrudOption[] = [
+  { value: 0, label: 'No' },
+  { value: 1, label: 'Yes' },
+];
+
 function optionLabel(options: readonly ConfigurableCrudOption[], value: unknown): string {
   return options.find((option) => option.value === value)?.label ?? 'Unknown';
 }
@@ -45,6 +50,7 @@ export function storageGrantCollection(prefix: string, master: boolean, bucket: 
       consumerScope: master ? 'platform' : 'tenant',
       consumerUuid: '',
       isActive: 1,
+      acceptsNewObjects: 1,
     },
     deletePayload: (row) => ({ revision: String(row['HsgRevision']) }),
     bulkDeletePayload: (rows) => ({
@@ -57,6 +63,7 @@ export function storageGrantCollection(prefix: string, master: boolean, bucket: 
       consumerScope: values['consumerScope'],
       consumerUuid: values['consumerScope'] === 'tenant' ? values['consumerUuid'] : null,
       isActive: values['isActive'],
+      HsgAcceptsNewObjects: Number(values['acceptsNewObjects'] ?? 1) === 1,
       ...(editing ? { revision: values['revision'] } : {}),
     }),
     fieldChange: (key, _value, current) =>
@@ -107,6 +114,15 @@ export function storageGrantCollection(prefix: string, master: boolean, bucket: 
         quickCreateExemptReason:
           'Consumer environments are provisioned through account onboarding, not through bucket permissions.',
       },
+      {
+        key: 'acceptsNewObjects',
+        source: 'HsgAcceptsNewObjects',
+        label: 'Accepts new files',
+        type: 'select',
+        options: YES_NO,
+        span: 1,
+        fromRecord: (value) => (value === false || value === 0 || value === '0' ? 0 : 1),
+      },
       { key: 'isActive', source: 'HsgIsActive', label: 'Status', type: 'status', span: 1 },
     ],
     columns: [
@@ -126,6 +142,16 @@ export function storageGrantCollection(prefix: string, master: boolean, bucket: 
         kind: 'related',
         field: 'ConsumerName',
         uuidField: 'ConsumerUserUsrUUID',
+      },
+      {
+        id: 'acceptsNewObjects',
+        label: 'Accepts new files',
+        value: (row, translate) =>
+          translate(
+            row['HsgAcceptsNewObjects'] === false || row['HsgAcceptsNewObjects'] === 0
+              ? 'Read only'
+              : 'Yes',
+          ),
       },
       { id: 'status', label: 'Status', kind: 'status', field: 'HsgIsActive' },
     ],
