@@ -101,14 +101,16 @@ function gedAccountFormAction(options: {
   key: string;
   icon: string;
   suffix: string;
-  text: string;
+  title: string;
+  description: string;
+  saved: string;
   visible: () => boolean;
   payload: (values: ConfigurableCrudRecord) => ConfigurableCrudRecord;
   fields: GedAccountFormFields;
 }) {
   return {
     key: options.key,
-    label: `${options.text}.action`,
+    label: options.title,
     icon: options.icon,
     visible: options.visible,
     form: (row: ConfigurableCrudRecord) =>
@@ -117,10 +119,10 @@ function gedAccountFormAction(options: {
         uuidField: 'GacUUID',
         editRecordUUID: String(row['GacUUID']),
         updateEndpoint: (current) => `ged/accounts/${current['GacUUID']}/${options.suffix}`,
-        pageTitle: `${options.text}.action`,
-        pageDescription: `${options.text}.description`,
-        editTitle: `${options.text}.action`,
-        savedMessage: `${options.text}.saved`,
+        pageTitle: options.title,
+        pageDescription: options.description,
+        editTitle: options.title,
+        savedMessage: options.saved,
         payload: options.payload,
         fields: [
           ...options.fields,
@@ -178,7 +180,9 @@ export class GedAccountsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
           key: 'operation-storage',
           icon: 'storage',
           suffix: 'operation',
-          text: 'ged.operation',
+          title: 'ged.operation.action',
+          description: 'ged.operation.description',
+          saved: 'ged.operation.saved',
           visible: canWrite,
           payload: gedAccountOperationPayload,
           fields: [
@@ -211,7 +215,9 @@ export class GedAccountsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
           key: 'ai-limit',
           icon: 'savings',
           suffix: 'ai-limit',
-          text: 'ged.aiLimit',
+          title: 'ged.aiLimit.action',
+          description: 'ged.aiLimit.description',
+          saved: 'ged.aiLimit.saved',
           visible: canWrite,
           payload: gedAccountAiLimitPayload,
           fields: [
