@@ -41,3 +41,10 @@ test('the shared helper may reference the component', () => {
     [],
   );
 });
+
+test('command-shell markup outside the shared dialog is reported', () => {
+  assert.equal(
+    findInstallCommandViolations(page, '<pre class="install-command-shell"></pre>').length,
+    1,
+  );
+});

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "5168715d879e",
+  "version": "122235355278",
   "language": "pt-BR",
   "entries": [
     {
@@ -11745,6 +11745,18 @@
         {
           "label": "Modo de sincronização",
           "help": "O gateway lê o estado desejado e informa divergências; Aplicar também altera os objetos gerenciados do concentrador."
+        },
+        {
+          "label": "Faixa de suporte",
+          "help": "Faixa IPv4 de suporte roteada pelo túnel no equipamento e liberada no firewall."
+        },
+        {
+          "label": "Endereço SSTP",
+          "help": "Host e porta TCP do servidor SSTP para RouterOS v6 (vazio desativa SSTP)."
+        },
+        {
+          "label": "Certificado da CA SSTP",
+          "help": "Certificado público PEM da CA do servidor SSTP (sem chave privada)."
         },
         {
           "label": "Revisão",

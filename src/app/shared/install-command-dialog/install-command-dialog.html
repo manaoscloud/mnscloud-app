@@ -28,10 +28,30 @@
         </section>
       }
 
-      <section class="install-command-section">
-        <h3>{{ 'Command' | transloco }}</h3>
-        <pre class="install-command-shell" data-report-mask><code>{{ commandText() }}</code></pre>
-      </section>
+      @if (partsList().length) {
+        @for (part of partsList(); track $index) {
+          <section class="install-command-section">
+            <div class="install-command-part-header">
+              <h3>{{ part.title | transloco }}</h3>
+              <button
+                mat-stroked-button
+                type="button"
+                [cdkCopyToClipboard]="part.command"
+                (cdkCopyToClipboardCopied)="notifyCopied($event)"
+              >
+                <mat-icon>content_copy</mat-icon>
+                {{ 'Copy' | transloco }}
+              </button>
+            </div>
+            <pre class="install-command-shell" data-report-mask><code>{{ part.command }}</code></pre>
+          </section>
+        }
+      } @else if (commandText()) {
+        <section class="install-command-section">
+          <h3>{{ 'Command' | transloco }}</h3>
+          <pre class="install-command-shell" data-report-mask><code>{{ commandText() }}</code></pre>
+        </section>
+      }
     </div>
   </mat-dialog-content>
 
@@ -40,18 +60,28 @@
       <button mat-stroked-button type="button" mat-dialog-close>
         {{ 'Close' | transloco }}
       </button>
+      @if (secondaryAction(); as action) {
+        <button mat-stroked-button type="button" (click)="action.onClick()">
+          @if (action.icon) {
+            <mat-icon>{{ action.icon }}</mat-icon>
+          }
+          {{ action.label | transloco }}
+        </button>
+      }
     </div>
-    <div class="primary-actions">
-      <button
-        mat-flat-button
-        color="primary"
-        type="button"
-        [cdkCopyToClipboard]="commandText()"
-        (cdkCopyToClipboardCopied)="notifyCopied($event)"
-      >
-        <mat-icon>content_copy</mat-icon>
-        {{ 'Copy command' | transloco }}
-      </button>
-    </div>
+    @if (commandText() && !partsList().length) {
+      <div class="primary-actions">
+        <button
+          mat-flat-button
+          color="primary"
+          type="button"
+          [cdkCopyToClipboard]="commandText()"
+          (cdkCopyToClipboardCopied)="notifyCopied($event)"
+        >
+          <mat-icon>content_copy</mat-icon>
+          {{ 'Copy command' | transloco }}
+        </button>
+      </div>
+    }
   </mat-dialog-actions>
 </div>

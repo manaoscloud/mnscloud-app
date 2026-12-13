@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 
 const SHARED_DIR = ['src', 'app', 'shared', 'install-command-dialog'].join(sep);
 const LEGACY_PANEL = 'install-command-dialog-panel';
+const SHARED_COMMAND_SHELL = 'install-command-shell';
 
 /** Violations in one source file (`path` relative to the app root). */
 export function findInstallCommandViolations(path, source) {
@@ -21,6 +22,11 @@ export function findInstallCommandViolations(path, source) {
     if (!shared && /\bInstallCommandDialogComponent\b/.test(line)) {
       violations.push(
         `${path}:${index + 1} references InstallCommandDialogComponent; use openInstallCommandDialog`,
+      );
+    }
+    if (!shared && line.includes(SHARED_COMMAND_SHELL)) {
+      violations.push(
+        `${path}:${index + 1} uses "${SHARED_COMMAND_SHELL}" outside the shared dialog; pass command or parts to openInstallCommandDialog`,
       );
     }
   });

@@ -11,7 +11,9 @@ import { Component, computed, inject, resource } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 
 import { injectPlatformScope } from '../../../core/scope/route-scope';
+import { mgmtVpnErrorMessage } from '../../../core/mgmt-vpn-error';
 import { AuthService } from '../../../services/auth.service';
+import { openInstallCommandDialog } from '../../../shared/install-command-dialog/open-install-command-dialog';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudConfig,
@@ -68,6 +70,16 @@ import {
   deviceSupportSessionsConfig,
   remoteConsoleLink,
 } from '../../support/remote/remote-sessions';
+import {
+  MgmtVpnEnrollFormDialog,
+  type MgmtVpnEnrollScriptResponse,
+  canShowPeerKeyAction,
+  enrollScriptDialogData,
+  enrollScriptFormConfig,
+  isMikrotikMgmtVpnDevice,
+  peerKeyFormConfig,
+  removalScriptDialogData,
+} from './device-mgmt-vpn-enroll';
 
 type Translate = (key: string) => string;
 
@@ -671,6 +683,20 @@ export function deviceConfig(
           ),
       },
       {
+        key: 'mgmt-vpn-enroll-script',
+        label: 'network.mgmtVpn.enrollScript.action',
+        icon: 'code',
+        tooltip: 'network.mgmtVpn.enrollScript.tooltip',
+        visible: (row) => canWrite && isMikrotikMgmtVpnDevice(row),
+      },
+      {
+        key: 'mgmt-vpn-peer-key',
+        label: 'network.mgmtVpn.enrollScript.peerKeyAction',
+        icon: 'vpn_key',
+        tooltip: 'network.mgmtVpn.enrollScript.peerKeyTooltip',
+        visible: (row) => canWrite && canShowPeerKeyAction(row),
+      },
+      {
         key: 'clear-host-key',
         label: 'network.clearHostKey',
         icon: 'key_off',
@@ -856,7 +882,45 @@ export class NetworkDevicesPage extends ConfigurableCrudPageBase<ConfigurableCru
     }
     if (action.key === 'console') return this.openConsole(row);
     if (action.key === 'access-test') return this.testAccess(row);
+    if (action.key === 'mgmt-vpn-enroll-script') return this.openEnrollScript(row);
+    if (action.key === 'mgmt-vpn-peer-key')
+      return this.openFormOnlyDialog(
+        peerKeyFormConfig(this.base, row),
+        MgmtVpnEnrollFormDialog,
+      );
     return super.handleRowAction(action, row);
+  }
+
+  protected override errorMessage(error: unknown): string {
+    return mgmtVpnErrorMessage(error) ?? super.errorMessage(error);
+  }
+
+  private async openEnrollScript(row: ConfigurableCrudRecord): Promise<void> {
+    const deviceName = String(row['NwdName'] ?? '');
+    const showScript = (response: MgmtVpnEnrollScriptResponse) => {
+      const showConnect = () => {
+        openInstallCommandDialog(
+          this.dialog,
+          enrollScriptDialogData(deviceName, response, showRemoval),
+          this.destroyRef,
+        );
+      };
+      const showRemoval = () => {
+        openInstallCommandDialog(
+          this.dialog,
+          removalScriptDialogData(deviceName, response, showConnect),
+          this.destroyRef,
+        );
+      };
+      showConnect();
+    };
+    await this.openFormOnlyDialog(
+      enrollScriptFormConfig(this.base, row, (response) => {
+        const data = (response as { data?: MgmtVpnEnrollScriptResponse } | null)?.data;
+        if (data?.parts?.length) showScript(data);
+      }),
+      MgmtVpnEnrollFormDialog,
+    );
   }
 
   /**
