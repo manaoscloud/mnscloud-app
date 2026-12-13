@@ -475,7 +475,7 @@ describe('NetworkDevicesPage management VPN enrollment actions', () => {
     });
 
     await page.handleRowAction(
-      { key: 'mgmt-vpn-enroll-script', label: 'Generate' },
+      { key: 'mgmt-vpn-enroll-script', label: 'Generate', icon: 'terminal' },
       mikrotikV7,
     );
 
@@ -524,7 +524,7 @@ describe('NetworkDevicesPage management VPN enrollment actions', () => {
       'openFormOnlyDialog',
     ).and.resolveTo();
 
-    await page.handleRowAction({ key: 'mgmt-vpn-peer-key', label: 'Submit key' }, mikrotikV7);
+    await page.handleRowAction({ key: 'mgmt-vpn-peer-key', label: 'Submit key', icon: 'key' }, mikrotikV7);
 
     expect(openFormSpy).toHaveBeenCalledTimes(1);
     const [config, component] = openFormSpy.calls.mostRecent().args;
