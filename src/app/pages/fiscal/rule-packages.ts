@@ -28,6 +28,17 @@ const REGIMES = [
   { value: 'normal', label: 'Normal regime' },
   { value: 'mei', label: 'MEI' },
 ];
+const ISS_TAXATION = [
+  { value: '1', label: 'Taxable operation' },
+  { value: '2', label: 'Immunity' },
+  { value: '3', label: 'Service export' },
+  { value: '4', label: 'Not levied' },
+];
+const ISS_WITHHOLDING = [
+  { value: '1', label: 'Not withheld' },
+  { value: '2', label: 'Withheld by the recipient' },
+  { value: '3', label: 'Withheld by the intermediary' },
+];
 const RECIPIENTS = [
   { value: 'consumer', label: 'Final consumer' },
   { value: 'company', label: 'Company' },
@@ -66,6 +77,14 @@ const rulesCollection = (row: ConfigurableCrudRecord) =>
       pisRate: 0,
       cofinsCst: '49',
       cofinsRate: 0,
+      ibsRate: null,
+      cbsRate: null,
+      taxClassCode: '',
+      serviceNationalCode: '',
+      issTaxation: '1',
+      issRate: null,
+      issWithholding: '1',
+      operationIndicator: '',
       legalText: '',
     },
     columns: [
@@ -105,6 +124,26 @@ const rulesCollection = (row: ConfigurableCrudRecord) =>
       { key: 'pisRate', label: 'PIS (%)', type: 'number', span: 1 },
       { key: 'cofinsCst', label: 'COFINS CST', required: true, span: 1 },
       { key: 'cofinsRate', label: 'COFINS (%)', type: 'number', span: 1 },
+      { key: 'ibsRate', label: 'IBS (%)', type: 'number', span: 1 },
+      { key: 'cbsRate', label: 'CBS (%)', type: 'number', span: 1 },
+      { key: 'taxClassCode', label: 'IBS/CBS classification (cClassTrib)', span: 1 },
+      { key: 'operationIndicator', label: 'NFS-e operation indicator (cIndOp)', span: 1 },
+      { key: 'serviceNationalCode', label: 'NFS-e national service code (cTribNac)', span: 1 },
+      {
+        key: 'issTaxation',
+        label: 'ISS taxation',
+        type: 'select',
+        options: ISS_TAXATION,
+        span: 1,
+      },
+      { key: 'issRate', label: 'ISS (%) (empty = municipality rate)', type: 'number', span: 1 },
+      {
+        key: 'issWithholding',
+        label: 'ISS withholding',
+        type: 'select',
+        options: ISS_WITHHOLDING,
+        span: 1,
+      },
       { key: 'legalText', label: 'Legal text', type: 'textarea', span: 4 },
     ],
   });

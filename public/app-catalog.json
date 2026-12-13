@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "91bcbd8447d8",
+  "version": "e09dbded0192",
   "language": "pt-BR",
   "entries": [
     {
@@ -2977,6 +2977,38 @@
         },
         {
           "label": "COFINS (%)",
+          "help": ""
+        },
+        {
+          "label": "IBS (%)",
+          "help": ""
+        },
+        {
+          "label": "CBS (%)",
+          "help": ""
+        },
+        {
+          "label": "Classificação IBS/CBS (cClassTrib)",
+          "help": ""
+        },
+        {
+          "label": "Indicador da operação NFS-e (cIndOp)",
+          "help": ""
+        },
+        {
+          "label": "Código de tributação nacional NFS-e (cTribNac)",
+          "help": ""
+        },
+        {
+          "label": "Tributação do ISS",
+          "help": ""
+        },
+        {
+          "label": "ISS (%) (vazio = alíquota do município)",
+          "help": ""
+        },
+        {
+          "label": "Retenção do ISS",
           "help": ""
         },
         {
