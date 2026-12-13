@@ -896,32 +896,31 @@ export class NetworkDevicesPage extends ConfigurableCrudPageBase<ConfigurableCru
   }
 
   private async openEnrollScript(row: ConfigurableCrudRecord): Promise<void> {
-    let generated: MgmtVpnEnrollScriptResponse | null = null;
+    const deviceName = String(row['NwdName'] ?? '');
+    const showScript = (response: MgmtVpnEnrollScriptResponse) => {
+      const showConnect = () => {
+        openInstallCommandDialog(
+          this.dialog,
+          enrollScriptDialogData(deviceName, response, showRemoval),
+          this.destroyRef,
+        );
+      };
+      const showRemoval = () => {
+        openInstallCommandDialog(
+          this.dialog,
+          removalScriptDialogData(deviceName, response, showConnect),
+          this.destroyRef,
+        );
+      };
+      showConnect();
+    };
     await this.openFormOnlyDialog(
       enrollScriptFormConfig(this.base, row, (response) => {
         const data = (response as { data?: MgmtVpnEnrollScriptResponse } | null)?.data;
-        if (data?.parts?.length) generated = data;
+        if (data?.parts?.length) showScript(data);
       }),
       MgmtVpnEnrollFormDialog,
     );
-    if (!generated) return;
-    const response = generated as MgmtVpnEnrollScriptResponse;
-    const deviceName = String(row['NwdName'] ?? '');
-    const showConnect = () => {
-      openInstallCommandDialog(
-        this.dialog,
-        enrollScriptDialogData(deviceName, response, showRemoval),
-        this.destroyRef,
-      );
-    };
-    const showRemoval = () => {
-      openInstallCommandDialog(
-        this.dialog,
-        removalScriptDialogData(deviceName, response, showConnect),
-        this.destroyRef,
-      );
-    };
-    showConnect();
   }
 
   /**

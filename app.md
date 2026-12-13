@@ -1609,9 +1609,10 @@ onClosed?)` (`src/app/shared/install-command-dialog/open-install-command-dialog.
   actions at equal full width with the primary action first.
 - Multi-part provisioning commands (such as device enrollment scripts) pass
   `parts?: { title, command }[]` to `openInstallCommandDialog`: each part is rendered in order
-  with its own `Copy` button and `data-report-mask`, and `command` may be omitted. An optional
-  `secondaryAction?: { label, icon?, onClick }` renders in `.secondary-actions` beside `Close`
-  (for example to switch to a removal script).
+  with its own `Copy` button and `data-report-mask`, and `command` may be omitted. In parts mode
+  each part's `Copy` button is the primary action and the footer has no single primary action
+  (`.primary-actions` is omitted). An optional `secondaryAction?: { label, icon?, onClick }`
+  renders in `.secondary-actions` beside `Close` (for example to switch to a removal script).
 - Install command footers must use the same `.crud-dialog .form-actions` margin, padding, desktop
   alignment, mobile stacking, and button inset as CRUD form dialogs. Do not define install-command
   footer margin or padding values that differ from the CRUD footer contract.

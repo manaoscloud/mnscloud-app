@@ -1,4 +1,14 @@
+import { TestBed } from '@angular/core/testing';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { of } from 'rxjs';
+import { ApiService } from '../../services/api.service';
+import { SnackbarService } from '../../services/snackbar.service';
+import { configurableCrudTestingModule } from '../../shared/crud/configurable-crud/configurable-crud-testing';
 import { remoteLookupParameters } from '../../shared/crud/configurable-crud/remote-lookup-parameters';
+import {
+  InstallCommandDialogComponent,
+  type InstallCommandDialogData,
+} from '../../shared/install-command-dialog/install-command-dialog';
 import { mgmtVpnErrorMessage } from '../../core/mgmt-vpn-error';
 import {
   canShowPeerKeyAction,
@@ -6,12 +16,14 @@ import {
   enrollScriptFormConfig,
   inferRouterOsMajor,
   isMikrotikMgmtVpnDevice,
+  MgmtVpnEnrollFormDialog,
   peerKeyFormConfig,
   removalScriptDialogData,
 } from './devices/device-mgmt-vpn-enroll';
 import {
   deviceConfig,
   devicePayload,
+  NetworkDevicesPage,
   selectableMgmtVpnAddresses,
   usesMgmtVpnAddress,
 } from './devices/devices';
@@ -288,6 +300,10 @@ describe('Device management VPN enrollment script actions', () => {
     ...mikrotikV7,
     NwdOsVersion: '',
   };
+  const mikrotikUnreadable = {
+    ...mikrotikV7,
+    NwdOsVersion: 'RouterOS',
+  };
   const publicMikrotik = {
     ...mikrotikV7,
     NwdNetworkPath: 'public',
@@ -297,7 +313,7 @@ describe('Device management VPN enrollment script actions', () => {
     NwdVendorType: 'huawei_vrp',
   };
 
-  it('shows enrollment actions only for MikroTik devices on the mgmt_vpn path', () => {
+  it('shows enrollment actions for MikroTik mgmt_vpn devices and shows peer-key for 7.x or unknown/unreadable OS versions while hiding for 6.x', () => {
     expect(isMikrotikMgmtVpnDevice(mikrotikV7)).toBeTrue();
     expect(isMikrotikMgmtVpnDevice(mikrotikV6)).toBeTrue();
     expect(isMikrotikMgmtVpnDevice(publicMikrotik)).toBeFalse();
@@ -306,9 +322,12 @@ describe('Device management VPN enrollment script actions', () => {
     expect(inferRouterOsMajor('7.16.2')).toBe(7);
     expect(inferRouterOsMajor('v6.49.10')).toBe(6);
     expect(inferRouterOsMajor('')).toBeNull();
+    expect(inferRouterOsMajor('RouterOS')).toBeNull();
 
+    // Show 'Submit public key' for 7.x or empty/unreadable version; hide only for 6.x (SSTP).
     expect(canShowPeerKeyAction(mikrotikV7)).toBeTrue();
     expect(canShowPeerKeyAction(mikrotikUnknown)).toBeTrue();
+    expect(canShowPeerKeyAction(mikrotikUnreadable)).toBeTrue();
     expect(canShowPeerKeyAction(mikrotikV6)).toBeFalse();
     expect(canShowPeerKeyAction(publicMikrotik)).toBeFalse();
     expect(canShowPeerKeyAction(huaweiMgmtVpn)).toBeFalse();
@@ -391,5 +410,126 @@ describe('Device management VPN enrollment script actions', () => {
     expect(form.createMethod).toBe('put');
     expect(form.endpoint).toBe('network/devices/DEV-1/mgmt-vpn/peer-key');
     expect(form.payload?.({ publicKey: '  ABC=  ' }, false)).toEqual({ publicKey: 'ABC=' });
+  });
+});
+
+describe('NetworkDevicesPage management VPN enrollment actions', () => {
+  const mikrotikV7 = {
+    NwdUUID: 'DEV-1',
+    NwdName: 'RTR-1',
+    NwdNetworkPath: 'mgmt_vpn',
+    NwdVendorType: 'mikrotik_routeros',
+    NwdOsVersion: '7.16.2',
+  };
+
+  let api: jasmine.SpyObj<ApiService>;
+  let dialogOpenSpy: jasmine.Spy;
+
+  beforeEach(async () => {
+    api = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'post', 'put', 'delete']);
+    api.get.and.resolveTo({ data: { items: [], total: 0 } });
+    const snack = jasmine.createSpyObj<SnackbarService>('SnackbarService', [
+      'success',
+      'error',
+      'warning',
+      'info',
+    ]);
+    await TestBed.configureTestingModule(
+      configurableCrudTestingModule({ page: NetworkDevicesPage, api, snackbar: snack }),
+    ).compileComponents();
+    const dialog = TestBed.inject(MatDialog);
+    dialogOpenSpy = spyOn(dialog, 'open').and.callFake(
+      () =>
+        ({
+          afterClosed: () => of(undefined),
+          close: () => {},
+        }) as unknown as MatDialogRef<unknown>,
+    );
+  });
+
+  afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((el) => el.remove()));
+
+  it('opens the parts dialog from response.data and switches between removal and connection scripts', async () => {
+    const fixture = TestBed.createComponent(NetworkDevicesPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+
+    const openFormSpy = spyOn(
+      page as unknown as {
+        openFormOnlyDialog: (config: { onSaved?: (res: unknown) => void }, cmp: unknown) => Promise<void>;
+      },
+      'openFormOnlyDialog',
+    ).and.callFake(async (config) => {
+      config.onSaved?.({
+        data: {
+          protocol: 'wireguard',
+          routerOs: 7,
+          parts: [
+            { key: 'check', title: '1. Verificação', script: '{ :put "ok" }' },
+            { key: 'tunnel', title: '2. WireGuard', script: '{ /interface wireguard add }' },
+          ],
+          removal: [{ key: 'removal', title: 'Remoção', script: '{ /interface wireguard remove }' }],
+          needsPublicKey: true,
+        },
+      });
+    });
+
+    await page.handleRowAction(
+      { key: 'mgmt-vpn-enroll-script', label: 'Generate' },
+      mikrotikV7,
+    );
+
+    expect(openFormSpy).toHaveBeenCalledTimes(1);
+    expect(openFormSpy.calls.mostRecent().args[1]).toBe(MgmtVpnEnrollFormDialog);
+
+    expect(dialogOpenSpy).toHaveBeenCalledTimes(1);
+    expect(dialogOpenSpy.calls.mostRecent().args[0]).toBe(InstallCommandDialogComponent);
+    const connectData = (
+      dialogOpenSpy.calls.mostRecent().args[1] as { data: InstallCommandDialogData }
+    ).data;
+    expect(connectData.parts).toEqual([
+      { title: '1. Verificação', command: '{ :put "ok" }' },
+      { title: '2. WireGuard', command: '{ /interface wireguard add }' },
+    ]);
+    expect(connectData.warning).toBe('network.mgmtVpn.enrollScript.wireguardWarning');
+    expect(connectData.secondaryAction?.label).toBe('network.mgmtVpn.enrollScript.removalButton');
+
+    connectData.secondaryAction!.onClick();
+    expect(dialogOpenSpy).toHaveBeenCalledTimes(2);
+    const removalData = (
+      dialogOpenSpy.calls.mostRecent().args[1] as { data: InstallCommandDialogData }
+    ).data;
+    expect(removalData.parts).toEqual([
+      { title: 'Remoção', command: '{ /interface wireguard remove }' },
+    ]);
+    expect(removalData.secondaryAction?.label).toBe('network.mgmtVpn.enrollScript.backToConnect');
+
+    removalData.secondaryAction!.onClick();
+    expect(dialogOpenSpy).toHaveBeenCalledTimes(3);
+    const backData = (
+      dialogOpenSpy.calls.mostRecent().args[1] as { data: InstallCommandDialogData }
+    ).data;
+    expect(backData.parts?.length).toBe(2);
+  });
+
+  it('dispatches the WireGuard peer-key form dialog', async () => {
+    const fixture = TestBed.createComponent(NetworkDevicesPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+
+    const openFormSpy = spyOn(
+      page as unknown as {
+        openFormOnlyDialog: (config: { endpoint: string; createMethod?: string }, cmp: unknown) => Promise<void>;
+      },
+      'openFormOnlyDialog',
+    ).and.resolveTo();
+
+    await page.handleRowAction({ key: 'mgmt-vpn-peer-key', label: 'Submit key' }, mikrotikV7);
+
+    expect(openFormSpy).toHaveBeenCalledTimes(1);
+    const [config, component] = openFormSpy.calls.mostRecent().args;
+    expect(config.endpoint).toBe('network/devices/DEV-1/mgmt-vpn/peer-key');
+    expect(config.createMethod).toBe('put');
+    expect(component).toBe(MgmtVpnEnrollFormDialog);
   });
 });
