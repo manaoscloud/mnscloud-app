@@ -34,7 +34,20 @@ const emptyReport: ConversationUsage = {
 
 describe('ConversationUsageService', () => {
   it('sends month and optional account query parameters through ApiService', async () => {
-    const api = { get: jasmine.createSpy('get').and.resolveTo({ data: emptyReport }) };
+    const api = {
+      get: jasmine.createSpy('get').and.callFake(async (path: string) =>
+        path.startsWith('conversations/accounts')
+          ? {
+              data: {
+                items: [{ CvaUUID: 'a', CvaName: 'Team' }],
+                total: 120,
+                limit: 50,
+                offset: 50,
+              },
+            }
+          : { data: emptyReport },
+      ),
+    };
     TestBed.configureTestingModule({ providers: [{ provide: ApiService, useValue: api }] });
     const service = TestBed.inject(ConversationUsageService);
     expect(await service.summary('2026-12')).toBe(emptyReport);
@@ -44,7 +57,10 @@ describe('ConversationUsageService', () => {
       'conversations/usage?month=2026-11&accountUUID=01234567-89ab-cdef-0123-456789abcdef',
       { timeout: 30000 },
     );
-    await service.accounts('Team & support', 50);
+    expect(await service.accounts('Team & support', 50)).toEqual({
+      items: [{ CvaUUID: 'a', CvaName: 'Team' }],
+      total: 120,
+    });
     expect(api.get).toHaveBeenCalledWith(
       'conversations/accounts?search=Team+%26+support&limit=50&offset=50',
       { timeout: 30000 },
@@ -78,7 +94,10 @@ describe('ConversationsUsagePage', () => {
       providers: [
         {
           provide: ConversationUsageService,
-          useValue: { summary, accounts: jasmine.createSpy('accounts').and.resolveTo([]) },
+          useValue: {
+            summary,
+            accounts: jasmine.createSpy('accounts').and.resolveTo({ items: [], total: 0 }),
+          },
         },
         {
           provide: AuthService,
@@ -149,6 +168,24 @@ describe('ConversationsUsagePage', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.dashboard-metric-value')).toBeNull();
     expect(fixture.nativeElement.querySelector('[role="status"]')).toBeNull();
+  });
+  it('builds options from the account page, follows total and leaks no title attribute', async () => {
+    const accounts = TestBed.inject(ConversationUsageService).accounts as jasmine.Spy;
+    accounts.and.resolveTo({
+      items: [{ CvaUUID: 'a', CvaName: 'Team' }],
+      total: 101,
+    });
+    const fixture = await render();
+    const page = fixture.componentInstance;
+    expect(page.accountOptions().map((option) => option.value)).toEqual(['', 'a']);
+    expect(page.hasNextAccounts()).toBeTrue();
+    page.pageAccounts(1);
+    page.pageAccounts(1);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(page.hasNextAccounts()).toBeFalse();
+    const host = (fixture.nativeElement as HTMLElement).querySelector('mns-detail-page');
+    expect(host?.hasAttribute('title')).toBeFalse();
   });
   it('reloads filters and clears account and stale report when the tenant changes', async () => {
     const fixture = await render();
