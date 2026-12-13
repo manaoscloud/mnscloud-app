@@ -28,6 +28,8 @@ export interface DashboardRecord {
 /** Presentation only: callers own mapping, scope, requests and status semantics. */
 @Component({
   selector: 'mns-dashboard-record-list',
+  // `title` is an input; drop the static host attribute so the browser shows no native tooltip.
+  host: { '[attr.title]': 'null' },
   standalone: true,
   imports: [
     MatChipsModule,

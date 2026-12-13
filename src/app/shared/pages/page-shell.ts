@@ -5,6 +5,8 @@ import { RefreshButtonComponent } from '../refresh-button/refresh-button';
 
 @Component({
   selector: 'mns-page-shell',
+  // `title` is an input; drop the static host attribute so the browser shows no native tooltip.
+  host: { '[attr.title]': 'null' },
   standalone: true,
   imports: [MatCardModule, TranslocoPipe, RefreshButtonComponent],
   template: `

@@ -11,6 +11,8 @@ export interface StateMessageDetail {
 
 @Component({
   selector: 'app-state-message',
+  // `title` is an input; drop the static host attribute so the browser shows no native tooltip.
+  host: { '[attr.title]': 'null' },
   standalone: true,
   imports: [MatIconModule, MatButtonModule],
   templateUrl: './state-message.html',

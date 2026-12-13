@@ -23,6 +23,7 @@ import { HelpVideoButtonComponent } from '../help-video/help-video-button';
     TranslocoPipe,
   ],
   host: {
+    '[attr.title]': 'null',
     '[class.report-footer]': "variant() === 'footer'",
   },
   template: `
