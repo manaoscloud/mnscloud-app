@@ -1,0 +1,51 @@
+<mns-detail-page
+  [title]="'ged.storage.title' | transloco"
+  [description]="'ged.storage.description' | transloco"
+  (refresh)="reload()"
+>
+  <div class="dashboard-grid">
+    <article class="dashboard-metric">
+      <span class="dashboard-metric-label">{{ 'ged.storage.capacity' | transloco }}</span>
+      <strong class="dashboard-metric-value">{{ formatGb(summary().CapacityBytes) }}</strong>
+    </article>
+    <article class="dashboard-metric">
+      <span class="dashboard-metric-label">{{ 'ged.storage.used' | transloco }}</span>
+      <strong class="dashboard-metric-value">{{ formatGb(summary().UsedBytes) }}</strong>
+    </article>
+    <article class="dashboard-metric">
+      <span class="dashboard-metric-label">{{ 'ged.storage.included' | transloco }}</span>
+      <strong class="dashboard-metric-value">{{ formatGb(summary().IncludedBytes) }}</strong>
+    </article>
+    <article class="dashboard-metric">
+      <span class="dashboard-metric-label">{{ 'ged.storage.packs' | transloco }}</span>
+      <strong class="dashboard-metric-value">{{ summary().PackCount }}</strong>
+      <span>{{ formatGb(summary().PackBytes) }} {{ 'ged.storage.perPack' | transloco }}</span>
+    </article>
+  </div>
+
+  <section class="dashboard-metric dashboard-panel">
+    <h2>{{ 'ged.storage.usage' | transloco }}</h2>
+    <mat-progress-bar mode="determinate" [value]="progress()" />
+    <p>{{ progress().toFixed(1) }}% · {{ formatGb(summary().UsedBytes) }} / {{ formatGb(summary().CapacityBytes) }}</p>
+  </section>
+
+  <mns-settings-page
+    [title]="'ged.storage.defaultLimit' | transloco"
+    [description]="'ged.storage.defaultLimitHelp' | transloco"
+    [loading]="loading()"
+    [saving]="saving()"
+    [dirty]="dirty()"
+    [error]="error()"
+    [success]="success()"
+    (refresh)="reload()"
+    (save)="save()"
+    (cancel)="cancel()"
+  >
+    <mat-form-field appearance="outline" class="span-1">
+      <mat-label>{{ 'ged.storage.limitGb' | transloco }}</mat-label>
+      <input matInput type="number" min="0" step="0.01" [value]="defaultLimitGb() ?? ''" (input)="defaultLimitGb.set($any($event.target).value === '' ? null : Number($any($event.target).value))" />
+      <mat-hint>{{ 'ged.storage.limitHelp' | transloco }}</mat-hint>
+    </mat-form-field>
+    <p>{{ 'ged.storage.purchaseHint' | transloco }} <a href="/billing/subscriptions">{{ 'ged.storage.purchaseLink' | transloco }}</a></p>
+  </mns-settings-page>
+</mns-detail-page>

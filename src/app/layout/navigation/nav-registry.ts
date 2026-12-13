@@ -1367,6 +1367,16 @@ export const NAV_ITEMS: NavItem[] = [
         permissions: ['tenant.ged.accounts.read'],
         requiresEnvironment: true,
       },
+      {
+        id: 'ged/storage',
+        label: 'nav.ged.storage',
+        icon: 'storage',
+        category: 'settings',
+        route: '/ged/storage',
+        entitlementCode: 'module.ged.*',
+        permissions: ['tenant.ged.accounts.read'],
+        requiresEnvironment: true,
+      },
     ],
   },
   {

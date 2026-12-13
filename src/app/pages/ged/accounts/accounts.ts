@@ -14,7 +14,13 @@ import {
   gedAccountPortalUploadValue,
 } from './portal-upload';
 import { gedAccountSignaturePayload } from '../signature-helpers';
-import { gedAccountAiLimitPayload, gedAccountAiMonthText } from './ai-limit';
+import {
+  gedAccountAiLimitPayload,
+  gedAccountAiMonthText,
+  gedAccountModeText,
+  gedAccountOperationPayload,
+  gedAccountStorageLimitText,
+} from './ai-limit';
 import { resaleAccountRowActions } from '../../../shared/crud/configurable-crud/account-resale-actions';
 
 export const GED_ACCOUNTS_CONFIG = defineCrud({
@@ -67,6 +73,18 @@ export const GED_ACCOUNTS_CONFIG = defineCrud({
     },
     { id: 'customer', field: 'CustomerName', label: 'Customer' },
     {
+      id: 'operationMode',
+      field: 'GacOperationMode',
+      label: 'ged.operation.mode.column',
+      value: (row, t) => gedAccountModeText(row, t),
+    },
+    {
+      id: 'storageLimit',
+      field: 'GacStorageLimitBytes',
+      label: 'ged.storage.limit',
+      value: (row, t) => gedAccountStorageLimitText(row, t),
+    },
+    {
       id: 'aiMonth',
       field: 'GacAiMonthSpentUsd',
       label: 'ged.aiLimit.month',
@@ -111,6 +129,58 @@ export class GedAccountsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
           operatorsDescription: 'ged.operatorsDescription',
           canManage,
         }),
+        {
+          key: 'operation-storage',
+          label: 'ged.operation.action',
+          icon: 'storage',
+          visible: () =>
+            canManage() &&
+            hasEffectivePermission(auth.user()?.permissions ?? [], 'tenant.ged.accounts.write'),
+          form: (row) =>
+            defineCrud({
+              endpoint: 'ged/accounts',
+              uuidField: 'GacUUID',
+              editRecordUUID: String(row['GacUUID']),
+              updateEndpoint: (current) => `ged/accounts/${current['GacUUID']}/operation`,
+              pageTitle: 'ged.operation.action',
+              pageDescription: 'ged.operation.description',
+              editTitle: 'ged.operation.action',
+              savedMessage: 'ged.operation.saved',
+              payload: gedAccountOperationPayload,
+              fields: [
+                {
+                  key: 'operationMode',
+                  source: 'GacOperationMode',
+                  label: 'ged.operation.mode.field',
+                  type: 'select',
+                  span: 1,
+                  options: [
+                    { value: 'customer', label: 'ged.operation.mode.customer' },
+                    { value: 'reseller', label: 'ged.operation.mode.reseller' },
+                  ],
+                },
+                {
+                  key: 'storageLimitGb',
+                  source: 'GacStorageLimitBytes',
+                  label: 'ged.storage.limitGb',
+                  type: 'number',
+                  span: 1,
+                  help: 'ged.storage.limitHelp',
+                  fromRecord: (value) => {
+                    const bytes = value['GacStorageLimitBytes'];
+                    return bytes == null ? null : Number(bytes) / 1024 ** 3;
+                  },
+                },
+                {
+                  key: 'revision',
+                  source: 'GacRevision',
+                  label: 'documents.revision',
+                  hiddenWhen: () => true,
+                },
+              ],
+              columns: [],
+            }),
+        },
         {
           key: 'ai-limit',
           label: 'ged.aiLimit.action',
