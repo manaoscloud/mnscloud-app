@@ -38,6 +38,8 @@ import { ReportProblemButtonComponent } from '../../support-report-dialog/report
 
 @Component({
   selector: 'mns-metrics-monitor',
+  // `title` is an input; drop the static host attribute so the browser shows no native tooltip.
+  host: { '[attr.title]': 'null' },
   standalone: true,
   imports: [
     ReportProblemButtonComponent,

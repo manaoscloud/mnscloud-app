@@ -36,6 +36,8 @@ export function niceMax(value: number): number {
  */
 @Component({
   selector: 'mns-trend-chart',
+  // `title` is an input; drop the static host attribute so the browser shows no native tooltip.
+  host: { '[attr.title]': 'null' },
   standalone: true,
   imports: [TranslocoPipe],
   template: `
