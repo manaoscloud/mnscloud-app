@@ -1,6 +1,20 @@
 import { remoteLookupParameters } from '../../shared/crud/configurable-crud/remote-lookup-parameters';
 import { mgmtVpnErrorMessage } from '../../core/mgmt-vpn-error';
-import { devicePayload, selectableMgmtVpnAddresses, usesMgmtVpnAddress } from './devices/devices';
+import {
+  canShowPeerKeyAction,
+  enrollScriptDialogData,
+  enrollScriptFormConfig,
+  inferRouterOsMajor,
+  isMikrotikMgmtVpnDevice,
+  peerKeyFormConfig,
+  removalScriptDialogData,
+} from './devices/device-mgmt-vpn-enroll';
+import {
+  deviceConfig,
+  devicePayload,
+  selectableMgmtVpnAddresses,
+  usesMgmtVpnAddress,
+} from './devices/devices';
 import {
   isGatewaySource,
   mgmtVpnAddressConfig,
@@ -29,6 +43,9 @@ describe('Management VPN hubs', () => {
     apiAddress: '10.200.0.10',
     apiTlsSha256: 'a'.repeat(64),
     reconcileMode: 'report',
+    supportNet: '10.200.250.0/24',
+    sstpEndpoint: 'vpn.example.net:443',
+    sstpCaCertificate: '-----BEGIN CERTIFICATE-----\nABC\n-----END CERTIFICATE-----',
     notes: '',
     revision: '3',
   };
@@ -49,6 +66,9 @@ describe('Management VPN hubs', () => {
       apiAddress: '10.200.0.10',
       apiTlsSha256: 'a'.repeat(64),
       reconcileMode: 'report',
+      supportNet: '10.200.250.0/24',
+      sstpEndpoint: 'vpn.example.net:443',
+      sstpCaCertificate: '-----BEGIN CERTIFICATE-----\nABC\n-----END CERTIFICATE-----',
       status: 'disabled',
       notes: null,
     });
@@ -96,6 +116,9 @@ describe('Management VPN hubs', () => {
       'apiAddress',
       'apiTlsSha256',
       'reconcileMode',
+      'supportNet',
+      'sstpEndpoint',
+      'sstpCaCertificate',
     ]);
     expect(mgmtVpnHubConfig.relatedCollections?.[0].endpoint('H')).toBe(
       'system/network/mgmt-vpn/hubs/H/reconcile',
@@ -155,6 +178,11 @@ describe('Management VPN addresses', () => {
       ['NETWORK_MGMT_VPN_PEER_INVALID', 'peerInvalid'],
       ['NETWORK_MGMT_VPN_PEER_IN_USE', 'peerInUse'],
       ['NETWORK_MGMT_VPN_ADDRESS_IN_USE', 'addressInUse'],
+      ['NETWORK_MGMT_VPN_RECONCILE_NOT_CONFIGURED', 'reconcileNotConfigured'],
+      ['NETWORK_MGMT_VPN_RECONCILE_INVALID', 'reconcileInvalid'],
+      ['NETWORK_MGMT_VPN_ADDRESS_NOT_FOUND', 'addressNotFound'],
+      ['NETWORK_MGMT_VPN_ENROLLMENT_NOT_CONFIGURED', 'enrollmentNotConfigured'],
+      ['NETWORK_MGMT_VPN_SCRIPT_UNSUPPORTED', 'scriptUnsupported'],
     ]) {
       expect(mgmtVpnErrorMessage({ error: { code } })).toBe(`network.mgmtVpn.error.${key}`);
     }
@@ -241,5 +269,127 @@ describe('Device form on the management VPN path', () => {
     expect(devicePayload({ ...values, networkPath: 'mgmt_vpn' }, true)['managementHost']).toBe(
       'router.example.net',
     );
+  });
+});
+
+describe('Device management VPN enrollment script actions', () => {
+  const mikrotikV7 = {
+    NwdUUID: 'DEV-1',
+    NwdName: 'RTR-1',
+    NwdNetworkPath: 'mgmt_vpn',
+    NwdVendorType: 'mikrotik_routeros',
+    NwdOsVersion: '7.16.2',
+  };
+  const mikrotikV6 = {
+    ...mikrotikV7,
+    NwdOsVersion: '6.49.10',
+  };
+  const mikrotikUnknown = {
+    ...mikrotikV7,
+    NwdOsVersion: '',
+  };
+  const publicMikrotik = {
+    ...mikrotikV7,
+    NwdNetworkPath: 'public',
+  };
+  const huaweiMgmtVpn = {
+    ...mikrotikV7,
+    NwdVendorType: 'huawei_vrp',
+  };
+
+  it('shows enrollment actions only for MikroTik devices on the mgmt_vpn path', () => {
+    expect(isMikrotikMgmtVpnDevice(mikrotikV7)).toBeTrue();
+    expect(isMikrotikMgmtVpnDevice(mikrotikV6)).toBeTrue();
+    expect(isMikrotikMgmtVpnDevice(publicMikrotik)).toBeFalse();
+    expect(isMikrotikMgmtVpnDevice(huaweiMgmtVpn)).toBeFalse();
+
+    expect(inferRouterOsMajor('7.16.2')).toBe(7);
+    expect(inferRouterOsMajor('v6.49.10')).toBe(6);
+    expect(inferRouterOsMajor('')).toBeNull();
+
+    expect(canShowPeerKeyAction(mikrotikV7)).toBeTrue();
+    expect(canShowPeerKeyAction(mikrotikUnknown)).toBeTrue();
+    expect(canShowPeerKeyAction(mikrotikV6)).toBeFalse();
+    expect(canShowPeerKeyAction(publicMikrotik)).toBeFalse();
+    expect(canShowPeerKeyAction(huaweiMgmtVpn)).toBeFalse();
+
+    const cfg = deviceConfig(
+      false,
+      () => true,
+      (k) => k,
+      () => undefined,
+      {
+        currentUserUUID: () => 'U1',
+        canConsole: true,
+        canReadRecordings: true,
+        showConnection: async () => {},
+        showRecording: async () => {},
+      },
+      () => true,
+      () => undefined,
+    );
+    const enrollAction = cfg.rowActions!.find((a) => a.key === 'mgmt-vpn-enroll-script')!;
+    const peerKeyAction = cfg.rowActions!.find((a) => a.key === 'mgmt-vpn-peer-key')!;
+    expect(enrollAction.visible?.(mikrotikV7)).toBeTrue();
+    expect(enrollAction.visible?.(publicMikrotik)).toBeFalse();
+    expect(enrollAction.visible?.(huaweiMgmtVpn)).toBeFalse();
+    expect(peerKeyAction.visible?.(mikrotikV7)).toBeTrue();
+    expect(peerKeyAction.visible?.(mikrotikV6)).toBeFalse();
+  });
+
+  it('pre-fills RouterOS version and builds multi-part connection and removal dialogs', () => {
+    const onSaved = jasmine.createSpy('onSaved');
+    const v6Form = enrollScriptFormConfig('network', mikrotikV6, onSaved);
+    expect(v6Form.initialValues['routerOs']).toBe('6');
+    expect(v6Form.endpoint).toBe('network/devices/DEV-1/mgmt-vpn/enroll-script');
+    expect(v6Form.payload?.({ routerOs: '6' }, false)).toEqual({ routerOs: 6 });
+
+    const onShowRemoval = jasmine.createSpy('onShowRemoval');
+    const dialog = enrollScriptDialogData(
+      'RTR-1',
+      {
+        protocol: 'sstp',
+        routerOs: 6,
+        parts: [
+          { key: 'check', title: '1. Verificação', script: '{ :put "ok" }' },
+          { key: 'tunnel', title: '2. Túnel SSTP', script: '{ /interface sstp-client add }' },
+        ],
+        removal: [{ key: 'removal', title: 'Remoção', script: '{ /interface sstp-client remove }' }],
+        needsPublicKey: false,
+      },
+      onShowRemoval,
+    );
+    expect(dialog.warning).toBe('network.mgmtVpn.enrollScript.sstpWarning');
+    expect(dialog.parts).toEqual([
+      { title: '1. Verificação', command: '{ :put "ok" }' },
+      { title: '2. Túnel SSTP', command: '{ /interface sstp-client add }' },
+    ]);
+    expect(dialog.secondaryAction?.label).toBe('network.mgmtVpn.enrollScript.removalButton');
+    dialog.secondaryAction?.onClick();
+    expect(onShowRemoval).toHaveBeenCalledTimes(1);
+
+    const onBack = jasmine.createSpy('onBack');
+    const removal = removalScriptDialogData(
+      'RTR-1',
+      {
+        protocol: 'sstp',
+        routerOs: 6,
+        parts: [],
+        removal: [{ key: 'removal', title: 'Remoção', script: '{ /interface sstp-client remove }' }],
+      },
+      onBack,
+    );
+    expect(removal.parts).toEqual([
+      { title: 'Remoção', command: '{ /interface sstp-client remove }' },
+    ]);
+    removal.secondaryAction?.onClick();
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('builds the WireGuard peer-key PUT form payload', () => {
+    const form = peerKeyFormConfig('network', mikrotikV7);
+    expect(form.createMethod).toBe('put');
+    expect(form.endpoint).toBe('network/devices/DEV-1/mgmt-vpn/peer-key');
+    expect(form.payload?.({ publicKey: '  ABC=  ' }, false)).toEqual({ publicKey: 'ABC=' });
   });
 });

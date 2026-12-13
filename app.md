@@ -1607,6 +1607,11 @@ onClosed?)` (`src/app/shared/install-command-dialog/open-install-command-dialog.
 - Footer actions must follow the CRUD action contract: `Copy command` is the primary action,
   `Close` is secondary, desktop keeps secondary left and primary right, and mobile stacks both
   actions at equal full width with the primary action first.
+- Multi-part provisioning commands (such as device enrollment scripts) pass
+  `parts?: { title, command }[]` to `openInstallCommandDialog`: each part is rendered in order
+  with its own `Copy` button and `data-report-mask`, and `command` may be omitted. An optional
+  `secondaryAction?: { label, icon?, onClick }` renders in `.secondary-actions` beside `Close`
+  (for example to switch to a removal script).
 - Install command footers must use the same `.crud-dialog .form-actions` margin, padding, desktop
   alignment, mobile stacking, and button inset as CRUD form dialogs. Do not define install-command
   footer margin or padding values that differ from the CRUD footer contract.

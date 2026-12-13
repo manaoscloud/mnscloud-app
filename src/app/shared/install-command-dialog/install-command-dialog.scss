@@ -38,6 +38,13 @@
   font-weight: 700;
 }
 
+.install-command-part-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 .token-warning {
   margin: 0;
   color: var(--mns-text-secondary, rgba(255, 255, 255, 0.72));

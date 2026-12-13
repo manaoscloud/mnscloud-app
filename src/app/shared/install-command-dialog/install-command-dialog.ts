@@ -13,12 +13,25 @@ export type InstallCommandDetail = {
   monospace?: boolean;
 };
 
+export type InstallCommandPart = {
+  title: string;
+  command: string;
+};
+
+export type InstallCommandSecondaryAction = {
+  label: string;
+  icon?: string;
+  onClick: () => void;
+};
+
 export type InstallCommandDialogData = {
   title: string;
   description: string;
   warning: string;
-  command: string;
+  command?: string;
+  parts?: InstallCommandPart[];
   details?: InstallCommandDetail[];
+  secondaryAction?: InstallCommandSecondaryAction;
 };
 
 @Component({
@@ -45,6 +58,7 @@ export class InstallCommandDialogComponent {
   readonly descriptionInput = input<string | null>(null, { alias: 'description' });
   readonly warningInput = input<string | null>(null, { alias: 'warning' });
   readonly commandInput = input<string | null>(null, { alias: 'command' });
+  readonly partsInput = input<InstallCommandPart[] | null>(null, { alias: 'parts' });
   readonly detailsInput = input<InstallCommandDetail[] | null>(null, { alias: 'details' });
   readonly copied = output<boolean>();
 
@@ -54,7 +68,9 @@ export class InstallCommandDialogComponent {
   );
   readonly warningText = computed(() => this.warningInput() ?? this.data?.warning ?? '');
   readonly commandText = computed(() => this.commandInput() ?? this.data?.command ?? '');
+  readonly partsList = computed(() => this.partsInput() ?? this.data?.parts ?? []);
   readonly detailItems = computed(() => this.detailsInput() ?? this.data?.details ?? []);
+  readonly secondaryAction = computed(() => this.data?.secondaryAction ?? null);
   readonly visibleDetails = computed(() =>
     this.detailItems().filter(
       (detail) => detail.value !== null && detail.value !== undefined && `${detail.value}` !== '',
