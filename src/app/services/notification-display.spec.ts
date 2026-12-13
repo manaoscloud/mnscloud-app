@@ -165,7 +165,7 @@ describe('platform disk notifications', () => {
   it('shows warning, critical, forecast and recovery', () => {
     const base = { agentName: 'agent-app-1', usagePercent: '85.0' };
     const warning = disk('warning', base);
-    expect(notificationIcon(warning)).toBe('hard_drive');
+    expect(notificationIcon(warning)).toBe('storage');
     expect(notificationTitle(warning, (key, params) => `${key}:${params?.['server']}`)).toBe(
       'notifications.diskWarning:agent-app-1',
     );

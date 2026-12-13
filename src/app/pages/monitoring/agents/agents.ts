@@ -271,7 +271,7 @@ const agentsConfig = (platform: boolean): ConfigurableCrudConfig => ({
             field: 'alarmState',
             kind: 'status' as const,
             options: ALARM_OPTIONS,
-            icon: () => 'hard_drive',
+            icon: () => 'storage',
             chipClass: (value: unknown) => (value === 'error' ? 'chip-failed' : 'chip-warning'),
             visibleWhen: (row: ConfigurableCrudRecord) => !!row['alarmState'],
           },
