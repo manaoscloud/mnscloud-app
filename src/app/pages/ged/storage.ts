@@ -7,6 +7,7 @@ import { ApiService } from '../../services/api.service';
 import { AppI18nService } from '../../services/app-i18n.service';
 import { DetailPageComponent } from '../../shared/pages/detail-page';
 import { SettingsPageComponent } from '../../shared/pages/settings-page';
+import { FieldHelpComponent } from '../../shared/forms/field-help';
 
 type StorageSummary = {
   CapacityBytes: number;
@@ -36,6 +37,7 @@ const EMPTY: StorageSummary = {
     MatInputModule,
     MatProgressBarModule,
     TranslocoPipe,
+    FieldHelpComponent,
   ],
   templateUrl: './storage.html',
 })
@@ -69,7 +71,9 @@ export class GedStoragePage {
     try {
       const [storage, settings] = await Promise.all([
         this.api.get<{ data?: { item?: StorageSummary } }>('ged/storage'),
-        this.api.get<{ data?: { item?: { DefaultStorageLimitBytes: number | null; Revision?: number } } }>('ged/settings'),
+        this.api.get<{
+          data?: { item?: { DefaultStorageLimitBytes: number | null; Revision?: number } };
+        }>('ged/settings'),
       ]);
       const summary = storage.data?.item ?? EMPTY;
       const bytes = settings.data?.item?.DefaultStorageLimitBytes ?? null;
@@ -95,11 +99,15 @@ export class GedStoragePage {
     this.error.set(null);
     this.success.set(null);
     try {
-      const response = await this.api.put<{ data?: { item?: { DefaultStorageLimitBytes: number | null } } }>(
-        'ged/settings',
-        { defaultStorageLimitBytes: value == null ? null : Math.round(value * 1024 ** 3), revision: this.revision },
-      );
-      const bytes = response.data?.item?.DefaultStorageLimitBytes ?? (value == null ? null : Math.round(value * 1024 ** 3));
+      const response = await this.api.put<{
+        data?: { item?: { DefaultStorageLimitBytes: number | null } };
+      }>('ged/settings', {
+        defaultStorageLimitBytes: value == null ? null : Math.round(value * 1024 ** 3),
+        revision: this.revision,
+      });
+      const bytes =
+        response.data?.item?.DefaultStorageLimitBytes ??
+        (value == null ? null : Math.round(value * 1024 ** 3));
       this.defaultLimitGb.set(bytes == null ? null : Number(bytes) / 1024 ** 3);
       this.baseline.set(String(this.defaultLimitGb()));
       this.success.set('ged.storage.saved');

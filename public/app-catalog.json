@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "e09dbded0192",
+  "version": "5168715d879e",
   "language": "pt-BR",
   "entries": [
     {
@@ -3208,6 +3208,19 @@
       "title": "Assinaturas",
       "description": "Acompanhe os documentos enviados para assinatura eletrônica, o código de verificação e a situação de cada signatário.",
       "fields": []
+    },
+    {
+      "route": "/ged/storage",
+      "menuPath": "Gestão de documentos › Armazenamento",
+      "scope": "tenant",
+      "title": "Armazenamento do GED",
+      "description": "Acompanhe a capacidade de GED do ambiente e defina o limite padrão para novas contas de clientes.",
+      "fields": [
+        {
+          "label": "Limite de armazenamento (GB)",
+          "help": "Deixe vazio para não limitar a conta."
+        }
+      ]
     },
     {
       "route": "/hosting",

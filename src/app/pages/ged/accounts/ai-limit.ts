@@ -23,13 +23,19 @@ export function gedAccountAiLimitPayload(values: ConfigurableCrudRecord): Config
   return { revision: values['revision'], limitUsd: empty ? null : Number(raw) };
 }
 
-export function gedAccountModeText(row: ConfigurableCrudRecord, translate: (key: string) => string): string {
+export function gedAccountModeText(
+  row: ConfigurableCrudRecord,
+  translate: (key: string) => string,
+): string {
   return String(row['GacOperationMode'] || 'customer') === 'reseller'
     ? translate('ged.operation.mode.reseller')
     : translate('ged.operation.mode.customer');
 }
 
-export function gedAccountStorageLimitText(row: ConfigurableCrudRecord, translate: (key: string) => string): string {
+export function gedAccountStorageLimitText(
+  row: ConfigurableCrudRecord,
+  translate: (key: string) => string,
+): string {
   const bytes = row['GacStorageLimitBytes'];
   if (bytes === null || bytes === undefined || bytes === '') return translate('ged.storage.none');
   const gb = Number(bytes) / 1024 ** 3;

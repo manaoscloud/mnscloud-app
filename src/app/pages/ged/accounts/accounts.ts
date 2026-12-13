@@ -167,7 +167,7 @@ export class GedAccountsPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
                   span: 1,
                   help: 'ged.storage.limitHelp',
                   fromRecord: (value) => {
-                    const bytes = value['GacStorageLimitBytes'];
+                    const bytes = (value as Record<string, unknown>)['GacStorageLimitBytes'];
                     return bytes == null ? null : Number(bytes) / 1024 ** 3;
                   },
                 },

@@ -26,7 +26,10 @@
   <section class="dashboard-metric dashboard-panel">
     <h2>{{ 'ged.storage.usage' | transloco }}</h2>
     <mat-progress-bar mode="determinate" [value]="progress()" />
-    <p>{{ progress().toFixed(1) }}% · {{ formatGb(summary().UsedBytes) }} / {{ formatGb(summary().CapacityBytes) }}</p>
+    <p>
+      {{ progress().toFixed(1) }}% · {{ formatGb(summary().UsedBytes) }} /
+      {{ formatGb(summary().CapacityBytes) }}
+    </p>
   </section>
 
   <mns-settings-page
@@ -43,9 +46,27 @@
   >
     <mat-form-field appearance="outline" class="span-1">
       <mat-label>{{ 'ged.storage.limitGb' | transloco }}</mat-label>
-      <input matInput type="number" min="0" step="0.01" [value]="defaultLimitGb() ?? ''" (input)="defaultLimitGb.set($any($event.target).value === '' ? null : Number($any($event.target).value))" />
-      <mat-hint>{{ 'ged.storage.limitHelp' | transloco }}</mat-hint>
+      <input
+        matInput
+        type="number"
+        min="0"
+        step="0.01"
+        [value]="defaultLimitGb() ?? ''"
+        (input)="
+          defaultLimitGb.set(
+            $any($event.target).value === '' ? null : Number($any($event.target).value)
+          )
+        "
+      />
+      <mns-field-help
+        matIconSuffix
+        [label]="'ged.storage.limitGb' | transloco"
+        [text]="'ged.storage.limitHelp' | transloco"
+      />
     </mat-form-field>
-    <p>{{ 'ged.storage.purchaseHint' | transloco }} <a href="/billing/subscriptions">{{ 'ged.storage.purchaseLink' | transloco }}</a></p>
+    <p>
+      {{ 'ged.storage.purchaseHint' | transloco }}
+      <a href="/billing/subscriptions">{{ 'ged.storage.purchaseLink' | transloco }}</a>
+    </p>
   </mns-settings-page>
 </mns-detail-page>
