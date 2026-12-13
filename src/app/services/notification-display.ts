@@ -58,7 +58,7 @@ export function notificationIcon(item: InboxNotification): string {
     case 'dns.monitor.target':
       return item.params['state'] === 'down' ? 'cloud_off' : 'cloud_done';
     case 'monitoring.disk':
-      return item.severity === 'info' ? 'check_circle' : 'hard_drive';
+      return item.severity === 'info' ? 'check_circle' : 'storage';
     case 'ops.approval':
       return 'gavel';
     case 'workorders.order.overdue':
