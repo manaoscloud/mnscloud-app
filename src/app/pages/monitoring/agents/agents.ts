@@ -4,11 +4,13 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 
 import {
   CONFIGURABLE_CRUD_IMPORTS,
+  ConfigurableCrudColumn,
   ConfigurableCrudConfig,
   ConfigurableCrudFilterAction,
   ConfigurableCrudFilterActionMenu,
   ConfigurableCrudFilters,
   ConfigurableCrudListParams,
+  ConfigurableCrudListSummaryItem,
   ConfigurableCrudOption,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
@@ -17,6 +19,12 @@ import {
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { openInstallCommandDialog } from '../../../shared/install-command-dialog/open-install-command-dialog';
 import { AuthService } from '../../../services/auth.service';
+import { notificationTitle } from '../../../services/notification-display';
+import {
+  InboxNotification,
+  NotificationInboxService,
+} from '../../../services/notification-inbox.service';
+import { AgentAlarm, agentAlarmKey, agentAlarmsByName } from './agent-alarms';
 
 type MonitoringAgent = ConfigurableCrudRecord & {
   uuid: string;
@@ -39,7 +47,15 @@ type MonitoringAgent = ConfigurableCrudRecord & {
   connectionStatus?: string | null;
   lastHeartbeatAt?: string | null;
   uptimeSeconds?: number | null;
+  /** Active bell alarm of this Agent (disk), set by the page from the user's notifications. */
+  alarmState?: AgentAlarm['severity'] | null;
+  alarmText?: string | null;
 };
+
+/** Platform page whose bell notifications point at Agent rows (`ProcMonitoringDiskAlertPublish`). */
+const PLATFORM_AGENTS_ROUTE = '/system/monitoring/agents';
+/** Newest notifications read to find the Agents in alarm (API maximum per page). */
+const ALARM_NOTIFICATION_LIMIT = 100;
 
 type RuntimeUpdateTarget = {
   product: string;
@@ -108,6 +124,15 @@ const TYPE_OPTIONS: readonly ConfigurableCrudOption[] = [
   { value: 'docker.manage', label: 'docker.manage' },
 ];
 
+const ALARM_OPTIONS: readonly ConfigurableCrudOption[] = [
+  { value: 'warning', label: 'Disk' },
+  { value: 'error', label: 'Disk' },
+];
+
+const ALARM_FILTER_OPTIONS: readonly ConfigurableCrudOption[] = [
+  { value: 'active', label: 'With alarm' },
+];
+
 const INSTALL_ACTION: ConfigurableCrudRowAction = {
   key: 'install',
   label: 'Install command',
@@ -122,7 +147,12 @@ const UPDATE_AGENT_ACTION: ConfigurableCrudRowAction = {
   tooltip: 'Queue Agent update',
 };
 
-const AGENTS_CONFIG: ConfigurableCrudConfig = {
+/**
+ * Agents page config. On the platform route the Agents with an active bell alarm get an Alarm
+ * column, a client-side "With alarm" filter and are listed first, so the row the menu badge
+ * points at is visible without searching.
+ */
+const agentsConfig = (platform: boolean): ConfigurableCrudConfig => ({
   endpoint: 'monitoring/agents',
   createEndpoint: 'monitoring/agents/enrollments',
   uuidField: 'uuid',
@@ -170,6 +200,17 @@ const AGENTS_CONFIG: ConfigurableCrudConfig = {
       type: 'select',
       options: TYPE_OPTIONS,
     },
+    ...(platform
+      ? [
+          {
+            key: 'alarm',
+            label: 'Alarm',
+            type: 'select' as const,
+            options: ALARM_FILTER_OPTIONS,
+            match: (row: ConfigurableCrudRecord) => !!row['alarmState'],
+          },
+        ]
+      : []),
   ],
   fields: [
     {
@@ -222,6 +263,20 @@ const AGENTS_CONFIG: ConfigurableCrudConfig = {
       options: STATUS_OPTIONS,
       chipClass: (value) => agentStatusClass(value),
     },
+    ...(platform
+      ? [
+          {
+            id: 'alarm',
+            label: 'Alarm',
+            field: 'alarmState',
+            kind: 'status' as const,
+            options: ALARM_OPTIONS,
+            icon: () => 'hard_drive',
+            chipClass: (value: unknown) => (value === 'error' ? 'chip-failed' : 'chip-warning'),
+            visibleWhen: (row: ConfigurableCrudRecord) => !!row['alarmState'],
+          },
+        ]
+      : []),
     {
       id: 'name',
       label: 'Name',
@@ -244,7 +299,7 @@ const AGENTS_CONFIG: ConfigurableCrudConfig = {
     { id: 'heartbeat', label: 'Heartbeat', field: 'lastHeartbeatAt', kind: 'datetime' },
   ],
   pageSizeOptions: [5, 10, 25, 100],
-};
+});
 
 @Component({
   selector: 'app-monitoring-agents',
@@ -255,6 +310,7 @@ const AGENTS_CONFIG: ConfigurableCrudConfig = {
 })
 export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAgent> {
   private readonly auth = inject(AuthService);
+  private readonly inbox = inject(NotificationInboxService);
   private readonly commandDialogDestroyRef = inject(DestroyRef);
 
   readonly generatedToken = signal('');
@@ -276,7 +332,26 @@ export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAge
   );
 
   constructor() {
-    super(AGENTS_CONFIG);
+    super(agentsConfig(injectPlatformScope()));
+  }
+
+  override listSummary(): readonly ConfigurableCrudListSummaryItem[] {
+    const alarmed = this.rows().filter((row) => !!row.alarmState).length;
+    if (!alarmed) return [];
+    return [
+      {
+        key: 'alarm',
+        label: 'with alarm',
+        value: alarmed,
+        chipClass: 'chip-warning',
+        tooltip: 'Agents with an active alarm are listed first.',
+      },
+    ];
+  }
+
+  override statusChipTooltip(row: MonitoringAgent, column: ConfigurableCrudColumn): string {
+    if (column.id === 'alarm') return row.alarmText ?? '';
+    return super.statusChipTooltip(row, column);
   }
 
   private hasPermission(required: string): boolean {
@@ -405,17 +480,22 @@ export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAge
   protected override async fetchItems(
     filters: ConfigurableCrudFilters | ConfigurableCrudListParams,
   ): Promise<MonitoringAgent[]> {
-    const [agentsResult, runtimeProductsResult, webappsResult] = await Promise.allSettled([
-      this.api.get<{ data?: { items?: MonitoringAgent[] } }>(
-        `monitoring/agents${this.queryString(filters)}`,
-      ),
-      this.api.get<{ data?: RuntimeProductFleet[] }>('monitoring/agents/runtime-products'),
-      this.platformScope
-        ? this.api.get<{ data?: { items?: WebappInventoryRow[] } }>(
-            'monitoring/agents/runtime-products/mnscloud-webapps/apps',
-          )
-        : Promise.resolve({ data: { items: [] as WebappInventoryRow[] } }),
-    ]);
+    const [agentsResult, runtimeProductsResult, webappsResult, alarmsResult] =
+      await Promise.allSettled([
+        this.api.get<{ data?: { items?: MonitoringAgent[] } }>(
+          `monitoring/agents${this.queryString(filters)}`,
+        ),
+        this.api.get<{ data?: RuntimeProductFleet[] }>('monitoring/agents/runtime-products'),
+        this.platformScope
+          ? this.api.get<{ data?: { items?: WebappInventoryRow[] } }>(
+              'monitoring/agents/runtime-products/mnscloud-webapps/apps',
+            )
+          : Promise.resolve({ data: { items: [] as WebappInventoryRow[] } }),
+        // Bell alarms (disk) point at this platform page only; tenants never receive them.
+        this.platformScope
+          ? this.inbox.page(ALARM_NOTIFICATION_LIMIT, 0, false)
+          : Promise.resolve({ items: [] as InboxNotification[], total: 0 }),
+      ]);
 
     // Optional inventory: older APIs do not expose it, so a failure only hides the webapp entries.
     this.webapps.set(
@@ -431,7 +511,17 @@ export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAge
     }
 
     if (agentsResult.status === 'rejected') throw agentsResult.reason;
-    return (agentsResult.value.data?.items ?? []).map((row) => this.decorateAgent(row));
+    // Optional: without the notifications the list only loses the alarm marks.
+    const alarms = agentAlarmsByName(
+      alarmsResult.status === 'fulfilled' ? alarmsResult.value.items : [],
+      PLATFORM_AGENTS_ROUTE,
+      (item) => notificationTitle(item, (key, params) => this.transloco.translate(key, params)),
+    );
+    const rows = (agentsResult.value.data?.items ?? []).map((row) =>
+      this.decorateAgent(row, alarms),
+    );
+    // Agents in alarm first (stable): the row the menu badge points at is on the first page.
+    return [...rows.filter((row) => row.alarmState), ...rows.filter((row) => !row.alarmState)];
   }
 
   protected override formValuesFromRecord(row: MonitoringAgent): ConfigurableCrudRecord {
@@ -608,9 +698,12 @@ export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAge
     );
   }
 
-  private decorateAgent(row: MonitoringAgent): MonitoringAgent {
+  private decorateAgent(row: MonitoringAgent, alarms: Map<string, AgentAlarm>): MonitoringAgent {
+    const alarm = alarms.get(agentAlarmKey(row.name)) ?? alarms.get(agentAlarmKey(row.hostname));
     return {
       ...row,
+      alarmState: alarm?.severity ?? null,
+      alarmText: alarm?.text ?? null,
       connectionStatus: row.connectionStatus || 'offline',
       resourceLabel: row.resourceLabel || row.resourceUUID || '-',
       agentVersionText: this.agentVersionText(row),
