@@ -339,7 +339,6 @@ export const mgmtVpnHubConfig = defineCrud({
       type: 'textarea',
       tab: 'network',
       span: 4,
-      rows: 6,
       placeholder: 'network.mgmtVpn.sstpCaCertificatePlaceholder',
       help: 'network.mgmtVpn.sstpCaCertificateHelp',
     },
