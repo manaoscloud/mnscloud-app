@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "91bcbd8447d8",
+  "version": "fbc25179c584",
   "language": "pt-BR",
   "entries": [
     {
@@ -2977,6 +2977,38 @@
         },
         {
           "label": "COFINS (%)",
+          "help": ""
+        },
+        {
+          "label": "IBS (%)",
+          "help": ""
+        },
+        {
+          "label": "CBS (%)",
+          "help": ""
+        },
+        {
+          "label": "Classificação IBS/CBS (cClassTrib)",
+          "help": ""
+        },
+        {
+          "label": "NFS-e operation indicator (cIndOp)",
+          "help": ""
+        },
+        {
+          "label": "NFS-e national service code (cTribNac)",
+          "help": ""
+        },
+        {
+          "label": "ISS taxation",
+          "help": ""
+        },
+        {
+          "label": "ISS (%) (empty = municipality rate)",
+          "help": ""
+        },
+        {
+          "label": "ISS withholding",
           "help": ""
         },
         {
