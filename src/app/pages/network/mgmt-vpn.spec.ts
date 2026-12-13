@@ -9,17 +9,28 @@ import {
   InstallCommandDialogComponent,
   type InstallCommandDialogData,
 } from '../../shared/install-command-dialog/install-command-dialog';
+import {
+  DataViewerDialogComponent,
+  type DataViewerDialogData,
+} from '../../shared/data-viewer-dialog/data-viewer-dialog';
 import { mgmtVpnErrorMessage } from '../../core/mgmt-vpn-error';
 import {
   canShowPeerKeyAction,
   enrollScriptDialogData,
   enrollScriptFormConfig,
   inferRouterOsMajor,
+  isMgmtVpnDevice,
   isMikrotikMgmtVpnDevice,
   MgmtVpnEnrollFormDialog,
   peerKeyFormConfig,
   removalScriptDialogData,
 } from './devices/device-mgmt-vpn-enroll';
+import {
+  formatRelativeHandshake,
+  formatTunnelBytesPair,
+  sshStateLabel,
+  tunnelStateChipClass,
+} from './mgmt-vpn/mgmt-vpn-state';
 import {
   deviceConfig,
   devicePayload,
@@ -244,6 +255,43 @@ describe('Management VPN addresses', () => {
   it('treats gateway source rows as read-only', () => {
     expect(isGatewaySource({ NvaKind: 'gateway_source' })).toBeTrue();
     expect(isGatewaySource({ NvaKind: 'device' })).toBeFalse();
+  });
+
+  it('exposes tunnel state, relative handshake, SSH and optional detail columns on addresses', () => {
+    const tunnelCol = mgmtVpnAddressConfig.columns.find((c) => c.id === 'tunnelState')!;
+    const handshakeCol = mgmtVpnAddressConfig.columns.find((c) => c.id === 'lastHandshake')!;
+    const sshCol = mgmtVpnAddressConfig.columns.find((c) => c.id === 'sshState')!;
+
+    expect(tunnelCol.kind).toBe('status');
+    expect(tunnelCol.field).toBe('TunnelState');
+    expect(tunnelCol.visibleWhen?.({ NvaKind: 'device' })).toBeTrue();
+    expect(tunnelCol.visibleWhen?.({ NvaKind: 'gateway_source' })).toBeFalse();
+    expect(tunnelStateChipClass('up')).toBe('chip-success');
+    expect(tunnelStateChipClass('down')).toBe('chip-failed');
+    expect(tunnelStateChipClass('unknown')).toBe('chip-skipped');
+
+    expect(handshakeCol.field).toBe('LastHandshakeAt');
+    expect(sshCol.field).toBe('SshState');
+
+    const t = (key: string, params?: Record<string, unknown>) =>
+      params?.['count'] !== undefined ? `${key}:${params['count']}` : key;
+    const now = Date.parse('2026-12-13T12:00:00Z');
+    expect(formatRelativeHandshake('2026-12-13T11:58:00Z', t, now)).toBe(
+      'network.mgmtVpn.relative.minutesAgo:2',
+    );
+    expect(formatRelativeHandshake(null, t, now)).toBe('—');
+    expect(formatRelativeHandshake('2026-12-13 11:57:00.000000', t, now)).toBe(
+      'network.mgmtVpn.relative.minutesAgo:3',
+    );
+    expect(sshStateLabel('ok', t)).toBe('network.mgmtVpn.sshState.ok');
+    expect(sshStateLabel('failed', t)).toBe('network.mgmtVpn.sshState.failed');
+    expect(sshStateLabel('unknown', t)).toBe('—');
+    expect(formatTunnelBytesPair(2048, 512)).toBe('↓ 2.0 KB · ↑ 512 B');
+    expect(formatTunnelBytesPair(null, null)).toBe('—');
+
+    for (const id of ['bytes', 'peerEndpoint', 'connectedAt', 'downSince']) {
+      expect(mgmtVpnAddressConfig.columns.find((c) => c.id === id)?.optional).toBeTrue();
+    }
   });
 });
 
@@ -533,5 +581,97 @@ describe('NetworkDevicesPage management VPN enrollment actions', () => {
     expect(config.endpoint).toBe('network/devices/DEV-1/mgmt-vpn/peer-key');
     expect(config.createMethod).toBe('put');
     expect(component).toBe(MgmtVpnEnrollFormDialog);
+  });
+
+  it('shows the management VPN state action only for mgmt_vpn devices and opens a refreshable read-only dialog', async () => {
+    const huaweiMgmtVpn = { ...mikrotikV7, NwdVendorType: 'huawei_vrp' };
+    const publicDevice = { ...mikrotikV7, NwdNetworkPath: 'public' };
+    expect(isMgmtVpnDevice(mikrotikV7)).toBeTrue();
+    expect(isMgmtVpnDevice(huaweiMgmtVpn)).toBeTrue();
+    expect(isMgmtVpnDevice(publicDevice)).toBeFalse();
+
+    const cfg = deviceConfig(
+      false,
+      () => false,
+      (k) => k,
+      () => undefined,
+      {
+        currentUserUUID: () => 'U1',
+        canConsole: false,
+        canReadRecordings: false,
+        showConnection: async () => {},
+        showRecording: async () => {},
+      },
+      () => false,
+      () => undefined,
+    );
+    const stateAction = cfg.rowActions!.find((a) => a.key === 'mgmt-vpn-state')!;
+    expect(stateAction.visible?.(mikrotikV7)).toBeTrue();
+    expect(stateAction.visible?.(huaweiMgmtVpn)).toBeTrue();
+    expect(stateAction.visible?.(publicDevice)).toBeFalse();
+
+    const statePayload = {
+      addressUUID: 'ADDR-1',
+      address: '10.200.1.10',
+      hubName: 'HUB-1',
+      peerProtocol: 'wireguard',
+      tunnelState: 'down',
+      lastHandshakeAt: '2026-12-13T11:45:00Z',
+      rxBytes: 1024,
+      txBytes: 2048,
+      endpoint: '203.0.113.5:51820',
+      sshState: 'failed',
+      sshCheckedAt: '2026-12-13T11:46:00Z',
+      sshError: 'timeout',
+      connectedAt: '2026-12-10T09:00:00Z',
+      downSince: '2026-12-13T11:48:00Z',
+      alertOpen: true,
+      observedAt: '2026-12-13T12:00:00Z',
+    };
+    api.get.and.callFake((async (url: string) => {
+      if (url === 'network/devices/DEV-1/mgmt-vpn/state') {
+        return { data: statePayload };
+      }
+      return { data: { items: [], total: 0 } };
+    }) as ApiService['get']);
+
+    const fixture = TestBed.createComponent(NetworkDevicesPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    const dialog = fixture.debugElement.injector.get(MatDialog);
+    const dialogOpenSpy = spyOn(dialog, 'open').and.callFake(
+      () =>
+        ({
+          afterClosed: () => of(undefined),
+          keydownEvents: () => of(),
+          updateSize: () => {},
+          updatePosition: () => {},
+          close: () => {},
+        }) as unknown as MatDialogRef<unknown>,
+    );
+
+    await page.handleRowAction(
+      { key: 'mgmt-vpn-state', label: 'State', icon: 'lan' },
+      mikrotikV7,
+    );
+
+    expect(api.get).toHaveBeenCalledWith('network/devices/DEV-1/mgmt-vpn/state');
+    expect(dialogOpenSpy).toHaveBeenCalledTimes(1);
+    expect(dialogOpenSpy.calls.mostRecent().args[0]).toBe(DataViewerDialogComponent);
+    const viewerData = (
+      dialogOpenSpy.calls.mostRecent().args[1] as { data: DataViewerDialogData }
+    ).data;
+    expect(viewerData.headline).toBe('10.200.1.10');
+    expect(viewerData.status).toEqual({
+      value: 'network.mgmtVpn.tunnelState.down',
+      tone: 'danger',
+    });
+    expect(viewerData.badges).toEqual([
+      { value: 'network.mgmtVpn.state.alertOpen', tone: 'danger' },
+    ]);
+    expect(viewerData.action?.label).toBe('network.mgmtVpn.state.refresh');
+
+    await viewerData.action!.run();
+    expect(dialogOpenSpy).toHaveBeenCalledTimes(2);
   });
 });

@@ -32,6 +32,7 @@ export type NotificationType =
   | 'security.threat'
   | 'security.hardening'
   | 'security.patch'
+  | 'mgmt_vpn.tunnel'
   | 'hr.time_request'
   | 'hr.time_clock_kiosk.offline'
   | 'hr.time_clock_kiosk.pin_locked'
