@@ -22,3 +22,32 @@ export function gedAccountAiLimitPayload(values: ConfigurableCrudRecord): Config
   const empty = raw === null || raw === undefined || String(raw).trim() === '';
   return { revision: values['revision'], limitUsd: empty ? null : Number(raw) };
 }
+
+export function gedAccountModeText(
+  row: ConfigurableCrudRecord,
+  translate: (key: string) => string,
+): string {
+  return String(row['GacOperationMode'] || 'customer') === 'reseller'
+    ? translate('ged.operation.mode.reseller')
+    : translate('ged.operation.mode.customer');
+}
+
+export function gedAccountStorageLimitText(
+  row: ConfigurableCrudRecord,
+  translate: (key: string) => string,
+): string {
+  const bytes = row['GacStorageLimitBytes'];
+  if (bytes === null || bytes === undefined || bytes === '') return translate('ged.storage.none');
+  const gb = Number(bytes) / 1024 ** 3;
+  return `${Number.isInteger(gb) ? gb : gb.toFixed(2)} GB`;
+}
+
+export function gedAccountOperationPayload(values: ConfigurableCrudRecord): ConfigurableCrudRecord {
+  const raw = values['storageLimitGb'];
+  const empty = raw === null || raw === undefined || String(raw).trim() === '';
+  return {
+    operationMode: values['operationMode'],
+    storageLimitBytes: empty ? null : Math.round(Number(raw) * 1024 ** 3),
+    revision: values['revision'],
+  };
+}

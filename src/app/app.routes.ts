@@ -1209,6 +1209,13 @@ export const routes: Routes = [
                 loadComponent: () => import('./pages/ged/dossiers').then((m) => m.GedDossiersPage),
                 title: 'GED • Dossiers | mnscloud',
               },
+              {
+                path: 'ged/storage',
+                loadComponent: () => import('./pages/ged/storage').then((m) => m.GedStoragePage),
+                title: 'GED • Storage | mnscloud',
+                canActivate: [permissionGuard],
+                data: { permission: 'tenant.ged.accounts.read', breadcrumb: 'nav.ged.storage' },
+              },
               // Contracts & CLM
               {
                 path: 'contracts/clauses',
