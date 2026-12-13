@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "fbc25179c584",
+  "version": "e09dbded0192",
   "language": "pt-BR",
   "entries": [
     {
@@ -2992,23 +2992,23 @@
           "help": ""
         },
         {
-          "label": "NFS-e operation indicator (cIndOp)",
+          "label": "Indicador da operação NFS-e (cIndOp)",
           "help": ""
         },
         {
-          "label": "NFS-e national service code (cTribNac)",
+          "label": "Código de tributação nacional NFS-e (cTribNac)",
           "help": ""
         },
         {
-          "label": "ISS taxation",
+          "label": "Tributação do ISS",
           "help": ""
         },
         {
-          "label": "ISS (%) (empty = municipality rate)",
+          "label": "ISS (%) (vazio = alíquota do município)",
           "help": ""
         },
         {
-          "label": "ISS withholding",
+          "label": "Retenção do ISS",
           "help": ""
         },
         {
