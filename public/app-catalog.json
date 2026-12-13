@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "122235355278",
+  "version": "95553469c012",
   "language": "pt-BR",
   "entries": [
     {
@@ -1159,10 +1159,6 @@
         {
           "label": "Impressão digital do certificado (SHA-256)",
           "help": "Opcional. Quando preenchida, só o ERP que apresentar este certificado é aceito."
-        },
-        {
-          "label": "Como o ERP é acessado",
-          "help": "Use Conector para um ERP em rede privada, acessado por um conector da sua equipe."
         },
         {
           "label": "Tempo limite (ms)",
