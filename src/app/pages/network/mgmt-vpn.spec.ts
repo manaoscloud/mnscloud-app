@@ -280,6 +280,9 @@ describe('Management VPN addresses', () => {
       'network.mgmtVpn.relative.minutesAgo:2',
     );
     expect(formatRelativeHandshake(null, t, now)).toBe('—');
+    expect(formatRelativeHandshake('2026-12-13 11:57:00.000000', t, now)).toBe(
+      'network.mgmtVpn.relative.minutesAgo:3',
+    );
     expect(sshStateLabel('ok', t)).toBe('network.mgmtVpn.sshState.ok');
     expect(sshStateLabel('failed', t)).toBe('network.mgmtVpn.sshState.failed');
     expect(sshStateLabel('unknown', t)).toBe('—');

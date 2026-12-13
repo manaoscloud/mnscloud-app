@@ -56,6 +56,19 @@ export function sshStateLabel(value: unknown, translate: (key: string) => string
   return '—';
 }
 
+const NAIVE_DATETIME = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/;
+
+/** Parses an instant; database datetimes without a zone are UTC. */
+export function parseUtcInstant(value: string): number {
+  const text = value.trim();
+  if (NAIVE_DATETIME.test(text)) {
+    const [date, time] = text.split(/[ T]/);
+    const [clock, fraction = ''] = time.split('.');
+    return new Date(`${date}T${clock}.${(fraction + '000').slice(0, 3)}Z`).getTime();
+  }
+  return new Date(text).getTime();
+}
+
 /** Formats a timestamp as a concise relative string (or `—` when absent/invalid). */
 export function formatRelativeHandshake(
   value: unknown,
@@ -63,7 +76,7 @@ export function formatRelativeHandshake(
   nowMs = Date.now(),
 ): string {
   if (value === null || value === undefined || value === '') return '—';
-  const parsed = value instanceof Date ? value.getTime() : new Date(String(value)).getTime();
+  const parsed = value instanceof Date ? value.getTime() : parseUtcInstant(String(value));
   if (!Number.isFinite(parsed)) return '—';
   const diffSeconds = Math.max(0, Math.floor((nowMs - parsed) / 1000));
   if (diffSeconds < 5) return translate('network.mgmtVpn.relative.justNow');
