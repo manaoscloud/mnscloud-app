@@ -46,6 +46,11 @@ export class GedStoragePage {
   private readonly i18n = inject(AppI18nService);
   readonly summary = signal<StorageSummary>(EMPTY);
   readonly defaultLimitGb = signal<number | null>(null);
+
+  setDefaultLimit(value: string): void {
+    const parsed = value === '' ? null : Number(value);
+    this.defaultLimitGb.set(parsed === null || Number.isFinite(parsed) ? parsed : null);
+  }
   readonly baseline = signal<string>('');
   readonly loading = signal(true);
   readonly saving = signal(false);
