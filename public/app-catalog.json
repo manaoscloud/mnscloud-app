@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "6c2c8d8c5160",
+  "version": "01803a3448b5",
   "language": "pt-BR",
   "entries": [
     {
@@ -11701,6 +11701,10 @@
         {
           "label": "Nome",
           "help": ""
+        },
+        {
+          "label": "Prioridade",
+          "help": "Ordem de preferência do concentrador (1 a 9). O menor número é o primário; os demais funcionam como reserva."
         },
         {
           "label": "Endpoint",
