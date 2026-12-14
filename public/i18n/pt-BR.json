@@ -6901,8 +6901,8 @@
   "form.validation.checkOne": "Verifique o campo destacado: {{field}}.",
   "form.validation.checkMany": "Verifique {{field}} e mais {{count}} campo(s) destacado(s).",
   "form.validation.email": "Informe um e-mail válido.",
-  "form.validation.minLength": "Valor muito curto.",
-  "form.validation.maxLength": "Valor muito longo.",
+  "form.validation.minLength": "Informe pelo menos {{count}} caracteres.",
+  "form.validation.maxLength": "Informe no máximo {{count}} caracteres.",
   "form.validation.invalid": "Valor inválido.",
   "-----BEGIN CERTIFICATE-----": "-----BEGIN CERTIFICATE-----",
   "-----BEGIN PRIVATE KEY-----": "-----BEGIN PRIVATE KEY-----",
@@ -12536,8 +12536,6 @@
   "cyberSecurity.vuln.revokeBatch": "Revogar lote",
   "cyberSecurity.vuln.revokeBatchConfirm": "Revogar o aceite de todos os achados deste lote?",
   "form.validation.maxDate": "A data deve estar em até {{days}} dias.",
-  "form.validation.minLength": "Informe pelo menos {{count}} caracteres.",
-  "form.validation.maxLength": "Informe no máximo {{count}} caracteres.",
   "cyberSecurity.vuln.fix": "Correção",
   "cyberSecurity.vuln.summary": "Resumo",
   "cyberSecurity.vuln.servers": "Servidores",
@@ -18297,5 +18295,11 @@
   "cyberSecurity.riskRules.status.pending_approval": "Pendente de aprovação",
   "cyberSecurity.riskRules.status.active": "Ativa",
   "cyberSecurity.riskRules.status.revoked": "Revogada",
-  "cyberSecurity.riskRules.status.expired": "Expirada"
+  "cyberSecurity.riskRules.status.expired": "Expirada",
+  "cyberSecurity.riskRules.blockedHasFix": "Bloqueadas: já têm correção",
+  "cyberSecurity.riskRules.blockedNotInfo": "Bloqueadas: prioridade acima de informativa",
+  "cyberSecurity.riskRules.blockedKev": "Bloqueadas: exploração conhecida (KEV)",
+  "cyberSecurity.riskRules.blockedAttacked": "Bloqueadas: ataque detectado",
+  "cyberSecurity.riskRules.blockedNeedsControl": "Bloqueadas: expostas com CVSS 9+ sem controle compensatório",
+  "notifications.cyberRiskRuleExpiring": "A regra de aceite {{name}} vence em {{date}}"
 }

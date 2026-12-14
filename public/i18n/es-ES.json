@@ -6900,8 +6900,8 @@
   "form.validation.checkOne": "Revise el campo resaltado: {{field}}.",
   "form.validation.checkMany": "Revise {{field}} y {{count}} campo(s) resaltado(s) más.",
   "form.validation.email": "Introduzca un correo electrónico válido.",
-  "form.validation.minLength": "El valor es demasiado corto.",
-  "form.validation.maxLength": "El valor es demasiado largo.",
+  "form.validation.minLength": "Introduce al menos {{count}} caracteres.",
+  "form.validation.maxLength": "Introduce como máximo {{count}} caracteres.",
   "form.validation.invalid": "Valor no válido.",
   "-----BEGIN CERTIFICATE-----": "-----BEGIN CERTIFICATE-----",
   "-----BEGIN PRIVATE KEY-----": "-----BEGIN PRIVATE KEY-----",
@@ -12535,8 +12535,6 @@
   "cyberSecurity.vuln.revokeBatch": "Revocar lote",
   "cyberSecurity.vuln.revokeBatchConfirm": "¿Revocar la aceptación de todos los hallazgos de este lote?",
   "form.validation.maxDate": "La fecha debe estar dentro de {{days}} días.",
-  "form.validation.minLength": "Introduce al menos {{count}} caracteres.",
-  "form.validation.maxLength": "Introduce como máximo {{count}} caracteres.",
   "cyberSecurity.vuln.fix": "Corrección",
   "cyberSecurity.vuln.summary": "Resumen",
   "cyberSecurity.vuln.servers": "Servidores",
@@ -18296,5 +18294,11 @@
   "cyberSecurity.riskRules.status.pending_approval": "Pendiente de aprobación",
   "cyberSecurity.riskRules.status.active": "Activa",
   "cyberSecurity.riskRules.status.revoked": "Revocada",
-  "cyberSecurity.riskRules.status.expired": "Expirada"
+  "cyberSecurity.riskRules.status.expired": "Expirada",
+  "cyberSecurity.riskRules.blockedHasFix": "Bloqueadas: ya tienen corrección",
+  "cyberSecurity.riskRules.blockedNotInfo": "Bloqueadas: prioridad superior a informativa",
+  "cyberSecurity.riskRules.blockedKev": "Bloqueadas: explotación conocida (KEV)",
+  "cyberSecurity.riskRules.blockedAttacked": "Bloqueadas: ataque detectado",
+  "cyberSecurity.riskRules.blockedNeedsControl": "Bloqueadas: expuestas con CVSS 9+ sin control compensatorio",
+  "notifications.cyberRiskRuleExpiring": "La regla de aceptación {{name}} vence el {{date}}"
 }

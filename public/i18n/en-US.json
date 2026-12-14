@@ -6900,8 +6900,8 @@
   "form.validation.checkOne": "Check the highlighted field: {{field}}.",
   "form.validation.checkMany": "Check {{field}} and {{count}} more highlighted field(s).",
   "form.validation.email": "Enter a valid e-mail address.",
-  "form.validation.minLength": "Value is too short.",
-  "form.validation.maxLength": "Value is too long.",
+  "form.validation.minLength": "Enter at least {{count}} characters.",
+  "form.validation.maxLength": "Enter at most {{count}} characters.",
   "form.validation.invalid": "Invalid value.",
   "-----BEGIN CERTIFICATE-----": "-----BEGIN CERTIFICATE-----",
   "-----BEGIN PRIVATE KEY-----": "-----BEGIN PRIVATE KEY-----",
@@ -12535,8 +12535,6 @@
   "cyberSecurity.vuln.revokeBatch": "Revoke batch",
   "cyberSecurity.vuln.revokeBatchConfirm": "Revoke acceptance for all findings in this batch?",
   "form.validation.maxDate": "The date must be within {{days}} days.",
-  "form.validation.minLength": "Enter at least {{count}} characters.",
-  "form.validation.maxLength": "Enter at most {{count}} characters.",
   "cyberSecurity.vuln.fix": "Fix",
   "cyberSecurity.vuln.summary": "Summary",
   "cyberSecurity.vuln.servers": "Servers",
@@ -18296,5 +18294,11 @@
   "cyberSecurity.riskRules.status.pending_approval": "Pending approval",
   "cyberSecurity.riskRules.status.active": "Active",
   "cyberSecurity.riskRules.status.revoked": "Revoked",
-  "cyberSecurity.riskRules.status.expired": "Expired"
+  "cyberSecurity.riskRules.status.expired": "Expired",
+  "cyberSecurity.riskRules.blockedHasFix": "Blocked: fix available",
+  "cyberSecurity.riskRules.blockedNotInfo": "Blocked: priority above informational",
+  "cyberSecurity.riskRules.blockedKev": "Blocked: known exploited (KEV)",
+  "cyberSecurity.riskRules.blockedAttacked": "Blocked: attack detected",
+  "cyberSecurity.riskRules.blockedNeedsControl": "Blocked: exposed CVSS 9+ without a compensating control",
+  "notifications.cyberRiskRuleExpiring": "Risk rule {{name}} expires on {{date}}"
 }

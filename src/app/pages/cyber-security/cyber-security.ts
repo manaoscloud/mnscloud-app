@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Component, afterNextRender, inject } from '@angular/core';
+import { MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
@@ -436,7 +437,11 @@ const localDateOnly = (daysFromToday: number): string => {
   const date = new Date();
   date.setHours(0, 0, 0, 0);
   date.setDate(date.getDate() + daysFromToday);
-  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
 };
 
 let bulkRiskDialog: ((findingUUIDs: string[]) => Promise<void>) | null = null;
@@ -450,7 +455,12 @@ export function bulkRiskAcceptanceForm(findingUUIDs: string[]): ConfigurableCrud
     createTitle: 'cyberSecurity.vuln.acceptRiskSelected',
     savedMessage: 'cyberSecurity.vuln.bulkAccepted',
     statusFilter: false,
-    initialValues: { until: localDateOnly(90), reasonCode: 'no_vendor_fix', reason: '', compensatingControl: '' },
+    initialValues: {
+      until: localDateOnly(90),
+      reasonCode: 'no_vendor_fix',
+      reason: '',
+      compensatingControl: '',
+    },
     payload: (values) => ({
       findingUUIDs,
       until: values['until'],
@@ -612,22 +622,66 @@ export function noFixFindings(): ConfigurableCrudConfig {
     uuidField: 'findingUUID',
     statusFilterOptions: noFixStatusOptions,
     listFilters: [
-      { key: 'priority', label: 'cyberSecurity.vuln.priority', type: 'select', options: priorities },
+      {
+        key: 'priority',
+        label: 'cyberSecurity.vuln.priority',
+        type: 'select',
+        options: priorities,
+      },
     ],
     filterActions: [
       { key: 'createRiskRule', label: 'cyberSecurity.riskRules.create', icon: 'policy' },
     ],
     columns: [
-      { id: 'agent', label: 'Agent', field: 'agentName', uuidField: 'findingUUID', kind: 'identity' },
+      {
+        id: 'agent',
+        label: 'Agent',
+        field: 'agentName',
+        uuidField: 'findingUUID',
+        kind: 'identity',
+      },
       { id: 'code', label: 'CVE', field: 'code', translateValue: false },
-      { id: 'package', label: 'cyberSecurity.vuln.package', field: 'package', translateValue: false },
-      { id: 'installed', label: 'cyberSecurity.vuln.installed', field: 'installedVersion', translateValue: false },
-      { id: 'cvss', label: 'CVSS', field: 'cvssScore', value: (row) => decimal(row['cvssScore'], 1) },
+      {
+        id: 'package',
+        label: 'cyberSecurity.vuln.package',
+        field: 'package',
+        translateValue: false,
+      },
+      {
+        id: 'installed',
+        label: 'cyberSecurity.vuln.installed',
+        field: 'installedVersion',
+        translateValue: false,
+      },
+      {
+        id: 'cvss',
+        label: 'CVSS',
+        field: 'cvssScore',
+        value: (row) => decimal(row['cvssScore'], 1),
+      },
       { id: 'exposed', label: 'cyberSecurity.vuln.exposed', field: 'exposed', kind: 'boolean' },
-      { id: 'priority', label: 'cyberSecurity.vuln.priority', field: 'priority', kind: 'status', options: priorities, chipClass: priorityTone },
+      {
+        id: 'priority',
+        label: 'cyberSecurity.vuln.priority',
+        field: 'priority',
+        kind: 'status',
+        options: priorities,
+        chipClass: priorityTone,
+      },
       { id: 'status', label: 'Status', field: 'status', kind: 'status', options: findingStatuses },
-      { id: 'bulkBlock', label: 'cyberSecurity.vuln.bulkBlock', field: 'bulkBlock', value: (row, t) => row['bulkBlock'] ? t(`cyberSecurity.vuln.bulkBlock.${row['bulkBlock']}`) : '' },
-      { id: 'until', label: 'cyberSecurity.vuln.riskUntil', field: 'riskAcceptedUntil', kind: 'date' },
+      {
+        id: 'bulkBlock',
+        label: 'cyberSecurity.vuln.bulkBlock',
+        field: 'bulkBlock',
+        value: (row, t) =>
+          row['bulkBlock'] ? t(`cyberSecurity.vuln.bulkBlock.${row['bulkBlock']}`) : '',
+      },
+      {
+        id: 'until',
+        label: 'cyberSecurity.vuln.riskUntil',
+        field: 'riskAcceptedUntil',
+        kind: 'date',
+      },
     ],
     bulkActions: [
       {
@@ -640,23 +694,44 @@ export function noFixFindings(): ConfigurableCrudConfig {
     ],
     rowActions: [
       {
-        key: 'acceptRisk', label: 'cyberSecurity.vuln.acceptRisk', icon: 'verified_user',
-        visible: (finding) => finding['status'] === 'open', form: (finding) => riskAcceptanceForm(finding),
+        key: 'acceptRisk',
+        label: 'cyberSecurity.vuln.acceptRisk',
+        icon: 'verified_user',
+        visible: (finding) => finding['status'] === 'open',
+        form: (finding) => riskAcceptanceForm(finding),
       },
       {
-        key: 'revokeRisk', label: 'cyberSecurity.vuln.revokeRisk', icon: 'undo',
-        visible: (finding) => finding['status'] === 'accepted_risk', request: {
-          method: 'delete', endpoint: (finding) => riskAcceptanceEndpoint(finding),
+        key: 'revokeRisk',
+        label: 'cyberSecurity.vuln.revokeRisk',
+        icon: 'undo',
+        visible: (finding) => finding['status'] === 'accepted_risk',
+        request: {
+          method: 'delete',
+          endpoint: (finding) => riskAcceptanceEndpoint(finding),
           successMessage: 'cyberSecurity.vuln.riskRevoked',
-          confirm: { title: 'cyberSecurity.vuln.revokeRisk', message: 'cyberSecurity.vuln.revokeRiskConfirm', confirmLabel: 'cyberSecurity.vuln.revokeRisk' },
+          confirm: {
+            title: 'cyberSecurity.vuln.revokeRisk',
+            message: 'cyberSecurity.vuln.revokeRiskConfirm',
+            confirmLabel: 'cyberSecurity.vuln.revokeRisk',
+          },
         },
       },
       {
-        key: 'revokeBatch', label: 'cyberSecurity.vuln.revokeBatch', icon: 'undo',
-        visible: (finding) => finding['status'] === 'accepted_risk' && Boolean(finding['riskBatchUUID']), request: {
-          method: 'delete', endpoint: (finding) => `cyber-security/vulnerability-findings/risk-acceptance/batches/${encodeURIComponent(String(finding['riskBatchUUID']))}`,
+        key: 'revokeBatch',
+        label: 'cyberSecurity.vuln.revokeBatch',
+        icon: 'undo',
+        visible: (finding) =>
+          finding['status'] === 'accepted_risk' && Boolean(finding['riskBatchUUID']),
+        request: {
+          method: 'delete',
+          endpoint: (finding) =>
+            `cyber-security/vulnerability-findings/risk-acceptance/batches/${encodeURIComponent(String(finding['riskBatchUUID']))}`,
           successMessage: 'cyberSecurity.vuln.riskRevoked',
-          confirm: { title: 'cyberSecurity.vuln.revokeBatch', message: 'cyberSecurity.vuln.revokeBatchConfirm', confirmLabel: 'cyberSecurity.vuln.revokeBatch' },
+          confirm: {
+            title: 'cyberSecurity.vuln.revokeBatch',
+            message: 'cyberSecurity.vuln.revokeBatchConfirm',
+            confirmLabel: 'cyberSecurity.vuln.revokeBatch',
+          },
         },
       },
     ],
@@ -838,7 +913,6 @@ export const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
       },
     ],
     filterActions: [
-      {
       {
         key: 'noFixFindings',
         label: 'cyberSecurity.vuln.noFix.title',
@@ -1525,6 +1599,20 @@ export class CyberPatchEditDialog extends ConfigurableCrudCollectionDialog {
   styleUrls: ['../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class CyberBulkRiskAcceptanceDialog extends ConfigurableCrudCollectionDialog {
+  private readonly rulesRouter = inject(Router);
+  private readonly rulesDialogRef = inject(MatDialogRef<CyberBulkRiskAcceptanceDialog>);
+
+  /** "Criar regra" leaves the no-fix list for the risk rules page, where the rule form opens. */
+  override async handleFilterAction(action: ConfigurableCrudFilterAction): Promise<void> {
+    if (action.key !== 'createRiskRule') return super.handleFilterAction(action);
+    this.rulesDialogRef.close();
+    const platform = this.rulesRouter.url.startsWith('/system/');
+    await this.rulesRouter.navigate(
+      [platform ? '/system/cyber-security/risk-rules' : '/cyber-security/risk-rules'],
+      { queryParams: { create: 1 } },
+    );
+  }
+
   protected override showMetadataSaveSuccess(): boolean {
     return false;
   }
@@ -1533,9 +1621,7 @@ export class CyberBulkRiskAcceptanceDialog extends ConfigurableCrudCollectionDia
     const data = (context.response as { data?: { accepted?: number; skipped?: unknown[] } })?.data;
     const accepted = Number(data?.accepted ?? 0);
     const skipped = Array.isArray(data?.skipped) ? data.skipped.length : 0;
-    this.snack.success(
-      this.t('cyberSecurity.vuln.bulkAcceptedSummary', { accepted, skipped }),
-    );
+    this.snack.success(this.t('cyberSecurity.vuln.bulkAcceptedSummary', { accepted, skipped }));
     if (skipped > 0) this.snack.warning(this.t('cyberSecurity.vuln.bulkSkippedDetails'));
   }
 }
@@ -1555,7 +1641,8 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
   private secondApprover = false;
 
   constructor() {
-    const data = inject(ActivatedRoute).snapshot.data;
+    const route = inject(ActivatedRoute).snapshot;
+    const data = route.data;
     const section = (data['section'] as CyberSection | undefined) ?? 'servers';
     const config = CONFIGS[section] ?? CONFIGS.servers;
     super(
@@ -1565,6 +1652,10 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
     );
     const auth = inject(AuthService);
     this.cyberSection = section;
+    // "Criar regra" of the no-fix list opens the rules page with the create form (?create=1).
+    if (section === 'risk-rules' && route.queryParamMap.get('create') === '1') {
+      afterNextRender(() => this.startCreate());
+    }
     this.platformScope = data['scope'] === 'master';
     if (section === 'network') void loadVendorOptions(this.api);
     remediationDialog = (finding) => this.showRemediation(finding);
@@ -1884,7 +1975,12 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
     if (action.key === REFRESH_SOURCES_KEY) return this.refreshSources();
     if (action.key === 'noFixFindings') {
       return this.runRowAction(
-        { key: 'noFixFindings', label: 'cyberSecurity.vuln.noFix.title', icon: 'rule', collection: () => noFixFindings() },
+        {
+          key: 'noFixFindings',
+          label: 'cyberSecurity.vuln.noFix.title',
+          icon: 'rule',
+          collection: () => noFixFindings(),
+        },
         {},
       );
     }
@@ -1991,11 +2087,36 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
             title: 'cyberSecurity.riskRules.preview',
             description: 'cyberSecurity.riskRules.previewDescription',
             details: [
-              { label: 'cyberSecurity.riskRules.matchedFindings', value: data['matchedFindings'] ?? 0 },
-              { label: 'cyberSecurity.riskRules.matchedServers', value: data['matchedServers'] ?? 0 },
-              { label: 'cyberSecurity.riskRules.matchedVulnerabilities', value: data['matchedVulnerabilities'] ?? 0 },
-              { label: 'cyberSecurity.riskRules.blockedFindings', value: data['blockedFindings'] ?? 0 },
-              { label: 'cyberSecurity.riskRules.blockReasons', value: data['blockReasons'] ?? '' },
+              {
+                label: 'cyberSecurity.riskRules.matchedFindings',
+                value: data['matchedFindings'] ?? 0,
+              },
+              {
+                label: 'cyberSecurity.riskRules.matchedServers',
+                value: data['matchedServers'] ?? 0,
+              },
+              {
+                label: 'cyberSecurity.riskRules.matchedVulnerabilities',
+                value: data['matchedVulnerabilities'] ?? 0,
+              },
+              {
+                label: 'cyberSecurity.riskRules.blockedFindings',
+                value: data['blockedFindings'] ?? 0,
+              },
+              { label: 'cyberSecurity.riskRules.blockedHasFix', value: data['blockedHasFix'] ?? 0 },
+              {
+                label: 'cyberSecurity.riskRules.blockedNotInfo',
+                value: data['blockedNotInfo'] ?? 0,
+              },
+              { label: 'cyberSecurity.riskRules.blockedKev', value: data['blockedKev'] ?? 0 },
+              {
+                label: 'cyberSecurity.riskRules.blockedAttacked',
+                value: data['blockedAttacked'] ?? 0,
+              },
+              {
+                label: 'cyberSecurity.riskRules.blockedNeedsControl',
+                value: data['blockedNeedsControl'] ?? 0,
+              },
             ],
           };
         },

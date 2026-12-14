@@ -36,7 +36,11 @@ const localDateOnly = (daysFromToday: number): string => {
   const date = new Date();
   date.setHours(0, 0, 0, 0);
   date.setDate(date.getDate() + daysFromToday);
-  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
 };
 
 export const riskRulePreviewBody = (values: ConfigurableCrudRecord): ConfigurableCrudRecord => ({
@@ -71,7 +75,13 @@ const scopeSummary = (row: ConfigurableCrudRecord, t: (key: string) => string): 
 };
 
 const tone = (value: unknown): string =>
-  value === 'active' ? 'chip-success' : value === 'pending_approval' ? 'chip-queued' : value === 'revoked' || value === 'expired' ? 'chip-skipped' : 'chip-warning';
+  value === 'active'
+    ? 'chip-success'
+    : value === 'pending_approval'
+      ? 'chip-queued'
+      : value === 'revoked' || value === 'expired'
+        ? 'chip-skipped'
+        : 'chip-warning';
 
 export function riskRuleForm(): ConfigurableCrudConfig {
   return defineCrud({
@@ -103,18 +113,73 @@ export function riskRuleForm(): ConfigurableCrudConfig {
     }),
     columns: [],
     fields: [
-      { key: 'name', label: 'cyberSecurity.riskRules.name', required: true, minLength: 3, maxLength: 120, help: 'cyberSecurity.riskRules.approvalHelp', suffixButtons: [previewButton] },
-      { key: 'accountUUID', label: 'cyberSecurity.account', type: 'search-select', remoteLookup: accountLookup, quickCreate: false, quickCreateExemptReason: 'Cyber Security accounts are managed separately.' },
-      { key: 'agentUUID', label: 'cyberSecurity.riskRules.server', type: 'search-select', remoteLookup: agentLookup, quickCreate: false, quickCreateExemptReason: 'Servers are managed by Cyber Security.' },
+      {
+        key: 'name',
+        label: 'cyberSecurity.riskRules.name',
+        required: true,
+        minLength: 3,
+        maxLength: 120,
+        help: 'cyberSecurity.riskRules.approvalHelp',
+        suffixButtons: [previewButton],
+      },
+      {
+        key: 'accountUUID',
+        label: 'cyberSecurity.account',
+        type: 'search-select',
+        remoteLookup: accountLookup,
+        quickCreate: false,
+        quickCreateExemptReason: 'Cyber Security accounts are managed separately.',
+      },
+      {
+        key: 'agentUUID',
+        label: 'cyberSecurity.riskRules.server',
+        type: 'search-select',
+        remoteLookup: agentLookup,
+        quickCreate: false,
+        quickCreateExemptReason: 'Servers are managed by Cyber Security.',
+      },
       { key: 'vulnCode', label: 'cyberSecurity.riskRules.cve', placeholder: 'CVE-2026-0001' },
       { key: 'package', label: 'cyberSecurity.vuln.package', maxLength: 255 },
       { key: 'osId', label: 'cyberSecurity.riskRules.osId', maxLength: 32 },
       { key: 'osVersionId', label: 'cyberSecurity.riskRules.osVersionId', maxLength: 32 },
       { key: 'maxCvss', label: 'cyberSecurity.riskRules.maxCvss', type: 'number', positive: true },
-      { key: 'reasonCode', label: 'cyberSecurity.vuln.reasonCode', type: 'select', required: true, options: riskRuleReasonCodes },
-      { key: 'reason', label: 'cyberSecurity.vuln.riskReason', type: 'textarea', required: true, minLength: 5, maxLength: 500, span: 4, rows: 4 },
-      { key: 'compensatingControl', label: 'cyberSecurity.vuln.compensatingControl', type: 'textarea', minLength: 10, maxLength: 500, span: 4, rows: 4, requiredWhen: ({ values }) => values['reasonCode'] === 'compensating_control', hiddenWhen: ({ values }) => values['reasonCode'] !== 'compensating_control' },
-      { key: 'validUntil', label: 'cyberSecurity.vuln.riskUntil', type: 'date', required: true, minToday: true, maxTodayDays: 180, help: 'cyberSecurity.riskRules.validUntilHelp' },
+      {
+        key: 'reasonCode',
+        label: 'cyberSecurity.vuln.reasonCode',
+        type: 'select',
+        required: true,
+        options: riskRuleReasonCodes,
+      },
+      {
+        key: 'reason',
+        label: 'cyberSecurity.vuln.riskReason',
+        type: 'textarea',
+        required: true,
+        minLength: 5,
+        maxLength: 500,
+        span: 4,
+        rows: 4,
+      },
+      {
+        key: 'compensatingControl',
+        label: 'cyberSecurity.vuln.compensatingControl',
+        type: 'textarea',
+        minLength: 10,
+        maxLength: 500,
+        span: 4,
+        rows: 4,
+        requiredWhen: ({ values }) => values['reasonCode'] === 'compensating_control',
+        hiddenWhen: ({ values }) => values['reasonCode'] !== 'compensating_control',
+      },
+      {
+        key: 'validUntil',
+        label: 'cyberSecurity.vuln.riskUntil',
+        type: 'date',
+        required: true,
+        minToday: true,
+        maxTodayDays: 180,
+        help: 'cyberSecurity.riskRules.validUntilHelp',
+      },
     ],
   });
 }
@@ -124,10 +189,27 @@ const columns: ConfigurableCrudColumn[] = [
   { id: 'name', label: 'cyberSecurity.riskRules.name', field: 'name' },
   { id: 'scope', label: 'cyberSecurity.riskRules.scope', value: (row, t) => scopeSummary(row, t) },
   { id: 'criteria', label: 'cyberSecurity.riskRules.criteria', value: criteriaSummary },
-  { id: 'reasonCode', label: 'cyberSecurity.vuln.reasonCode', field: 'reasonCode', options: riskRuleReasonCodes },
+  {
+    id: 'reasonCode',
+    label: 'cyberSecurity.vuln.reasonCode',
+    field: 'reasonCode',
+    options: riskRuleReasonCodes,
+  },
   { id: 'validUntil', label: 'cyberSecurity.vuln.riskUntil', field: 'validUntil', kind: 'date' },
-  { id: 'status', label: 'Status', field: 'status', kind: 'status', options: statuses, chipClass: tone },
-  { id: 'accepted', label: 'cyberSecurity.riskRules.acceptedFindings', field: 'acceptedFindings', kind: 'number' },
+  {
+    id: 'status',
+    label: 'Status',
+    field: 'status',
+    kind: 'status',
+    options: statuses,
+    chipClass: tone,
+  },
+  {
+    id: 'accepted',
+    label: 'cyberSecurity.riskRules.acceptedFindings',
+    field: 'acceptedFindings',
+    kind: 'number',
+  },
   { id: 'createdBy', label: 'cyberSecurity.riskRules.createdBy', field: 'createdByName' },
   { id: 'approvedBy', label: 'cyberSecurity.riskRules.approvedBy', field: 'approvedByName' },
 ];
@@ -155,7 +237,32 @@ export const riskRulesConfig: ConfigurableCrudConfig = defineCrud({
   fields: riskRuleForm().fields,
   columns,
   rowActions: [
-    { key: 'approve', label: 'cyberSecurity.riskRules.approve', icon: 'verified', visible: (row) => row['status'] === 'pending_approval', request: { method: 'post', endpoint: (row) => `cyber-security/risk-rules/${row['ruleUUID']}/approve`, successMessage: 'cyberSecurity.riskRules.approved' } },
-    { key: 'revoke', label: 'cyberSecurity.riskRules.revoke', icon: 'undo', visible: (row) => row['status'] === 'pending_approval' || row['status'] === 'active', request: { method: 'post', endpoint: (row) => `cyber-security/risk-rules/${row['ruleUUID']}/revoke`, successMessage: 'cyberSecurity.riskRules.revoked', confirm: { title: 'cyberSecurity.riskRules.revoke', message: 'cyberSecurity.riskRules.revokeConfirm', confirmLabel: 'cyberSecurity.riskRules.revoke' } } },
+    {
+      key: 'approve',
+      label: 'cyberSecurity.riskRules.approve',
+      icon: 'verified',
+      visible: (row) => row['status'] === 'pending_approval',
+      request: {
+        method: 'post',
+        endpoint: (row) => `cyber-security/risk-rules/${row['ruleUUID']}/approve`,
+        successMessage: 'cyberSecurity.riskRules.approved',
+      },
+    },
+    {
+      key: 'revoke',
+      label: 'cyberSecurity.riskRules.revoke',
+      icon: 'undo',
+      visible: (row) => row['status'] === 'pending_approval' || row['status'] === 'active',
+      request: {
+        method: 'post',
+        endpoint: (row) => `cyber-security/risk-rules/${row['ruleUUID']}/revoke`,
+        successMessage: 'cyberSecurity.riskRules.revoked',
+        confirm: {
+          title: 'cyberSecurity.riskRules.revoke',
+          message: 'cyberSecurity.riskRules.revokeConfirm',
+          confirmLabel: 'cyberSecurity.riskRules.revoke',
+        },
+      },
+    },
   ],
 });

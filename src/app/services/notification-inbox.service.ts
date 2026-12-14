@@ -21,6 +21,7 @@ export type NotificationType =
   | 'ops.approval'
   | 'workorders.order.overdue'
   | 'cyber_security.unblock_request'
+  | 'cyber_security.risk_rule_expiring'
   | 'website.order.activation'
   | 'website.order.cancelled'
   | 'website.order.plan_changed'
