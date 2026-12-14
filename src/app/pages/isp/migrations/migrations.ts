@@ -54,7 +54,7 @@ export class IspMigrationsPage extends ConfigurableCrudPageBase<ConfigurableCrud
         { id: 'sourceKey', label: 'isp.migration.sourceKey', field: 'ImbSourceKey', translateValue: false },
         { id: 'state', label: 'State', field: 'ImbState', kind: 'status', options: states, chipClass: migrationStateChipClass },
         { id: 'rows', label: 'isp.migration.rows', field: 'ImbRowCount', kind: 'number' },
-        { id: 'created', label: 'Created at', field: 'ImbCreatedAt', kind: 'datetime' },
+        { id: 'created', label: 'Created at', field: 'ImbDateCreated', kind: 'datetime' },
         { id: 'applied', label: 'isp.migration.appliedAt', field: 'ImbAppliedAt', kind: 'datetime', optional: true },
       ],
       rowActions: [{ key: 'detail', label: 'isp.migration.detail', icon: 'visibility', inline: true, run: (row) => openDetail(row) }],
