@@ -1117,6 +1117,7 @@
                         [placeholder]="field.placeholder ? (field.placeholder | transloco) : ''"
                         [matDatepicker]="recordDatePicker"
                         [min]="fieldMinDate(field)"
+                        [max]="fieldMaxDate(field)"
                         appDateMask
                         [autocomplete]="field.autocomplete ?? 'off'"
                         [attr.data-field-key]="field.key"
