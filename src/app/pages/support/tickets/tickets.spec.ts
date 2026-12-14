@@ -1,9 +1,15 @@
 import { supportTicketsConfig } from './tickets';
-import { ACTIVE_TICKET_STATUSES, TICKET_STATUS_FILTER_OPTIONS } from '../shared/support-desk';
+import {
+  ACTIVE_TICKET_STATUSES,
+  TICKET_STATUS_FILTER_OPTIONS,
+  isCustomerPortalTicket,
+  ticketSubscriptionID,
+  ticketSubscriptionLink,
+} from '../shared/support-desk';
 
 describe('Support tickets page configuration', () => {
-  const dummyApi = () => ({} as any);
-  const dummyDialog = () => ({} as any);
+  const dummyApi = () => ({}) as any;
+  const dummyDialog = () => ({ closeAll: () => {} }) as any;
 
   it('defaults to active tickets status filter', () => {
     const config = supportTicketsConfig('tenant', dummyApi, dummyDialog);
@@ -26,5 +32,86 @@ describe('Support tickets page configuration', () => {
     expect(columns[2].id).toBe('status');
     expect(columns[2].field).toBe('Status');
     expect(columns[2].kind).toBe('status');
+  });
+
+  it('shows customer portal origin chip and subscription link on the tenant desk', () => {
+    const navigate = jasmine.createSpy('navigate');
+    const closeAll = jasmine.createSpy('closeAll');
+    const config = supportTicketsConfig(
+      'tenant',
+      dummyApi,
+      () => ({ closeAll }) as any,
+      () => false,
+      navigate,
+    );
+
+    const originCol = config.columns.find((c) => c.id === 'origin');
+    expect(originCol).toBeDefined();
+    expect(originCol?.kind).toBe('status');
+
+    const portalRow = { ChannelCode: 'customer_portal', ChannelName: 'Portal do cliente' };
+    const emailRow = { ChannelCode: 'email', ChannelName: 'E-mail' };
+    expect(isCustomerPortalTicket(portalRow)).toBeTrue();
+    expect(isCustomerPortalTicket({ channelCode: 'customer_portal' })).toBeTrue();
+    expect(originCol?.value?.(portalRow, (k) => k, {})).toBe('Customer portal');
+    expect(originCol?.chipClass?.(portalRow.ChannelCode, portalRow)).toBe('chip-running');
+    expect(originCol?.value?.(emailRow, (k) => k, {})).toBe('E-mail');
+    expect(originCol?.chipClass?.(emailRow.ChannelCode, emailRow)).toBe('chip-skipped');
+
+    const subCol = config.columns.find((c) => c.id === 'subscription');
+    expect(subCol).toBeDefined();
+    expect(subCol?.rowAction).toBe('open-subscription');
+    expect(subCol?.visibleWhen?.({})).toBeFalse();
+
+    const subRow = {
+      IspSubscriptionUUID: '11111111-1111-4111-8111-111111111111',
+      IspSubscriptionID: 'ASS-1001',
+    };
+    expect(ticketSubscriptionID(subRow)).toBe('ASS-1001');
+    expect(ticketSubscriptionLink(subRow)).toEqual({
+      path: ['/isp/subscriptions'],
+      queryParams: { search: 'ASS-1001' },
+    });
+    expect(subCol?.visibleWhen?.(subRow)).toBeTrue();
+    expect(subCol?.value?.(subRow, (k) => (k === 'Subscription' ? 'Assinatura' : k), {})).toBe(
+      'Assinatura ASS-1001',
+    );
+
+    const openSubAction = config.rowActions?.find((a) => a.key === 'open-subscription');
+    expect(openSubAction).toBeDefined();
+    expect(openSubAction?.visible?.({})).toBeFalse();
+    expect(openSubAction?.visible?.(subRow)).toBeTrue();
+    void openSubAction?.run?.(subRow);
+    expect(navigate).toHaveBeenCalledWith(['/isp/subscriptions'], {
+      queryParams: { search: 'ASS-1001' },
+    });
+
+    const channelField = config.fields.find((f) => f.key === 'channelUUID');
+    expect(channelField?.helpWhen?.({ values: {}, record: portalRow, editing: true })).toBe(
+      'support.tickets.portalOriginHelp',
+    );
+    expect(channelField?.helpWhen?.({ values: {}, record: emailRow, editing: true })).toBe('');
+
+    const subField = config.fields.find((f) => f.key === 'ispSubscriptionDisplay');
+    expect(subField).toBeDefined();
+    expect(subField?.hiddenWhen?.({ values: {}, record: {}, editing: true })).toBeTrue();
+    expect(subField?.hiddenWhen?.({ values: {}, record: subRow, editing: true })).toBeFalse();
+    expect(subField?.fromRecord?.(undefined, subRow)).toBe('ASS-1001');
+    void subField?.suffixButtons?.[0].onClick(
+      { values: {}, record: subRow, editing: true },
+      {} as any,
+    );
+    expect(closeAll).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/isp/subscriptions'], {
+      queryParams: { search: 'ASS-1001' },
+    });
+  });
+
+  it('omits tenant-only origin and subscription columns on the platform desk', () => {
+    const config = supportTicketsConfig('platform', dummyApi, dummyDialog);
+    expect(config.columns.find((c) => c.id === 'origin')).toBeUndefined();
+    expect(config.columns.find((c) => c.id === 'subscription')).toBeUndefined();
+    expect(config.rowActions?.find((a) => a.key === 'open-subscription')).toBeUndefined();
+    expect(config.fields.find((f) => f.key === 'ispSubscriptionDisplay')).toBeUndefined();
   });
 });

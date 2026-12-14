@@ -18403,5 +18403,7 @@
   "home.attention.financial.pay_kyc_pending": "MNSCloud Pay verification pending",
   "home.rows.financial.rows.top_debtors": "Top debtors",
   "home.row.financial.debtor_detail": "{{count}} overdue title(s) · oldest due {{at}}",
-  "home.row.financial.state.overdue": "Overdue"
+  "home.row.financial.state.overdue": "Overdue",
+  "support.tickets.openSubscription": "Open subscription",
+  "support.tickets.portalOriginHelp": "Opened by the customer in the customer portal."
 }
