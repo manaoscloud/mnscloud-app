@@ -94,11 +94,69 @@ describe('Financial titles status, filters and deep links', () => {
       .filter((url) => url.startsWith('financial/receivables?'));
     expect(listCalls.length).toBeGreaterThan(0);
     const lastUrl = listCalls[listCalls.length - 1];
+    expect(lastUrl).toContain('limit=5');
+    expect(lastUrl).toContain('offset=0');
     expect(lastUrl).toContain('status=overdue');
     expect(lastUrl).toContain('dueFrom=2026-01-01');
     expect(lastUrl).toContain('dueTo=2026-01-31');
     expect(lastUrl).toContain('aging=16-30');
     expect(lastUrl).toContain('customerUUID=cust-123');
+  });
+
+  it('uses server-side pagination with 5-row default page size and keeps filters/search working', async () => {
+    const api = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'post', 'put', 'delete']);
+    api.get.and.resolveTo({
+      data: {
+        items: [{ FinReceivableUUID: 'r-1', Description: 'Invoice 1', Status: 'open' }],
+        total: 230,
+      },
+    });
+
+    await TestBed.configureTestingModule(
+      configurableCrudTestingModule({
+        page: FinancialReceivablesPage,
+        api,
+        snackbar: jasmine.createSpyObj('SnackbarService', ['success', 'error', 'warning', 'info']),
+        providers: [
+          {
+            provide: ActivatedRoute,
+            useValue: { snapshot: { queryParamMap: convertToParamMap({}) } },
+          },
+        ],
+      }),
+    ).compileComponents();
+
+    const fixture = TestBed.createComponent(FinancialReceivablesPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const page = fixture.componentInstance;
+    expect(page.serverSidePagination()).toBeTrue();
+    expect(page.pageSize()).toBe(5);
+    expect(page.paginatorLength()).toBe(230);
+
+    page.setPage({ pageIndex: 2, pageSize: 10, length: 230 });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    page.onStatusFilterChange('partial');
+    page.search.set('acme');
+    page.applySearchFilters();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const listCalls = api.get.calls
+      .allArgs()
+      .map(([url]) => String(url))
+      .filter((url) => url.startsWith('financial/receivables?'));
+    expect(listCalls[0]).toContain('limit=5');
+    expect(listCalls[0]).toContain('offset=0');
+    expect(listCalls.some((url) => url.includes('limit=10') && url.includes('offset=20'))).toBeTrue();
+    const lastUrl = listCalls[listCalls.length - 1];
+    expect(lastUrl).toContain('limit=10');
+    expect(lastUrl).toContain('offset=0');
+    expect(lastUrl).toContain('status=partial');
+    expect(lastUrl).toContain('search=acme');
   });
 
   it('applies payables deep-link query params on load', async () => {

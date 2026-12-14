@@ -52,6 +52,7 @@ export const FINANCIAL_TITLE_AGING_OPTIONS = [
 export function financialTitleBase(spec: FinancialTitleSpec) {
   return {
     bulkDelete: true,
+    serverSidePagination: true,
     serverSideFiltering: true,
     statusMode: 'string' as const,
     activeValue: 'open',
