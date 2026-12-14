@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudColumn,
@@ -90,6 +90,7 @@ import {
   platformDeviceFields,
 } from './cyber-network';
 import { cyberAlertDetails, cyberDecisionDetails } from './cyber-record-details';
+import { riskRulesConfig, riskRulePreviewBody, setRiskRulePreviewHandler } from './risk-rules';
 
 /** The page words AI failures itself (aiError), so the global raw HTTP toast stays off. */
 const AI_CALL = { silent: true } as const;
@@ -105,7 +106,8 @@ type CyberSection =
   | 'patches'
   | 'exposure'
   | 'hardening'
-  | 'network';
+  | 'network'
+  | 'risk-rules';
 
 const options = (values: string[]): ConfigurableCrudOption[] =>
   values.map((value) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1) }));
@@ -612,6 +614,9 @@ export function noFixFindings(): ConfigurableCrudConfig {
     listFilters: [
       { key: 'priority', label: 'cyberSecurity.vuln.priority', type: 'select', options: priorities },
     ],
+    filterActions: [
+      { key: 'createRiskRule', label: 'cyberSecurity.riskRules.create', icon: 'policy' },
+    ],
     columns: [
       { id: 'agent', label: 'Agent', field: 'agentName', uuidField: 'findingUUID', kind: 'identity' },
       { id: 'code', label: 'CVE', field: 'code', translateValue: false },
@@ -733,11 +738,13 @@ let hardeningCheckDialog: ((check: ConfigurableCrudRecord) => void) | null = nul
 const showHardeningCheck = (check: ConfigurableCrudRecord) => hardeningCheckDialog?.(check);
 let networkFindingDialog: ((finding: ConfigurableCrudRecord) => void) | null = null;
 const showNetworkFinding = (finding: ConfigurableCrudRecord) => networkFindingDialog?.(finding);
+let riskRulePreviewDialog: ((values: ConfigurableCrudRecord) => Promise<void>) | null = null;
 function showRemediation(finding: ConfigurableCrudRecord) {
   remediationDialog?.(finding);
 }
 
 export const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
+  'risk-rules': riskRulesConfig,
   vulnerabilities: defineCrud({
     ...readOnly,
     endpoint: 'cyber-security/vulnerabilities',
@@ -832,9 +839,15 @@ export const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
     ],
     filterActions: [
       {
+      {
         key: 'noFixFindings',
         label: 'cyberSecurity.vuln.noFix.title',
         icon: 'rule',
+      },
+      {
+        key: 'riskRules',
+        label: 'cyberSecurity.riskRules.title',
+        icon: 'policy',
       },
       {
         key: 'aiDigest',
@@ -1535,6 +1548,7 @@ export class CyberBulkRiskAcceptanceDialog extends ConfigurableCrudCollectionDia
   styleUrls: ['../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+  private readonly router = inject(Router);
   private readonly platformScope: boolean;
   private readonly cyberSection: CyberSection;
   /** The tenant requires a second person to approve patch campaigns (read when a form opens). */
@@ -1567,6 +1581,8 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
       openDataViewerDialog(this.dialog, hardeningCheckView(check, this.t.bind(this)));
     networkFindingDialog = (finding) =>
       openDataViewerDialog(this.dialog, deviceFindingView(finding, this.t.bind(this)));
+    riskRulePreviewDialog = (values) => this.previewRiskRule(values);
+    setRiskRulePreviewHandler((values) => riskRulePreviewDialog?.(values));
     platformMaster = () =>
       hasEffectivePermission(auth.user()?.permissions ?? [], 'platform.master.access') ||
       auth.user()?.resourceAccess?.cyberPlatform === true;
@@ -1872,6 +1888,12 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
         {},
       );
     }
+    if (action.key === 'riskRules') {
+      await this.router.navigate([
+        this.platformScope ? '/system/cyber-security/risk-rules' : '/cyber-security/risk-rules',
+      ]);
+      return;
+    }
     if (action.key === patchSettingsFilterAction.key) return this.editPatchSettings();
     if (action.key === 'patchCampaigns') {
       if (!this.platformScope) await this.loadPatchSettings();
@@ -1947,6 +1969,39 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
       this.snack.error(
         this.t(this.errorMessage(error) || 'cyberSecurity.inventory.enableAllFailed'),
       );
+    }
+  }
+
+  private async previewRiskRule(values: ConfigurableCrudRecord): Promise<void> {
+    try {
+      await openDataViewerWhileLoading(
+        this.dialog,
+        {
+          title: 'cyberSecurity.riskRules.preview',
+          description: 'cyberSecurity.riskRules.previewDescription',
+          loading: 'cyberSecurity.riskRules.previewLoading',
+        },
+        async () => {
+          const response = await this.api.post<{ data?: ConfigurableCrudRecord }>(
+            'cyber-security/risk-rules/preview',
+            riskRulePreviewBody(values),
+          );
+          const data = response?.data ?? {};
+          return {
+            title: 'cyberSecurity.riskRules.preview',
+            description: 'cyberSecurity.riskRules.previewDescription',
+            details: [
+              { label: 'cyberSecurity.riskRules.matchedFindings', value: data['matchedFindings'] ?? 0 },
+              { label: 'cyberSecurity.riskRules.matchedServers', value: data['matchedServers'] ?? 0 },
+              { label: 'cyberSecurity.riskRules.matchedVulnerabilities', value: data['matchedVulnerabilities'] ?? 0 },
+              { label: 'cyberSecurity.riskRules.blockedFindings', value: data['blockedFindings'] ?? 0 },
+              { label: 'cyberSecurity.riskRules.blockReasons', value: data['blockReasons'] ?? '' },
+            ],
+          };
+        },
+      );
+    } catch (error) {
+      this.snack.error(this.t(this.errorMessage(error) || 'cyberSecurity.riskRules.previewFailed'));
     }
   }
 
