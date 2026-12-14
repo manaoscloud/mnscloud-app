@@ -461,23 +461,15 @@ function config(
               span: 1 as const,
             },
           ]),
-      {
-        ...catalogField(
-          'channelUUID',
-          'ChannelUUID',
-          'Origin',
-          'ticket-channels',
-          'SupportTicketChannelUUID',
-          'SupportTicketChannelStcUUID',
-          true,
-        ),
-        ...(!platform
-          ? {
-              helpWhen: ({ record }: ConfigurableCrudFieldContext) =>
-                record && isCustomerPortalTicket(record) ? 'support.tickets.portalOriginHelp' : '',
-            }
-          : {}),
-      },
+      catalogField(
+        'channelUUID',
+        'ChannelUUID',
+        'Origin',
+        'ticket-channels',
+        'SupportTicketChannelUUID',
+        'SupportTicketChannelStcUUID',
+        true,
+      ),
       ...(platform
         ? []
         : [
@@ -485,8 +477,8 @@ function config(
               key: 'ispSubscriptionDisplay',
               label: 'Subscription',
               span: 1 as const,
-              hiddenWhen: ({ record }: ConfigurableCrudFieldContext) =>
-                !record || !ticketSubscriptionID(record),
+              hiddenWhen: ({ values }: ConfigurableCrudFieldContext) =>
+                !String(values['ispSubscriptionDisplay'] ?? '').trim(),
               disabledWhen: () => true,
               fromRecord: (_value: unknown, row: ConfigurableCrudRecord) =>
                 ticketSubscriptionID(row),
@@ -494,11 +486,12 @@ function config(
                 {
                   icon: 'open_in_new',
                   tooltip: 'support.tickets.openSubscription',
-                  visibleWhen: ({ record }: ConfigurableCrudFieldContext) =>
-                    Boolean(record && ticketSubscriptionID(record)),
-                  onClick: ({ record }: ConfigurableCrudFieldContext) => {
-                    if (!record) return;
-                    const link = ticketSubscriptionLink(record);
+                  visibleWhen: ({ values }: ConfigurableCrudFieldContext) =>
+                    Boolean(String(values['ispSubscriptionDisplay'] ?? '').trim()),
+                  onClick: ({ values }: ConfigurableCrudFieldContext) => {
+                    const link = ticketSubscriptionLink({
+                      IspSubscriptionID: values['ispSubscriptionDisplay'],
+                    });
                     if (!link) return;
                     dialog().closeAll();
                     void navigate(link.path, { queryParams: link.queryParams });

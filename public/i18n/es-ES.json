@@ -18404,6 +18404,5 @@
   "home.rows.financial.rows.top_debtors": "Mayores deudores",
   "home.row.financial.debtor_detail": "{{count}} título(s) vencido(s) · más antiguo el {{at}}",
   "home.row.financial.state.overdue": "Vencido",
-  "support.tickets.openSubscription": "Abrir suscripción",
-  "support.tickets.portalOriginHelp": "Abierto por el cliente en el portal del cliente."
+  "support.tickets.openSubscription": "Abrir suscripción"
 }

@@ -86,19 +86,15 @@ describe('Support tickets page configuration', () => {
       queryParams: { search: 'ASS-1001' },
     });
 
-    const channelField = config.fields.find((f) => f.key === 'channelUUID');
-    expect(channelField?.helpWhen?.({ values: {}, record: portalRow, editing: true })).toBe(
-      'support.tickets.portalOriginHelp',
-    );
-    expect(channelField?.helpWhen?.({ values: {}, record: emailRow, editing: true })).toBe('');
-
     const subField = config.fields.find((f) => f.key === 'ispSubscriptionDisplay');
     expect(subField).toBeDefined();
-    expect(subField?.hiddenWhen?.({ values: {}, record: {}, editing: true })).toBeTrue();
-    expect(subField?.hiddenWhen?.({ values: {}, record: subRow, editing: true })).toBeFalse();
+    expect(subField?.hiddenWhen?.({ values: {}, editing: true })).toBeTrue();
+    expect(
+      subField?.hiddenWhen?.({ values: { ispSubscriptionDisplay: 'ASS-1001' }, editing: true }),
+    ).toBeFalse();
     expect(subField?.fromRecord?.(undefined, subRow)).toBe('ASS-1001');
     void subField?.suffixButtons?.[0].onClick(
-      { values: {}, record: subRow, editing: true },
+      { values: { ispSubscriptionDisplay: 'ASS-1001' }, editing: true },
       {} as any,
     );
     expect(closeAll).toHaveBeenCalled();
