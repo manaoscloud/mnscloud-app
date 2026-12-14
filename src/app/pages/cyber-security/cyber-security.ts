@@ -417,6 +417,90 @@ const fixStates: ConfigurableCrudOption[] = [
   { value: 'no_fix', label: 'cyberSecurity.vuln.fixState.no_fix' },
 ];
 
+const bulkRiskReasonCodes: ConfigurableCrudOption[] = [
+  { value: 'no_vendor_fix', label: 'cyberSecurity.vuln.reasonCode.no_vendor_fix' },
+  { value: 'compensating_control', label: 'cyberSecurity.vuln.reasonCode.compensating_control' },
+  { value: 'not_exploitable', label: 'cyberSecurity.vuln.reasonCode.not_exploitable' },
+  { value: 'risk_accepted', label: 'cyberSecurity.vuln.reasonCode.risk_accepted' },
+];
+
+const noFixStatusOptions: ConfigurableCrudOption[] = [
+  { value: '', label: 'All' },
+  { value: 'open', label: 'cyberSecurity.vuln.status.open' },
+  { value: 'accepted_risk', label: 'cyberSecurity.vuln.status.accepted_risk' },
+];
+
+const localDateOnly = (daysFromToday: number): string => {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() + daysFromToday);
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+};
+
+let bulkRiskDialog: ((findingUUIDs: string[]) => Promise<void>) | null = null;
+
+export function bulkRiskAcceptanceForm(findingUUIDs: string[]): ConfigurableCrudConfig {
+  return defineCrud({
+    endpoint: 'cyber-security/vulnerability-findings/risk-acceptance',
+    uuidField: 'findingUUID',
+    pageTitle: 'cyberSecurity.vuln.acceptRiskSelected',
+    pageDescription: 'cyberSecurity.vuln.bulkAcceptanceDescription',
+    createTitle: 'cyberSecurity.vuln.acceptRiskSelected',
+    savedMessage: 'cyberSecurity.vuln.bulkAccepted',
+    statusFilter: false,
+    initialValues: { until: localDateOnly(90), reasonCode: 'no_vendor_fix', reason: '', compensatingControl: '' },
+    payload: (values) => ({
+      findingUUIDs,
+      until: values['until'],
+      reasonCode: values['reasonCode'],
+      reason: values['reason'],
+      compensatingControl: values['compensatingControl'] || undefined,
+    }),
+    fieldChange: (key, value, current) => ({ ...current, [key]: value }),
+    columns: [],
+    fields: [
+      {
+        key: 'until',
+        label: 'cyberSecurity.vuln.riskUntil',
+        type: 'date',
+        required: true,
+        minToday: true,
+        maxTodayDays: 180,
+        help: 'cyberSecurity.vuln.bulkUntilHelp',
+      },
+      {
+        key: 'reasonCode',
+        label: 'cyberSecurity.vuln.reasonCode',
+        type: 'select',
+        required: true,
+        options: bulkRiskReasonCodes,
+      },
+      {
+        key: 'reason',
+        label: 'cyberSecurity.vuln.riskReason',
+        type: 'textarea',
+        required: true,
+        minLength: 5,
+        maxLength: 500,
+        span: 4,
+        rows: 4,
+        help: 'cyberSecurity.vuln.riskReasonHelp',
+      },
+      {
+        key: 'compensatingControl',
+        label: 'cyberSecurity.vuln.compensatingControl',
+        type: 'textarea',
+        minLength: 10,
+        maxLength: 500,
+        span: 4,
+        rows: 4,
+        requiredWhen: ({ values }) => values['reasonCode'] === 'compensating_control',
+        hiddenWhen: ({ values }) => values['reasonCode'] !== 'compensating_control',
+      },
+    ],
+  });
+}
+
 const decimal = (value: unknown, digits: number) =>
   value === null || value === undefined || value === '' ? '' : Number(value).toFixed(digits);
 
@@ -509,6 +593,65 @@ function vulnerabilityFindings(row: ConfigurableCrudRecord): ConfigurableCrudCon
             message: 'cyberSecurity.vuln.revokeRiskConfirm',
             confirmLabel: 'cyberSecurity.vuln.revokeRisk',
           },
+        },
+      },
+    ],
+  });
+}
+
+/** No-fix findings eligible for guarded bulk risk acceptance. */
+export function noFixFindings(): ConfigurableCrudConfig {
+  return defineCrud({
+    ...vulnerabilityFindings({ code: '' }),
+    endpoint: 'cyber-security/vulnerability-findings',
+    listQuery: { fixState: 'no_fix' },
+    pageTitle: 'cyberSecurity.vuln.noFix.title',
+    pageDescription: 'cyberSecurity.vuln.noFix.description',
+    uuidField: 'findingUUID',
+    statusFilterOptions: noFixStatusOptions,
+    listFilters: [
+      { key: 'priority', label: 'cyberSecurity.vuln.priority', type: 'select', options: priorities },
+    ],
+    columns: [
+      { id: 'agent', label: 'Agent', field: 'agentName', uuidField: 'findingUUID', kind: 'identity' },
+      { id: 'code', label: 'CVE', field: 'code', translateValue: false },
+      { id: 'package', label: 'cyberSecurity.vuln.package', field: 'package', translateValue: false },
+      { id: 'installed', label: 'cyberSecurity.vuln.installed', field: 'installedVersion', translateValue: false },
+      { id: 'cvss', label: 'CVSS', field: 'cvssScore', value: (row) => decimal(row['cvssScore'], 1) },
+      { id: 'exposed', label: 'cyberSecurity.vuln.exposed', field: 'exposed', kind: 'boolean' },
+      { id: 'priority', label: 'cyberSecurity.vuln.priority', field: 'priority', kind: 'status', options: priorities, chipClass: priorityTone },
+      { id: 'status', label: 'Status', field: 'status', kind: 'status', options: findingStatuses },
+      { id: 'bulkBlock', label: 'cyberSecurity.vuln.bulkBlock', field: 'bulkBlock', value: (row, t) => row['bulkBlock'] ? t(`cyberSecurity.vuln.bulkBlock.${row['bulkBlock']}`) : '' },
+      { id: 'until', label: 'cyberSecurity.vuln.riskUntil', field: 'riskAcceptedUntil', kind: 'date' },
+    ],
+    bulkActions: [
+      {
+        key: 'acceptRiskSelected',
+        label: 'cyberSecurity.vuln.acceptRiskSelected',
+        icon: 'verified_user',
+        max: 500,
+        run: (ids) => bulkRiskDialog?.(ids),
+      },
+    ],
+    rowActions: [
+      {
+        key: 'acceptRisk', label: 'cyberSecurity.vuln.acceptRisk', icon: 'verified_user',
+        visible: (finding) => finding['status'] === 'open', form: (finding) => riskAcceptanceForm(finding),
+      },
+      {
+        key: 'revokeRisk', label: 'cyberSecurity.vuln.revokeRisk', icon: 'undo',
+        visible: (finding) => finding['status'] === 'accepted_risk', request: {
+          method: 'delete', endpoint: (finding) => riskAcceptanceEndpoint(finding),
+          successMessage: 'cyberSecurity.vuln.riskRevoked',
+          confirm: { title: 'cyberSecurity.vuln.revokeRisk', message: 'cyberSecurity.vuln.revokeRiskConfirm', confirmLabel: 'cyberSecurity.vuln.revokeRisk' },
+        },
+      },
+      {
+        key: 'revokeBatch', label: 'cyberSecurity.vuln.revokeBatch', icon: 'undo',
+        visible: (finding) => finding['status'] === 'accepted_risk' && Boolean(finding['riskBatchUUID']), request: {
+          method: 'delete', endpoint: (finding) => `cyber-security/vulnerability-findings/risk-acceptance/batches/${encodeURIComponent(String(finding['riskBatchUUID']))}`,
+          successMessage: 'cyberSecurity.vuln.riskRevoked',
+          confirm: { title: 'cyberSecurity.vuln.revokeBatch', message: 'cyberSecurity.vuln.revokeBatchConfirm', confirmLabel: 'cyberSecurity.vuln.revokeBatch' },
         },
       },
     ],
@@ -614,6 +757,13 @@ export const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
         span: 1,
         options: priorities,
       },
+      {
+        key: 'fixState',
+        label: 'cyberSecurity.vuln.fix',
+        type: 'select',
+        span: 1,
+        options: fixStates,
+      },
     ],
     columns: [
       {
@@ -681,6 +831,11 @@ export const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
       },
     ],
     filterActions: [
+      {
+        key: 'noFixFindings',
+        label: 'cyberSecurity.vuln.noFix.title',
+        icon: 'rule',
+      },
       {
         key: 'aiDigest',
         label: 'cyberSecurity.ai.digest',
@@ -1350,6 +1505,29 @@ export class CyberPatchEditDialog extends ConfigurableCrudCollectionDialog {
 }
 
 @Component({
+  selector: 'app-cyber-bulk-risk-acceptance-dialog',
+  standalone: true,
+  imports: CONFIGURABLE_CRUD_IMPORTS,
+  templateUrl: '../../shared/crud/configurable-crud/configurable-crud-page.html',
+  styleUrls: ['../../shared/crud/configurable-crud/configurable-crud-page.scss'],
+})
+export class CyberBulkRiskAcceptanceDialog extends ConfigurableCrudCollectionDialog {
+  protected override showMetadataSaveSuccess(): boolean {
+    return false;
+  }
+
+  protected override afterSave(context: { response: unknown }): void {
+    const data = (context.response as { data?: { accepted?: number; skipped?: unknown[] } })?.data;
+    const accepted = Number(data?.accepted ?? 0);
+    const skipped = Array.isArray(data?.skipped) ? data.skipped.length : 0;
+    this.snack.success(
+      this.t('cyberSecurity.vuln.bulkAcceptedSummary', { accepted, skipped }),
+    );
+    if (skipped > 0) this.snack.warning(this.t('cyberSecurity.vuln.bulkSkippedDetails'));
+  }
+}
+
+@Component({
   selector: 'app-cyber-security',
   standalone: true,
   imports: CONFIGURABLE_CRUD_IMPORTS,
@@ -1377,6 +1555,8 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
     if (section === 'network') void loadVendorOptions(this.api);
     remediationDialog = (finding) => this.showRemediation(finding);
     aiExplainDialog = (finding) => this.explainFinding(finding);
+    bulkRiskDialog = (ids) =>
+      this.openFormOnlyDialog(bulkRiskAcceptanceForm(ids), CyberBulkRiskAcceptanceDialog);
     patchRunDialog = (run) => this.showPatchRun(run);
     patchEditor = (form) => this.openFormOnlyDialog(form, CyberPatchEditDialog);
     campaignDialog = (campaign) => this.showCampaign(campaign);
@@ -1686,6 +1866,12 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
     const emergency = targetFromEmergencyKey(action.key);
     if (emergency) return this.beginCampaign(emergency, this.platformScope);
     if (action.key === REFRESH_SOURCES_KEY) return this.refreshSources();
+    if (action.key === 'noFixFindings') {
+      return this.runRowAction(
+        { key: 'noFixFindings', label: 'cyberSecurity.vuln.noFix.title', icon: 'rule', collection: () => noFixFindings() },
+        {},
+      );
+    }
     if (action.key === patchSettingsFilterAction.key) return this.editPatchSettings();
     if (action.key === 'patchCampaigns') {
       if (!this.platformScope) await this.loadPatchSettings();

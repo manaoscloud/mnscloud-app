@@ -373,6 +373,9 @@ export type ConfigurableCrudField = {
   required?: boolean;
   /** Numeric value that must be greater than zero when filled (amounts, quantities). */
   positive?: boolean;
+  /** Optional text length bounds enforced by the shared form validator. */
+  minLength?: number;
+  maxLength?: number;
   hidden?: boolean;
   placeholder?: string;
   autocomplete?: string;
@@ -413,6 +416,8 @@ export type ConfigurableCrudField = {
   disabledWhen?: (context: ConfigurableCrudFieldContext) => boolean;
   /** Date field only: earlier dates are not selectable (the API still validates). */
   minToday?: boolean;
+  /** Date field only: latest selectable date, counted from today (the API still validates). */
+  maxTodayDays?: number;
   /** Optional supplementary guidance; translated and rendered by the shared help control. */
   help?: string;
   helpWhen?: (context: ConfigurableCrudFieldContext) => string;
@@ -2607,6 +2612,15 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     return new Date(now.getFullYear(), now.getMonth(), now.getDate());
   }
 
+  /** Latest selectable date for bounded date forms. */
+  fieldMaxDate(field: ConfigurableCrudField): Date | null {
+    if (field.maxTodayDays === undefined) return null;
+    const now = new Date();
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    date.setDate(date.getDate() + field.maxTodayDays);
+    return date;
+  }
+
   reportMask(field: { key: string; type?: string; reportMask?: boolean }): '' | null {
     return crudReportMask(field);
   }
@@ -4659,9 +4673,20 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       }
       const value = payload[field.payloadKey ?? field.key];
       if (field.type === 'date' && value !== null && value !== '' && value !== undefined) {
-        if (this.normalizeDateForPayload(value) === undefined) {
+        const normalizedDate = this.normalizeDateForPayload(value);
+        if (normalizedDate === undefined) {
           errors.set(field.key, fieldError('invalidDate'));
           continue;
+        }
+        if (field.maxTodayDays !== undefined && normalizedDate) {
+          const maxDate = this.fieldMaxDate(field);
+          const maxDateOnly = maxDate
+            ? [maxDate.getFullYear(), String(maxDate.getMonth() + 1).padStart(2, '0'), String(maxDate.getDate()).padStart(2, '0')].join('-')
+            : '';
+          if (maxDateOnly && normalizedDate > maxDateOnly) {
+            errors.set(field.key, customFieldError('form.validation.maxDate', { days: field.maxTodayDays }));
+            continue;
+          }
         }
       }
       if (this.isFieldRequired(field) && isBlankFieldValue(value)) {
@@ -4670,6 +4695,11 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       }
       if (field.positive && !isBlankFieldValue(value) && !(Number(value) > 0)) {
         errors.set(field.key, fieldError('positive'));
+      }
+      if (typeof value === 'string' && field.minLength !== undefined && value.trim().length < field.minLength) {
+        errors.set(field.key, customFieldError('form.validation.minLength', { count: field.minLength }));
+      } else if (typeof value === 'string' && field.maxLength !== undefined && value.length > field.maxLength) {
+        errors.set(field.key, customFieldError('form.validation.maxLength', { count: field.maxLength }));
       }
     }
     if (!errors.size) return true;
