@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "01803a3448b5",
+  "version": "cfbabf365685",
   "language": "pt-BR",
   "entries": [
     {
@@ -2272,6 +2272,14 @@
           "help": ""
         }
       ]
+    },
+    {
+      "route": "/cyber-security/risk-rules",
+      "menuPath": "Cibersegurança › Regras de aceite",
+      "scope": "tenant",
+      "title": "Regras de aceite",
+      "description": "",
+      "fields": []
     },
     {
       "route": "/cyber-security/secret-accounts",
@@ -9818,6 +9826,14 @@
           "help": ""
         }
       ]
+    },
+    {
+      "route": "/system/cyber-security/risk-rules",
+      "menuPath": "Cibersegurança › Regras de aceite",
+      "scope": "platform",
+      "title": "Regras de aceite",
+      "description": "",
+      "fields": []
     },
     {
       "route": "/system/cyber-security/secret-accounts",
