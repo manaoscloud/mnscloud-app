@@ -176,9 +176,14 @@ export function enrollScriptDialogData(
   onShowRemoval?: () => void,
 ): InstallCommandDialogData {
   const hasRemoval = Boolean(response.removal?.length && onShowRemoval);
-  const extraWarnings = (response.warnings ?? []).includes('backup_sstp_not_configured')
-    ? ['network.mgmtVpn.enrollScript.backupSstpNotConfiguredWarning']
-    : [];
+  const warningKeys: Record<string, string> = {
+    backup_sstp_not_configured: 'network.mgmtVpn.enrollScript.backupSstpNotConfiguredWarning',
+    backup_unavailable: 'network.mgmtVpn.enrollScript.backupUnavailableWarning',
+    backup_enrollment_failed: 'network.mgmtVpn.enrollScript.backupEnrollmentFailedWarning',
+  };
+  const extraWarnings = Object.keys(warningKeys)
+    .filter((code) => (response.warnings ?? []).includes(code))
+    .map((code) => warningKeys[code]);
   return {
     title: 'network.mgmtVpn.enrollScript.dialogTitle',
     description: 'network.mgmtVpn.enrollScript.dialogDescription',

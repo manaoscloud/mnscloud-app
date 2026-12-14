@@ -18231,5 +18231,7 @@
   "network.mgmtVpnAddresses.primary": "Primary",
   "network.mgmtVpnAddresses.backup": "Backup",
   "network.mgmtVpn.state.addressesSection": "Addresses and redundancy",
-  "network.mgmtVpn.enrollScript.backupSstpNotConfiguredWarning": "One or more backup hubs do not have SSTP configured. The generated script connects only to the primary hub."
+  "network.mgmtVpn.enrollScript.backupSstpNotConfiguredWarning": "One or more backup hubs do not have SSTP configured. The generated script connects only to the primary hub.",
+  "network.mgmtVpn.enrollScript.backupUnavailableWarning": "No backup hub is available. The generated script connects only to the primary hub.",
+  "network.mgmtVpn.enrollScript.backupEnrollmentFailedWarning": "Enrollment on one or more backup hubs failed. The generated script may connect only to the primary hub."
 }

@@ -4,6 +4,7 @@ import { Component } from '@angular/core';
 
 import {
   CONFIGURABLE_CRUD_IMPORTS,
+  ConfigurableCrudOption,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
@@ -28,6 +29,11 @@ export const MGMT_VPN_RECONCILE_MODE_OPTIONS = prefixedOptions('network.mgmtVpn.
   'report',
   'apply',
 ]);
+
+/** Hub priority: fixed set 1-9 (1 = primary, lower wins). */
+export const MGMT_VPN_PRIORITY_OPTIONS: readonly ConfigurableCrudOption[] = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9,
+].map((n) => ({ value: String(n), label: String(n) }));
 
 const MGMT_VPN_RECONCILE_RESULTS = prefixedOptions('network.mgmtVpn.reconcileResult', [
   'in_sync',
@@ -170,7 +176,7 @@ export const mgmtVpnHubConfig = defineCrud({
   initialValues: {
     status: 'active',
     name: '',
-    priority: 1,
+    priority: '1',
     endpoint: '',
     publicKey: '',
     mgmtNet: '',
@@ -202,11 +208,11 @@ export const mgmtVpnHubConfig = defineCrud({
     {
       key: 'priority',
       source: 'Priority',
-      fromRecord: (value, row) => value ?? row['NvhPriority'] ?? 1,
+      fromRecord: (value, row) => String(value ?? row['NvhPriority'] ?? 1),
       label: 'network.mgmtVpn.priority',
-      type: 'number',
+      type: 'select',
+      options: MGMT_VPN_PRIORITY_OPTIONS,
       required: true,
-      positive: true,
       span: 1,
       help: 'network.mgmtVpn.priorityHelp',
     },

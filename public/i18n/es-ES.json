@@ -18231,5 +18231,7 @@
   "network.mgmtVpnAddresses.primary": "Primario",
   "network.mgmtVpnAddresses.backup": "Respaldo",
   "network.mgmtVpn.state.addressesSection": "Direcciones y redundancia",
-  "network.mgmtVpn.enrollScript.backupSstpNotConfiguredWarning": "Uno o más concentradores de respaldo no tienen SSTP configurado. El script generado conecta solo con el concentrador primario."
+  "network.mgmtVpn.enrollScript.backupSstpNotConfiguredWarning": "Uno o más concentradores de respaldo no tienen SSTP configurado. El script generado conecta solo con el concentrador primario.",
+  "network.mgmtVpn.enrollScript.backupUnavailableWarning": "No hay concentrador de respaldo disponible. El script generado conecta solo con el concentrador primario.",
+  "network.mgmtVpn.enrollScript.backupEnrollmentFailedWarning": "El registro en uno o más concentradores de respaldo falló. El script generado puede conectar solo con el concentrador primario."
 }

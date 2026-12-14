@@ -142,9 +142,7 @@ export function utcIso(value: unknown): string | null {
   return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
 }
 
-export function addressRowToDeviceState(
-  row: ConfigurableCrudRecord,
-): MgmtVpnDeviceStateResponse {
+export function addressRowToDeviceState(row: ConfigurableCrudRecord): MgmtVpnDeviceStateResponse {
   const protocol = row['NvaPeerProtocol'];
   const ssh = row['SshState'];
   return {
@@ -216,46 +214,44 @@ export function mgmtVpnStateDialogData(
         ? 'network.mgmtVpn.sshState.failed'
         : '—';
   const backups = state.backups ?? [];
-  const addressesSection = backups.length
-    ? [
-        {
-          title: 'network.mgmtVpn.state.addressesSection',
-          table: {
-            columns: [
-              { key: 'role', label: 'network.mgmtVpnAddresses.role', translate: true },
-              { key: 'address', label: 'network.mgmtVpnAddresses.address', monospace: true },
-              { key: 'hubName', label: 'network.mgmtVpnAddresses.hub' },
-              {
-                key: 'peerProtocol',
-                label: 'network.mgmtVpnAddresses.peerProtocol',
-                translate: true,
-              },
-              { key: 'tunnelState', label: 'network.mgmtVpnAddresses.tunnel', translate: true },
-              {
-                key: 'lastHandshakeAt',
-                label: 'network.mgmtVpnAddresses.lastHandshake',
-                kind: 'datetime' as const,
-              },
-              { key: 'sshState', label: 'network.mgmtVpnAddresses.ssh', translate: true },
-              {
-                key: 'connectedAt',
-                label: 'network.mgmtVpnAddresses.connectedAt',
-                kind: 'datetime' as const,
-              },
-              {
-                key: 'downSince',
-                label: 'network.mgmtVpnAddresses.downSince',
-                kind: 'datetime' as const,
-              },
-            ],
-            rows: [
-              addressStateTableRow('network.mgmtVpnAddresses.primary', state),
-              ...backups.map((b) => addressStateTableRow('network.mgmtVpnAddresses.backup', b)),
-            ],
+  const addressesSection = [
+    {
+      title: 'network.mgmtVpn.state.addressesSection',
+      table: {
+        columns: [
+          { key: 'role', label: 'network.mgmtVpnAddresses.role', translate: true },
+          { key: 'address', label: 'network.mgmtVpnAddresses.address', monospace: true },
+          { key: 'hubName', label: 'network.mgmtVpnAddresses.hub' },
+          {
+            key: 'peerProtocol',
+            label: 'network.mgmtVpnAddresses.peerProtocol',
+            translate: true,
           },
-        },
-      ]
-    : [];
+          { key: 'tunnelState', label: 'network.mgmtVpnAddresses.tunnel', translate: true },
+          {
+            key: 'lastHandshakeAt',
+            label: 'network.mgmtVpnAddresses.lastHandshake',
+            kind: 'datetime' as const,
+          },
+          { key: 'sshState', label: 'network.mgmtVpnAddresses.ssh', translate: true },
+          {
+            key: 'connectedAt',
+            label: 'network.mgmtVpnAddresses.connectedAt',
+            kind: 'datetime' as const,
+          },
+          {
+            key: 'downSince',
+            label: 'network.mgmtVpnAddresses.downSince',
+            kind: 'datetime' as const,
+          },
+        ],
+        rows: [
+          addressStateTableRow('network.mgmtVpnAddresses.primary', state),
+          ...backups.map((b) => addressStateTableRow('network.mgmtVpnAddresses.backup', b)),
+        ],
+      },
+    },
+  ];
   return {
     title: 'network.mgmtVpn.state.dialogTitle',
     description: 'network.mgmtVpn.state.dialogDescription',
