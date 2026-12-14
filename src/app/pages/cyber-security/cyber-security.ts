@@ -12,7 +12,10 @@ import {
   ConfigurableCrudRowAction,
 } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../shared/crud/configurable-crud/define-crud';
-import { openDataViewerDialog, openDataViewerWhileLoading } from '../../shared/data-viewer-dialog/data-viewer-dialog';
+import {
+  openDataViewerDialog,
+  openDataViewerWhileLoading,
+} from '../../shared/data-viewer-dialog/data-viewer-dialog';
 import { AuthService } from '../../services/auth.service';
 import { hasEffectivePermission } from '../../core/guards/permission.guard';
 import {

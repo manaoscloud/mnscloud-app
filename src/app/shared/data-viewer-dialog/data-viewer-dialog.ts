@@ -80,6 +80,7 @@ export type DataViewerSection = {
 export type DataViewerDialogData = {
   title: string;
   description?: string;
+  /** Transloco key of a progress message: the viewer shows only it (and Close) until replaced. */
   loading?: string;
   status?: DataViewerStatus;
   /** Extra status chips shown after `status` (for example level and state). */
@@ -122,7 +123,9 @@ export class DataViewerDialogComponent {
 
   private readonly replaced = signal<DataViewerDialogData | null>(null);
 
-  readonly viewerData = computed(() => this.replaced() ?? this.dataInput() ?? this.data ?? { title: '' });
+  readonly viewerData = computed(
+    () => this.replaced() ?? this.dataInput() ?? this.data ?? { title: '' },
+  );
   readonly titleText = computed(() => this.viewerData().title);
   readonly descriptionText = computed(() => this.viewerData().description ?? '');
   readonly loadingText = computed(() => this.viewerData().loading ?? '');
@@ -147,6 +150,7 @@ export class DataViewerDialogComponent {
       ),
   );
 
+  /** Replaces the shown data (for example the result after a `loading` placeholder). */
   setData(data: DataViewerDialogData): void {
     this.replaced.set(data);
   }
@@ -371,6 +375,12 @@ export function openDataViewerDialog(
   return binding;
 }
 
+/**
+ * Opens the viewer at once with a `loading` placeholder, then shows the result of `load`. Resolves
+ * true when the result is shown; false when it is null (the viewer closes, the caller explains) or
+ * when the user closed the viewer first (the late result is dropped). A failed `load` closes the
+ * viewer and rejects, so the caller keeps its own error message.
+ */
 export async function openDataViewerWhileLoading(
   dialog: MatDialog,
   placeholder: DataViewerDialogData,
@@ -378,9 +388,7 @@ export async function openDataViewerWhileLoading(
 ): Promise<boolean> {
   const binding = openDataViewerDialog(dialog, placeholder);
   let closed = false;
-  const closedSubscription = binding.ref.afterClosed().subscribe(() => {
-    closed = true;
-  });
+  void firstValueFrom(binding.ref.afterClosed()).then(() => (closed = true));
 
   try {
     const result = await load();
@@ -394,7 +402,5 @@ export async function openDataViewerWhileLoading(
   } catch (error) {
     binding.ref.close();
     throw error;
-  } finally {
-    closedSubscription.unsubscribe();
   }
 }

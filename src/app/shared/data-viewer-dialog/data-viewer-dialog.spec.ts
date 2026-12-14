@@ -17,7 +17,7 @@ describe('DataViewerDialogComponent', () => {
       imports: [
         DataViewerDialogComponent,
         TranslocoTestingModule.forRoot({
-          langs: { en: { 'viewer.loading': 'Loading data…', 'Section': 'Section' } },
+          langs: { en: { 'viewer.loading': 'Loading data…', Section: 'Section' } },
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
           preloadLangs: true,
         }),

@@ -44,7 +44,9 @@
               @for (detail of details(); track detail.label) {
                 <div class="data-viewer-detail" [class.is-wide]="detail.wide">
                   <dt>{{ detail.label | transloco }}</dt>
-                  <ng-container *ngTemplateOutlet="detailValueTpl; context: { $implicit: detail }" />
+                  <ng-container
+                    *ngTemplateOutlet="detailValueTpl; context: { $implicit: detail }"
+                  />
                 </div>
               }
             </dl>
