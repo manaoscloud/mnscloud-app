@@ -91,7 +91,13 @@ import {
   platformDeviceFields,
 } from './cyber-network';
 import { cyberAlertDetails, cyberDecisionDetails } from './cyber-record-details';
-import { riskRulesConfig, riskRulePreviewBody, setRiskRulePreviewHandler } from './risk-rules';
+import {
+  localDateOnly,
+  riskRuleReasonCodes,
+  riskRulesConfig,
+  riskRulePreviewBody,
+  setRiskRulePreviewHandler,
+} from './risk-rules';
 
 /** The page words AI failures itself (aiError), so the global raw HTTP toast stays off. */
 const AI_CALL = { silent: true } as const;
@@ -420,29 +426,40 @@ const fixStates: ConfigurableCrudOption[] = [
   { value: 'no_fix', label: 'cyberSecurity.vuln.fixState.no_fix' },
 ];
 
-const bulkRiskReasonCodes: ConfigurableCrudOption[] = [
-  { value: 'no_vendor_fix', label: 'cyberSecurity.vuln.reasonCode.no_vendor_fix' },
-  { value: 'compensating_control', label: 'cyberSecurity.vuln.reasonCode.compensating_control' },
-  { value: 'not_exploitable', label: 'cyberSecurity.vuln.reasonCode.not_exploitable' },
-  { value: 'risk_accepted', label: 'cyberSecurity.vuln.reasonCode.risk_accepted' },
-];
-
 const noFixStatusOptions: ConfigurableCrudOption[] = [
   { value: '', label: 'All' },
   { value: 'open', label: 'cyberSecurity.vuln.status.open' },
   { value: 'accepted_risk', label: 'cyberSecurity.vuln.status.accepted_risk' },
 ];
 
-const localDateOnly = (daysFromToday: number): string => {
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  date.setDate(date.getDate() + daysFromToday);
+/** Accept / revoke risk row actions shared by the findings tables. */
+function findingRiskActions(): ConfigurableCrudRowAction[] {
   return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0'),
-  ].join('-');
-};
+        {
+          key: 'acceptRisk',
+          label: 'cyberSecurity.vuln.acceptRisk',
+          icon: 'verified_user',
+          visible: (finding) => finding['status'] === 'open',
+          form: (finding) => riskAcceptanceForm(finding),
+        },
+        {
+          key: 'revokeRisk',
+          label: 'cyberSecurity.vuln.revokeRisk',
+          icon: 'undo',
+          visible: (finding) => finding['status'] === 'accepted_risk',
+          request: {
+            method: 'delete',
+            endpoint: (finding) => riskAcceptanceEndpoint(finding),
+            successMessage: 'cyberSecurity.vuln.riskRevoked',
+            confirm: {
+              title: 'cyberSecurity.vuln.revokeRisk',
+              message: 'cyberSecurity.vuln.revokeRiskConfirm',
+              confirmLabel: 'cyberSecurity.vuln.revokeRisk',
+            },
+          },
+        },
+  ];
+}
 
 let bulkRiskDialog: ((findingUUIDs: string[]) => Promise<void>) | null = null;
 
@@ -485,7 +502,7 @@ export function bulkRiskAcceptanceForm(findingUUIDs: string[]): ConfigurableCrud
         label: 'cyberSecurity.vuln.reasonCode',
         type: 'select',
         required: true,
-        options: bulkRiskReasonCodes,
+        options: riskRuleReasonCodes,
       },
       {
         key: 'reason',
@@ -584,29 +601,7 @@ function vulnerabilityFindings(row: ConfigurableCrudRecord): ConfigurableCrudCon
         run: (finding) => aiExplainDialog?.(finding),
       },
       findingPatchAction,
-      {
-        key: 'acceptRisk',
-        label: 'cyberSecurity.vuln.acceptRisk',
-        icon: 'verified_user',
-        visible: (finding) => finding['status'] === 'open',
-        form: (finding) => riskAcceptanceForm(finding),
-      },
-      {
-        key: 'revokeRisk',
-        label: 'cyberSecurity.vuln.revokeRisk',
-        icon: 'undo',
-        visible: (finding) => finding['status'] === 'accepted_risk',
-        request: {
-          method: 'delete',
-          endpoint: (finding) => riskAcceptanceEndpoint(finding),
-          successMessage: 'cyberSecurity.vuln.riskRevoked',
-          confirm: {
-            title: 'cyberSecurity.vuln.revokeRisk',
-            message: 'cyberSecurity.vuln.revokeRiskConfirm',
-            confirmLabel: 'cyberSecurity.vuln.revokeRisk',
-          },
-        },
-      },
+      ...findingRiskActions(),
     ],
   });
 }
@@ -693,29 +688,7 @@ export function noFixFindings(): ConfigurableCrudConfig {
       },
     ],
     rowActions: [
-      {
-        key: 'acceptRisk',
-        label: 'cyberSecurity.vuln.acceptRisk',
-        icon: 'verified_user',
-        visible: (finding) => finding['status'] === 'open',
-        form: (finding) => riskAcceptanceForm(finding),
-      },
-      {
-        key: 'revokeRisk',
-        label: 'cyberSecurity.vuln.revokeRisk',
-        icon: 'undo',
-        visible: (finding) => finding['status'] === 'accepted_risk',
-        request: {
-          method: 'delete',
-          endpoint: (finding) => riskAcceptanceEndpoint(finding),
-          successMessage: 'cyberSecurity.vuln.riskRevoked',
-          confirm: {
-            title: 'cyberSecurity.vuln.revokeRisk',
-            message: 'cyberSecurity.vuln.revokeRiskConfirm',
-            confirmLabel: 'cyberSecurity.vuln.revokeRisk',
-          },
-        },
-      },
+      ...findingRiskActions(),
       {
         key: 'revokeBatch',
         label: 'cyberSecurity.vuln.revokeBatch',

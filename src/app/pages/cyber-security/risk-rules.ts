@@ -32,7 +32,7 @@ const statuses: ConfigurableCrudOption[] = [
   { value: 'expired', label: 'cyberSecurity.riskRules.status.expired' },
 ];
 
-const localDateOnly = (daysFromToday: number): string => {
+export const localDateOnly = (daysFromToday: number): string => {
   const date = new Date();
   date.setHours(0, 0, 0, 0);
   date.setDate(date.getDate() + daysFromToday);
