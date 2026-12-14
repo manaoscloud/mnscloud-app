@@ -31,12 +31,12 @@ export class IspMigrationDialogComponent {
   readonly sourceKey = signal(''); readonly authenticationAccountUUID = signal(''); readonly csv = signal(''); readonly fileName = signal(''); readonly result = signal<MigrationItem | null>(null); readonly loading = signal(false); readonly error = signal(''); readonly confirmed = signal(false); readonly accounts = signal<Record<string, unknown>[]>([]); readonly countKeys = ['rows','validRows','customersCreate','customersMatch','accessesCreate','subscriptionsCreate','ipsCreate','alreadyImported','errors','passwordsGenerated'];
   readonly hasValidRows = computed(() => Number(this.result()?.ImbCounts?.['validRows'] ?? 0) > 0);
   constructor() {
-    void this.loadAccounts();
+    void this.fetchAccounts();
     // Re-applying a stored batch: the same file must be selected again, no new dry run is needed.
     const item = this.data.item;
     if (item) { this.result.set(item); this.sourceKey.set(String(item['ImbSourceKey'] ?? '')); }
   }
-  private async loadAccounts() { try { const response = await this.data.api.get<{ data?: { items?: Record<string, unknown>[] } }>('authentication/accounts?status=1&limit=200'); this.accounts.set(response.data?.items ?? []); } catch { /* optional lookup */ } }
+  private async fetchAccounts() { try { const response = await this.data.api.get<{ data?: { items?: Record<string, unknown>[] } }>('authentication/accounts?status=1&limit=200'); this.accounts.set(response.data?.items ?? []); } catch { /* optional lookup */ } }
   async downloadTemplate() { const blob = await this.data.api.getBlob('isp/migrations/template'); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = 'isp-migration-template.csv'; link.click(); URL.revokeObjectURL(url); }
   selectFile(event: Event) { const file = (event.target as HTMLInputElement).files?.[0]; this.error.set(''); if (!file) return; if (file.size > MAX_FILE_SIZE) { this.error.set(this.transloco.translate('isp.migration.fileTooLarge')); return; } this.fileName.set(file.name); void file.text().then((text) => this.csv.set(text)); }
   async dryRun() { if (!this.csv() || !this.sourceKey().trim()) return; this.loading.set(true); this.error.set(''); try { const response = await this.data.api.post<{ data?: { item?: MigrationItem } }>('isp/migrations/dry-run', migrationDryRunPayload(this.sourceKey(), this.fileName(), this.csv(), this.authenticationAccountUUID())); this.result.set(response.data?.item ?? null); } catch (error) { this.error.set(error instanceof HttpErrorResponse && error.status === 400 ? this.transloco.translate('isp.migration.invalidFile') : this.transloco.translate('isp.migration.dryRunFailed')); } finally { this.loading.set(false); } }
