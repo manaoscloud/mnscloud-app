@@ -4,6 +4,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
@@ -79,6 +80,8 @@ export type DataViewerSection = {
 export type DataViewerDialogData = {
   title: string;
   description?: string;
+  /** Transloco key of a progress message: the viewer shows only it (and Close) until replaced. */
+  loading?: string;
   status?: DataViewerStatus;
   /** Extra status chips shown after `status` (for example level and state). */
   badges?: readonly DataViewerStatus[];
@@ -103,6 +106,7 @@ export type DataViewerDialogData = {
     MatButtonModule,
     MatDialogModule,
     MatIconModule,
+    MatProgressSpinnerModule,
     TranslocoPipe,
   ],
   templateUrl: './data-viewer-dialog.html',
@@ -117,9 +121,14 @@ export class DataViewerDialogComponent {
 
   readonly dataInput = input<DataViewerDialogData | null>(null, { alias: 'data' });
 
-  readonly viewerData = computed(() => this.dataInput() ?? this.data ?? { title: '' });
+  private readonly replaced = signal<DataViewerDialogData | null>(null);
+
+  readonly viewerData = computed(
+    () => this.replaced() ?? this.dataInput() ?? this.data ?? { title: '' },
+  );
   readonly titleText = computed(() => this.viewerData().title);
   readonly descriptionText = computed(() => this.viewerData().description ?? '');
+  readonly loadingText = computed(() => this.viewerData().loading ?? '');
   readonly closeLabel = computed(() => this.viewerData().closeLabel ?? 'Close');
   readonly action = computed(() => this.viewerData().action ?? null);
   readonly status = computed(() => this.viewerData().status ?? null);
@@ -140,6 +149,11 @@ export class DataViewerDialogComponent {
           section.details.length || section.table || section.code || section.messageBlocks.length,
       ),
   );
+
+  /** Replaces the shown data (for example the result after a `loading` placeholder). */
+  setData(data: DataViewerDialogData): void {
+    this.replaced.set(data);
+  }
 
   runAction(): void {
     void this.action()?.run();
@@ -359,4 +373,34 @@ export function openDataViewerDialog(
   });
   void firstValueFrom(binding.ref.afterClosed()).finally(binding.stop);
   return binding;
+}
+
+/**
+ * Opens the viewer at once with a `loading` placeholder, then shows the result of `load`. Resolves
+ * true when the result is shown; false when it is null (the viewer closes, the caller explains) or
+ * when the user closed the viewer first (the late result is dropped). A failed `load` closes the
+ * viewer and rejects, so the caller keeps its own error message.
+ */
+export async function openDataViewerWhileLoading(
+  dialog: MatDialog,
+  placeholder: DataViewerDialogData,
+  load: () => Promise<DataViewerDialogData | null>,
+): Promise<boolean> {
+  const binding = openDataViewerDialog(dialog, placeholder);
+  let closed = false;
+  void firstValueFrom(binding.ref.afterClosed()).then(() => (closed = true));
+
+  try {
+    const result = await load();
+    if (closed) return false;
+    if (!result) {
+      binding.ref.close();
+      return false;
+    }
+    (binding.ref.componentInstance as DataViewerDialogComponent).setData(result);
+    return true;
+  } catch (error) {
+    binding.ref.close();
+    throw error;
+  }
 }

@@ -12,7 +12,10 @@ import {
   ConfigurableCrudRowAction,
 } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../shared/crud/configurable-crud/define-crud';
-import { openDataViewerDialog } from '../../shared/data-viewer-dialog/data-viewer-dialog';
+import {
+  openDataViewerDialog,
+  openDataViewerWhileLoading,
+} from '../../shared/data-viewer-dialog/data-viewer-dialog';
 import { AuthService } from '../../services/auth.service';
 import { hasEffectivePermission } from '../../core/guards/permission.guard';
 import {
@@ -1401,14 +1404,21 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
   /** cyber_security.vuln_explain: plain-language explanation beside the rule-based fix. */
   async explainFinding(finding: ConfigurableCrudRecord): Promise<void> {
     try {
-      const response = await this.api.post<{ data?: Record<string, unknown> }>(
-        `cyber-security/vulnerabilities/findings/${encodeURIComponent(String(finding['findingUUID']))}/ai-explain`,
-        { code: finding['code'], agentUUID: finding['agentUUID'], language: this.language() },
-        AI_CALL,
-      );
-      openDataViewerDialog(
+      await openDataViewerWhileLoading(
         this.dialog,
-        explanationView(finding, response?.data ?? {}, this.t.bind(this)),
+        {
+          title: 'cyberSecurity.ai.explain',
+          description: `${finding['code'] ?? ''} · ${finding['agentName'] ?? ''}`,
+          loading: 'cyberSecurity.ai.loading.explain',
+        },
+        async () => {
+          const response = await this.api.post<{ data?: Record<string, unknown> }>(
+            `cyber-security/vulnerabilities/findings/${encodeURIComponent(String(finding['findingUUID']))}/ai-explain`,
+            { code: finding['code'], agentUUID: finding['agentUUID'], language: this.language() },
+            AI_CALL,
+          );
+          return explanationView(finding, response?.data ?? {}, this.t.bind(this));
+        },
       );
     } catch (error) {
       this.aiError(error, 'cyberSecurity.ai.failed');
@@ -1416,18 +1426,28 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
   }
 
   private async showDigest(): Promise<void> {
+    let empty = false;
     try {
-      const response = await this.api.post<{ data?: Record<string, unknown> }>(
-        'cyber-security/vulnerabilities/ai-digest',
-        { language: this.language() },
-        AI_CALL,
+      const shown = await openDataViewerWhileLoading(
+        this.dialog,
+        { title: 'cyberSecurity.ai.digest', loading: 'cyberSecurity.ai.loading.digest' },
+        async () => {
+          const response = await this.api.post<{ data?: Record<string, unknown> }>(
+            'cyber-security/vulnerabilities/ai-digest',
+            { language: this.language() },
+            AI_CALL,
+          );
+          const data = response?.data ?? {};
+          if (!data['digest']) {
+            empty = true;
+            return null;
+          }
+          return digestView(data, this.t.bind(this));
+        },
       );
-      const data = response?.data ?? {};
-      if (!data['digest']) {
+      if (!shown && empty) {
         this.snack.success(this.t('cyberSecurity.ai.nothingOpen'));
-        return;
       }
-      openDataViewerDialog(this.dialog, digestView(data, this.t.bind(this)));
     } catch (error) {
       this.aiError(error, 'cyberSecurity.ai.failed');
     }
@@ -1435,18 +1455,28 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
 
   private async showTriage(): Promise<void> {
     const account = this.listFilterValues()['cyberAccountUUID'];
+    let empty = false;
     try {
-      const response = await this.api.post<{ data?: Record<string, unknown> }>(
-        'cyber-security/alerts/ai-triage',
-        { cyberAccountUUID: account ? String(account) : null, language: this.language() },
-        AI_CALL,
+      const shown = await openDataViewerWhileLoading(
+        this.dialog,
+        { title: 'cyberSecurity.ai.triage', loading: 'cyberSecurity.ai.loading.triage' },
+        async () => {
+          const response = await this.api.post<{ data?: Record<string, unknown> }>(
+            'cyber-security/alerts/ai-triage',
+            { cyberAccountUUID: account ? String(account) : null, language: this.language() },
+            AI_CALL,
+          );
+          const data = response?.data ?? {};
+          if (!((data['groups'] as unknown[] | undefined) ?? []).length) {
+            empty = true;
+            return null;
+          }
+          return triageView(data, this.t.bind(this));
+        },
       );
-      const data = response?.data ?? {};
-      if (!((data['groups'] as unknown[] | undefined) ?? []).length) {
+      if (!shown && empty) {
         this.snack.success(this.t('cyberSecurity.ai.nothingToTriage'));
-        return;
       }
-      openDataViewerDialog(this.dialog, triageView(data, this.t.bind(this)));
     } catch (error) {
       this.aiError(error, 'cyberSecurity.ai.failed');
     }
@@ -1457,22 +1487,32 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
     const code = String(row['code'] ?? '');
     const path = `system/cyber-security/vulnerabilities/${encodeURIComponent(code)}/exposure`;
     try {
-      let data: Record<string, unknown> | undefined;
       let aiUnavailable: string | null = null;
-      try {
-        data = (
-          await this.api.post<{ data?: Record<string, unknown> }>(
-            `${path}/ai-watch`,
-            { language: this.language() },
-            AI_CALL,
-          )
-        )?.data;
-      } catch (error) {
-        aiUnavailable = aiFailureKey(error);
-        if (!aiUnavailable) throw error;
-        data = (await this.api.get<{ data?: Record<string, unknown> }>(path, AI_CALL))?.data;
-      }
-      openDataViewerDialog(this.dialog, exposureView(code, data ?? {}, this.t.bind(this)));
+      await openDataViewerWhileLoading(
+        this.dialog,
+        {
+          title: 'cyberSecurity.ai.platformExposure',
+          description: code,
+          loading: 'cyberSecurity.ai.loading.exposure',
+        },
+        async () => {
+          let data: Record<string, unknown> | undefined;
+          try {
+            data = (
+              await this.api.post<{ data?: Record<string, unknown> }>(
+                `${path}/ai-watch`,
+                { language: this.language() },
+                AI_CALL,
+              )
+            )?.data;
+          } catch (error) {
+            aiUnavailable = aiFailureKey(error);
+            if (!aiUnavailable) throw error;
+            data = (await this.api.get<{ data?: Record<string, unknown> }>(path, AI_CALL))?.data;
+          }
+          return exposureView(code, data ?? {}, this.t.bind(this));
+        },
+      );
       if (aiUnavailable) this.snack.warning(this.t(aiUnavailable));
     } catch (error) {
       this.aiError(error, 'cyberSecurity.ai.failed');
