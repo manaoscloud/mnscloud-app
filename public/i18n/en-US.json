@@ -18224,5 +18224,12 @@
   "isp.migration.state.failed": "Failed",
   "isp.migration.count.validRows": "Valid rows",
   "isp.migration.count.passwordsGenerated": "Generated passwords",
-  "isp.migration.file": "File"
+  "isp.migration.file": "File",
+  "network.mgmtVpn.priority": "Priority",
+  "network.mgmtVpn.priorityHelp": "Hub preference order (1 to 9). The lowest number is primary; the others act as backups.",
+  "network.mgmtVpnAddresses.role": "Role",
+  "network.mgmtVpnAddresses.primary": "Primary",
+  "network.mgmtVpnAddresses.backup": "Backup",
+  "network.mgmtVpn.state.addressesSection": "Addresses and redundancy",
+  "network.mgmtVpn.enrollScript.backupSstpNotConfiguredWarning": "One or more backup hubs do not have SSTP configured. The generated script connects only to the primary hub."
 }

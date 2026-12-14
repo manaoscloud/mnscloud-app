@@ -28,6 +28,7 @@ import {
 import {
   formatRelativeHandshake,
   formatTunnelBytesPair,
+  mgmtVpnStateDialogData,
   sshStateLabel,
   tunnelStateChipClass,
 } from './mgmt-vpn/mgmt-vpn-state';
@@ -39,6 +40,7 @@ import {
   usesMgmtVpnAddress,
 } from './devices/devices';
 import {
+  isBackupAddress,
   isGatewaySource,
   mgmtVpnAddressConfig,
   mgmtVpnAddressPayload,
@@ -53,6 +55,7 @@ import {
 describe('Management VPN hubs', () => {
   const form = {
     name: ' HUB1 ',
+    priority: 2,
     endpoint: 'vpn.example.net:51820',
     publicKey: '',
     mgmtNet: '10.200.0.0/16',
@@ -77,6 +80,7 @@ describe('Management VPN hubs', () => {
     const create = mgmtVpnHubPayload(form, false);
     expect(create).toEqual({
       name: 'HUB1',
+      priority: 2,
       endpoint: 'vpn.example.net:51820',
       publicKey: null,
       mgmtNet: '10.200.0.0/16',
@@ -147,6 +151,20 @@ describe('Management VPN hubs', () => {
       'system/network/mgmt-vpn/hubs/H/reconcile',
     );
     expect(mgmtVpnHubConfig.relatedCollections?.[0].config?.('H').readOnly).toBeTrue();
+  });
+
+  it('exposes the priority field (default 1) and priority column on hubs', () => {
+    const field = mgmtVpnHubConfig.fields.find((f) => f.key === 'priority')!;
+    const col = mgmtVpnHubConfig.columns.find((c) => c.id === 'priority')!;
+    expect(field.source).toBe('Priority');
+    expect(field.type).toBe('number');
+    expect(field.required).toBeTrue();
+    expect(field.fromRecord?.(undefined, { NvhPriority: 3 })).toBe(3);
+    expect(field.fromRecord?.(2, { NvhPriority: 3 })).toBe(2);
+    expect(mgmtVpnHubPayload({ ...form, priority: '' }, false)['priority']).toBe(1);
+    expect(col.field).toBe('Priority');
+    expect(col.value?.({ Priority: 2 }, (k) => k, {})).toBe('2');
+    expect(col.value?.({}, (k) => k, {})).toBe('1');
   });
 });
 
@@ -292,6 +310,22 @@ describe('Management VPN addresses', () => {
     for (const id of ['bytes', 'peerEndpoint', 'connectedAt', 'downSince']) {
       expect(mgmtVpnAddressConfig.columns.find((c) => c.id === id)?.optional).toBeTrue();
     }
+  });
+
+  it('shows the hub column and marks backup addresses', () => {
+    const hubCol = mgmtVpnAddressConfig.columns.find((c) => c.id === 'hub')!;
+    const addressCol = mgmtVpnAddressConfig.columns.find((c) => c.id === 'address')!;
+    expect(hubCol.field).toBe('HubName');
+    expect(isBackupAddress({ IsBackup: 1 })).toBeTrue();
+    expect(isBackupAddress({ IsBackup: true })).toBeTrue();
+    expect(isBackupAddress({ IsBackup: 0 })).toBeFalse();
+    expect(addressCol.detail?.({ NvaKind: 'device', IsBackup: 1 }, (k) => k)).toBe(
+      'network.mgmtVpnAddresses.backup',
+    );
+    expect(addressCol.detail?.({ NvaKind: 'device', IsBackup: 0 }, (k) => k)).toBe('');
+    expect(addressCol.detail?.({ NvaKind: 'gateway_source', IsBackup: 1 }, (k) => k)).toBe(
+      'network.mgmtVpn.kind.gateway_source',
+    );
   });
 });
 
@@ -451,6 +485,17 @@ describe('Device management VPN enrollment script actions', () => {
     ]);
     removal.secondaryAction?.onClick();
     expect(onBack).toHaveBeenCalledTimes(1);
+
+    const warned = enrollScriptDialogData('RTR-1', {
+      protocol: 'sstp',
+      routerOs: 6,
+      parts: [{ key: 'check', title: '1. Verificação', script: '{ :put "ok" }' }],
+      warnings: ['backup_sstp_not_configured'],
+    });
+    expect(warned.warning).toBe('network.mgmtVpn.enrollScript.sstpWarning');
+    expect(warned.warnings).toEqual([
+      'network.mgmtVpn.enrollScript.backupSstpNotConfiguredWarning',
+    ]);
   });
 
   it('builds the WireGuard peer-key PUT form payload', () => {
@@ -673,5 +718,66 @@ describe('NetworkDevicesPage management VPN enrollment actions', () => {
 
     await viewerData.action!.run();
     expect(dialogOpenSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('lists primary and backup addresses with per-address state in the device state dialog', () => {
+    const data = mgmtVpnStateDialogData('RTR-1', {
+      addressUUID: 'ADDR-1',
+      address: '10.200.1.10',
+      hubName: 'HUB-1',
+      peerProtocol: 'wireguard',
+      tunnelState: 'down',
+      lastHandshakeAt: '2026-12-13 11:45:00',
+      rxBytes: 1024,
+      txBytes: 2048,
+      endpoint: '203.0.113.5:51820',
+      sshState: 'failed',
+      sshCheckedAt: '2026-12-13 11:46:00',
+      sshError: 'timeout',
+      connectedAt: '2026-12-10 09:00:00',
+      downSince: '2026-12-13 11:48:00',
+      alertOpen: true,
+      observedAt: '2026-12-13 12:00:00',
+      backups: [
+        {
+          addressUUID: 'ADDR-2',
+          address: '10.201.1.10',
+          hubName: 'HUB-2',
+          peerProtocol: 'wireguard',
+          tunnelState: 'up',
+          lastHandshakeAt: '2026-12-13 11:59:30',
+          sshState: 'ok',
+          connectedAt: '2026-12-10 09:05:00',
+          downSince: null,
+        },
+      ],
+    });
+    const addressesSection = data.sections?.find(
+      (s) => s.title === 'network.mgmtVpn.state.addressesSection',
+    );
+    expect(addressesSection?.table?.rows).toEqual([
+      {
+        role: 'network.mgmtVpnAddresses.primary',
+        address: '10.200.1.10',
+        hubName: 'HUB-1',
+        peerProtocol: 'network.mgmtVpn.peerProtocol.wireguard',
+        tunnelState: 'network.mgmtVpn.tunnelState.down',
+        lastHandshakeAt: '2026-12-13T11:45:00.000Z',
+        sshState: 'network.mgmtVpn.sshState.failed',
+        connectedAt: '2026-12-10T09:00:00.000Z',
+        downSince: '2026-12-13T11:48:00.000Z',
+      },
+      {
+        role: 'network.mgmtVpnAddresses.backup',
+        address: '10.201.1.10',
+        hubName: 'HUB-2',
+        peerProtocol: 'network.mgmtVpn.peerProtocol.wireguard',
+        tunnelState: 'network.mgmtVpn.tunnelState.up',
+        lastHandshakeAt: '2026-12-13T11:59:30.000Z',
+        sshState: 'network.mgmtVpn.sshState.ok',
+        connectedAt: '2026-12-10T09:05:00.000Z',
+        downSince: null,
+      },
+    ]);
   });
 });

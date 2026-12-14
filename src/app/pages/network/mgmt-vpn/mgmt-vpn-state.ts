@@ -7,6 +7,18 @@ import type {
 export type MgmtVpnTunnelState = 'up' | 'down' | 'unknown';
 export type MgmtVpnSshState = 'unknown' | 'ok' | 'failed';
 
+export type MgmtVpnBackupState = {
+  addressUUID: string;
+  address: string;
+  hubName: string | null;
+  peerProtocol: 'wireguard' | 'sstp' | 'proxied' | null;
+  tunnelState: MgmtVpnTunnelState;
+  lastHandshakeAt: string | null;
+  sshState: MgmtVpnSshState | null;
+  connectedAt: string | null;
+  downSince: string | null;
+};
+
 /** Response of `GET /network/devices/:uuid/mgmt-vpn/state` (and platform equivalent). */
 export type MgmtVpnDeviceStateResponse = {
   addressUUID: string;
@@ -25,6 +37,7 @@ export type MgmtVpnDeviceStateResponse = {
   downSince: string | null;
   alertOpen: boolean | number;
   observedAt: string | null;
+  backups?: MgmtVpnBackupState[];
 };
 
 /** Normalizes any raw tunnel state value to one of the three known states. */
@@ -155,6 +168,40 @@ export function addressRowToDeviceState(
   };
 }
 
+/** Builds a table row for the per-address redundancy table in `mgmtVpnStateDialogData`. */
+function addressStateTableRow(
+  roleKey: 'network.mgmtVpnAddresses.primary' | 'network.mgmtVpnAddresses.backup',
+  item: {
+    address: string;
+    hubName: string | null;
+    peerProtocol: 'wireguard' | 'sstp' | 'proxied' | null;
+    tunnelState: MgmtVpnTunnelState;
+    lastHandshakeAt: string | null;
+    sshState: MgmtVpnSshState | null;
+    connectedAt: string | null;
+    downSince: string | null;
+  },
+): Record<string, unknown> {
+  const tunnel = normalizeTunnelState(item.tunnelState);
+  const ssh =
+    item.sshState === 'ok'
+      ? 'network.mgmtVpn.sshState.ok'
+      : item.sshState === 'failed'
+        ? 'network.mgmtVpn.sshState.failed'
+        : '—';
+  return {
+    role: roleKey,
+    address: item.address || '—',
+    hubName: item.hubName || '—',
+    peerProtocol: item.peerProtocol ? `network.mgmtVpn.peerProtocol.${item.peerProtocol}` : '—',
+    tunnelState: `network.mgmtVpn.tunnelState.${tunnel}`,
+    lastHandshakeAt: utcIso(item.lastHandshakeAt),
+    sshState: ssh,
+    connectedAt: utcIso(item.connectedAt),
+    downSince: utcIso(item.downSince),
+  };
+}
+
 /** Builds the read-only `DataViewerDialogData` payload for a device's management VPN state. */
 export function mgmtVpnStateDialogData(
   deviceName: string,
@@ -168,6 +215,47 @@ export function mgmtVpnStateDialogData(
       : state.sshState === 'failed'
         ? 'network.mgmtVpn.sshState.failed'
         : '—';
+  const backups = state.backups ?? [];
+  const addressesSection = backups.length
+    ? [
+        {
+          title: 'network.mgmtVpn.state.addressesSection',
+          table: {
+            columns: [
+              { key: 'role', label: 'network.mgmtVpnAddresses.role', translate: true },
+              { key: 'address', label: 'network.mgmtVpnAddresses.address', monospace: true },
+              { key: 'hubName', label: 'network.mgmtVpnAddresses.hub' },
+              {
+                key: 'peerProtocol',
+                label: 'network.mgmtVpnAddresses.peerProtocol',
+                translate: true,
+              },
+              { key: 'tunnelState', label: 'network.mgmtVpnAddresses.tunnel', translate: true },
+              {
+                key: 'lastHandshakeAt',
+                label: 'network.mgmtVpnAddresses.lastHandshake',
+                kind: 'datetime' as const,
+              },
+              { key: 'sshState', label: 'network.mgmtVpnAddresses.ssh', translate: true },
+              {
+                key: 'connectedAt',
+                label: 'network.mgmtVpnAddresses.connectedAt',
+                kind: 'datetime' as const,
+              },
+              {
+                key: 'downSince',
+                label: 'network.mgmtVpnAddresses.downSince',
+                kind: 'datetime' as const,
+              },
+            ],
+            rows: [
+              addressStateTableRow('network.mgmtVpnAddresses.primary', state),
+              ...backups.map((b) => addressStateTableRow('network.mgmtVpnAddresses.backup', b)),
+            ],
+          },
+        },
+      ]
+    : [];
   return {
     title: 'network.mgmtVpn.state.dialogTitle',
     description: 'network.mgmtVpn.state.dialogDescription',
@@ -200,6 +288,7 @@ export function mgmtVpnStateDialogData(
       },
     ],
     sections: [
+      ...addressesSection,
       {
         title: 'network.mgmtVpn.state.connectionSection',
         details: [

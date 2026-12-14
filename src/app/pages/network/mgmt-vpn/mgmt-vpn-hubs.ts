@@ -116,8 +116,13 @@ export function mgmtVpnHubPayload(
   values: ConfigurableCrudRecord,
   editing: boolean,
 ): ConfigurableCrudRecord {
+  const rawPriority = values['priority'];
+  const priorityMissing =
+    rawPriority === null || rawPriority === undefined || String(rawPriority).trim() === '';
+  const parsedPriority = priorityMissing ? 1 : Number(rawPriority);
   const body: ConfigurableCrudRecord = {
     name: textOrNull(values['name']),
+    priority: Number.isFinite(parsedPriority) ? Math.trunc(parsedPriority) : 1,
     endpoint: textOrNull(values['endpoint']),
     publicKey: textOrNull(values['publicKey']),
     mgmtNet: textOrNull(values['mgmtNet']),
@@ -165,6 +170,7 @@ export const mgmtVpnHubConfig = defineCrud({
   initialValues: {
     status: 'active',
     name: '',
+    priority: 1,
     endpoint: '',
     publicKey: '',
     mgmtNet: '',
@@ -192,6 +198,17 @@ export const mgmtVpnHubConfig = defineCrud({
       required: true,
       span: 1,
       placeholder: 'network.mgmtVpn.namePlaceholder',
+    },
+    {
+      key: 'priority',
+      source: 'Priority',
+      fromRecord: (value, row) => value ?? row['NvhPriority'] ?? 1,
+      label: 'network.mgmtVpn.priority',
+      type: 'number',
+      required: true,
+      positive: true,
+      span: 1,
+      help: 'network.mgmtVpn.priorityHelp',
     },
     {
       key: 'endpoint',
@@ -376,6 +393,16 @@ export const mgmtVpnHubConfig = defineCrud({
       kind: 'identity',
       uuidField: 'NvhUUID',
       detail: (row) => asText(row['NvhEndpoint']),
+    },
+    {
+      id: 'priority',
+      label: 'network.mgmtVpn.priority',
+      field: 'Priority',
+      kind: 'number',
+      value: (row) => {
+        const p = row['Priority'] ?? row['NvhPriority'];
+        return p === null || p === undefined || p === '' ? '1' : String(p);
+      },
     },
     { id: 'mgmtNet', label: 'network.mgmtVpn.mgmtNet', field: 'NvhMgmtNet' },
     { id: 'gatewayNet', label: 'network.mgmtVpn.gatewayNet', field: 'NvhGatewayNet' },
