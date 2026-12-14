@@ -2144,6 +2144,14 @@ export const routes: Routes = [
                 data: { permission: 'tenant.isp.subscriptions.read' },
               },
               {
+                path: 'isp/migrations',
+                loadComponent: () =>
+                  import('./pages/isp/migrations/migrations').then((m) => m.IspMigrationsPage),
+                title: 'ISP • Migrations | mnscloud',
+                canActivate: [permissionGuard],
+                data: { permission: 'tenant.isp.migrations.read' },
+              },
+              {
                 path: 'isp/access-services',
                 loadComponent: () =>
                   import('./pages/isp/access-services/access-services').then(
