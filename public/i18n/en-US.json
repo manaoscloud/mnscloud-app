@@ -18300,5 +18300,6 @@
   "cyberSecurity.riskRules.blockedKev": "Blocked: known exploited (KEV)",
   "cyberSecurity.riskRules.blockedAttacked": "Blocked: attack detected",
   "cyberSecurity.riskRules.blockedNeedsControl": "Blocked: exposed CVSS 9+ without a compensating control",
-  "notifications.cyberRiskRuleExpiring": "Risk rule {{name}} expires on {{date}}"
+  "notifications.cyberRiskRuleExpiring": "Risk rule {{name}} expires on {{date}}",
+  "Risk acceptance rules": "Risk acceptance rules"
 }

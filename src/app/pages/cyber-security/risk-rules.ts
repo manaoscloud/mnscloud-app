@@ -138,7 +138,7 @@ export function riskRuleForm(): ConfigurableCrudConfig {
         quickCreate: false,
         quickCreateExemptReason: 'Servers are managed by Cyber Security.',
       },
-      { key: 'vulnCode', label: 'cyberSecurity.riskRules.cve', placeholder: 'CVE-2026-0001' },
+      { key: 'vulnCode', label: 'cyberSecurity.riskRules.cve', maxLength: 64 },
       { key: 'package', label: 'cyberSecurity.vuln.package', maxLength: 255 },
       { key: 'osId', label: 'cyberSecurity.riskRules.osId', maxLength: 32 },
       { key: 'osVersionId', label: 'cyberSecurity.riskRules.osVersionId', maxLength: 32 },

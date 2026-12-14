@@ -18300,5 +18300,6 @@
   "cyberSecurity.riskRules.blockedKev": "Bloqueadas: explotación conocida (KEV)",
   "cyberSecurity.riskRules.blockedAttacked": "Bloqueadas: ataque detectado",
   "cyberSecurity.riskRules.blockedNeedsControl": "Bloqueadas: expuestas con CVSS 9+ sin control compensatorio",
-  "notifications.cyberRiskRuleExpiring": "La regla de aceptación {{name}} vence el {{date}}"
+  "notifications.cyberRiskRuleExpiring": "La regla de aceptación {{name}} vence el {{date}}",
+  "Risk acceptance rules": "Reglas de aceptación de riesgo"
 }
