@@ -57,6 +57,15 @@ export const distroStateChipClass = (value: unknown): string =>
       ? 'chip-warning'
       : 'chip-skipped';
 
+export const distroStateColumn: ConfigurableCrudColumn = {
+  id: 'distroState',
+  label: 'cyberSecurity.vuln.distroState.label',
+  field: 'distroState',
+  kind: 'status',
+  options: distroStateColumnOptions,
+  chipClass: distroStateChipClass,
+};
+
 export const localDateOnly = (daysFromToday: number): string => {
   const date = new Date();
   date.setHours(0, 0, 0, 0);
@@ -228,14 +237,7 @@ const columns: ConfigurableCrudColumn[] = [
     field: 'reasonCode',
     options: riskRuleReasonCodes,
   },
-  {
-    id: 'distroState',
-    label: 'cyberSecurity.vuln.distroState.label',
-    field: 'distroState',
-    kind: 'status',
-    options: distroStateColumnOptions,
-    chipClass: distroStateChipClass,
-  },
+  distroStateColumn,
   { id: 'validUntil', label: 'cyberSecurity.vuln.riskUntil', field: 'validUntil', kind: 'date' },
   {
     id: 'status',

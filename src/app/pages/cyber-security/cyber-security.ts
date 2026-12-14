@@ -97,8 +97,7 @@ import {
   riskRulesConfig,
   riskRulePreviewBody,
   setRiskRulePreviewHandler,
-  distroStateChipClass,
-  distroStateColumnOptions,
+  distroStateColumn,
   distroStateFilterOptions,
 } from './risk-rules';
 
@@ -428,15 +427,6 @@ const fixStates: ConfigurableCrudOption[] = [
   { value: 'fixed', label: 'cyberSecurity.vuln.fixState.fixed' },
   { value: 'no_fix', label: 'cyberSecurity.vuln.fixState.no_fix' },
 ];
-
-const distroStateColumn: ConfigurableCrudColumn = {
-  id: 'distroState',
-  label: 'cyberSecurity.vuln.distroState.label',
-  field: 'distroState',
-  kind: 'status',
-  options: distroStateColumnOptions,
-  chipClass: distroStateChipClass,
-};
 
 const distroStateFilter: ConfigurableCrudListFilter = {
   key: 'distroState',
@@ -845,7 +835,6 @@ export const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
         span: 1,
         options: fixStates,
       },
-      distroStateFilter,
     ],
     columns: [
       {
