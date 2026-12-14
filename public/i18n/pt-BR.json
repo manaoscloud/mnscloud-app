@@ -18224,5 +18224,6 @@
   "isp.migration.state.applied": "Aplicada",
   "isp.migration.state.failed": "Falhou",
   "isp.migration.count.validRows": "Linhas válidas",
-  "isp.migration.count.passwordsGenerated": "Senhas geradas"
+  "isp.migration.count.passwordsGenerated": "Senhas geradas",
+  "isp.migration.file": "Arquivo"
 }

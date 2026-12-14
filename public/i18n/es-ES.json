@@ -18223,5 +18223,6 @@
   "isp.migration.state.applied": "Aplicada",
   "isp.migration.state.failed": "Falló",
   "isp.migration.count.validRows": "Filas válidas",
-  "isp.migration.count.passwordsGenerated": "Contraseñas generadas"
+  "isp.migration.count.passwordsGenerated": "Contraseñas generadas",
+  "isp.migration.file": "Archivo"
 }

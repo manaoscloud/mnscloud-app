@@ -18223,5 +18223,6 @@
   "isp.migration.state.applied": "Applied",
   "isp.migration.state.failed": "Failed",
   "isp.migration.count.validRows": "Valid rows",
-  "isp.migration.count.passwordsGenerated": "Generated passwords"
+  "isp.migration.count.passwordsGenerated": "Generated passwords",
+  "isp.migration.file": "File"
 }
