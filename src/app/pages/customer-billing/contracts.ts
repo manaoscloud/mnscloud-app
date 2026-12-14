@@ -753,10 +753,6 @@ export class CustomerBillingContractsPage extends ConfigurableCrudPageBase<Confi
   constructor() {
     super(config);
     contractForm.customerUUID = () => String(this.formValues()['customerUUID'] ?? '');
-  }
-
-  protected override prepareRelatedCollections(): void {
-    super.prepareRelatedCollections();
     void this.loadVoipDidUuids();
   }
 
