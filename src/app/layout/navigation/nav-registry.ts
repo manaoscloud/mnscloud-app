@@ -2381,6 +2381,14 @@ export const NAV_ITEMS: NavItem[] = [
         permissions: ['tenant.isp.subscriptions.read'],
       },
       {
+        id: 'isp/migrations',
+        label: 'nav.isp.migrations',
+        icon: 'upload_file',
+        category: 'operation',
+        route: '/isp/migrations',
+        permissions: ['tenant.isp.migrations.read'],
+      },
+      {
         id: 'isp/access-services',
         label: 'nav.isp.access-services',
         icon: 'settings_input_antenna',

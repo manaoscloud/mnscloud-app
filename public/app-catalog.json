@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "95553469c012",
+  "version": "6c2c8d8c5160",
   "language": "pt-BR",
   "entries": [
     {
@@ -5597,6 +5597,14 @@
       "scope": "tenant",
       "title": "Registros legais",
       "description": "",
+      "fields": []
+    },
+    {
+      "route": "/isp/migrations",
+      "menuPath": "ISP › Migrações",
+      "scope": "tenant",
+      "title": "Migrações de clientes",
+      "description": "Importe clientes e acessos de uma planilha com uma simulação revisável antes de aplicar as alterações.",
       "fields": []
     },
     {
