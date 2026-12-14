@@ -3610,6 +3610,16 @@ export const NAV_ITEMS: NavItem[] = [
         requiresEnvironment: true,
       },
       {
+        id: 'cyber-security/risk-rules',
+        label: 'nav.cyber-security.risk-rules',
+        icon: 'policy',
+        category: 'threats',
+        route: '/cyber-security/risk-rules',
+        masterRoute: '/system/cyber-security/risk-rules',
+        permissions: ['tenant.cyber-security.servers.read'],
+        requiresEnvironment: true,
+      },
+      {
         id: 'cyber-security/alerts',
         label: 'nav.cyber-security.alerts',
         icon: 'notification_important',

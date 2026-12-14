@@ -65,6 +65,8 @@ export function notificationIcon(item: InboxNotification): string {
       return 'alarm';
     case 'cyber_security.unblock_request':
       return 'lock_open';
+    case 'cyber_security.risk_rule_expiring':
+      return 'policy';
     case 'security.alert':
       return 'gpp_bad';
     case 'security.protection':
@@ -166,6 +168,11 @@ export function notificationTitle(item: InboxNotification, t: Translate): string
       return t('notifications.workOrderOverdue', { id: param('id') });
     case 'cyber_security.unblock_request':
       return t('notifications.cyberUnblockRequest', { value: param('value') });
+    case 'cyber_security.risk_rule_expiring':
+      return t('notifications.cyberRiskRuleExpiring', {
+        name: param('name') || param('ruleId'),
+        date: param('validUntil'),
+      });
     case 'security.alert':
       return t('notifications.securityCriticalAlert', { server: param('server') });
     case 'security.protection':
@@ -298,33 +305,38 @@ export function notificationDescription(item: InboxNotification, language: strin
             : item.type.startsWith('logs.account.') ||
                 item.type === 'cyber_security.unblock_request'
               ? item.params['account']
-              : item.type === 'voip.pabx.extension.offline'
-                ? item.params['extensions']
-                : item.type === 'dns.monitor.target'
-                  ? item.params['failing'] || item.params['target']
-                  : item.type === 'mgmt_vpn.tunnel'
-                    ? item.params['address']
-                  : item.type === 'ops.approval'
-                    ? [item.params['method'], item.params['path']].filter(Boolean).join(' ') ||
-                      item.params['reason'] ||
-                      item.params['requesterLabel'] ||
-                      item.params['taskSlug'] ||
-                      item.params['subject']
-                    : item.type === 'security.alert'
-                    ? [item.params['scenario'], item.params['sourceIP']].filter(Boolean).join(' · ')
-                    : item.type === 'security.vulnerability'
-                      ? item.params['servers']
-                      : SECURITY_DETAIL[item.type]
-                        ? item.params[SECURITY_DETAIL[item.type]]
-                        : item.type === 'security.protection' && item.params['kind'] === 'lost'
-                          ? item.params['services']
-                          : item.type.startsWith('security.')
-                            ? item.params['hostname']
-                            : item.type === 'hr.time_request'
-                              ? `#${String(item.params['id'] ?? '')}`
-                              : item.type.startsWith('release_note.')
-                                ? releaseNoteTitle(item, language)
-                                : item.params['subject'];
+              : item.type === 'cyber_security.risk_rule_expiring'
+                ? item.params['ruleId']
+                : item.type === 'voip.pabx.extension.offline'
+                  ? item.params['extensions']
+                  : item.type === 'dns.monitor.target'
+                    ? item.params['failing'] || item.params['target']
+                    : item.type === 'mgmt_vpn.tunnel'
+                      ? item.params['address']
+                      : item.type === 'ops.approval'
+                        ? [item.params['method'], item.params['path']].filter(Boolean).join(' ') ||
+                          item.params['reason'] ||
+                          item.params['requesterLabel'] ||
+                          item.params['taskSlug'] ||
+                          item.params['subject']
+                        : item.type === 'security.alert'
+                          ? [item.params['scenario'], item.params['sourceIP']]
+                              .filter(Boolean)
+                              .join(' · ')
+                          : item.type === 'security.vulnerability'
+                            ? item.params['servers']
+                            : SECURITY_DETAIL[item.type]
+                              ? item.params[SECURITY_DETAIL[item.type]]
+                              : item.type === 'security.protection' &&
+                                  item.params['kind'] === 'lost'
+                                ? item.params['services']
+                                : item.type.startsWith('security.')
+                                  ? item.params['hostname']
+                                  : item.type === 'hr.time_request'
+                                    ? `#${String(item.params['id'] ?? '')}`
+                                    : item.type.startsWith('release_note.')
+                                      ? releaseNoteTitle(item, language)
+                                      : item.params['subject'];
   const date = item.lastEventAt ? new Date(item.lastEventAt) : null;
   const when =
     date && !Number.isNaN(date.getTime())
