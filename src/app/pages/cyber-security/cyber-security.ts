@@ -813,6 +813,8 @@ let hardeningCheckDialog: ((check: ConfigurableCrudRecord) => void) | null = nul
 const showHardeningCheck = (check: ConfigurableCrudRecord) => hardeningCheckDialog?.(check);
 let networkFindingDialog: ((finding: ConfigurableCrudRecord) => void) | null = null;
 const showNetworkFinding = (finding: ConfigurableCrudRecord) => networkFindingDialog?.(finding);
+/** Risk rules page of the scope that opened the no-fix list (set by the page from route.data). */
+let riskRulesRoute = '/cyber-security/risk-rules';
 let riskRulePreviewDialog: ((values: ConfigurableCrudRecord) => Promise<void>) | null = null;
 function showRemediation(finding: ConfigurableCrudRecord) {
   remediationDialog?.(finding);
@@ -1606,11 +1608,7 @@ export class CyberBulkRiskAcceptanceDialog extends ConfigurableCrudCollectionDia
   override async handleFilterAction(action: ConfigurableCrudFilterAction): Promise<void> {
     if (action.key !== 'createRiskRule') return super.handleFilterAction(action);
     this.rulesDialogRef.close();
-    const platform = this.rulesRouter.url.startsWith('/system/');
-    await this.rulesRouter.navigate(
-      [platform ? '/system/cyber-security/risk-rules' : '/cyber-security/risk-rules'],
-      { queryParams: { create: 1 } },
-    );
+    await this.rulesRouter.navigate([riskRulesRoute], { queryParams: { create: 1 } });
   }
 
   protected override showMetadataSaveSuccess(): boolean {
@@ -1652,6 +1650,10 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
     );
     const auth = inject(AuthService);
     this.cyberSection = section;
+    riskRulesRoute =
+      data['scope'] === 'master'
+        ? '/system/cyber-security/risk-rules'
+        : '/cyber-security/risk-rules';
     // "Criar regra" of the no-fix list opens the rules page with the create form (?create=1).
     if (section === 'risk-rules' && route.queryParamMap.get('create') === '1') {
       afterNextRender(() => this.startCreate());
