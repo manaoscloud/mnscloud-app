@@ -28,6 +28,7 @@ export type InstallCommandDialogData = {
   title: string;
   description: string;
   warning: string;
+  warnings?: string[];
   command?: string;
   parts?: InstallCommandPart[];
   details?: InstallCommandDetail[];
@@ -67,6 +68,7 @@ export class InstallCommandDialogComponent {
     () => this.descriptionInput() ?? this.data?.description ?? '',
   );
   readonly warningText = computed(() => this.warningInput() ?? this.data?.warning ?? '');
+  readonly extraWarnings = computed(() => (this.data?.warnings ?? []).filter(Boolean));
   readonly commandText = computed(() => this.commandInput() ?? this.data?.command ?? '');
   readonly partsList = computed(() => this.partsInput() ?? this.data?.parts ?? []);
   readonly detailItems = computed(() => this.detailsInput() ?? this.data?.details ?? []);

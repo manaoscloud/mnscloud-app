@@ -26,8 +26,10 @@ import {
   removalScriptDialogData,
 } from './devices/device-mgmt-vpn-enroll';
 import {
+  MgmtVpnDeviceStateResponse,
   formatRelativeHandshake,
   formatTunnelBytesPair,
+  mgmtVpnStateDialogData,
   sshStateLabel,
   tunnelStateChipClass,
 } from './mgmt-vpn/mgmt-vpn-state';
@@ -39,6 +41,7 @@ import {
   usesMgmtVpnAddress,
 } from './devices/devices';
 import {
+  isBackupAddress,
   isGatewaySource,
   mgmtVpnAddressConfig,
   mgmtVpnAddressPayload,
@@ -53,6 +56,7 @@ import {
 describe('Management VPN hubs', () => {
   const form = {
     name: ' HUB1 ',
+    priority: 2,
     endpoint: 'vpn.example.net:51820',
     publicKey: '',
     mgmtNet: '10.200.0.0/16',
@@ -77,6 +81,7 @@ describe('Management VPN hubs', () => {
     const create = mgmtVpnHubPayload(form, false);
     expect(create).toEqual({
       name: 'HUB1',
+      priority: 2,
       endpoint: 'vpn.example.net:51820',
       publicKey: null,
       mgmtNet: '10.200.0.0/16',
@@ -112,10 +117,12 @@ describe('Management VPN hubs', () => {
   });
 
   it('loads and sends integer hub ports and restores defaults when cleared', () => {
-    expect(mgmtVpnHubConfig.fields.find((f) => f.key === 'deviceTcpPorts')?.source)
-      .toBe('NvhDeviceTcpPorts');
-    expect(mgmtVpnHubPayload({ ...form, deviceTcpPorts: ['22', '443'] }, true)['deviceTcpPorts'])
-      .toEqual([22, 443]);
+    expect(mgmtVpnHubConfig.fields.find((f) => f.key === 'deviceTcpPorts')?.source).toBe(
+      'NvhDeviceTcpPorts',
+    );
+    expect(
+      mgmtVpnHubPayload({ ...form, deviceTcpPorts: ['22', '443'] }, true)['deviceTcpPorts'],
+    ).toEqual([22, 443]);
     expect(mgmtVpnHubPayload({ ...form, deviceTcpPorts: [] }, true)['deviceTcpPorts']).toBeNull();
   });
 
@@ -134,7 +141,9 @@ describe('Management VPN hubs', () => {
       'apply',
     ]);
     expect(mgmtVpnHubConfig.tabLabels?.network).toBe('network.mgmtVpn.concentratorTab');
-    expect(mgmtVpnHubConfig.fields.filter((field) => field.tab === 'network').map((field) => field.key)).toEqual([
+    expect(
+      mgmtVpnHubConfig.fields.filter((field) => field.tab === 'network').map((field) => field.key),
+    ).toEqual([
       'deviceUuid',
       'apiAddress',
       'apiTlsSha256',
@@ -147,6 +156,21 @@ describe('Management VPN hubs', () => {
       'system/network/mgmt-vpn/hubs/H/reconcile',
     );
     expect(mgmtVpnHubConfig.relatedCollections?.[0].config?.('H').readOnly).toBeTrue();
+  });
+
+  it('exposes the priority field (default 1) and priority column on hubs', () => {
+    const field = mgmtVpnHubConfig.fields.find((f) => f.key === 'priority')!;
+    const col = mgmtVpnHubConfig.columns.find((c) => c.id === 'priority')!;
+    expect(field.source).toBe('Priority');
+    expect(field.type).toBe('select');
+    expect(field.options?.length).toBe(9);
+    expect(field.required).toBeTrue();
+    expect(field.fromRecord?.(undefined, { NvhPriority: 3 })).toBe('3');
+    expect(field.fromRecord?.(2, { NvhPriority: 3 })).toBe('2');
+    expect(mgmtVpnHubPayload({ ...form, priority: '' }, false)['priority']).toBe(1);
+    expect(col.field).toBe('Priority');
+    expect(col.value?.({ Priority: 2 }, (k) => k, {})).toBe('2');
+    expect(col.value?.({}, (k) => k, {})).toBe('1');
   });
 });
 
@@ -215,7 +239,11 @@ describe('Management VPN addresses', () => {
   it('shows and requires only the selected protocol fields', () => {
     for (const protocol of ['', 'wireguard', 'sstp', 'proxied']) {
       const context = { editing: true, values: { peerProtocol: protocol } };
-      for (const [key, expected] of [['peerPublicKey', 'wireguard'], ['peerName', 'sstp'], ['viaUuid', 'proxied']]) {
+      for (const [key, expected] of [
+        ['peerPublicKey', 'wireguard'],
+        ['peerName', 'sstp'],
+        ['viaUuid', 'proxied'],
+      ]) {
         const field = mgmtVpnAddressConfig.fields.find((f) => f.key === key)!;
         expect(field.hiddenWhen?.(context)).toBe(protocol !== expected);
         expect(field.requiredWhen?.(context)).toBe(protocol === expected);
@@ -226,7 +254,16 @@ describe('Management VPN addresses', () => {
   it('sends each protocol and clears incompatible fields on create and update', () => {
     for (const editing of [false, true]) {
       for (const protocol of ['', 'wireguard', 'sstp', 'proxied']) {
-        const payload = mgmtVpnAddressPayload({ peerProtocol: protocol, peerPublicKey: ' key ', peerName: ' secret ', viaUuid: 'V', mgmtPorts: ['22', 443] }, editing);
+        const payload = mgmtVpnAddressPayload(
+          {
+            peerProtocol: protocol,
+            peerPublicKey: ' key ',
+            peerName: ' secret ',
+            viaUuid: 'V',
+            mgmtPorts: ['22', 443],
+          },
+          editing,
+        );
         expect(payload['peerProtocol']).toBe(protocol || null);
         expect(payload['peerPublicKey']).toBe(protocol === 'wireguard' ? 'key' : null);
         expect(payload['peerName']).toBe(protocol === 'sstp' ? 'secret' : null);
@@ -239,17 +276,36 @@ describe('Management VPN addresses', () => {
   it('scopes the access lookup to hub and owner and offers only direct device peers', () => {
     const lookup = mgmtVpnAddressConfig.fields.find((f) => f.key === 'viaUuid')!.remoteLookup!;
     expect(lookup.selectedLabelField).toBe('ViaAddress');
-    expect(remoteLookupParameters(lookup.parameters, { hubUuid: 'H', ownerUuid: '' }, lookup.parameterValue))
-      .toEqual({ ready: true, query: 'hub=H&owner=platform' });
-    expect(remoteLookupParameters(lookup.parameters, { hubUuid: 'H', ownerUuid: 'O' }, lookup.parameterValue).query)
-      .toBe('hub=H&owner=O');
-    expect(remoteLookupParameters(lookup.parameters, { hubUuid: '', ownerUuid: '' }, lookup.parameterValue).ready).toBeFalse();
+    expect(
+      remoteLookupParameters(
+        lookup.parameters,
+        { hubUuid: 'H', ownerUuid: '' },
+        lookup.parameterValue,
+      ),
+    ).toEqual({ ready: true, query: 'hub=H&owner=platform' });
+    expect(
+      remoteLookupParameters(
+        lookup.parameters,
+        { hubUuid: 'H', ownerUuid: 'O' },
+        lookup.parameterValue,
+      ).query,
+    ).toBe('hub=H&owner=O');
+    expect(
+      remoteLookupParameters(
+        lookup.parameters,
+        { hubUuid: '', ownerUuid: '' },
+        lookup.parameterValue,
+      ).ready,
+    ).toBeFalse();
     for (const protocol of [null, 'proxied', 'sstp', 'wireguard']) {
-      expect(lookup.accept?.({ NvaKind: 'device', NvaPeerProtocol: protocol }))
-        .toBe(protocol === 'sstp' || protocol === 'wireguard');
+      expect(lookup.accept?.({ NvaKind: 'device', NvaPeerProtocol: protocol })).toBe(
+        protocol === 'sstp' || protocol === 'wireguard',
+      );
       expect(lookup.accept?.({ NvaKind: 'gateway_source', NvaPeerProtocol: protocol })).toBeFalse();
     }
-    expect(mgmtVpnAddressConfig.columns.find((c) => c.id === 'peerProtocol')?.field).toBe('NvaPeerProtocol');
+    expect(mgmtVpnAddressConfig.columns.find((c) => c.id === 'peerProtocol')?.field).toBe(
+      'NvaPeerProtocol',
+    );
   });
 
   it('treats gateway source rows as read-only', () => {
@@ -292,6 +348,22 @@ describe('Management VPN addresses', () => {
     for (const id of ['bytes', 'peerEndpoint', 'connectedAt', 'downSince']) {
       expect(mgmtVpnAddressConfig.columns.find((c) => c.id === id)?.optional).toBeTrue();
     }
+  });
+
+  it('shows the hub column and marks backup addresses', () => {
+    const hubCol = mgmtVpnAddressConfig.columns.find((c) => c.id === 'hub')!;
+    const addressCol = mgmtVpnAddressConfig.columns.find((c) => c.id === 'address')!;
+    expect(hubCol.field).toBe('HubName');
+    expect(isBackupAddress({ IsBackup: 1 })).toBeTrue();
+    expect(isBackupAddress({ IsBackup: true })).toBeTrue();
+    expect(isBackupAddress({ IsBackup: 0 })).toBeFalse();
+    expect(addressCol.detail?.({ NvaKind: 'device', IsBackup: 1 }, (k) => k)).toBe(
+      'network.mgmtVpnAddresses.backup',
+    );
+    expect(addressCol.detail?.({ NvaKind: 'device', IsBackup: 0 }, (k) => k)).toBe('');
+    expect(addressCol.detail?.({ NvaKind: 'gateway_source', IsBackup: 1 }, (k) => k)).toBe(
+      'network.mgmtVpn.kind.gateway_source',
+    );
   });
 });
 
@@ -421,7 +493,9 @@ describe('Device management VPN enrollment script actions', () => {
           { key: 'check', title: '1. Verificação', script: '{ :put "ok" }' },
           { key: 'tunnel', title: '2. Túnel SSTP', script: '{ /interface sstp-client add }' },
         ],
-        removal: [{ key: 'removal', title: 'Remoção', script: '{ /interface sstp-client remove }' }],
+        removal: [
+          { key: 'removal', title: 'Remoção', script: '{ /interface sstp-client remove }' },
+        ],
         needsPublicKey: false,
       },
       onShowRemoval,
@@ -442,7 +516,9 @@ describe('Device management VPN enrollment script actions', () => {
         protocol: 'sstp',
         routerOs: 6,
         parts: [],
-        removal: [{ key: 'removal', title: 'Remoção', script: '{ /interface sstp-client remove }' }],
+        removal: [
+          { key: 'removal', title: 'Remoção', script: '{ /interface sstp-client remove }' },
+        ],
       },
       onBack,
     );
@@ -451,6 +527,19 @@ describe('Device management VPN enrollment script actions', () => {
     ]);
     removal.secondaryAction?.onClick();
     expect(onBack).toHaveBeenCalledTimes(1);
+
+    const warned = enrollScriptDialogData('RTR-1', {
+      protocol: 'sstp',
+      routerOs: 6,
+      parts: [{ key: 'check', title: '1. Verificação', script: '{ :put "ok" }' }],
+      warnings: ['backup_sstp_not_configured', 'backup_unavailable', 'backup_enrollment_failed'],
+    });
+    expect(warned.warning).toBe('network.mgmtVpn.enrollScript.sstpWarning');
+    expect(warned.warnings).toEqual([
+      'network.mgmtVpn.enrollScript.backupSstpNotConfiguredWarning',
+      'network.mgmtVpn.enrollScript.backupUnavailableWarning',
+      'network.mgmtVpn.enrollScript.backupEnrollmentFailedWarning',
+    ]);
   });
 
   it('builds the WireGuard peer-key PUT form payload', () => {
@@ -506,7 +595,10 @@ describe('NetworkDevicesPage management VPN enrollment actions', () => {
 
     const openFormSpy = spyOn(
       page as unknown as {
-        openFormOnlyDialog: (config: { onSaved?: (res: unknown) => void }, cmp: unknown) => Promise<void>;
+        openFormOnlyDialog: (
+          config: { onSaved?: (res: unknown) => void },
+          cmp: unknown,
+        ) => Promise<void>;
       },
       'openFormOnlyDialog',
     ).and.callFake(async (config) => {
@@ -518,7 +610,9 @@ describe('NetworkDevicesPage management VPN enrollment actions', () => {
             { key: 'check', title: '1. Verificação', script: '{ :put "ok" }' },
             { key: 'tunnel', title: '2. WireGuard', script: '{ /interface wireguard add }' },
           ],
-          removal: [{ key: 'removal', title: 'Remoção', script: '{ /interface wireguard remove }' }],
+          removal: [
+            { key: 'removal', title: 'Remoção', script: '{ /interface wireguard remove }' },
+          ],
           needsPublicKey: true,
         },
       });
@@ -569,12 +663,18 @@ describe('NetworkDevicesPage management VPN enrollment actions', () => {
 
     const openFormSpy = spyOn(
       page as unknown as {
-        openFormOnlyDialog: (config: { endpoint: string; createMethod?: string }, cmp: unknown) => Promise<void>;
+        openFormOnlyDialog: (
+          config: { endpoint: string; createMethod?: string },
+          cmp: unknown,
+        ) => Promise<void>;
       },
       'openFormOnlyDialog',
     ).and.resolveTo();
 
-    await page.handleRowAction({ key: 'mgmt-vpn-peer-key', label: 'Submit key', icon: 'key' }, mikrotikV7);
+    await page.handleRowAction(
+      { key: 'mgmt-vpn-peer-key', label: 'Submit key', icon: 'key' },
+      mikrotikV7,
+    );
 
     expect(openFormSpy).toHaveBeenCalledTimes(1);
     const [config, component] = openFormSpy.calls.mostRecent().args;
@@ -650,17 +750,13 @@ describe('NetworkDevicesPage management VPN enrollment actions', () => {
         }) as unknown as MatDialogRef<unknown>,
     );
 
-    await page.handleRowAction(
-      { key: 'mgmt-vpn-state', label: 'State', icon: 'lan' },
-      mikrotikV7,
-    );
+    await page.handleRowAction({ key: 'mgmt-vpn-state', label: 'State', icon: 'lan' }, mikrotikV7);
 
     expect(api.get).toHaveBeenCalledWith('network/devices/DEV-1/mgmt-vpn/state');
     expect(dialogOpenSpy).toHaveBeenCalledTimes(1);
     expect(dialogOpenSpy.calls.mostRecent().args[0]).toBe(DataViewerDialogComponent);
-    const viewerData = (
-      dialogOpenSpy.calls.mostRecent().args[1] as { data: DataViewerDialogData }
-    ).data;
+    const viewerData = (dialogOpenSpy.calls.mostRecent().args[1] as { data: DataViewerDialogData })
+      .data;
     expect(viewerData.headline).toBe('10.200.1.10');
     expect(viewerData.status).toEqual({
       value: 'network.mgmtVpn.tunnelState.down',
@@ -673,5 +769,78 @@ describe('NetworkDevicesPage management VPN enrollment actions', () => {
 
     await viewerData.action!.run();
     expect(dialogOpenSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('lists primary and backup addresses with per-address state in the device state dialog', () => {
+    const data = mgmtVpnStateDialogData('RTR-1', {
+      addressUUID: 'ADDR-1',
+      address: '10.200.1.10',
+      hubName: 'HUB-1',
+      peerProtocol: 'wireguard',
+      tunnelState: 'down',
+      lastHandshakeAt: '2026-12-13 11:45:00',
+      rxBytes: 1024,
+      txBytes: 2048,
+      endpoint: '203.0.113.5:51820',
+      sshState: 'failed',
+      sshCheckedAt: '2026-12-13 11:46:00',
+      sshError: 'timeout',
+      connectedAt: '2026-12-10 09:00:00',
+      downSince: '2026-12-13 11:48:00',
+      alertOpen: true,
+      observedAt: '2026-12-13 12:00:00',
+      backups: [
+        {
+          addressUUID: 'ADDR-2',
+          address: '10.201.1.10',
+          hubName: 'HUB-2',
+          peerProtocol: 'wireguard',
+          tunnelState: 'up',
+          lastHandshakeAt: '2026-12-13 11:59:30',
+          sshState: 'ok',
+          connectedAt: '2026-12-10 09:05:00',
+          downSince: null,
+        },
+      ],
+    });
+    const addressesSection = data.sections?.find(
+      (s) => s.title === 'network.mgmtVpn.state.addressesSection',
+    );
+    expect(addressesSection?.table?.rows).toEqual([
+      {
+        role: 'network.mgmtVpnAddresses.primary',
+        address: '10.200.1.10',
+        hubName: 'HUB-1',
+        peerProtocol: 'network.mgmtVpn.peerProtocol.wireguard',
+        tunnelState: 'network.mgmtVpn.tunnelState.down',
+        lastHandshakeAt: '2026-12-13T11:45:00.000Z',
+        sshState: 'network.mgmtVpn.sshState.failed',
+        connectedAt: '2026-12-10T09:00:00.000Z',
+        downSince: '2026-12-13T11:48:00.000Z',
+      },
+      {
+        role: 'network.mgmtVpnAddresses.backup',
+        address: '10.201.1.10',
+        hubName: 'HUB-2',
+        peerProtocol: 'network.mgmtVpn.peerProtocol.wireguard',
+        tunnelState: 'network.mgmtVpn.tunnelState.up',
+        lastHandshakeAt: '2026-12-13T11:59:30.000Z',
+        sshState: 'network.mgmtVpn.sshState.ok',
+        connectedAt: '2026-12-10T09:05:00.000Z',
+        downSince: null,
+      },
+    ]);
+  });
+
+  it('shows the address table with only the primary row when there are no backups', () => {
+    const data = mgmtVpnStateDialogData('RTR-1', {
+      address: '10.200.1.10',
+      tunnelState: 'up',
+      sshState: 'ok',
+    } as MgmtVpnDeviceStateResponse);
+    const section = data.sections?.find(
+      (s) => s.title === 'network.mgmtVpn.state.addressesSection',
+    );
+    expect(section?.table?.rows.length).toBe(1);
   });
 });

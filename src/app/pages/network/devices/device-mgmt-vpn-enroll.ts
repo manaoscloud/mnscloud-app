@@ -21,6 +21,7 @@ export type MgmtVpnEnrollScriptResponse = {
   parts: MgmtVpnEnrollScriptPart[];
   removal?: MgmtVpnEnrollScriptPart[];
   needsPublicKey?: boolean;
+  warnings?: string[];
 };
 
 type EnrollFormConfig = ConfigurableCrudConfig & {
@@ -175,6 +176,14 @@ export function enrollScriptDialogData(
   onShowRemoval?: () => void,
 ): InstallCommandDialogData {
   const hasRemoval = Boolean(response.removal?.length && onShowRemoval);
+  const warningKeys: Record<string, string> = {
+    backup_sstp_not_configured: 'network.mgmtVpn.enrollScript.backupSstpNotConfiguredWarning',
+    backup_unavailable: 'network.mgmtVpn.enrollScript.backupUnavailableWarning',
+    backup_enrollment_failed: 'network.mgmtVpn.enrollScript.backupEnrollmentFailedWarning',
+  };
+  const extraWarnings = Object.keys(warningKeys)
+    .filter((code) => (response.warnings ?? []).includes(code))
+    .map((code) => warningKeys[code]);
   return {
     title: 'network.mgmtVpn.enrollScript.dialogTitle',
     description: 'network.mgmtVpn.enrollScript.dialogDescription',
@@ -182,6 +191,7 @@ export function enrollScriptDialogData(
       response.protocol === 'sstp'
         ? 'network.mgmtVpn.enrollScript.sstpWarning'
         : 'network.mgmtVpn.enrollScript.wireguardWarning',
+    ...(extraWarnings.length ? { warnings: extraWarnings } : {}),
     details: enrollDialogDetails(deviceName, response),
     parts: (response.parts ?? []).map((part) => ({
       title: part.title,

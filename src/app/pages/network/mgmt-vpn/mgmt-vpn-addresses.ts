@@ -40,6 +40,12 @@ export function isGatewaySource(row: ConfigurableCrudRecord): boolean {
   return asText(row['NvaKind']) === 'gateway_source';
 }
 
+/** Whether this address belongs to a backup hub rather than the device's primary hub. */
+export function isBackupAddress(row: ConfigurableCrudRecord): boolean {
+  const raw = row['IsBackup'];
+  return raw === true || raw === 1 || raw === '1';
+}
+
 /** Create includes the assignment; update retains it and replaces the peer configuration. */
 export function mgmtVpnAddressPayload(
   values: ConfigurableCrudRecord,
@@ -255,7 +261,10 @@ export const mgmtVpnAddressConfig = defineCrud({
       field: 'NvaAddress',
       kind: 'identity',
       uuidField: 'NvaUUID',
-      detail: (row, t) => (isGatewaySource(row) ? t('network.mgmtVpn.kind.gateway_source') : ''),
+      detail: (row, t) => {
+        if (isGatewaySource(row)) return t('network.mgmtVpn.kind.gateway_source');
+        return isBackupAddress(row) ? t('network.mgmtVpnAddresses.backup') : '';
+      },
     },
     {
       id: 'peerProtocol',
