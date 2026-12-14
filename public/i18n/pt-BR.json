@@ -18251,5 +18251,14 @@
   "isp.migration.state.failed": "Falhou",
   "isp.migration.count.validRows": "Linhas válidas",
   "isp.migration.count.passwordsGenerated": "Senhas geradas",
-  "isp.migration.file": "Arquivo"
+  "isp.migration.file": "Arquivo",
+  "network.mgmtVpn.priority": "Prioridade",
+  "network.mgmtVpn.priorityHelp": "Ordem de preferência do concentrador (1 a 9). O menor número é o primário; os demais funcionam como reserva.",
+  "network.mgmtVpnAddresses.role": "Papel",
+  "network.mgmtVpnAddresses.primary": "Primário",
+  "network.mgmtVpnAddresses.backup": "Reserva",
+  "network.mgmtVpn.state.addressesSection": "Endereços e redundância",
+  "network.mgmtVpn.enrollScript.backupSstpNotConfiguredWarning": "Um ou mais concentradores reserva não têm SSTP configurado. O script gerado conecta apenas ao concentrador primário.",
+  "network.mgmtVpn.enrollScript.backupUnavailableWarning": "Não há concentrador reserva disponível. O script gerado conecta apenas ao concentrador primário.",
+  "network.mgmtVpn.enrollScript.backupEnrollmentFailedWarning": "O registro em um ou mais concentradores reserva falhou. O script gerado pode conectar apenas ao concentrador primário."
 }

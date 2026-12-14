@@ -18250,5 +18250,14 @@
   "isp.migration.state.failed": "Falló",
   "isp.migration.count.validRows": "Filas válidas",
   "isp.migration.count.passwordsGenerated": "Contraseñas generadas",
-  "isp.migration.file": "Archivo"
+  "isp.migration.file": "Archivo",
+  "network.mgmtVpn.priority": "Prioridad",
+  "network.mgmtVpn.priorityHelp": "Orden de preferencia del concentrador (1 a 9). El número menor es el primario; los demás actúan como respaldo.",
+  "network.mgmtVpnAddresses.role": "Rol",
+  "network.mgmtVpnAddresses.primary": "Primario",
+  "network.mgmtVpnAddresses.backup": "Respaldo",
+  "network.mgmtVpn.state.addressesSection": "Direcciones y redundancia",
+  "network.mgmtVpn.enrollScript.backupSstpNotConfiguredWarning": "Uno o más concentradores de respaldo no tienen SSTP configurado. El script generado conecta solo con el concentrador primario.",
+  "network.mgmtVpn.enrollScript.backupUnavailableWarning": "No hay concentrador de respaldo disponible. El script generado conecta solo con el concentrador primario.",
+  "network.mgmtVpn.enrollScript.backupEnrollmentFailedWarning": "El registro en uno o más concentradores de respaldo falló. El script generado puede conectar solo con el concentrador primario."
 }
