@@ -75,6 +75,10 @@ export class VoipDidService {
     return this.api.post<any>(`${this.basePath(false)}/${uuid}/claim`, payload);
   }
 
+  setCustomer(uuid: string, customerUUID: string | null) {
+    return this.api.post<any>(`${this.basePath(false)}/${uuid}/customer`, { customerUUID });
+  }
+
   release(uuid: string) {
     return this.api.delete<any>(`${this.basePath(false)}/${uuid}/release`);
   }

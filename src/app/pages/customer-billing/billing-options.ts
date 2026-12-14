@@ -45,6 +45,12 @@ export const ISP_RESOURCE_KINDS = [
   { value: 'account', label: 'isp.resourceKindAccount' },
 ];
 
+/** What a VoIP contract item bills: a customer PABX account or a customer DID number. */
+export const VOIP_RESOURCE_KINDS = [
+  { value: 'pabx_account', label: 'voipPabx.contractKindAccount' },
+  { value: 'did', label: 'voipDid.contractKindDid' },
+];
+
 /** Single usage metric of an ISP customer account: subscriptions active in the closed month. */
 export const ISP_ACCOUNT_METRIC = 'isp.active_subscriptions';
 
