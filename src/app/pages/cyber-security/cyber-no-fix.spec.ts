@@ -11,6 +11,7 @@ describe('Cyber Security no-fix findings and bulk risk acceptance', () => {
     const config = noFixFindings();
     expect(config.endpoint).toBe('cyber-security/vulnerability-findings');
     expect(config.listQuery).toEqual({ fixState: 'no_fix' });
+    expect(config.listFilters?.map((filter) => filter.key)).toContain('distroState');
     expect(config.uuidField).toBe('findingUUID');
     const bulk = config.bulkActions?.find((a) => a.key === 'acceptRiskSelected');
     expect(bulk?.max).toBe(500);

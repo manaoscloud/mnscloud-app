@@ -32,6 +32,31 @@ const statuses: ConfigurableCrudOption[] = [
   { value: 'expired', label: 'cyberSecurity.riskRules.status.expired' },
 ];
 
+export const distroStateOptions: ConfigurableCrudOption[] = [
+  { value: 'affected', label: 'cyberSecurity.vuln.distroState.affected' },
+  { value: 'fix_deferred', label: 'cyberSecurity.vuln.distroState.fix_deferred' },
+  { value: 'will_not_fix', label: 'cyberSecurity.vuln.distroState.will_not_fix' },
+  { value: 'end_of_life', label: 'cyberSecurity.vuln.distroState.end_of_life' },
+  { value: 'under_investigation', label: 'cyberSecurity.vuln.distroState.under_investigation' },
+];
+
+export const distroStateFilterOptions: ConfigurableCrudOption[] = [
+  ...distroStateOptions,
+  { value: 'none', label: 'cyberSecurity.vuln.distroState.none' },
+];
+
+export const distroStateColumnOptions: ConfigurableCrudOption[] = [
+  ...distroStateOptions,
+  { value: '', label: 'cyberSecurity.vuln.distroState.unknown' },
+];
+
+export const distroStateChipClass = (value: unknown): string =>
+  value === 'will_not_fix' || value === 'end_of_life'
+    ? 'chip-failed'
+    : value === 'fix_deferred' || value === 'under_investigation'
+      ? 'chip-warning'
+      : 'chip-skipped';
+
 export const localDateOnly = (daysFromToday: number): string => {
   const date = new Date();
   date.setHours(0, 0, 0, 0);
@@ -53,6 +78,7 @@ export const riskRulePreviewBody = (values: ConfigurableCrudRecord): Configurabl
   maxCvss: values['maxCvss'] === '' ? undefined : values['maxCvss'],
   reasonCode: values['reasonCode'],
   compensatingControl: values['compensatingControl'] || undefined,
+  distroState: values['distroState'] || undefined,
 });
 
 let previewHandler: ((values: ConfigurableCrudRecord) => void | Promise<void>) | null = null;
@@ -106,6 +132,7 @@ export function riskRuleForm(): ConfigurableCrudConfig {
       osId: values['osId'] || undefined,
       osVersionId: values['osVersionId'] || undefined,
       maxCvss: values['maxCvss'] === '' ? undefined : values['maxCvss'],
+      distroState: values['distroState'] || undefined,
       reasonCode: values['reasonCode'],
       reason: values['reason'],
       compensatingControl: values['compensatingControl'] || undefined,
@@ -143,6 +170,12 @@ export function riskRuleForm(): ConfigurableCrudConfig {
       { key: 'osId', label: 'cyberSecurity.riskRules.osId', maxLength: 32 },
       { key: 'osVersionId', label: 'cyberSecurity.riskRules.osVersionId', maxLength: 32 },
       { key: 'maxCvss', label: 'cyberSecurity.riskRules.maxCvss', type: 'number', positive: true },
+      {
+        key: 'distroState',
+        label: 'cyberSecurity.vuln.distroState.label',
+        type: 'select',
+        options: distroStateOptions,
+      },
       {
         key: 'reasonCode',
         label: 'cyberSecurity.vuln.reasonCode',
@@ -194,6 +227,14 @@ const columns: ConfigurableCrudColumn[] = [
     label: 'cyberSecurity.vuln.reasonCode',
     field: 'reasonCode',
     options: riskRuleReasonCodes,
+  },
+  {
+    id: 'distroState',
+    label: 'cyberSecurity.vuln.distroState.label',
+    field: 'distroState',
+    kind: 'status',
+    options: distroStateColumnOptions,
+    chipClass: distroStateChipClass,
   },
   { id: 'validUntil', label: 'cyberSecurity.vuln.riskUntil', field: 'validUntil', kind: 'date' },
   {
