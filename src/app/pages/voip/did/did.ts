@@ -12,6 +12,7 @@ import {
   ConfigurableCrudRowAction,
   CONFIGURABLE_CRUD_IMPORTS,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
+import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { FieldError, fieldError } from '../../../shared/forms/field-validation';
 import { DID_NUMBER_INPUT_ERRORS, parseDidNumberInput } from './did-number-input';
 import { VoipDidItem, VoipDidService } from './did.service';
@@ -19,6 +20,64 @@ import { VoipDidItem, VoipDidService } from './did.service';
 function isSystemScope() {
   // The route declares the scope (data.scope 'master' on /system); call in an injection context.
   return injectPlatformScope();
+}
+
+function didCustomerField(help: string): ConfigurableCrudField {
+  return {
+    key: 'customerUUID',
+    source: 'RegCustomerRcuUUID',
+    label: 'Customer',
+    type: 'search-select',
+    help,
+    remoteLookup: {
+      endpoint: 'registry/customers?status=1',
+      uuidField: 'CustomerUUID',
+      labelField: 'Name',
+      selectedLabelField: 'CustomerName',
+    },
+    quickCreate: false,
+    quickCreateExemptReason: 'Customers are created in Registry › Customers.',
+  };
+}
+
+function claimDidAction(): ConfigurableCrudRowAction {
+  return {
+    key: 'claim',
+    label: 'Contract DID',
+    icon: 'add_shopping_cart',
+    form: (row) =>
+      defineCrud({
+        endpoint: `voip/did/numbers/${row['VddUUID']}/claim`,
+        uuidField: 'VddUUID',
+        pageTitle: 'Contract DID',
+        pageDescription: 'voipDid.claimDescription',
+        savedMessage: 'DID contracted successfully.',
+        initialValues: { customerUUID: null },
+        fields: [didCustomerField('voipDid.claimCustomerHelp')],
+        payload: (values) => ({ customerUUID: values['customerUUID'] || null }),
+        columns: [],
+      }),
+  };
+}
+
+function setCustomerAction(): ConfigurableCrudRowAction {
+  return {
+    key: 'setCustomer',
+    label: 'voipDid.setCustomer',
+    icon: 'person',
+    form: (row) =>
+      defineCrud({
+        endpoint: `voip/did/numbers/${row['VddUUID']}/customer`,
+        uuidField: 'VddUUID',
+        pageTitle: 'voipDid.setCustomer',
+        pageDescription: 'voipDid.setCustomerDescription',
+        savedMessage: 'voipDid.customerUpdated',
+        initialValues: { customerUUID: row['RegCustomerRcuUUID'] || null },
+        fields: [didCustomerField('voipDid.claimCustomerHelp')],
+        payload: (values) => ({ customerUUID: values['customerUUID'] || null }),
+        columns: [],
+      }),
+  };
 }
 
 function didConfig(system: boolean): ConfigurableCrudConfig {
@@ -51,7 +110,8 @@ function didConfig(system: boolean): ConfigurableCrudConfig {
     rowActions: system
       ? []
       : [
-          { key: 'claim', label: 'Contract DID', icon: 'add_shopping_cart' },
+          claimDidAction(),
+          setCustomerAction(),
           { key: 'release', label: 'Release DID', icon: 'link_off' },
         ],
     listFilters: system
@@ -88,7 +148,7 @@ function didConfig(system: boolean): ConfigurableCrudConfig {
             { id: 'customer', label: 'Customer', field: 'CustomerName' },
             { id: 'available', label: 'Available', field: 'IsAvailable' },
           ]
-        : []),
+        : [{ id: 'customer', label: 'Customer', field: 'CustomerName' } satisfies ConfigurableCrudColumn]),
       {
         id: 'status',
         label: 'Status',
@@ -172,18 +232,14 @@ export class VoipDidPage extends ConfigurableCrudPageBase<VoipDidItem> {
   override rowActions(row: VoipDidItem): readonly ConfigurableCrudRowAction[] {
     if (this.system) return [];
     if (Number(row.IsAvailable ?? 0) === 1) {
-      return [{ key: 'claim', label: 'Contract DID', icon: 'add_shopping_cart' }];
+      return [claimDidAction()];
     }
     return row.VoipDidAssignmentVdaUUID || row.RegCustomerRcuUUID || row.UserUsrUUID
-      ? [{ key: 'release', label: 'Release DID', icon: 'link_off' }]
+      ? [setCustomerAction(), { key: 'release', label: 'Release DID', icon: 'link_off' }]
       : [];
   }
 
   override async handleRowAction(action: ConfigurableCrudRowAction, row: VoipDidItem) {
-    if (action.key === 'claim') {
-      await this.claimDid(row);
-      return;
-    }
     if (action.key !== 'release') return;
     const confirmed = await this.confirmAction(
       'Release DID',
@@ -212,32 +268,6 @@ export class VoipDidPage extends ConfigurableCrudPageBase<VoipDidItem> {
       offset: 0,
     });
     return extractItems(response) as VoipDidItem[];
-  }
-
-  private async claimDid(row: VoipDidItem): Promise<void> {
-    const confirmed = await this.confirmAction(
-      'Contract DID',
-      this.t('Contract DID confirmation', { number: row.VddNumber }),
-      'Contract',
-    );
-    if (!confirmed) return;
-
-    this.mutating.set(true);
-    try {
-      await this.didApi.claim(row.VddUUID);
-      this.snack.success('DID contracted successfully.');
-      this.listFilterValues.set({ ...this.listFilterValues(), didView: 'contracted' });
-      this.appliedFilters.set({
-        search: this.search().trim(),
-        status: this.status(),
-        extra: { ...this.listFilterValues(), didView: 'contracted' },
-      });
-      this.refreshList();
-    } catch (error) {
-      this.snack.error(this.didErrorMessage(error));
-    } finally {
-      this.mutating.set(false);
-    }
   }
 
   /** While creating global stock, the label shows the size of a detected range. */
@@ -326,6 +356,10 @@ export class VoipDidPage extends ConfigurableCrudPageBase<VoipDidItem> {
   override columnText(row: VoipDidItem, column: ConfigurableCrudColumn): string {
     if ((column.field ?? column.id) === 'IsAvailable') {
       return Number(row.IsAvailable ?? 0) === 1 ? 'Yes' : 'No';
+    }
+    if (!this.system && column.id === 'customer') {
+      const name = String(row.CustomerName ?? '').trim();
+      return name || this.t('voipDid.ownUse');
     }
     return super.columnText(row, column);
   }

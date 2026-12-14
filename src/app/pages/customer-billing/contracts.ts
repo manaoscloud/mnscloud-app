@@ -15,14 +15,16 @@ import {
   CYBER_SECURITY_METRICS,
   ISP_ACCOUNT_METRIC,
   ISP_RESOURCE_KINDS,
+  VOIP_RESOURCE_KINDS,
   SUPPORT_REMOTE_METRIC,
   CONTRACT_USAGE_METRICS,
   ITEM_NATURES,
   MODULE_LOOKUP,
 } from './billing-options';
 
-/** Customer of the contract form: the ISP item lookup offers only its subscriptions. */
+/** Customer of the contract form: the ISP and VoIP item lookups offer only its resources. */
 const contractForm = { customerUUID: (): string => '' };
+const voipDidUuids = new Set<string>();
 
 /** Local calendar date (UTC would already be tomorrow in the evening in Brazil). */
 const today = () => {
@@ -41,6 +43,7 @@ const RESOURCE_FIELD_BY_MODULE: Readonly<Record<string, string | null>> = {
   conversations: 'conversationsAccountUUID',
   contracts: 'contractsAccountUUID',
   isp: 'ispSubscriptionUUID',
+  voip: 'voipPabxAccountUUID',
   // Managed support bills the contract's own customer: the API fills the resource.
   support_remote: null,
 };
@@ -49,13 +52,18 @@ const RESOURCE_FIELD_BY_MODULE: Readonly<Record<string, string | null>> = {
 const isIspAccountItem = (values: ConfigurableCrudRecord) =>
   values['module'] === 'isp' && values['ispResourceKind'] === 'account';
 
+const isVoipDidItem = (values: ConfigurableCrudRecord) =>
+  values['module'] === 'voip' && values['voipResourceKind'] === 'did';
+
 const resourceOf = (values: ConfigurableCrudRecord) => {
   const module = String(values['module'] ?? '');
   const key = isIspAccountItem(values)
     ? 'ispAccountUUID'
-    : module in RESOURCE_FIELD_BY_MODULE
-      ? RESOURCE_FIELD_BY_MODULE[module]
-      : 'resourceUUID';
+    : isVoipDidItem(values)
+      ? 'voipDidUUID'
+      : module in RESOURCE_FIELD_BY_MODULE
+        ? RESOURCE_FIELD_BY_MODULE[module]
+        : 'resourceUUID';
   return (key ? values[key] : null) || null;
 };
 
@@ -263,6 +271,7 @@ const config = defineCrud({
         status: 1,
         module: 'manual',
         ispResourceKind: 'subscription',
+        voipResourceKind: 'pabx_account',
         resourceUUID: '',
         productUUID: '',
         description: '',
@@ -300,6 +309,7 @@ const config = defineCrud({
             values['module'] === 'conversations' ||
             values['module'] === 'contracts' ||
             values['module'] === 'isp' ||
+            values['module'] === 'voip' ||
             // Managed support bills the contract's own customer: the API fills the resource.
             values['module'] === 'support_remote',
           source: 'BciSourceResourceUUID',
@@ -453,6 +463,64 @@ const config = defineCrud({
           quickCreate: false,
           quickCreateExemptReason:
             'ISP customer accounts are created by account administrators in ISP › Resale › Accounts.',
+        },
+        {
+          key: 'voipResourceKind',
+          label: 'voipPabx.contractKind',
+          type: 'select',
+          options: VOIP_RESOURCE_KINDS,
+          help: 'voipPabx.contractKindHelp',
+          hiddenWhen: ({ values }) => values['module'] !== 'voip',
+          fromRecord: (_value, row) =>
+            voipDidUuids.has(String(row['BciSourceResourceUUID'] ?? '')) ? 'did' : 'pabx_account',
+          span: 1,
+        },
+        {
+          key: 'voipPabxAccountUUID',
+          source: 'BciSourceResourceUUID',
+          label: 'voipPabx.contractAccount',
+          type: 'search-select',
+          help: 'voipPabx.contractItemHelp',
+          hiddenWhen: ({ values }) => values['module'] !== 'voip' || isVoipDidItem(values),
+          requiredWhen: ({ values }) => values['module'] === 'voip' && !isVoipDidItem(values),
+          remoteLookup: {
+            endpoint: 'voip/pabx/accounts?status=1',
+            accept: (row: Record<string, unknown>) =>
+              !!contractForm.customerUUID() &&
+              row['RegCustomerRcuUUID'] === contractForm.customerUUID(),
+            uuidField: 'VpaUUID',
+            labelField: 'VpaName',
+            descriptionField: 'CustomerName',
+          },
+          quickCreate: false,
+          quickCreateExemptReason:
+            'PABX accounts are created by account administrators in VoIP › PABX › Accounts.',
+        },
+        {
+          key: 'voipDidUUID',
+          source: 'BciSourceResourceUUID',
+          label: 'voipDid.contractDid',
+          type: 'search-select',
+          help: 'voipDid.contractItemHelp',
+          hiddenWhen: ({ values }) => !isVoipDidItem(values),
+          requiredWhen: ({ values }) => isVoipDidItem(values),
+          remoteLookup: {
+            endpoint: 'voip/did/numbers?status=1',
+            accept: (row: Record<string, unknown>) => {
+              const uuid = String(row['VddUUID'] ?? '');
+              if (uuid) voipDidUuids.add(uuid);
+              return (
+                !!contractForm.customerUUID() &&
+                row['RegCustomerRcuUUID'] === contractForm.customerUUID()
+              );
+            },
+            uuidField: 'VddUUID',
+            labelField: 'VddNumber',
+            descriptionField: 'CustomerName',
+          },
+          quickCreate: false,
+          quickCreateExemptReason:
+            'DID numbers are contracted and assigned to customers in VoIP › DID › Numbers.',
         },
         {
           key: 'productUUID',
@@ -685,5 +753,19 @@ export class CustomerBillingContractsPage extends ConfigurableCrudPageBase<Confi
   constructor() {
     super(config);
     contractForm.customerUUID = () => String(this.formValues()['customerUUID'] ?? '');
+    void this.loadVoipDidUuids();
+  }
+
+  private async loadVoipDidUuids(): Promise<void> {
+    try {
+      const response = await this.api.get<{ data?: { items?: Array<{ VddUUID?: string }> } }>(
+        'voip/did/numbers?status=1&limit=500',
+      );
+      for (const item of response?.data?.items ?? []) {
+        if (item.VddUUID) voipDidUuids.add(item.VddUUID);
+      }
+    } catch {
+      // Best-effort preload so editing a VoIP DID item pre-selects the DID kind.
+    }
   }
 }
