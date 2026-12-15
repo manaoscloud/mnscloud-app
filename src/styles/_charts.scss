@@ -179,3 +179,122 @@ mns-trend-chart {
 .dashboard-chart-placeholder {
   min-height: 220px;
 }
+
+// Shared horizontal bar chart (aging buckets and ranked breakdowns).
+mns-horizontal-bar-chart {
+  display: block;
+  min-width: 0;
+}
+
+.mns-hbar-chart {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.mns-hbar-header {
+  display: grid;
+  gap: 0.2rem;
+
+  strong {
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+
+  span {
+    font-size: 0.82rem;
+    color: var(--mat-sys-color-on-surface-variant);
+  }
+}
+
+.mns-hbar-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mns-hbar-row {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, 6.5rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0.25rem;
+  border-radius: 0.5rem;
+  color: inherit;
+  text-decoration: none;
+
+  &:is(a):hover {
+    background: color-mix(in srgb, var(--mat-sys-color-on-surface) 5%, transparent);
+  }
+
+  &:is(a):focus-visible {
+    outline: 2px solid var(--mat-sys-color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.mns-hbar-label {
+  font-size: 0.82rem;
+  color: var(--mat-sys-color-on-surface-variant);
+  white-space: nowrap;
+}
+
+.mns-hbar-track {
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--mat-sys-color-surface-container-highest);
+}
+
+.mns-hbar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mns-chart-1);
+
+  &.tone-chart-2 {
+    background: var(--mns-chart-2);
+  }
+
+  &.tone-warning {
+    background: var(--mns-status-warning);
+  }
+
+  &.tone-danger {
+    background: var(--mat-sys-color-error);
+  }
+}
+
+.mns-hbar-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  text-align: end;
+  white-space: nowrap;
+
+  strong {
+    font-weight: 700;
+    color: var(--mat-sys-color-on-surface);
+  }
+
+  small {
+    color: var(--mat-sys-color-on-surface-variant);
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .mns-hbar-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 0.5rem;
+  }
+
+  .mns-hbar-track {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
