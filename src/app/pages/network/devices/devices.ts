@@ -120,6 +120,27 @@ export function selectableMgmtVpnAddresses(
   );
 }
 
+/** Automatic allocation is always available; assigned addresses remain selectable. */
+export function mgmtVpnAddressOptions(
+  addresses: readonly MgmtVpnAddress[],
+  deviceUUID: string,
+): ConfigurableCrudOption[] {
+  return [
+    {
+      value: '',
+      label: 'network.mgmtVpnAutomatic',
+      description: 'network.mgmtVpnAutomaticDescription',
+      searchText: 'automatic auto',
+    },
+    ...selectableMgmtVpnAddresses(addresses, deviceUUID).map((address) => ({
+      value: address.NvaAddress,
+      label: address.NvaAddress,
+      description: address.HubName ?? '',
+      searchText: `${address.NvaAddress} ${address.HubName ?? ''}`,
+    })),
+  ];
+}
+
 /** Tenant devices are reached only while remote support is on (managed device unit, ST-J1). */
 function remoteSupportOff(platform: boolean, row: ConfigurableCrudRecord): string | null {
   return !platform && Number(row['NwdRemoteSupportEnabled'] ?? 0) !== 1
@@ -256,10 +277,9 @@ function deviceFields(
       tab: 'network',
       span: 1,
       help: 'network.mgmtVpnAddressHelp',
-      helpWhen: () =>
-        hasMgmtAddresses() ? 'network.mgmtVpnAddressHelp' : 'network.mgmtVpnNoAddresses',
+      placeholder: 'network.mgmtVpnAutomatic',
       hiddenWhen: ({ values }) => !usesMgmtVpnAddress(platform, values),
-      requiredWhen: ({ values }) => usesMgmtVpnAddress(platform, values),
+      translateOptions: true,
       quickCreate: false,
       quickCreateExemptReason:
         'Management VPN addresses are assigned by MNSCloud; they cannot be created here.',
@@ -771,12 +791,7 @@ export class NetworkDevicesPage extends ConfigurableCrudPageBase<ConfigurableCru
   readonly mgmtAddressOptions = computed<ConfigurableCrudOption[]>(() => {
     const addresses = this.mgmtAddresses.hasValue() ? this.mgmtAddresses.value() : [];
     const device = String(this.editingRecord()?.['NwdUUID'] ?? '');
-    return selectableMgmtVpnAddresses(addresses, device).map((address) => ({
-      value: address.NvaAddress,
-      label: address.NvaAddress,
-      description: address.HubName ?? '',
-      searchText: `${address.NvaAddress} ${address.HubName ?? ''}`,
-    }));
+    return mgmtVpnAddressOptions(addresses, device);
   });
   private readonly typeOptions = computed<ConfigurableCrudOption[]>(() =>
     this.types().map((type) => ({
