@@ -10,8 +10,10 @@ import { TenantService } from '../../../services/tenant.service';
 import {
   FinancialDashboardPage,
   resolvePeriodRange,
+  type FinancialCollectionResponse,
   type FinancialDashboard,
   type FinancialProjection,
+  type FinancialRecurringResponse,
   type FinancialSeriesResponse,
 } from './dashboard';
 
@@ -149,7 +151,106 @@ const PROJECTION_DATA: FinancialProjection = {
   ],
 };
 
-async function setupDashboard(payload: FinancialDashboard, initialPeriod?: string) {
+const COLLECTION_DATA: FinancialCollectionResponse = {
+  collection: {
+    period: { from: '2026-12-01', to: '2026-12-15' },
+    methods: [
+      {
+        method: 'PIX',
+        issuedCount: 10,
+        issuedAmount: 5000,
+        paidCount: 8,
+        paidAmount: 4000,
+        conversionRate: 80,
+        averageDaysToPay: 1.2,
+        canceledCount: 1,
+        canceledAmount: 500,
+        refundedCount: 0,
+        refundedAmount: 0,
+      },
+      {
+        method: 'BOLETO',
+        issuedCount: 6,
+        issuedAmount: 6000,
+        paidCount: 4,
+        paidAmount: 4000,
+        conversionRate: 66.7,
+        averageDaysToPay: 3.5,
+        canceledCount: 1,
+        canceledAmount: 1000,
+        refundedCount: 1,
+        refundedAmount: 500,
+      },
+      {
+        method: 'CREDIT_CARD',
+        issuedCount: 4,
+        issuedAmount: 2000,
+        paidCount: 3,
+        paidAmount: 1500,
+        conversionRate: 75,
+        averageDaysToPay: 0.5,
+        canceledCount: 0,
+        canceledAmount: 0,
+        refundedCount: 0,
+        refundedAmount: 0,
+      },
+    ],
+    totals: {
+      issuedCount: 20,
+      issuedAmount: 13000,
+      paidCount: 15,
+      paidAmount: 9500,
+      conversionRate: 75,
+      averageDaysToPay: 1.7,
+      canceledCount: 2,
+      canceledAmount: 1500,
+      refundedCount: 1,
+      refundedAmount: 500,
+    },
+    fees: { amount: 180, count: 15 },
+    netReceived: 8820,
+  },
+  pay: {
+    configured: true,
+    kyc: { general: 'APPROVED', documentation: 'APPROVED', bankAccount: 'APPROVED' },
+    bankBalance: 12000,
+    balances: {
+      subaccount_balance: 10500,
+      customer_receipts: 15000,
+      fees: 320,
+      payout_in_transit: 1200,
+      tenant_bank: 3000,
+    },
+  },
+};
+
+const RECURRING_DATA: FinancialRecurringResponse = {
+  customerBilling: {
+    activeContracts: 42,
+    suspendedContracts: 3,
+    mrr: 18500,
+    arpu: 440.48,
+    churnCount30d: 2,
+    churnRate30d: 4.5,
+  },
+  isp: {
+    activeSubscribers: 120,
+    suspendedSubscribers: 5,
+    mrr: 14400,
+    arpu: 120,
+    churnCount30d: 4,
+    churnRate30d: 3.2,
+  },
+};
+
+interface SetupOptions {
+  initialPeriod?: string;
+  collectionResponse?: FinancialCollectionResponse | Error;
+  recurringResponse?: FinancialRecurringResponse | Error;
+}
+
+async function setupDashboard(payload: FinancialDashboard, options: SetupOptions | string = {}) {
+  const opts: SetupOptions = typeof options === 'string' ? { initialPeriod: options } : options;
   const api = jasmine.createSpyObj<ApiService>('ApiService', ['get']);
   api.get.and.callFake((async (url: string) => {
     if (url.startsWith('financial/dashboard/series')) {
@@ -158,6 +259,14 @@ async function setupDashboard(payload: FinancialDashboard, initialPeriod?: strin
     }
     if (url.startsWith('financial/dashboard/projection')) {
       return { data: PROJECTION_DATA };
+    }
+    if (url.startsWith('financial/dashboard/collection')) {
+      if (opts.collectionResponse instanceof Error) throw opts.collectionResponse;
+      return { data: opts.collectionResponse ?? COLLECTION_DATA };
+    }
+    if (url.startsWith('financial/dashboard/recurring')) {
+      if (opts.recurringResponse instanceof Error) throw opts.recurringResponse;
+      return { data: opts.recurringResponse ?? RECURRING_DATA };
     }
     return { data: payload };
   }) as unknown as ApiService['get']);
@@ -170,12 +279,22 @@ async function setupDashboard(payload: FinancialDashboard, initialPeriod?: strin
         provide: ActivatedRoute,
         useValue: {
           snapshot: {
-            queryParamMap: convertToParamMap(initialPeriod ? { period: initialPeriod } : {}),
+            queryParamMap: convertToParamMap(
+              opts.initialPeriod ? { period: opts.initialPeriod } : {},
+            ),
           },
         },
       },
       { provide: ApiService, useValue: api },
-      { provide: AuthService, useValue: { user: signal({ uuid: 'user-1' }) } },
+      {
+        provide: AuthService,
+        useValue: {
+          user: signal({ uuid: 'user-1' }),
+          isLoggedIn: () => true,
+          sessionGeneration: signal(1),
+          hasPermission: () => true,
+        },
+      },
       { provide: TenantService, useValue: { selectedTenant: signal({ EnvironmentUUID: 'env-1' }) } },
       { provide: AppI18nService, useValue: { language: signal('en-US') } },
       {
@@ -240,18 +359,25 @@ describe('FinancialDashboardPage', () => {
     expect(component.dashboard.hasData()).toBeTrue();
     expect(el.querySelectorAll('.dashboard-metric').length).toBe(7); // 4 main + DSO/avgDelay/DPO
     expect(el.querySelectorAll('mns-cash-flow-chart').length).toBe(2);
-    expect(el.querySelectorAll('mns-horizontal-bar-chart').length).toBe(2);
+    expect(el.querySelectorAll('mns-horizontal-bar-chart').length).toBe(3); // receivable + payable + collection
+    expect(el.querySelectorAll('mns-global-table').length).toBe(1);
     expect(el.querySelectorAll('mns-dashboard-record-list').length).toBe(2);
-    expect(el.querySelectorAll('.dashboard-strip-item').length).toBe(6); // 3 cash + 3 charges
+    expect(el.querySelectorAll('.dashboard-strip-item').length).toBe(26);
     expect(el.querySelectorAll('.dashboard-alert-link').length).toBe(2);
     expect(el.querySelectorAll('.dashboard-delta.delta-up').length).toBeGreaterThan(0);
     expect(el.querySelectorAll('.dashboard-delta.delta-down').length).toBeGreaterThan(0);
+    expect(el.querySelector('[data-section="collection"]')).not.toBeNull();
+    expect(el.querySelector('[data-section="pay"]')).not.toBeNull();
+    expect(el.querySelector('[data-section="recurring"]')).not.toBeNull();
 
     const links = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href') || '');
     expect(links.some((h) => h.includes('/financial/receivables?status=overdue&aging=31-60'))).toBeTrue();
     expect(links.some((h) => h.includes('/financial/receivables?status=overdue&customerUUID=cust-1'))).toBeTrue();
     expect(links.some((h) => h.includes('/financial/payables?dueFrom=2026-12-18&dueTo=2026-12-18'))).toBeTrue();
     expect(links.some((h) => h.includes('/financial/payment-charges?status=overdue'))).toBeTrue();
+    expect(links.some((h) => h.includes('/financial/mnscloud-pay/summary'))).toBeTrue();
+    expect(links.some((h) => h.includes('/financial/mnscloud-pay/statement'))).toBeTrue();
+    expect(links.some((h) => h.includes('/financial/mnscloud-pay/payouts'))).toBeTrue();
   });
 
   it('reads initial period from query params and persists period changes to URL', async () => {
@@ -282,6 +408,31 @@ describe('FinancialDashboardPage', () => {
     ).toBeTrue();
   });
 
+  it('hides collection on 403 without error banner and renders only non-null pay and recurring blocks', async () => {
+    const { el, api } = await setupDashboard(FULL_DASHBOARD, {
+      collectionResponse: Object.assign(new Error('Forbidden'), { status: 403 }),
+      recurringResponse: { customerBilling: RECURRING_DATA.customerBilling, isp: null },
+    });
+
+    expect(api.get.calls.allArgs().some(([u, opts]) => u.startsWith('financial/dashboard/collection') && opts?.silent === true)).toBeTrue();
+    expect(el.querySelector('[data-section="collection"]')).toBeNull();
+    expect(el.querySelector('[data-section="pay"]')).toBeNull();
+    expect(el.querySelector('[data-section="recurring-billing"]')).not.toBeNull();
+    expect(el.querySelector('[data-section="recurring-isp"]')).toBeNull();
+    expect(el.querySelector('.dashboard-message')).toBeNull();
+  });
+
+  it('hides pay and recurring sections when both are null', async () => {
+    const { el } = await setupDashboard(FULL_DASHBOARD, {
+      collectionResponse: { collection: COLLECTION_DATA.collection, pay: null },
+      recurringResponse: { customerBilling: null, isp: null },
+    });
+
+    expect(el.querySelector('[data-section="collection"]')).not.toBeNull();
+    expect(el.querySelector('[data-section="pay"]')).toBeNull();
+    expect(el.querySelector('[data-section="recurring"]')).toBeNull();
+  });
+
   it('omits null blocks and null DSO/DPO/averageDelay without rendering fake zeroes', async () => {
     const { el, component } = await setupDashboard({
       ...FULL_DASHBOARD,
@@ -305,7 +456,7 @@ describe('FinancialDashboardPage', () => {
 
     expect(component.cashSummary()?.label).toBe('financial.dashboard.kpi.received_period');
     expect(el.querySelectorAll('.dashboard-metric').length).toBe(3);
-    expect(el.querySelectorAll('mns-horizontal-bar-chart').length).toBe(1);
+    expect(el.querySelectorAll('mns-horizontal-bar-chart').length).toBe(2); // receivable + collection
     expect(el.querySelectorAll('mns-dashboard-record-list').length).toBe(1);
     expect(el.querySelectorAll('mns-cash-flow-chart').length).toBe(2);
     expect(el.querySelector('.dashboard-alert-link')).toBeNull();
