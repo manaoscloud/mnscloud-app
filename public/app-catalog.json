@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "759d0b6eee0b",
+  "version": "494f5e84b76d",
   "language": "pt-BR",
   "entries": [
     {
@@ -2612,8 +2612,8 @@
       "route": "/financial/mnscloud-pay/summary",
       "menuPath": "Financeiro › Pay › Resumo",
       "scope": "tenant",
-      "title": "Resumo",
-      "description": "",
+      "title": "Resumo do MNSCloud Pay",
+      "description": "Verificação da conta, saldo informado pelo banco e razão do MNSCloud Pay da sua conta.",
       "fields": []
     },
     {

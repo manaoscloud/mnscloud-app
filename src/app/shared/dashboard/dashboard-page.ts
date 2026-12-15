@@ -1,8 +1,8 @@
-import { Component, input, output } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { RefreshButtonComponent } from '../refresh-button/refresh-button';
 
 @Component({
@@ -16,8 +16,8 @@ import { RefreshButtonComponent } from '../refresh-button/refresh-button';
       <mat-card class="app-card dashboard-shell">
         <header class="app-header">
           <div>
-            <h1>{{ title() | transloco }}</h1>
-            <p>{{ description() | transloco }}</p>
+            <h1>{{ resolveText(title()) }}</h1>
+            <p>{{ resolveText(description()) }}</p>
           </div>
           <div class="header-actions">
             @if (customizable()) {
@@ -67,4 +67,16 @@ export class DashboardPageComponent {
   /** App home only (check:dashboard): a second header action that opens the layout dialog. */
   readonly customizable = input(false);
   readonly customize = output<void>();
+
+  private readonly transloco = inject(TranslocoService);
+
+  resolveText(value: string): string {
+    if (!value) {
+      return '';
+    }
+    const translations = this.transloco.getTranslation(this.transloco.getActiveLang()) ?? {};
+    return Object.prototype.hasOwnProperty.call(translations, value)
+      ? this.transloco.translate(value)
+      : value;
+  }
 }
