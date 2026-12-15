@@ -12658,7 +12658,7 @@
   "cyberSecurity.vuln.riskVia.portal": "Customer (Portal)",
   "cyberSecurity.grantVulnerabilities": "Vulnerabilities",
   "cyberSecurity.grantVulnAccept": "Accept vulnerability risk",
-  "cyberSecurity.grantVulnRules": "Create acceptance rules",
+  "cyberSecurity.grantVulnRules": "Create acceptance rules (requires accepting risk)",
   "cyberSecurity.report.actionCurrent": "Vulnerability report of this month",
   "cyberSecurity.report.actionPrevious": "Vulnerability report of last month",
   "cyberSecurity.report.title": "Monthly vulnerability report",
