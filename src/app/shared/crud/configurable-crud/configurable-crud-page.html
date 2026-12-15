@@ -20,7 +20,7 @@
             (click)="startCreate()"
           >
             <mat-icon>add</mat-icon>
-            {{ config.createLabel ?? 'New' | transloco }}
+            {{ (config.createLabel ?? 'New') | transloco }}
           </button>
         }
         <!-- The list footer carries Report problem; a read-only list has no footer action, so it stays here. -->
@@ -59,7 +59,7 @@
             (click)="startCreate()"
           >
             <mat-icon>add</mat-icon>
-            {{ config.createLabel ?? 'New' | transloco }}
+            {{ (config.createLabel ?? 'New') | transloco }}
           </button>
         }
       </div>
@@ -119,7 +119,7 @@
               (click)="startCreate()"
             >
               <mat-icon>add</mat-icon>
-              {{ 'New' | transloco }}
+              {{ (config.createLabel ?? 'New') | transloco }}
             </button>
           }
         </div>

@@ -968,6 +968,7 @@ result panel, is rendered by it. Pick the surface by where the rows live:
     disabled and shows its inline spinner while the refresh request is in progress.
   - `New` uses `mat-stroked-button color="primary"` with an icon.
   - Short header action buttons share the global fixed width from `--crud-action-button-width` so actions in the same group feel visually equal on desktop and mobile.
+  - See the Action Button Label Contract for fixed-width label, measurement and tooltip requirements.
 
 ### Action Button Label Contract
 

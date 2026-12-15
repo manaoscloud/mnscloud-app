@@ -30,12 +30,16 @@ const glossary = new Set(['CSV', 'SSH', 'PDF', 'XML', 'API', 'DNS', 'IP', 'VPN',
 const errors = [];
 const labels = [];
 const sources = new Set();
-const resolve = (key, locale) => dictionaries[locale][key] ?? key;
+const resolve = (key, locale, file, line) => {
+  if (Object.prototype.hasOwnProperty.call(dictionaries[locale], key)) return dictionaries[locale][key];
+  errors.push(`${file}:${line} ${key} ${locale}: missing translation key`);
+  return key;
+};
 
 function check(file, line, key, budget = crudBudget) {
   sources.add(file);
   for (const locale of locales) {
-    const label = resolve(key, locale);
+    const label = resolve(key, locale, file, line);
     const px = textWidth(label);
     labels.push({ file, key, locale, label, px: Math.ceil(px), budget });
     if (px > budget) errors.push(`${file}:${line} ${key} ${locale}: ${label} is ${Math.ceil(px)}px; budget ${budget}px`);
@@ -112,16 +116,16 @@ for (const file of filesUnder(join(root, 'src/app'))) {
   }
 }
 
-// Refresh has separate geometry. Keep the established shared label and report its actual result
-// if it cannot fit, as required by the contract (do not silently alter this shared component).
+// Refresh has separate geometry. Keep the established shared label and enforce its actual budget
+// without silently altering this shared component.
 const refreshFile = 'src/app/shared/refresh-button/refresh-button.ts';
 const refreshSource = readFileSync(join(root, refreshFile), 'utf8');
 const refreshLine = lineAt(refreshSource, refreshSource.indexOf("label = input('Refresh')"));
-// Report the shared refresh measurements without failing this gate; changing its established
-// translated label is outside this task's fixed-width CRUD action changes.
 for (const locale of locales) {
-  const label = resolve('Refresh', locale);
-  labels.push({ file: refreshFile, key: 'Refresh', locale, label, px: Math.ceil(textWidth(label)), budget: refreshBudget });
+  const label = resolve('Refresh', locale, refreshFile, refreshLine);
+  const px = textWidth(label);
+  labels.push({ file: refreshFile, key: 'Refresh', locale, label, px: Math.ceil(px), budget: refreshBudget });
+  if (px > refreshBudget) errors.push(`${refreshFile}:${refreshLine} Refresh ${locale}: ${label} is ${Math.ceil(px)}px; budget ${refreshBudget}px`);
 }
 
 if (errors.length) {
@@ -129,4 +133,4 @@ if (errors.length) {
   console.error(`button labels scanned: ${sources.size} sources, ${labels.length} measurements`);
   process.exit(1);
 }
-console.log(`button labels pass: ${sources.size} sources, ${labels.length} measurements; CRUD budget ${crudBudget}px (width ${buttonWidth}px, padding ${outlinedPadding}px/side, icon ${crudIconWidth}px, gap ${crudIconGap}px); refresh report budget ${refreshBudget}px (icon ${refreshIconWidth}px, gap ${refreshIconGap}px)`);
+console.log(`button labels pass: ${sources.size} sources, ${labels.length} measurements; CRUD budget ${crudBudget}px (width ${buttonWidth}px, padding ${outlinedPadding}px/side, icon ${crudIconWidth}px, gap ${crudIconGap}px); refresh budget ${refreshBudget}px (icon ${refreshIconWidth}px, gap ${refreshIconGap}px)`);
