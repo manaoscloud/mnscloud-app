@@ -108,6 +108,8 @@ import {
   vexJustificationOptions,
   vexStatementForm,
   vexStatementPreviewBody,
+  setVexStatementAuthContext,
+  vexStatementMutationsAllowed,
   vexStatementsConfig,
 } from './vex-statements';
 
@@ -467,7 +469,7 @@ const findingVexAction = (): ConfigurableCrudRowAction[] => [
     label: 'cyberSecurity.vex.validateApplicability',
     icon: 'fact_check',
     tooltip: 'cyberSecurity.vex.validateApplicabilityHelp',
-    visible: findingApplicabilityVisible,
+    visible: (finding) => vexStatementMutationsAllowed() && findingApplicabilityVisible(finding),
     form: (finding) => vexStatementForm({
       code: finding['code'], osId: finding['osId'], osVersionId: finding['osVersionId'],
       package: finding['package'], installedVersion: finding['installedVersion'],
@@ -478,7 +480,7 @@ const findingVexAction = (): ConfigurableCrudRowAction[] => [
     key: 'declareNotAffected',
     label: 'cyberSecurity.vex.declare',
     icon: 'gavel',
-    visible: (finding) => finding['status'] === 'open',
+    visible: (finding) => vexStatementMutationsAllowed() && finding['status'] === 'open',
     form: (finding) => vexStatementForm({
       code: finding['code'], osId: finding['osId'], osVersionId: finding['osVersionId'],
       package: finding['package'], installedVersion: finding['installedVersion'],
@@ -1705,6 +1707,7 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
         : withCyberAccount(section, config),
     );
     const auth = inject(AuthService);
+    setVexStatementAuthContext(auth);
     this.cyberSection = section;
     riskRulesRoute =
       data['scope'] === 'master'
