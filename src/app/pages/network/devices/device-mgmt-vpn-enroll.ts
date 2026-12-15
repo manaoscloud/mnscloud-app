@@ -1,9 +1,11 @@
+import { Component } from '@angular/core';
 import { mgmtVpnErrorMessage } from '../../../core/mgmt-vpn-error';
 import { ConfigurableCrudCollectionDialog } from '../../../shared/crud/configurable-crud/configurable-crud-collection-dialog';
-import type {
-  ConfigurableCrudConfig,
-  ConfigurableCrudRecord,
-  ConfigurableCrudSaveContext,
+import {
+  CONFIGURABLE_CRUD_IMPORTS,
+  type ConfigurableCrudConfig,
+  type ConfigurableCrudRecord,
+  type ConfigurableCrudSaveContext,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import type { InstallCommandDialogData } from '../../../shared/install-command-dialog/install-command-dialog';
@@ -28,7 +30,18 @@ type EnrollFormConfig = ConfigurableCrudConfig & {
   onSaved?: (response: unknown) => void;
 };
 
-/** One-shot form dialog for enrollment script generation and WireGuard public key submission. */
+/**
+ * One-shot form dialog for enrollment script generation and WireGuard public key submission.
+ * It needs its own @Component: without it Angular renders the parent dialog and the
+ * afterSave/errorMessage overrides never run (the script dialog did not open).
+ */
+@Component({
+  selector: 'mns-mgmt-vpn-enroll-form-dialog',
+  standalone: true,
+  imports: CONFIGURABLE_CRUD_IMPORTS,
+  templateUrl: '../../../shared/crud/configurable-crud/configurable-crud-page.html',
+  styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
+})
 export class MgmtVpnEnrollFormDialog extends ConfigurableCrudCollectionDialog {
   protected override errorMessage(error: unknown): string {
     return mgmtVpnErrorMessage(error) ?? super.errorMessage(error);
