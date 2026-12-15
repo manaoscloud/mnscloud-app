@@ -103,7 +103,8 @@ export function memberCollectionConfig(
     createTitle: 'network.deviceGroup.addMember',
     editTitle: 'network.deviceGroup.addMember',
     // Header action buttons have a fixed width: the short label fits beside Refresh.
-    createLabel: 'network.deviceGroup.addMemberShort',
+    createLabel: 'network.deviceGroup.addMemberButtonShort',
+    createTooltip: 'network.deviceGroup.addMemberShort',
     dialogDescription: 'network.deviceGroup.memberDialogDescription',
     emptyLabel: 'network.deviceGroup.noMembers',
     savedMessage: 'network.deviceGroup.memberAdded',

@@ -968,6 +968,23 @@ result panel, is rendered by it. Pick the surface by where the rows live:
     disabled and shows its inline spinner while the refresh request is in progress.
   - `New` uses `mat-stroked-button color="primary"` with an icon.
   - Short header action buttons share the global fixed width from `--crud-action-button-width` so actions in the same group feel visually equal on desktop and mobile.
+
+### Action Button Label Contract
+
+Fixed CRUD header and regular filter actions keep `--crud-action-button-width` (120px); labels must
+fit in pt-BR, en-US and es-ES. The `check:buttons` validator measures the real Roboto glyph advances.
+
+1. The add icon is the verb: use one-word nouns (`+ Acesso`, `+ Credencial`); use `+ Novo` only
+   when the page has one obvious record type.
+2. Do not repeat context already supplied by the page, tab or dialog.
+3. Without a create icon, use a one-word verb and put the object in the tooltip (`Atribuir`).
+4. Do not use dotted abbreviations, ellipses or truncation; glossary acronyms are allowed.
+5. Every abbreviated action has a full `matTooltip` and accessible name. Create actions use
+   `createTooltip`, then `createTitle`, then `createLabel`.
+6. Width is measured, never estimated; shorten the locale label when it exceeds the budget.
+
+Examples: `Nova forma de acesso` → `Acesso`; `Gerar apuração` → `Apurar`; `Exportar CSV` → `CSV`.
+The validator scans CRUD `createLabel`/`addLabel` values and fixed template actions in all three locales.
 - Filter behavior:
   - Filter fields use the global 4-column `.filter-grid`; every filter input/select must declare
     `class="span-1"` unless the user explicitly requests a larger filter field. Do not leave normal
