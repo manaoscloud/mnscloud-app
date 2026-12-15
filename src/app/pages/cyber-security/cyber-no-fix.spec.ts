@@ -54,7 +54,7 @@ describe('Cyber Security no-fix findings and bulk risk acceptance', () => {
         reasonCode: 'no_vendor_fix',
         reason: 'no fix yet',
         compensatingControl: '',
-      }).findingUUIDs,
+      })['findingUUIDs'],
     ).toBe(compactFindingUUIDs);
   });
 });
