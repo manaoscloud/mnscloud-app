@@ -170,6 +170,49 @@ const tone = (value: unknown) => {
   }
 };
 
+const coverageTone = (value: unknown): string => {
+  switch (String(value ?? '')) {
+    case 'supported':
+      return 'chip-success';
+    case 'partial':
+      return 'chip-warning';
+    case 'unsupported':
+      return 'chip-failed';
+    default:
+      return 'chip-queued';
+  }
+};
+
+const coverageLabelKey = (value: unknown): string => {
+  switch (String(value ?? '')) {
+    case 'supported':
+      return 'cyberSecurity.inventory.coverageSupported';
+    case 'partial':
+      return 'cyberSecurity.inventory.coveragePartial';
+    case 'unsupported':
+      return 'cyberSecurity.inventory.coverageUnsupported';
+    default:
+      return 'cyberSecurity.inventory.coveragePending';
+  }
+};
+
+const coverageReasonKey = (reason: unknown, coverage: unknown): string => {
+  switch (String(reason ?? '').trim()) {
+    case 'fixes_and_states':
+      return 'cyberSecurity.inventory.coverageReasonFixesAndStates';
+    case 'fixes_only':
+      return 'cyberSecurity.inventory.coverageReasonFixesOnly';
+    case 'no_adapter':
+      return 'cyberSecurity.inventory.coverageReasonNoAdapter';
+    case 'version_unsupported':
+      return 'cyberSecurity.inventory.coverageReasonVersionUnsupported';
+    default:
+      return coverage === null || coverage === undefined || coverage === ''
+        ? 'cyberSecurity.inventory.coverageReasonPending'
+        : '';
+  }
+};
+
 const readOnly = { canCreate: false, canEdit: false, canDelete: false } as const;
 
 const jobRequest = (
@@ -960,6 +1003,19 @@ export const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
           { value: 0, label: 'cyberSecurity.inventory.off' },
         ],
         chipClass: (value: unknown) => (Number(value) === 1 ? 'chip-success' : 'chip-skipped'),
+      },
+      {
+        id: 'coverage',
+        label: 'cyberSecurity.inventory.coverage',
+        field: 'vulnCoverage',
+        kind: 'status',
+        options: [
+          { value: 'supported', label: 'cyberSecurity.inventory.coverageSupported' },
+          { value: 'partial', label: 'cyberSecurity.inventory.coveragePartial' },
+          { value: 'unsupported', label: 'cyberSecurity.inventory.coverageUnsupported' },
+        ],
+        value: (row) => coverageLabelKey(row['vulnCoverage']),
+        chipClass: (value: unknown) => coverageTone(value),
       },
       {
         id: 'packages',
@@ -2316,6 +2372,24 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
           : []),
       ],
     });
+  }
+
+  override statusChipTooltip(row: ConfigurableCrudRecord, column: ConfigurableCrudColumn): string {
+    if (this.cyberSection !== 'inventory' || column.id !== 'coverage') {
+      return super.statusChipTooltip(row, column);
+    }
+    const reason = String(row['vulnCoverageReason'] ?? '').trim();
+    const reasonKey = coverageReasonKey(reason, row['vulnCoverage']);
+    const reasonText = reasonKey ? this.t(reasonKey) : reason;
+    const at = row['vulnCoverageAt'];
+    const formattedAt =
+      typeof at === 'string' || typeof at === 'number'
+        ? this.dateTime.formatDateTime(at, 'short', 'short')
+        : '';
+    if (reasonText && formattedAt) {
+      return `${reasonText} · ${formattedAt}`;
+    }
+    return reasonText || formattedAt;
   }
 
   override async handleRowAction(
