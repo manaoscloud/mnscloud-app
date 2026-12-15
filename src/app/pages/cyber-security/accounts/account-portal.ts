@@ -19,6 +19,7 @@ const GRANTS: readonly [string, string][] = [
   ['CpgSecretReveal', 'cyberSecurity.grantSecretReveal'],
   ['CpgVulnerabilities', 'cyberSecurity.grantVulnerabilities'],
   ['CpgVulnAccept', 'cyberSecurity.grantVulnAccept'],
+  ['CpgVulnRules', 'cyberSecurity.grantVulnRules'],
 ];
 
 const REQUEST_STATUSES: readonly ConfigurableCrudOption[] = [
@@ -58,6 +59,7 @@ export function portalAccessConfig(row: ConfigurableCrudRecord) {
       CpgSecretReveal: 0,
       CpgVulnerabilities: 1,
       CpgVulnAccept: 0,
+      CpgVulnRules: 0,
     },
   });
 }
