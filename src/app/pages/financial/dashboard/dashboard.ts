@@ -1,10 +1,15 @@
-import { Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiService } from '../../../services/api.service';
 import { AppI18nService } from '../../../services/app-i18n.service';
 import { DateTimeFormatService } from '../../../services/date-time-format.service';
+import {
+  CashFlowChartComponent,
+  type CashFlowPoint,
+} from '../../../shared/charts/cash-flow-chart';
 import {
   HorizontalBarChartComponent,
   type HorizontalBarItem,
@@ -18,6 +23,13 @@ import {
 import { dashboardResource } from '../../../shared/dashboard/dashboard-resource';
 
 export type FinancialAgingBucketKey = '1-15' | '16-30' | '31-60' | '61-90' | '90+';
+export type FinancialPeriodKey = 'current' | 'previous' | '3m' | '6m' | '12m';
+export type FinancialProjectionHorizon = 30 | 60 | 90;
+
+export interface FinancialPeriodOption {
+  key: FinancialPeriodKey;
+  label: string;
+}
 
 export interface FinancialAgingBucket {
   bucket: FinancialAgingBucketKey;
@@ -69,10 +81,13 @@ export interface FinancialReceivableBlock extends FinancialTitleSummary {
     baseAmount: number;
     windowDays: number;
   };
+  dso?: number | null;
+  averageDelayDays?: number | null;
   topDebtors: FinancialTopDebtor[];
 }
 
 export interface FinancialPayableBlock extends FinancialTitleSummary {
+  dpo?: number | null;
   upcoming: FinancialUpcomingPayable[];
 }
 
@@ -112,6 +127,51 @@ export interface FinancialDashboard {
   attention: FinancialAttentionItem[];
 }
 
+export interface FinancialSeriesBucket {
+  bucket: string;
+  amount: number;
+  count: number;
+}
+
+export interface FinancialSeriesResponse {
+  items: FinancialSeriesBucket[];
+  metric: 'received' | 'paid' | 'net';
+  granularity: 'day' | 'month';
+  from: string;
+  to: string;
+}
+
+export interface FinancialProjectionDay {
+  date: string;
+  expectedIn: number;
+  expectedOut: number;
+  net: number;
+}
+
+export interface FinancialProjection {
+  horizonDays: number;
+  overdueReceivable: number;
+  overduePayable: number;
+  days: FinancialProjectionDay[];
+}
+
+export interface DeltaView {
+  formatted: string;
+  direction: 'up' | 'down' | 'flat';
+  toneClass: 'delta-up' | 'delta-down' | 'delta-flat';
+  icon: 'trending_up' | 'trending_down' | 'trending_flat';
+}
+
+export const FINANCIAL_PERIOD_OPTIONS: FinancialPeriodOption[] = [
+  { key: 'current', label: 'financial.dashboard.period.current' },
+  { key: 'previous', label: 'financial.dashboard.period.previous' },
+  { key: '3m', label: 'financial.dashboard.period.3m' },
+  { key: '6m', label: 'financial.dashboard.period.6m' },
+  { key: '12m', label: 'financial.dashboard.period.12m' },
+];
+
+const VALID_PERIODS = new Set<FinancialPeriodKey>(['current', 'previous', '3m', '6m', '12m']);
+
 const EMPTY_FINANCIAL_DASHBOARD: FinancialDashboard = {
   generatedAt: '',
   currency: 'BRL',
@@ -123,6 +183,13 @@ const EMPTY_FINANCIAL_DASHBOARD: FinancialDashboard = {
   attention: [],
 };
 
+const EMPTY_PROJECTION: FinancialProjection = {
+  horizonDays: 30,
+  overdueReceivable: 0,
+  overduePayable: 0,
+  days: [],
+};
+
 const AGING_LABEL_KEY: Record<FinancialAgingBucketKey, string> = {
   '1-15': 'financial.dashboard.aging.1_15',
   '16-30': 'financial.dashboard.aging.16_30',
@@ -131,6 +198,13 @@ const AGING_LABEL_KEY: Record<FinancialAgingBucketKey, string> = {
   '90+': 'financial.dashboard.aging.90_plus',
 };
 
+function formatLocalIso(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 function addIsoDays(isoDate: string, days: number): string {
   const base = isoDate ? new Date(`${isoDate.slice(0, 10)}T00:00:00Z`) : new Date();
   if (Number.isNaN(base.getTime())) return '';
@@ -138,21 +212,56 @@ function addIsoDays(isoDate: string, days: number): string {
   return base.toISOString().slice(0, 10);
 }
 
-function localTodayIso(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+export function resolvePeriodRange(
+  period: FinancialPeriodKey,
+  now = new Date(),
+): { from: string; to: string; granularity: 'day' | 'month' } {
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const today = formatLocalIso(now);
+
+  switch (period) {
+    case 'previous': {
+      const from = formatLocalIso(new Date(year, month - 1, 1));
+      const to = formatLocalIso(new Date(year, month, 0));
+      return { from, to, granularity: 'day' };
+    }
+    case '3m': {
+      const from = formatLocalIso(new Date(year, month - 2, 1));
+      return { from, to: today, granularity: 'month' };
+    }
+    case '6m': {
+      const from = formatLocalIso(new Date(year, month - 5, 1));
+      return { from, to: today, granularity: 'month' };
+    }
+    case '12m': {
+      const from = formatLocalIso(new Date(year, month - 11, 1));
+      return { from, to: today, granularity: 'month' };
+    }
+    case 'current':
+    default: {
+      const from = formatLocalIso(new Date(year, month, 1));
+      return { from, to: today, granularity: 'day' };
+    }
+  }
+}
+
+export function parsePeriodParam(raw: string | null): FinancialPeriodKey {
+  if (raw && VALID_PERIODS.has(raw as FinancialPeriodKey)) {
+    return raw as FinancialPeriodKey;
+  }
+  return 'current';
 }
 
 @Component({
   selector: 'app-financial-dashboard',
   standalone: true,
   imports: [
+    CashFlowChartComponent,
     DashboardPageComponent,
     DashboardRecordListComponent,
     HorizontalBarChartComponent,
+    MatButtonToggleModule,
     MatIconModule,
     RouterLink,
     TranslocoPipe,
@@ -163,23 +272,115 @@ export class FinancialDashboardPage {
   private readonly api = inject(ApiService);
   private readonly i18n = inject(AppI18nService);
   private readonly dates = inject(DateTimeFormatService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  readonly periodOptions = FINANCIAL_PERIOD_OPTIONS;
+  readonly period = signal<FinancialPeriodKey>(
+    parsePeriodParam(this.route.snapshot.queryParamMap.get('period')),
+  );
+  readonly projectionDays = signal<FinancialProjectionHorizon>(30);
+
+  readonly periodRange = computed(() => resolvePeriodRange(this.period()));
 
   readonly dashboard = dashboardResource({
+    params: () => this.periodRange(),
     defaultValue: EMPTY_FINANCIAL_DASHBOARD,
-    loader: async () => {
-      const response = await this.api.get<{ data: FinancialDashboard }>('financial/dashboard', {
-        timeout: 30000,
-      });
+    loader: async ({ params }) => {
+      const query = new URLSearchParams({ from: params.from, to: params.to }).toString();
+      const response = await this.api.get<{ data: FinancialDashboard }>(
+        `financial/dashboard?${query}`,
+        { timeout: 30000 },
+      );
       return response.data ?? EMPTY_FINANCIAL_DASHBOARD;
+    },
+  });
+
+  readonly cashFlow = dashboardResource({
+    params: () => this.periodRange(),
+    defaultValue: [] as CashFlowPoint[],
+    loader: async ({ params }) => {
+      const buildQuery = (metric: 'received' | 'paid' | 'net') =>
+        new URLSearchParams({
+          metric,
+          from: params.from,
+          to: params.to,
+          granularity: params.granularity,
+        }).toString();
+
+      try {
+        const [recRes, paidRes, netRes] = await Promise.all([
+          this.api.get<{ data: FinancialSeriesResponse }>(
+            `financial/dashboard/series?${buildQuery('received')}`,
+            { timeout: 30000 },
+          ),
+          this.api.get<{ data: FinancialSeriesResponse }>(
+            `financial/dashboard/series?${buildQuery('paid')}`,
+            { timeout: 30000 },
+          ),
+          this.api.get<{ data: FinancialSeriesResponse }>(
+            `financial/dashboard/series?${buildQuery('net')}`,
+            { timeout: 30000 },
+          ),
+        ]);
+        const recItems = recRes.data?.items ?? [];
+        const paidMap = new Map((paidRes.data?.items ?? []).map((i) => [i.bucket, i.amount]));
+        const netMap = new Map((netRes.data?.items ?? []).map((i) => [i.bucket, i.amount]));
+        return recItems.map((item) => {
+          const inAmount = Number(item.amount) || 0;
+          const outAmount = Number(paidMap.get(item.bucket) ?? 0);
+          const netAmount = Number(netMap.get(item.bucket) ?? inAmount - outAmount);
+          return { bucket: item.bucket, inAmount, outAmount, netAmount };
+        });
+      } catch {
+        return [];
+      }
+    },
+  });
+
+  readonly projection = dashboardResource({
+    params: () => this.projectionDays(),
+    defaultValue: EMPTY_PROJECTION,
+    loader: async ({ params }) => {
+      try {
+        const response = await this.api.get<{ data: FinancialProjection }>(
+          `financial/dashboard/projection?days=${params}`,
+          { timeout: 30000 },
+        );
+        return response.data ?? EMPTY_PROJECTION;
+      } catch {
+        return EMPTY_PROJECTION;
+      }
     },
   });
 
   readonly data = computed(() => this.dashboard.value());
   readonly currency = computed(() => this.data().currency || 'BRL');
+  readonly language = computed(() => this.i18n.language());
   readonly todayIso = computed(
-    () => this.data().period?.to || this.data().cash?.period?.to || localTodayIso(),
+    () => this.data().period?.to || this.data().cash?.period?.to || formatLocalIso(new Date()),
   );
   readonly next7Iso = computed(() => addIsoDays(this.todayIso(), 7));
+
+  readonly cashFlowPoints = computed(() => this.cashFlow.value());
+  readonly projectionPoints = computed<CashFlowPoint[]>(() =>
+    (this.projection.value().days ?? []).map((d) => ({
+      bucket: d.date,
+      inAmount: Number(d.expectedIn) || 0,
+      outAmount: Number(d.expectedOut) || 0,
+      netAmount: Number(d.net) || 0,
+    })),
+  );
+
+  readonly hasEfficiencyMetrics = computed(() => {
+    const rec = this.data().receivable;
+    const pay = this.data().payable;
+    return (
+      (rec?.dso !== null && rec?.dso !== undefined) ||
+      (rec?.averageDelayDays !== null && rec?.averageDelayDays !== undefined) ||
+      (pay?.dpo !== null && pay?.dpo !== undefined)
+    );
+  });
 
   readonly cashSummary = computed(() => {
     const cash = this.data().cash;
@@ -283,6 +484,39 @@ export class FinancialDashboardPage {
     });
   });
 
+  setPeriod(next: FinancialPeriodKey) {
+    if (!VALID_PERIODS.has(next) || next === this.period()) return;
+    this.period.set(next);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { period: next },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  setProjectionDays(days: number) {
+    if (days === 30 || days === 60 || days === 90) {
+      this.projectionDays.set(days);
+    }
+  }
+
+  reloadAll() {
+    this.dashboard.reload();
+    this.cashFlow.reload();
+    this.projection.reload();
+  }
+
+  readonly formatAxisCurrency = (value: number): string => {
+    if (!Number.isFinite(value)) return '—';
+    return new Intl.NumberFormat(this.i18n.language(), {
+      style: 'currency',
+      currency: this.currency() || 'BRL',
+      notation: Math.abs(value) >= 1000 ? 'compact' : 'standard',
+      maximumFractionDigits: 1,
+    }).format(value);
+  };
+
   formatCurrency(value: number | null | undefined, currency = this.currency()): string {
     if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
     return new Intl.NumberFormat(this.i18n.language(), {
@@ -291,9 +525,11 @@ export class FinancialDashboardPage {
     }).format(Number(value));
   }
 
-  formatNumber(value: number | null | undefined): string {
+  formatNumber(value: number | null | undefined, maximumFractionDigits = 0): string {
     if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
-    return new Intl.NumberFormat(this.i18n.language()).format(Number(value));
+    return new Intl.NumberFormat(this.i18n.language(), { maximumFractionDigits }).format(
+      Number(value),
+    );
   }
 
   formatPercent(value: number | null | undefined): string {
@@ -306,11 +542,31 @@ export class FinancialDashboardPage {
     return this.dates.formatDate(value.includes('T') ? value : `${value}T00:00:00Z`) || '—';
   }
 
-  formatDelta(current: number | null | undefined, previous: number | null | undefined): string {
-    if (current == null || previous == null || previous === 0) return '';
+  deltaView(
+    current: number | null | undefined,
+    previous: number | null | undefined,
+    invertPolarity = false,
+  ): DeltaView | null {
+    if (current == null || previous == null || previous === 0) return null;
     const diff = current - previous;
     const sign = diff > 0 ? '+' : '';
-    return `${sign}${this.formatCurrency(diff)}`;
+    const formatted = `${sign}${this.formatCurrency(diff)}`;
+    if (diff === 0) {
+      return {
+        formatted,
+        direction: 'flat',
+        toneClass: 'delta-flat',
+        icon: 'trending_flat',
+      };
+    }
+    const isUp = diff > 0;
+    const isGood = invertPolarity ? !isUp : isUp;
+    return {
+      formatted,
+      direction: isUp ? 'up' : 'down',
+      toneClass: isGood ? 'delta-up' : 'delta-down',
+      icon: isUp ? 'trending_up' : 'trending_down',
+    };
   }
 
   private mapAging(
@@ -355,34 +611,16 @@ export class FinancialDashboardPage {
           queryParams: { status: 'overdue' },
           severity: 'error',
         };
-      case 'financial.receivables_overdue_30':
-        return {
-          route: '/financial/receivables',
-          queryParams: { status: 'overdue' },
-          severity: 'error',
-        };
       case 'financial.charges_overdue':
         return {
           route: '/financial/payment-charges',
           queryParams: { status: 'overdue' },
           severity: 'error',
         };
-      case 'financial.pay_payout_failed':
-        return {
-          route: '/financial/mnscloud-pay/payouts',
-          queryParams: null,
-          severity: 'error',
-        };
-      case 'financial.pay_kyc_pending':
-        return {
-          route: '/financial/mnscloud-pay/summary',
-          queryParams: null,
-          severity: 'warning',
-        };
       default:
         return {
           route: '/financial/receivables',
-          queryParams: null,
+          queryParams: { status: 'overdue' },
           severity: 'warning',
         };
     }
