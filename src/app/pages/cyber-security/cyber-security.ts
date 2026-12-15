@@ -97,6 +97,8 @@ import {
   riskRulesConfig,
   riskRulePreviewBody,
   setRiskRulePreviewHandler,
+  distroStateColumn,
+  distroStateFilterOptions,
 } from './risk-rules';
 
 /** The page words AI failures itself (aiError), so the global raw HTTP toast stays off. */
@@ -426,6 +428,14 @@ const fixStates: ConfigurableCrudOption[] = [
   { value: 'no_fix', label: 'cyberSecurity.vuln.fixState.no_fix' },
 ];
 
+const distroStateFilter: ConfigurableCrudListFilter = {
+  key: 'distroState',
+  label: 'cyberSecurity.vuln.distroState.label',
+  type: 'select',
+  options: distroStateFilterOptions,
+  translateOptions: true,
+};
+
 const noFixStatusOptions: ConfigurableCrudOption[] = [
   { value: '', label: 'All' },
   { value: 'open', label: 'cyberSecurity.vuln.status.open' },
@@ -546,6 +556,7 @@ function vulnerabilityFindings(row: ConfigurableCrudRecord): ConfigurableCrudCon
     activeValue: 'open',
     inactiveValue: 'fixed',
     statusOptions: findingStatuses,
+    listFilters: [distroStateFilter],
     columns: [
       {
         id: 'agent',
@@ -582,6 +593,7 @@ function vulnerabilityFindings(row: ConfigurableCrudRecord): ConfigurableCrudCon
       },
       { id: 'due', label: 'cyberSecurity.vuln.due', field: 'dueAt', kind: 'datetime' },
       { id: 'status', label: 'Status', field: 'status', kind: 'status', options: findingStatuses },
+      distroStateColumn,
     ],
     fields: [],
     initialValues: {},
@@ -623,6 +635,7 @@ export function noFixFindings(): ConfigurableCrudConfig {
         type: 'select',
         options: priorities,
       },
+      distroStateFilter,
     ],
     filterActions: [
       { key: 'createRiskRule', label: 'cyberSecurity.riskRules.create', icon: 'policy' },
@@ -664,6 +677,7 @@ export function noFixFindings(): ConfigurableCrudConfig {
         chipClass: priorityTone,
       },
       { id: 'status', label: 'Status', field: 'status', kind: 'status', options: findingStatuses },
+      distroStateColumn,
       {
         id: 'bulkBlock',
         label: 'cyberSecurity.vuln.bulkBlock',
@@ -866,6 +880,7 @@ export const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
         translateValue: false,
       },
       { id: 'fixState', label: 'cyberSecurity.vuln.fix', field: 'fixState', options: fixStates },
+      distroStateColumn,
       { id: 'due', label: 'cyberSecurity.vuln.due', field: 'dueAt', kind: 'datetime' },
     ],
     fields: [],
