@@ -11,7 +11,11 @@ import { crudReportMask } from './crud-report-mask';
 import { PhoneDialer } from '../../phone-dock/phone-dialer';
 import { generateCrudPassword } from './password-generation';
 import { PhoneInputComponent } from '../../phone-input/phone-input.component';
-import { apiErrorMessage, isHttpError } from '../../../core/api-error-message';
+import {
+  apiErrorMessage,
+  CREATED_RECORD_IDENTIFIER_MISSING,
+  isHttpError,
+} from '../../../core/api-error-message';
 import {
   ApiErrorToastService,
   offersProblemReport,
@@ -100,6 +104,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { ApiService } from '../../../services/api.service';
+import type { MutationOptions } from '../../../services/api.service';
 import { AppI18nService } from '../../../services/app-i18n.service';
 import { DateTimeFormatService } from '../../../services/date-time-format.service';
 import { SnackbarService } from '../../../services/snackbar.service';
@@ -1808,7 +1813,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
         const created = quickCreateResponseRecord(response);
         const uuid = created?.[this.config.uuidField];
         if (typeof uuid !== 'string' || !uuid) {
-          throw new Error('The created record identifier was not returned.');
+          throw new Error(CREATED_RECORD_IDENTIFIER_MISSING);
         }
         // Retain the persisted identity before the GET, so a failed refresh cannot create a duplicate.
         const record = { ...created } as T;
@@ -2351,13 +2356,14 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
    * dialog, kept across a retry of unchanged values) return it here; by default `ApiService`
    * derives the key from the request intent.
    */
-  protected saveRequestOptions(): { idempotencyKey?: string } | undefined {
+  protected saveRequestOptions(): MutationOptions | undefined {
     return undefined;
   }
 
   /** Save calls show their failure here, once, instead of also in the API interceptor. */
-  private handledSaveRequestOptions(): { idempotencyKey?: string; handledErrors: true } {
-    return { ...this.saveRequestOptions(), handledErrors: true };
+  private handledSaveRequestOptions(): MutationOptions & { handledErrors: true } {
+    const { silent: _silent, ...options } = this.saveRequestOptions() ?? {};
+    return { ...options, handledErrors: true };
   }
 
   /**
@@ -2367,7 +2373,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   private showSaveError(error: unknown): void {
     if (isHttpError(error) && error.status === 401) return;
     const message = this.t(this.errorMessage(error));
-    if (offersProblemReport(error)) {
+    const failedUrl = isHttpError(error) ? error.url : null;
+    if (offersProblemReport(error, failedUrl)) {
       this.snack.errorWithAction(message, 'Report problem', () => this.reportSaveProblem(), 8000);
     } else {
       this.snack.error(message);

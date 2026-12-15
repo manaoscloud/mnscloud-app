@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { apiErrorMessage } from './api-error-message';
+import { apiErrorMessage, CREATED_RECORD_IDENTIFIER_MISSING } from './api-error-message';
 
 const http = (status: number, error: unknown) => new HttpErrorResponse({ status, error });
 
@@ -53,6 +53,12 @@ describe('apiErrorMessage', () => {
     expect(apiErrorMessage(http(429, { error: 'Too Many' })).key).toBe(
       'Too many requests. Please wait a moment and try again.',
     );
+    expect(
+      apiErrorMessage(http(429, { code: 'CYBER_RISK_FINDINGS_INVALID', error: 'Too Many' })).key,
+    ).toBe('Too many requests. Please wait a moment and try again.');
+    expect(apiErrorMessage(http(429, { code: 'AI_TENANT_QUOTA', error: 'Quota exceeded' })).key).toBe(
+      'tenantAi.errors.AI_TENANT_QUOTA',
+    );
   });
 
   it('falls back to the server text, then to a translated generic text', () => {
@@ -70,5 +76,11 @@ describe('apiErrorMessage', () => {
       'Select a file to upload.',
     );
     expect(apiErrorMessage(undefined).key).toBe('Operation failed.');
+  });
+
+  it('preserves the CRUD identifier failure as a translation key', () => {
+    expect(apiErrorMessage(new Error(CREATED_RECORD_IDENTIFIER_MISSING)).key).toBe(
+      CREATED_RECORD_IDENTIFIER_MISSING,
+    );
   });
 });

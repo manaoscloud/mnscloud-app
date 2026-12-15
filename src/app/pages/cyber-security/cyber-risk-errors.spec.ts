@@ -5,7 +5,7 @@ import { AsyncOperationsService } from '../../shared/operations/async-operations
 
 const payload = { until: '2027-01-01', reasonCode: 'no_vendor_fix', reason: 'no fix yet' };
 
-function bulkDialog(post: jasmine.Spy) {
+function bulkDialog(post: jasmine.Spy, saveRequestOptions = () => ({})) {
   const config = bulkRiskAcceptanceForm(['0A1B2C3D4E5F67890123456789ABCDEF']);
   const snack = jasmine.createSpyObj('SnackbarService', [
     'error',
@@ -33,7 +33,7 @@ function bulkDialog(post: jasmine.Spy) {
     confirmBeforeSave: async () => true,
     augmentPayload: (values: unknown) => values,
     createEndpoint: () => config.endpoint,
-    saveRequestOptions: () => ({}),
+    saveRequestOptions,
     keepDialogOpenAfterSave: () => false,
     markServerRejectedFields: () => {},
     closeDialog: () => {},
@@ -90,6 +90,34 @@ describe('Cyber Security bulk risk acceptance save', () => {
       8000,
     );
     expect(snack.error).not.toHaveBeenCalled();
+  });
+
+  it('does not offer Report problem when the support report request itself fails', async () => {
+    const error = new HttpErrorResponse({
+      status: 502,
+      error: { error: 'Boom.' },
+      url: 'https://api.example.test/api/v1/help/tickets',
+    });
+    const { page, snack } = bulkDialog(jasmine.createSpy('post').and.rejectWith(error));
+
+    await page.saveItem();
+
+    expect(snack.errorWithAction).not.toHaveBeenCalled();
+    expect(snack.error).toHaveBeenCalledOnceWith('Boom.');
+  });
+
+  it('drops silent from handled save options so the failure is recorded', async () => {
+    const error = new HttpErrorResponse({ status: 500, error: { error: 'Boom.' } });
+    const post = jasmine.createSpy('post').and.rejectWith(error);
+    const { page } = bulkDialog(post, () => ({ silent: true }));
+
+    await page.saveItem();
+
+    expect(post).toHaveBeenCalledOnceWith(
+      'cyber-security/vulnerability-findings/risk-acceptance',
+      jasmine.any(Object),
+      { handledErrors: true },
+    );
   });
 
   it('leaves an expired session to the interceptor', async () => {

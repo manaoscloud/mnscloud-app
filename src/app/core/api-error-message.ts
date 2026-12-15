@@ -23,6 +23,7 @@ export const OFFLINE_ERROR_MESSAGE = 'You appear to be offline. Some actions may
 export const UNEXPECTED_ERROR_MESSAGE = 'Unexpected error occurred.';
 export const OPERATION_FAILED_MESSAGE = 'Operation failed.';
 export const TOO_MANY_REQUESTS_MESSAGE = 'Too many requests. Please wait a moment and try again.';
+export const CREATED_RECORD_IDENTIFIER_MISSING = 'crud.createdRecordIdentifierMissing';
 
 /** Domain mappers of stable API codes, in order. Add a new domain here once. */
 const DOMAIN_MAPPERS: readonly ((error: unknown) => string | null)[] = [
@@ -107,6 +108,12 @@ export function isHttpError(error: unknown): error is HttpErrorResponse {
  * (TypeError and other built-in errors) never reaches the user as raw English text.
  */
 export function apiErrorMessage(error: unknown): ApiErrorMessage {
+  const http = isHttpError(error);
+  // Rate limiting is a transport-level message for every API error except the tenant-AI
+  // mapper's intentional domain-specific response.
+  if (http && error.status === 429 && !tenantAiError(error)) {
+    return { key: TOO_MANY_REQUESTS_MESSAGE };
+  }
   for (const mapper of DOMAIN_MAPPERS) {
     const message = mapper(error);
     if (message) return parseSnackParams(message);
@@ -116,7 +123,6 @@ export function apiErrorMessage(error: unknown): ApiErrorMessage {
   const entitlement = entitlementErrorMessage(error);
   if (entitlement) return entitlement;
 
-  const http = isHttpError(error);
   if (http && error.status === 0) return { key: OFFLINE_ERROR_MESSAGE };
   if (http && error.status === 429) return { key: TOO_MANY_REQUESTS_MESSAGE };
 
