@@ -251,6 +251,8 @@ const methods =
     'ConfigurableCrudPageBase',
     [
       'saveItem',
+      'handledSaveRequestOptions',
+      'showSaveError',
       'updateUrlFor',
       'updateEndpointFor',
       'updateEndpoint',
@@ -274,7 +276,11 @@ class Base {
 const compiledMethods = ts.transpileModule(`class Page extends Base { ${methods} }`, {
   compilerOptions: { target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const dependencies = { ...logic, Base, crudUpdateUrl };
+// Save failures: the harness errors are plain Errors (no HTTP status), so no Report problem action.
+const isHttpError = (error) =>
+  !!error && typeof error === 'object' && typeof error.status === 'number' && 'error' in error;
+const offersProblemReport = () => false;
+const dependencies = { ...logic, Base, crudUpdateUrl, isHttpError, offersProblemReport };
 const Page = new Function(...Object.keys(dependencies), `${compiledMethods};return Page;`)(
   ...Object.values(dependencies),
 );
