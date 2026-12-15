@@ -114,6 +114,27 @@ describe('apiInterceptor', () => {
     );
   });
 
+  it('translates Cyber Security risk errors by code instead of showing the raw API message', async () => {
+    const promise = httpClient
+      .post('/api/v1/cyber-security/vulnerability-findings/risk-acceptance', {})
+      .toPromise();
+    const req = http.expectOne('/api/v1/cyber-security/vulnerability-findings/risk-acceptance');
+    req.flush(
+      {
+        error: 'Between 1 and 500 findings are required',
+        code: 'CYBER_RISK_FINDINGS_INVALID',
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+
+    await expectAsync(promise).toBeRejected();
+    expect(snack.error).toHaveBeenCalledWith(
+      'cyberSecurity.error.riskFindingsInvalid',
+      3000,
+      undefined,
+    );
+  });
+
   it('translates billing codes without parameters', async () => {
     const promise = httpClient.post('/api/v1/billing/subscriptions', {}).toPromise();
     const req = http.expectOne('/api/v1/billing/subscriptions');
