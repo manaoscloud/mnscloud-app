@@ -852,6 +852,12 @@ export const NAV_ITEMS: NavItem[] = [
     requiresEnvironment: true,
     children: [
       {
+        id: 'financial/dashboard',
+        label: 'nav.financial.dashboard',
+        icon: 'dashboard',
+        route: '/financial/dashboard',
+      },
+      {
         id: 'financial/receivables',
         label: 'nav.financial.receivables',
         icon: 'receipt_long',
