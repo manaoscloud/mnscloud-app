@@ -40,6 +40,7 @@ import { FieldHelpComponent } from '../../forms/field-help';
 import { payErrorMessage } from '../../payment/pay-error';
 import { gedRetentionErrorMessage } from '../../ged/ged-retention-error';
 import { networkDeviceGroupErrorKey } from '../../network/network-device-group-error';
+import { cyberSecurityErrorMessage } from '../../../core/cyber-security-error';
 import { billingErrorText } from '../../billing/billing-error';
 import { ListFieldComponent, ListFieldConfig } from '../../forms/list-field';
 import {
@@ -4714,10 +4715,17 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
         if (field.maxTodayDays !== undefined && normalizedDate) {
           const maxDate = this.fieldMaxDate(field);
           const maxDateOnly = maxDate
-            ? [maxDate.getFullYear(), String(maxDate.getMonth() + 1).padStart(2, '0'), String(maxDate.getDate()).padStart(2, '0')].join('-')
+            ? [
+                maxDate.getFullYear(),
+                String(maxDate.getMonth() + 1).padStart(2, '0'),
+                String(maxDate.getDate()).padStart(2, '0'),
+              ].join('-')
             : '';
           if (maxDateOnly && normalizedDate > maxDateOnly) {
-            errors.set(field.key, customFieldError('form.validation.maxDate', { days: field.maxTodayDays }));
+            errors.set(
+              field.key,
+              customFieldError('form.validation.maxDate', { days: field.maxTodayDays }),
+            );
             continue;
           }
         }
@@ -4729,10 +4737,24 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       if (field.positive && !isBlankFieldValue(value) && !(Number(value) > 0)) {
         errors.set(field.key, fieldError('positive'));
       }
-      if (typeof value === 'string' && field.minLength !== undefined && value.trim().length < field.minLength) {
-        errors.set(field.key, customFieldError('form.validation.minLength', { count: field.minLength }));
-      } else if (typeof value === 'string' && field.maxLength !== undefined && value.length > field.maxLength) {
-        errors.set(field.key, customFieldError('form.validation.maxLength', { count: field.maxLength }));
+      if (
+        typeof value === 'string' &&
+        field.minLength !== undefined &&
+        value.trim().length < field.minLength
+      ) {
+        errors.set(
+          field.key,
+          customFieldError('form.validation.minLength', { count: field.minLength }),
+        );
+      } else if (
+        typeof value === 'string' &&
+        field.maxLength !== undefined &&
+        value.length > field.maxLength
+      ) {
+        errors.set(
+          field.key,
+          customFieldError('form.validation.maxLength', { count: field.maxLength }),
+        );
       }
     }
     if (!errors.size) return true;
@@ -4820,6 +4842,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     if (retentionMessage) return retentionMessage;
     const networkGroupMessage = networkDeviceGroupErrorKey(error);
     if (networkGroupMessage) return networkGroupMessage;
+    const cyberMessage = cyberSecurityErrorMessage(error);
+    if (cyberMessage) return cyberMessage;
     const billing = billingErrorText(error);
     if (billing) {
       return billing.params
