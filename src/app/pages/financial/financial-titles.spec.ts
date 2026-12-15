@@ -1,0 +1,197 @@
+import { Type } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ApiService } from '../../services/api.service';
+import { configurableCrudTestingModule } from '../../shared/crud/configurable-crud/configurable-crud-testing';
+import {
+  FINANCIAL_TITLE_AGING_OPTIONS,
+  FINANCIAL_TITLE_FORM_STATUSES,
+  FINANCIAL_TITLE_STATUSES,
+  PAYABLE_TITLE,
+  RECEIVABLE_TITLE,
+  financialTitleColumns,
+  financialTitleFields,
+} from './financial-titles';
+import { FinancialPayablesPage } from './payables/payables';
+import { FinancialReceivablesPage } from './receivables/receivables';
+
+async function setupTitlePage<T>(
+  pageType: Type<T>,
+  queryParams: Record<string, string> = {},
+  data: { items: unknown[]; total: number } = { items: [], total: 0 },
+) {
+  const api = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'post', 'put', 'delete']);
+  api.get.and.resolveTo({ data });
+
+  await TestBed.configureTestingModule(
+    configurableCrudTestingModule({
+      page: pageType,
+      api,
+      snackbar: jasmine.createSpyObj('SnackbarService', ['success', 'error', 'warning', 'info']),
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } },
+        },
+      ],
+    }),
+  ).compileComponents();
+
+  const fixture = TestBed.createComponent(pageType);
+  fixture.detectChanges();
+  await fixture.whenStable();
+
+  return { fixture, page: fixture.componentInstance, api };
+}
+
+function getListCalls(api: jasmine.SpyObj<ApiService>, endpointPrefix: string): string[] {
+  return api.get.calls
+    .allArgs()
+    .map(([url]) => String(url))
+    .filter((url) => url.startsWith(endpointPrefix));
+}
+
+async function expectDeepLinkLoad<T extends FinancialReceivablesPage | FinancialPayablesPage>(opts: {
+  pageType: Type<T>;
+  endpointPrefix: string;
+  queryParams: Record<string, string>;
+  expectedStatus: string;
+  expectedFilters: Record<string, string>;
+  expectedUrlParts: string[];
+}) {
+  const { page, api } = await setupTitlePage(opts.pageType, opts.queryParams);
+
+  expect(page.status()).toBe(opts.expectedStatus);
+  expect(page.listFilterValues()).toEqual(opts.expectedFilters);
+
+  const listCalls = getListCalls(api, opts.endpointPrefix);
+  expect(listCalls.length).toBeGreaterThan(0);
+  const lastUrl = listCalls[listCalls.length - 1];
+  for (const part of opts.expectedUrlParts) {
+    expect(lastUrl).toContain(part);
+  }
+}
+
+describe('Financial titles status, filters and deep links', () => {
+  it('keeps derived statuses in list options and restricts form status to open/canceled', () => {
+    expect(FINANCIAL_TITLE_STATUSES.map((o) => o.value)).toEqual([
+      'open',
+      'partial',
+      'paid',
+      'overdue',
+      'canceled',
+    ]);
+    expect(FINANCIAL_TITLE_FORM_STATUSES.map((o) => o.value)).toEqual(['open', 'canceled']);
+    expect(FINANCIAL_TITLE_AGING_OPTIONS.map((o) => o.value)).toEqual([
+      '1-15',
+      '16-30',
+      '31-60',
+      '61-90',
+      '90+',
+    ]);
+
+    const statusField = financialTitleFields(RECEIVABLE_TITLE).find((f) => f.key === 'status');
+    expect(statusField?.options?.map((o) => o.value)).toEqual(['open', 'canceled']);
+  });
+
+  it('includes Days overdue column (hidden when 0) and keeps Open balance', () => {
+    const cols = financialTitleColumns(PAYABLE_TITLE);
+    const daysCol = cols.find((c) => c.id === 'daysOverdue');
+    const openCol = cols.find((c) => c.id === 'open');
+    expect(openCol?.field).toBe('OpenAmount');
+    expect(daysCol?.field).toBe('DaysOverdue');
+    expect(daysCol?.visibleWhen?.({ DaysOverdue: 0 })).toBeFalse();
+    expect(daysCol?.visibleWhen?.({ DaysOverdue: null })).toBeFalse();
+    expect(daysCol?.visibleWhen?.({ DaysOverdue: 12 })).toBeTrue();
+  });
+
+  it('applies receivables deep-link query params on load', async () => {
+    await expectDeepLinkLoad({
+      pageType: FinancialReceivablesPage,
+      endpointPrefix: 'financial/receivables?',
+      queryParams: {
+        status: 'overdue',
+        dueFrom: '2026-01-01',
+        dueTo: '2026-01-31',
+        aging: '16-30',
+        customerUUID: 'cust-123',
+      },
+      expectedStatus: 'overdue',
+      expectedFilters: {
+        dueFrom: '2026-01-01',
+        dueTo: '2026-01-31',
+        aging: '16-30',
+        customerUUID: 'cust-123',
+      },
+      expectedUrlParts: [
+        'limit=5',
+        'offset=0',
+        'status=overdue',
+        'dueFrom=2026-01-01',
+        'dueTo=2026-01-31',
+        'aging=16-30',
+        'customerUUID=cust-123',
+      ],
+    });
+  });
+
+  it('uses server-side pagination with 5-row default page size and keeps filters/search working', async () => {
+    const { fixture, page, api } = await setupTitlePage(
+      FinancialReceivablesPage,
+      {},
+      {
+        items: [{ FinReceivableUUID: 'r-1', Description: 'Invoice 1', Status: 'open' }],
+        total: 230,
+      },
+    );
+
+    expect(page.serverSidePagination()).toBeTrue();
+    expect(page.pageSize()).toBe(5);
+    expect(page.paginatorLength()).toBe(230);
+
+    page.setPage({ pageIndex: 2, pageSize: 10, length: 230 });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    page.onStatusFilterChange('partial');
+    page.search.set('acme');
+    page.applySearchFilters();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const listCalls = getListCalls(api, 'financial/receivables?');
+    expect(listCalls[0]).toContain('limit=5');
+    expect(listCalls[0]).toContain('offset=0');
+    expect(listCalls.some((url) => url.includes('limit=10') && url.includes('offset=20'))).toBeTrue();
+    const lastUrl = listCalls[listCalls.length - 1];
+    expect(lastUrl).toContain('limit=10');
+    expect(lastUrl).toContain('offset=0');
+    expect(lastUrl).toContain('status=partial');
+    expect(lastUrl).toContain('search=acme');
+  });
+
+  it('applies payables deep-link query params on load', async () => {
+    await expectDeepLinkLoad({
+      pageType: FinancialPayablesPage,
+      endpointPrefix: 'financial/payables?',
+      queryParams: {
+        status: 'partial',
+        dueFrom: '2026-02-01',
+        aging: '90+',
+        supplierUUID: 'supp-456',
+      },
+      expectedStatus: 'partial',
+      expectedFilters: {
+        dueFrom: '2026-02-01',
+        aging: '90+',
+        supplierUUID: 'supp-456',
+      },
+      expectedUrlParts: [
+        'status=partial',
+        'dueFrom=2026-02-01',
+        'aging=90%2B',
+        'supplierUUID=supp-456',
+      ],
+    });
+  });
+});

@@ -18324,5 +18324,14 @@
   "cyberSecurity.riskRules.blockedAttacked": "Bloqueadas: ataque detectado",
   "cyberSecurity.riskRules.blockedNeedsControl": "Bloqueadas: expostas com CVSS 9+ sem controle compensatório",
   "notifications.cyberRiskRuleExpiring": "A regra de aceite {{name}} vence em {{date}}",
-  "Risk acceptance rules": "Regras de aceite de risco"
+  "Risk acceptance rules": "Regras de aceite de risco",
+  "Due from": "Vencimento de",
+  "Due to": "Vencimento até",
+  "Aging": "Faixa de atraso",
+  "Days overdue": "Dias em atraso",
+  "1 to 15 days": "1 a 15 dias",
+  "16 to 30 days": "16 a 30 dias",
+  "31 to 60 days": "31 a 60 dias",
+  "61 to 90 days": "61 a 90 dias",
+  "Over 90 days": "Mais de 90 dias"
 }

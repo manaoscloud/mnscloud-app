@@ -160,6 +160,22 @@
               (keyup.enter)="applySearchFilters()"
             />
           </mat-form-field>
+        } @else if (filter.type === 'date') {
+          <mat-form-field appearance="outline" class="span-1">
+            <mat-label>{{ filter.label | transloco }}</mat-label>
+            <input
+              matInput
+              [placeholder]="filter.placeholder ? (filter.placeholder | transloco) : ''"
+              [matDatepicker]="listFilterDatePicker"
+              appDateMask
+              autocomplete="off"
+              [value]="listFilterDateValue(filter)"
+              (dateInput)="onListFilterDateInput(filter, $event)"
+              (keyup.enter)="applySearchFilters()"
+            />
+            <mat-datepicker-toggle matSuffix [for]="listFilterDatePicker" />
+            <mat-datepicker #listFilterDatePicker touchUi />
+          </mat-form-field>
         } @else if (filter.type === 'search-select') {
           <mns-search-select-field
             [label]="filter.label | transloco"
