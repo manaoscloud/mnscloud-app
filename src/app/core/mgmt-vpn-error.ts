@@ -10,6 +10,8 @@ const messages: Record<string, string> = {
   NETWORK_MGMT_VPN_ADDRESS_NOT_FOUND: 'network.mgmtVpn.error.addressNotFound',
   NETWORK_MGMT_VPN_ENROLLMENT_NOT_CONFIGURED: 'network.mgmtVpn.error.enrollmentNotConfigured',
   NETWORK_MGMT_VPN_SCRIPT_UNSUPPORTED: 'network.mgmtVpn.error.scriptUnsupported',
+  NETWORK_MGMT_VPN_NOT_CONFIGURED: 'network.mgmtVpn.error.notConfigured',
+  NETWORK_MGMT_VPN_POOL_EXHAUSTED: 'network.mgmtVpn.error.poolExhausted',
 };
 
 /** Translate stable API codes without exposing database messages. */

@@ -1567,6 +1567,14 @@ export const routes: Routes = [
 
               // Financial
               {
+                path: 'financial/dashboard',
+                loadComponent: () =>
+                  import('./pages/financial/dashboard/dashboard').then(
+                    (m) => m.FinancialDashboardPage,
+                  ),
+                title: 'Financial • Dashboard | mnscloud',
+              },
+              {
                 path: 'financial/payables',
                 loadComponent: () =>
                   import('./pages/financial/payables/payables').then(

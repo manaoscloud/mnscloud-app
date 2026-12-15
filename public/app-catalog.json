@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "cfbabf365685",
+  "version": "494f5e84b76d",
   "language": "pt-BR",
   "entries": [
     {
@@ -2570,6 +2570,14 @@
           "help": ""
         }
       ]
+    },
+    {
+      "route": "/financial/dashboard",
+      "menuPath": "Financeiro › Painel",
+      "scope": "tenant",
+      "title": "Painel",
+      "description": "",
+      "fields": []
     },
     {
       "route": "/financial/gateway-accounts",
@@ -8866,6 +8874,10 @@
           "help": ""
         },
         {
+          "label": "Assinatura",
+          "help": ""
+        },
+        {
           "label": "Módulo",
           "help": "Módulo comercial do chamado. A equipe que atende o módulo recebe os novos chamados."
         },
@@ -9109,6 +9121,10 @@
         },
         {
           "label": "Cliente",
+          "help": ""
+        },
+        {
+          "label": "Assinatura",
           "help": ""
         },
         {
