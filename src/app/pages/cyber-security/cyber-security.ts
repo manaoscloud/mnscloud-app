@@ -1013,6 +1013,7 @@ export const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
           { value: 'supported', label: 'cyberSecurity.inventory.coverageSupported' },
           { value: 'partial', label: 'cyberSecurity.inventory.coveragePartial' },
           { value: 'unsupported', label: 'cyberSecurity.inventory.coverageUnsupported' },
+          { value: null, label: 'cyberSecurity.inventory.coveragePending' },
         ],
         value: (row) => coverageLabelKey(row['vulnCoverage']),
         chipClass: (value: unknown) => coverageTone(value),
