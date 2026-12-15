@@ -12593,6 +12593,7 @@
   "cyberSecurity.vex.error.invalid_justification": "Seleccione una justificación VEX válida.",
   "cyberSecurity.vex.error.evidence_required": "La evidencia debe contener al menos 20 caracteres.",
   "cyberSecurity.vex.error.invalid_validity": "La validez debe ser futura y de un máximo de 180 días.",
+  "cyberSecurity.vex.error.kev": "Vulnerabilidad explotada activamente: usa \"Declarar no afectado\" si no aplica",
   "cyberSecurity.vex.matched": "Coincide",
   "cyberSecurity.vuln.noFix.title": "Sin corrección (aceptación masiva)",
   "cyberSecurity.vuln.noFix.description": "Solo se muestran hallazgos sin corrección de la distribución. Los hallazgos con corrección, KEV o bajo ataque nunca se aceptan en masa; la aceptación se reabre automáticamente cuando aparece una corrección.",

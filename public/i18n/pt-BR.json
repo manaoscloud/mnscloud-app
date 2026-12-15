@@ -12594,6 +12594,7 @@
   "cyberSecurity.vex.error.invalid_justification": "Selecione uma justificativa VEX válida.",
   "cyberSecurity.vex.error.evidence_required": "A evidência deve conter pelo menos 20 caracteres.",
   "cyberSecurity.vex.error.invalid_validity": "A validade deve ser futura e de no máximo 180 dias.",
+  "cyberSecurity.vex.error.kev": "Vulnerabilidade explorada ativamente: use \"Declarar não afetado\" se ela não se aplica",
   "cyberSecurity.vex.matched": "Encontrou correspondência",
   "cyberSecurity.vuln.noFix.title": "Sem correção (aceite em lote)",
   "cyberSecurity.vuln.noFix.description": "Somente achados sem correção da distribuição. Achados com correção, KEV ou sob ataque nunca são aceitos em lote; o aceite reabre automaticamente quando surge uma correção.",

@@ -11,7 +11,7 @@ import { AuthService } from '../../services/auth.service';
 
 const VEX_ACCEPT_PERMISSION = 'tenant.cyber-security.vulnerabilities.accept';
 /** Must match the CyberSecurityFinding installed-version column. */
-export const VEX_INSTALLED_VERSION_MAX_LENGTH = 255;
+export const VEX_INSTALLED_VERSION_MAX_LENGTH = 128;
 let canAcceptVex = false;
 let authContextReady = false;
 

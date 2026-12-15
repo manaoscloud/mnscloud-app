@@ -1758,7 +1758,7 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
         : envelope?.code;
     const vexCodes = new Set([
       'same_user', 'not_pending', 'no_findings', 'invalid_justification',
-      'evidence_required', 'invalid_validity',
+      'evidence_required', 'invalid_validity', 'kev',
     ]);
     if (typeof code === 'string' && vexCodes.has(code)) return `cyberSecurity.vex.error.${code}`;
     return super.errorMessage(error);

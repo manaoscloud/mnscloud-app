@@ -12593,6 +12593,7 @@
   "cyberSecurity.vex.error.invalid_justification": "Select a valid VEX justification.",
   "cyberSecurity.vex.error.evidence_required": "Evidence must contain at least 20 characters.",
   "cyberSecurity.vex.error.invalid_validity": "Validity must be in the future and no more than 180 days.",
+  "cyberSecurity.vex.error.kev": "Vulnerability actively exploited: use \"Declare not affected\" if it does not apply",
   "cyberSecurity.vex.matched": "Matched",
   "cyberSecurity.vuln.noFix.title": "No fix (bulk acceptance)",
   "cyberSecurity.vuln.noFix.description": "Only findings without a distribution fix are listed. Findings with a fix, KEV findings, or findings under attack are never accepted in bulk; acceptance reopens automatically when a fix appears.",
