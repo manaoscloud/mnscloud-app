@@ -18529,5 +18529,11 @@
   "action.optionShort": "Opción",
   "logs.search.saveViewShort": "Guardar",
   "logs.search.deleteViewShort": "Eliminar",
-  "CSV": "CSV"
+  "CSV": "CSV",
+  "Operation failed.": "No fue posible completar la operación.",
+  "Unexpected error occurred.": "Se produjo un error inesperado.",
+  "Too many requests. Please wait a moment and try again.": "Demasiadas solicitudes. Espere un momento e inténtelo de nuevo.",
+  "Your session has expired. Please sign in again.": "Su sesión ha expirado. Inicie sesión nuevamente.",
+  "crud.createdRecordIdentifierMissing": "No fue posible identificar el registro guardado.",
+  "Select an environment before continuing.": "Seleccione un entorno antes de continuar."
 }

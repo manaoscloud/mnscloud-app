@@ -84,7 +84,7 @@ describe('VPS image access page and dynamic update endpoint', () => {
     expect(api.put).toHaveBeenCalledWith(
       'test/resources/00000005-1111-4222-8333-444444444444/access',
       jasmine.objectContaining({ name: 'Ubuntu' }),
-      undefined,
+      { handledErrors: true },
     );
   });
 
@@ -364,7 +364,7 @@ describe('VPS image access page and dynamic update endpoint', () => {
         visibility: 'public',
         reason: 'Approve public image availability for customers',
       }),
-      { idempotencyKey: keyBeforeSave },
+      { idempotencyKey: keyBeforeSave, handledErrors: true },
     );
     expect(operations.observe).toHaveBeenCalledWith(
       acceptedResponse,

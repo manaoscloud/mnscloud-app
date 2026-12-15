@@ -230,9 +230,13 @@ export function withDocumentUploadErrors(
   return new Proxy(api, {
     get(target, prop, receiver) {
       if (prop === 'postFormWithProgress') {
-        return <T>(endpoint: string, body: FormData): Observable<FileUploadProgress<T>> =>
+        return <T>(
+          endpoint: string,
+          body: FormData,
+          options?: { handledErrors?: boolean },
+        ): Observable<FileUploadProgress<T>> =>
           target
-            .postFormWithProgress<T>(endpoint, body)
+            .postFormWithProgress<T>(endpoint, body, options)
             .pipe(catchError((err: unknown) => throwError(() => wrapUploadError(err, translate))));
       }
       if (prop === 'post' || prop === 'put' || prop === 'get') {

@@ -5,15 +5,22 @@ import { crudUpdateUrl } from './crud-update-url';
 import { buildCsv, csvFilename, downloadCsv } from '../../export/csv';
 import { printHtml, printListHtml } from '../../print/print-html';
 import { LIST_EXPORT_CAP, fetchAllListPages } from './crud-list-export';
-import { registryWorkspaceErrorMessage } from '../../registry/registry-workspace-error';
 import { registryWorkspaceApi } from './registry-workspace-api';
 import { commerceAccountApi } from './commerce-account-api';
-import { commerceAccountErrorMessage } from '../../commerce/commerce-account-error';
 import { crudReportMask } from './crud-report-mask';
 import { PhoneDialer } from '../../phone-dock/phone-dialer';
 import { generateCrudPassword } from './password-generation';
 import { PhoneInputComponent } from '../../phone-input/phone-input.component';
-import { hrErrorText } from './hr-error-codes';
+import {
+  apiErrorMessage,
+  CREATED_RECORD_IDENTIFIER_MISSING,
+  isHttpError,
+  OPERATION_FAILED_MESSAGE,
+} from '../../../core/api-error-message';
+import {
+  ApiErrorToastService,
+  offersProblemReport,
+} from '../../../core/api-error-toast.service';
 import { remoteLookupParameters } from './remote-lookup-parameters';
 import { isRecordUUID, shortRecordUUID } from './record-uuid-label';
 import { MNS_MENU } from '../../menu/mns-menu';
@@ -37,11 +44,6 @@ const COLUMN_SEARCH_MIN = 8;
 import { resolveCrudFieldHelp } from './crud-field-help';
 import { crudFieldSpan, TEXTAREA_ROWS } from './crud-field-layout';
 import { FieldHelpComponent } from '../../forms/field-help';
-import { payErrorMessage } from '../../payment/pay-error';
-import { gedRetentionErrorMessage } from '../../ged/ged-retention-error';
-import { networkDeviceGroupErrorKey } from '../../network/network-device-group-error';
-import { cyberSecurityErrorMessage } from '../../../core/cyber-security-error';
-import { billingErrorText } from '../../billing/billing-error';
 import { ListFieldComponent, ListFieldConfig } from '../../forms/list-field';
 import {
   ListItemKind,
@@ -103,6 +105,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { ApiService } from '../../../services/api.service';
+import type { MutationOptions } from '../../../services/api.service';
 import { AppI18nService } from '../../../services/app-i18n.service';
 import { DateTimeFormatService } from '../../../services/date-time-format.service';
 import { SnackbarService } from '../../../services/snackbar.service';
@@ -1790,7 +1793,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
         response = await requestApi.put(
           this.updateUrlFor(current),
           payload,
-          this.saveRequestOptions(),
+          this.handledSaveRequestOptions(),
         );
       } else if (this.config.createUpload) {
         response = await this.uploadCreate(formPayload, this.config.createUpload);
@@ -1798,7 +1801,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
         response = await requestApi[this.config.createMethod ?? 'post'](
           this.createEndpoint(),
           payload,
-          this.saveRequestOptions(),
+          this.handledSaveRequestOptions(),
         );
       }
       if (!saveContextIsCurrent()) return;
@@ -1811,7 +1814,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
         const created = quickCreateResponseRecord(response);
         const uuid = created?.[this.config.uuidField];
         if (typeof uuid !== 'string' || !uuid) {
-          throw new Error('The created record identifier was not returned.');
+          throw new Error(CREATED_RECORD_IDENTIFIER_MISSING);
         }
         // Retain the persisted identity before the GET, so a failed refresh cannot create a duplicate.
         const record = { ...created } as T;
@@ -1857,7 +1860,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       }
     } catch (error) {
       if (!saveContextIsCurrent()) return;
-      this.snack.error(this.t(this.errorMessage(error)));
+      this.showSaveError(error);
       this.markServerRejectedFields(error);
     } finally {
       this.saving.set(false);
@@ -2354,8 +2357,33 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
    * dialog, kept across a retry of unchanged values) return it here; by default `ApiService`
    * derives the key from the request intent.
    */
-  protected saveRequestOptions(): { idempotencyKey?: string } | undefined {
+  protected saveRequestOptions(): MutationOptions | undefined {
     return undefined;
+  }
+
+  /** Save calls show their failure here, once, instead of also in the API interceptor. */
+  private handledSaveRequestOptions(): MutationOptions & { handledErrors: true } {
+    const { silent: _silent, ...options } = this.saveRequestOptions() ?? {};
+    return { ...options, handledErrors: true };
+  }
+
+  /**
+   * The one toast of a failed save. An expired session (401) is still shown by the interceptor;
+   * server and network failures offer "Report problem" like every other failed call.
+   */
+  private showSaveError(error: unknown): void {
+    if (isHttpError(error) && error.status === 401) return;
+    const message = this.t(this.errorMessage(error));
+    const failedUrl = isHttpError(error) ? error.url : null;
+    if (offersProblemReport(error, failedUrl)) {
+      this.snack.errorWithAction(message, 'Report problem', () => this.reportSaveProblem(), 8000);
+    } else {
+      this.snack.error(message);
+    }
+  }
+
+  private reportSaveProblem(): void {
+    this.pageInjector.get(ApiErrorToastService).reportProblem();
   }
 
   /**
@@ -2443,7 +2471,9 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     const file = formPayload[upload.fileField];
     if (!(file instanceof File) && upload.optional) {
       const { [upload.fileField]: _file, ...rest } = formPayload;
-      return this.api.post(this.createEndpoint(), this.augmentPayload(rest));
+      return this.api.post(this.createEndpoint(), this.augmentPayload(rest), {
+        handledErrors: true,
+      });
     }
     if (!(file instanceof File)) throw new Error(this.t('Select a file to upload.'));
     const body = new FormData();
@@ -2457,7 +2487,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     }
     body.append(upload.formField, file);
     const progress = await this.runManagedFileUpload(
-      this.api.postFormWithProgress(this.createEndpoint(), body),
+      this.api.postFormWithProgress(this.createEndpoint(), body, { handledErrors: true }),
       file.size,
     );
     return progress.response;
@@ -4830,43 +4860,40 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   }
 
   protected errorMessage(error: unknown): string {
-    const hrMessage = hrErrorText(error);
-    if (hrMessage) return hrMessage;
-    const workspaceMessage = registryWorkspaceErrorMessage(error);
-    if (workspaceMessage) return workspaceMessage;
-    const commerceMessage = commerceAccountErrorMessage(error);
-    if (commerceMessage) return commerceMessage;
-    const payMessage = payErrorMessage(error);
-    if (payMessage) return payMessage;
-    const retentionMessage = gedRetentionErrorMessage(error);
-    if (retentionMessage) return retentionMessage;
-    const networkGroupMessage = networkDeviceGroupErrorKey(error);
-    if (networkGroupMessage) return networkGroupMessage;
-    const cyberMessage = cyberSecurityErrorMessage(error);
-    if (cyberMessage) return cyberMessage;
-    const billing = billingErrorText(error);
-    if (billing) {
-      return billing.params
-        ? this.t(
-            billing.key,
-            Object.fromEntries(
-              Object.entries(billing.params).map(([key, value]) => [
-                key,
-                value.startsWith('i18n:') ? this.t(value.slice(5)) : value,
-              ]),
-            ),
-          )
-        : billing.key;
+    const message = apiErrorMessage(error);
+    if (
+      error instanceof Error &&
+      error.name === 'Error' &&
+      message.key !== OPERATION_FAILED_MESSAGE &&
+      !this.hasActiveTranslationKey(message.key)
+    ) {
+      return OPERATION_FAILED_MESSAGE;
     }
-    if (error && typeof error === 'object') {
-      const maybe = error as { error?: { error?: string; message?: string }; message?: string };
-      return maybe.error?.error ?? maybe.error?.message ?? maybe.message ?? 'Operation failed.';
-    }
-    return 'Operation failed.';
+    if (!message.params) return message.key;
+    return this.t(
+      message.key,
+      Object.fromEntries(
+        Object.entries(message.params).map(([key, value]) => [
+          key,
+          value.startsWith('i18n:') ? this.t(value.slice(5)) : value,
+        ]),
+      ),
+    );
   }
 
   protected t(key: string, params?: Record<string, string | number>): string {
     return this.transloco.translate(key, params);
+  }
+
+  private hasActiveTranslationKey(key: string): boolean {
+    const translations = this.transloco.getTranslation(this.transloco.getActiveLang()) as unknown;
+    if (!translations || typeof translations !== 'object') return false;
+    const record = translations as Record<string, unknown>;
+    if (Object.prototype.hasOwnProperty.call(record, key)) return true;
+    return key.split('.').reduce<unknown>((value, segment) => {
+      if (!value || typeof value !== 'object') return undefined;
+      return (value as Record<string, unknown>)[segment];
+    }, record) !== undefined;
   }
 }
 
