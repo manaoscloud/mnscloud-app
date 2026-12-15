@@ -15,12 +15,24 @@ import {
   type HorizontalBarItem,
   type HorizontalBarTone,
 } from '../../../shared/charts/horizontal-bar-chart';
+import {
+  GlobalTableComponent,
+  defineGlobalTable,
+} from '../../../shared/crud/configurable-crud/global-table';
+import type { ConfigurableCrudRecord } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { DashboardPageComponent } from '../../../shared/dashboard/dashboard-page';
 import {
   DashboardRecordListComponent,
   type DashboardRecord,
 } from '../../../shared/dashboard/dashboard-record-list';
 import { dashboardResource } from '../../../shared/dashboard/dashboard-resource';
+import {
+  formatFinancialCurrency,
+  formatFinancialNumber,
+  formatFinancialPercent,
+  resolvePayKycView,
+  type FinancialPaySummary,
+} from '../shared/financial-format';
 
 export type FinancialAgingBucketKey = '1-15' | '16-30' | '31-60' | '61-90' | '90+';
 export type FinancialPeriodKey = 'current' | 'previous' | '3m' | '6m' | '12m';
@@ -155,6 +167,71 @@ export interface FinancialProjection {
   days: FinancialProjectionDay[];
 }
 
+export type FinancialCollectionMethodKey = 'PIX' | 'BOLETO' | 'CREDIT_CARD';
+
+export interface FinancialCollectionMethodRow {
+  method: FinancialCollectionMethodKey;
+  issuedCount: number;
+  issuedAmount: number;
+  paidCount: number;
+  paidAmount: number;
+  conversionRate: number | null;
+  averageDaysToPay: number | null;
+  canceledCount: number;
+  canceledAmount: number;
+  refundedCount: number;
+  refundedAmount: number;
+}
+
+export interface FinancialCollectionTotals {
+  issuedCount: number;
+  issuedAmount: number;
+  paidCount: number;
+  paidAmount: number;
+  conversionRate: number | null;
+  averageDaysToPay: number | null;
+  canceledCount: number;
+  canceledAmount: number;
+  refundedCount: number;
+  refundedAmount: number;
+}
+
+export interface FinancialCollectionBlock {
+  period: { from: string; to: string };
+  methods: FinancialCollectionMethodRow[];
+  totals: FinancialCollectionTotals;
+  fees: { amount: number; count: number };
+  netReceived: number;
+}
+
+export interface FinancialCollectionResponse {
+  collection: FinancialCollectionBlock | null;
+  pay: FinancialPaySummary | null;
+}
+
+export interface FinancialRecurringBillingBlock {
+  activeContracts: number;
+  suspendedContracts: number;
+  mrr: number;
+  arpu: number | null;
+  churnCount30d: number;
+  churnRate30d: number | null;
+}
+
+export interface FinancialRecurringIspBlock {
+  activeSubscribers: number;
+  suspendedSubscribers: number;
+  mrr: number;
+  arpu: number | null;
+  churnCount30d: number;
+  churnRate30d: number | null;
+}
+
+export interface FinancialRecurringResponse {
+  customerBilling: FinancialRecurringBillingBlock | null;
+  isp: FinancialRecurringIspBlock | null;
+}
+
 export interface DeltaView {
   formatted: string;
   direction: 'up' | 'down' | 'flat';
@@ -196,6 +273,12 @@ const AGING_LABEL_KEY: Record<FinancialAgingBucketKey, string> = {
   '31-60': 'financial.dashboard.aging.31_60',
   '61-90': 'financial.dashboard.aging.61_90',
   '90+': 'financial.dashboard.aging.90_plus',
+};
+
+const COLLECTION_METHOD_LABEL_KEY: Record<FinancialCollectionMethodKey, string> = {
+  PIX: 'financial.dashboard.collection.method_pix',
+  BOLETO: 'financial.dashboard.collection.method_boleto',
+  CREDIT_CARD: 'financial.dashboard.collection.method_credit_card',
 };
 
 function formatLocalIso(date: Date): string {
@@ -260,6 +343,7 @@ export function parsePeriodParam(raw: string | null): FinancialPeriodKey {
     CashFlowChartComponent,
     DashboardPageComponent,
     DashboardRecordListComponent,
+    GlobalTableComponent,
     HorizontalBarChartComponent,
     MatButtonToggleModule,
     MatIconModule,
@@ -354,6 +438,76 @@ export class FinancialDashboardPage {
     },
   });
 
+  readonly collection = dashboardResource({
+    params: () => this.periodRange(),
+    defaultValue: null as FinancialCollectionResponse | null,
+    loader: async ({ params }) => {
+      const query = new URLSearchParams({ from: params.from, to: params.to }).toString();
+      try {
+        const response = await this.api.get<{ data: FinancialCollectionResponse }>(
+          `financial/dashboard/collection?${query}`,
+          { timeout: 30000, silent: true },
+        );
+        return response.data ?? null;
+      } catch {
+        return null;
+      }
+    },
+  });
+
+  readonly recurring = dashboardResource({
+    defaultValue: null as FinancialRecurringResponse | null,
+    loader: async () => {
+      try {
+        const response = await this.api.get<{ data: FinancialRecurringResponse }>(
+          'financial/dashboard/recurring',
+          { timeout: 30000, silent: true },
+        );
+        return response.data ?? null;
+      } catch {
+        return null;
+      }
+    },
+  });
+
+  readonly collectionMethodsTable = defineGlobalTable({
+    key: 'financial/dashboard/collection-methods',
+    uuidField: 'method',
+    emptyLabel: 'financial.dashboard.collection.empty',
+    pagination: false,
+    columns: [
+      {
+        id: 'method',
+        label: 'financial.dashboard.collection.method',
+        field: 'methodLabel',
+        translateValue: true,
+        kind: 'identity',
+      },
+      { id: 'issued', label: 'financial.dashboard.collection.issued', field: 'issuedDisplay' },
+      { id: 'paid', label: 'financial.dashboard.collection.received', field: 'paidDisplay' },
+      {
+        id: 'conversion',
+        label: 'financial.dashboard.collection.conversion',
+        field: 'conversionDisplay',
+      },
+      {
+        id: 'avgDays',
+        label: 'financial.dashboard.collection.avg_days_short',
+        field: 'avgDaysDisplay',
+      },
+      {
+        id: 'canceled',
+        label: 'financial.dashboard.collection.canceled',
+        field: 'canceledDisplay',
+      },
+      {
+        id: 'refunded',
+        label: 'financial.dashboard.collection.refunded',
+        field: 'refundedDisplay',
+      },
+    ],
+  });
+
   readonly data = computed(() => this.dashboard.value());
   readonly currency = computed(() => this.data().currency || 'BRL');
   readonly language = computed(() => this.i18n.language());
@@ -363,6 +517,49 @@ export class FinancialDashboardPage {
   readonly next7Iso = computed(() => addIsoDays(this.todayIso(), 7));
 
   readonly cashFlowPoints = computed(() => this.cashFlow.value());
+  readonly collectionBlock = computed(() => this.collection.value()?.collection ?? null);
+  readonly paySummary = computed(() => {
+    const pay = this.collection.value()?.pay ?? null;
+    return pay && pay.configured !== false ? pay : null;
+  });
+  readonly payKyc = computed(() => resolvePayKycView(this.paySummary()?.kyc?.general));
+  readonly recurringBilling = computed(() => this.recurring.value()?.customerBilling ?? null);
+  readonly recurringIsp = computed(() => this.recurring.value()?.isp ?? null);
+  readonly hasRecurring = computed(() => Boolean(this.recurringBilling() || this.recurringIsp()));
+
+  readonly collectionMethodBars = computed<HorizontalBarItem[]>(() => {
+    const methods = this.collectionBlock()?.methods ?? [];
+    const currency = this.currency();
+    return methods.map((m) => ({
+      key: m.method,
+      label: COLLECTION_METHOD_LABEL_KEY[m.method] ?? m.method,
+      value: m.paidAmount,
+      formattedValue: this.formatCurrency(m.paidAmount, currency),
+      count: m.paidCount,
+      formattedCount: this.formatNumber(m.paidCount),
+      route: '/financial/payment-charges',
+      queryParams: { method: m.method, status: 'paid' },
+      tone: 'chart-1',
+    }));
+  });
+
+  readonly collectionMethodRows = computed<ConfigurableCrudRecord[]>(() => {
+    const methods = this.collectionBlock()?.methods ?? [];
+    const currency = this.currency();
+    return methods.map((m) => ({
+      method: m.method,
+      methodLabel: COLLECTION_METHOD_LABEL_KEY[m.method] ?? m.method,
+      issuedDisplay: this.formatAmountCount(m.issuedAmount, m.issuedCount, currency),
+      paidDisplay: this.formatAmountCount(m.paidAmount, m.paidCount, currency),
+      conversionDisplay: this.formatPercent(m.conversionRate, 1),
+      avgDaysDisplay:
+        m.averageDaysToPay !== null && m.averageDaysToPay !== undefined
+          ? `${this.formatNumber(m.averageDaysToPay, 1)} d`
+          : '—',
+      canceledDisplay: this.formatAmountCount(m.canceledAmount, m.canceledCount, currency),
+      refundedDisplay: this.formatAmountCount(m.refundedAmount, m.refundedCount, currency),
+    }));
+  });
   readonly projectionPoints = computed<CashFlowPoint[]>(() =>
     (this.projection.value().days ?? []).map((d) => ({
       bucket: d.date,
@@ -505,6 +702,8 @@ export class FinancialDashboardPage {
     this.dashboard.reload();
     this.cashFlow.reload();
     this.projection.reload();
+    this.collection.reload();
+    this.recurring.reload();
   }
 
   readonly formatAxisCurrency = (value: number): string => {
@@ -518,23 +717,25 @@ export class FinancialDashboardPage {
   };
 
   formatCurrency(value: number | null | undefined, currency = this.currency()): string {
-    if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
-    return new Intl.NumberFormat(this.i18n.language(), {
-      style: 'currency',
-      currency: currency || 'BRL',
-    }).format(Number(value));
+    return formatFinancialCurrency(value, this.i18n.language(), currency);
   }
 
   formatNumber(value: number | null | undefined, maximumFractionDigits = 0): string {
-    if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
-    return new Intl.NumberFormat(this.i18n.language(), { maximumFractionDigits }).format(
-      Number(value),
-    );
+    return formatFinancialNumber(value, this.i18n.language(), maximumFractionDigits);
   }
 
-  formatPercent(value: number | null | undefined): string {
-    if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
-    return `${new Intl.NumberFormat(this.i18n.language(), { maximumFractionDigits: 2 }).format(Number(value))}%`;
+  formatPercent(value: number | null | undefined, maximumFractionDigits = 2): string {
+    return formatFinancialPercent(value, this.i18n.language(), maximumFractionDigits);
+  }
+
+  formatChurn(count: number, rate: number | null | undefined): string {
+    const formattedCount = this.formatNumber(count);
+    if (rate === null || rate === undefined) return formattedCount;
+    return `${formattedCount} (${this.formatPercent(rate, 1)})`;
+  }
+
+  private formatAmountCount(amount: number, count: number, currency: string): string {
+    return `${this.formatCurrency(amount, currency)} (${this.formatNumber(count)})`;
   }
 
   formatDate(value: string | null | undefined): string {
