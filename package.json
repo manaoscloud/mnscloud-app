@@ -21,6 +21,7 @@
     "test": "ng test",
     "build-watch": "ng build --configuration production --watch",
     "check:nav": "node scripts/validate-nav-labels.mjs",
+    "check:buttons": "node scripts/check-button-labels.mjs",
     "catalog:app": "node scripts/generate-app-catalog.mjs",
     "check:app-catalog": "node scripts/generate-app-catalog.mjs --check",
     "check:page-descriptions": "node scripts/validate-page-descriptions.mjs",

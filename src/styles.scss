@@ -533,6 +533,8 @@ mat-card.app-card,
     height: var(--form-control-height);
     line-height: normal;
     white-space: nowrap;
+    // The fixed 120px action surface needs a compact content box for translated labels.
+    --mat-button-outlined-horizontal-padding: 10px;
   }
 
   button.dashboard-customize-button {
@@ -605,6 +607,10 @@ mat-card.app-card,
 .filter-actions-end {
   justify-content: flex-end;
   margin-left: auto;
+
+  button {
+    --mat-button-outlined-horizontal-padding: 10px;
+  }
 }
 
 .filter-actions button {

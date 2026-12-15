@@ -33,7 +33,8 @@ export const SIGNUP_INVITES_CONFIG: ConfigurableCrudConfig = defineCrud({
   pageDescription:
     'Invitation codes that let a new customer create an account while signup is closed to the public.',
   createTitle: 'New signup invite',
-  createLabel: 'New invite',
+  createLabel: 'action.newInviteShort',
+  createTooltip: 'New invite',
   dialogDescription: 'The code is generated on save and shown only once.',
   searchPlaceholder: 'Code, e-mail or notes',
   emptyLabel: 'No signup invites found.',

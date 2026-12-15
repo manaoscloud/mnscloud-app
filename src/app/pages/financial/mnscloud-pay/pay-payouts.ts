@@ -36,7 +36,8 @@ export class FinancialPayPayoutsPage extends ConfigurableCrudPageBase<Configurab
         pageTitle: 'MNSCloud Pay payouts',
         pageDescription:
           'Transfers of your MNSCloud Pay balance to your own CPF/CNPJ Pix key or bank account.',
-        createLabel: 'Request payout',
+        createLabel: 'action.payoutShort',
+        createTooltip: 'Request payout',
         createTitle: 'Request payout',
         dialogDescription: 'Leave the amount empty to transfer the whole available balance.',
         savedMessage: 'Payout requested.',
