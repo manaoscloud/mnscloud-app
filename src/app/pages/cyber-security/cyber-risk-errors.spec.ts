@@ -179,3 +179,31 @@ describe('Cyber Security bulk risk acceptance errors', () => {
     });
   }
 });
+
+describe('Configurable CRUD plain Error messages', () => {
+  function errorMessageFor(translations: Record<string, unknown>, error: Error): string {
+    const page = Object.assign(Object.create(CyberBulkRiskAcceptanceDialog.prototype), {
+      transloco: {
+        getActiveLang: () => 'en-US',
+        getTranslation: () => translations,
+        translate: (key: string) => key,
+      },
+    }) as unknown as { errorMessage(value: unknown): string };
+    return page.errorMessage(error);
+  }
+
+  it('uses the translated generic text for an unknown plain Error', () => {
+    expect(errorMessageFor({}, new Error('Select an environment before continuing.'))).toBe(
+      'Operation failed.',
+    );
+  });
+
+  it('keeps a plain Error whose message is a known translation key', () => {
+    expect(
+      errorMessageFor(
+        { 'Select an environment before continuing.': 'Select an environment before continuing.' },
+        new Error('Select an environment before continuing.'),
+      ),
+    ).toBe('Select an environment before continuing.');
+  });
+});

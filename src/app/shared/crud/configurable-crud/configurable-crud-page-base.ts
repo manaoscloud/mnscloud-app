@@ -15,6 +15,7 @@ import {
   apiErrorMessage,
   CREATED_RECORD_IDENTIFIER_MISSING,
   isHttpError,
+  OPERATION_FAILED_MESSAGE,
 } from '../../../core/api-error-message';
 import {
   ApiErrorToastService,
@@ -4860,6 +4861,14 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
 
   protected errorMessage(error: unknown): string {
     const message = apiErrorMessage(error);
+    if (
+      error instanceof Error &&
+      error.name === 'Error' &&
+      message.key !== OPERATION_FAILED_MESSAGE &&
+      !this.hasActiveTranslationKey(message.key)
+    ) {
+      return OPERATION_FAILED_MESSAGE;
+    }
     if (!message.params) return message.key;
     return this.t(
       message.key,
@@ -4874,6 +4883,17 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
 
   protected t(key: string, params?: Record<string, string | number>): string {
     return this.transloco.translate(key, params);
+  }
+
+  private hasActiveTranslationKey(key: string): boolean {
+    const translations = this.transloco.getTranslation(this.transloco.getActiveLang()) as unknown;
+    if (!translations || typeof translations !== 'object') return false;
+    const record = translations as Record<string, unknown>;
+    if (Object.prototype.hasOwnProperty.call(record, key)) return true;
+    return key.split('.').reduce<unknown>((value, segment) => {
+      if (!value || typeof value !== 'object') return undefined;
+      return (value as Record<string, unknown>)[segment];
+    }, record) !== undefined;
   }
 }
 
