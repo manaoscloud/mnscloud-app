@@ -26,7 +26,11 @@ describe('Cyber Security no-fix findings and bulk risk acceptance', () => {
   });
 
   it('bounds the bulk form to 180 days and requires the control only for compensating control', () => {
-    const form = bulkRiskAcceptanceForm(['a', 'b']);
+    const compactFindingUUIDs = [
+      '0A1B2C3D4E5F67890123456789ABCDEF',
+      'FEDCBA98765432100123456789ABCDEF',
+    ];
+    const form = bulkRiskAcceptanceForm(compactFindingUUIDs);
     const until = form.fields.find((f) => f.key === 'until');
     expect(until?.maxTodayDays).toBe(180);
     const control = form.fields.find((f) => f.key === 'compensatingControl');
@@ -34,7 +38,23 @@ describe('Cyber Security no-fix findings and bulk risk acceptance', () => {
     expect(required({ values: { reasonCode: 'compensating_control' } })).toBeTrue();
     expect(required({ values: { reasonCode: 'no_vendor_fix' } })).toBeFalse();
     const payload = form.payload as (values: Record<string, unknown>) => Record<string, unknown>;
-    expect(payload({ until: '2027-01-01', reasonCode: 'no_vendor_fix', reason: 'no fix yet', compensatingControl: '' }))
-      .toEqual(jasmine.objectContaining({ findingUUIDs: ['a', 'b'], reasonCode: 'no_vendor_fix' }));
+    expect(
+      payload({
+        until: '2027-01-01',
+        reasonCode: 'no_vendor_fix',
+        reason: 'no fix yet',
+        compensatingControl: '',
+      }),
+    ).toEqual(
+      jasmine.objectContaining({ findingUUIDs: compactFindingUUIDs, reasonCode: 'no_vendor_fix' }),
+    );
+    expect(
+      payload({
+        until: '2027-01-01',
+        reasonCode: 'no_vendor_fix',
+        reason: 'no fix yet',
+        compensatingControl: '',
+      }).findingUUIDs,
+    ).toBe(compactFindingUUIDs);
   });
 });
