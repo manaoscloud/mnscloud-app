@@ -21,6 +21,7 @@ import {
 import { quickCreateFor } from '../../../../shared/crud/configurable-crud/quick-create';
 import { resaleAccountRowActions } from '../../../../shared/crud/configurable-crud/account-resale-actions';
 import { buildTimezoneOptions } from '../../../../shared/i18n/timezones';
+import { portalAccessConfig } from './account-portal';
 
 const statuses: ConfigurableCrudOption[] = [
   { value: 1, label: 'Active' },
@@ -366,6 +367,8 @@ export class VoipPabxAccountPage extends ConfigurableCrudPageBase<ConfigurableCr
     this.realmRequestKey = crypto.randomUUID();
   }
   override rowActions(row: ConfigurableCrudRecord): readonly ConfigurableCrudRowAction[] {
+    const canManage = () =>
+      hasEffectivePermission(this.auth.user()?.permissions ?? [], 'tenant.voip.pabx.accounts.all');
     return [
       ...accountRowActions(row, this.canEdit()),
       ...resaleAccountRowActions({
@@ -385,10 +388,16 @@ export class VoipPabxAccountPage extends ConfigurableCrudPageBase<ConfigurableCr
         operatorsLabel: 'voipPabx.operators',
         operatorsTitle: 'voipPabx.operators',
         operatorsDescription: 'voipPabx.operatorsDescription',
-        canManage: () =>
-          hasEffectivePermission(this.auth.user()?.permissions ?? [], 'tenant.voip.pabx.accounts.all'),
+        canManage,
         publication: true,
       }),
+      {
+        key: 'portalAccess',
+        label: 'voipPabx.portalAccess',
+        icon: 'badge',
+        visible: (item) => canManage() && item['VpaKind'] === 'customer',
+        collection: (item) => portalAccessConfig(item),
+      },
     ];
   }
 
