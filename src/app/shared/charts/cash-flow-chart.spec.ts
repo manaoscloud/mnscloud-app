@@ -70,12 +70,11 @@ describe('CashFlowChartComponent', () => {
     fixture.componentRef.setInput('horizon', 30);
     const el = render(points, 'day');
 
-    const spy = jasmine.createSpy('horizonChange');
-    fixture.componentInstance.horizonChange.subscribe(spy);
+    const emit = spyOn(fixture.componentInstance.horizonChange, 'emit');
 
     const buttons = Array.from(el.querySelectorAll('.mns-cashflow-seg button')) as HTMLButtonElement[];
     expect(buttons.length).toBe(3);
     buttons[2].click();
-    expect(spy).toHaveBeenCalledWith(90);
+    expect(emit).toHaveBeenCalledWith(90);
   });
 });
