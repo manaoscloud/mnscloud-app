@@ -123,7 +123,7 @@ const tone = (value: unknown): string =>
         ? 'chip-skipped'
         : 'chip-warning';
 
-export function riskRuleForm(): ConfigurableCrudConfig {
+export function riskRuleForm(initialValues: ConfigurableCrudRecord = {}): ConfigurableCrudConfig {
   return defineCrud({
     endpoint: 'cyber-security/risk-rules',
     uuidField: 'ruleUUID',
@@ -136,6 +136,7 @@ export function riskRuleForm(): ConfigurableCrudConfig {
       validUntil: localDateOnly(90),
       reasonCode: 'no_vendor_fix',
       compensatingControl: '',
+      ...initialValues,
     },
     payload: (values) => ({
       name: values['name'],

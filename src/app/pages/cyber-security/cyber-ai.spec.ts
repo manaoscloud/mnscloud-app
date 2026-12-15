@@ -7,6 +7,7 @@ import {
   exposureView,
   narrativeForm,
   narrativeMonth,
+  suggestionsView,
   triageView,
 } from './cyber-ai';
 
@@ -121,5 +122,40 @@ describe('Cyber Security AI views', () => {
     expect(draft.endpoint).toContain('source=ai');
     expect(draft.endpoint).not.toContain('revision');
     expect(draft.initialValues).toEqual({ text: 'AI text', publication: 'draft' });
+  });
+
+  it('lists risk rule suggestions with a per-item action that never saves', () => {
+    const used: unknown[] = [];
+    const first = {
+      name: 'Rule one',
+      reasonCode: 'risk_accepted',
+      reason: 'No vendor fix.',
+      compensatingControl: '',
+      validUntil: '2027-01-10',
+      rationale: 'Because.',
+      criteria: { package: 'lib', osId: 'debian', osVersionId: '12', distroState: null },
+      group: { eligibleCount: 4 },
+      preview: { matchedFindings: 3, blockedFindings: 1 },
+    };
+    const second = { ...first, name: 'Rule two', preview: {} };
+    const view = suggestionsView(
+      { suggestions: [first, second], controls: ['Isolate it.'], warning: '', groupsConsidered: 2 },
+      t,
+      (suggestion) => {
+        used.push(suggestion);
+      },
+    );
+    const sections = view.sections ?? [];
+    expect(sections[0].title).toBe('1. Rule one');
+    expect(sections[1].title).toBe('2. Rule two');
+    expect(sections[0].action?.label).toBe('cyberSecurity.ai.useSuggestion');
+    expect(sections[0].table?.rows[0]).toEqual({ eligible: 3, blocked: 1 });
+    expect(sections[1].table?.rows[0]).toEqual({ eligible: 4, blocked: 0 });
+    const until = sections[0].details?.find((d) => d.label === 'cyberSecurity.vuln.riskUntil');
+    expect(until?.kind).toBe('date');
+    sections[1].action?.run();
+    expect(used).toEqual([second]);
+    expect(sections.some((s) => s.title === 'cyberSecurity.ai.compensatingControls')).toBeTrue();
+    expect(suggestionsView({ suggestions: [first] }, t).sections?.[0].action).toBeUndefined();
   });
 });
