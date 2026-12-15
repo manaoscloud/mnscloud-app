@@ -26,6 +26,7 @@ import {
   digestView,
   explanationView,
   exposureView,
+  suggestionsView,
   triageView,
 } from './cyber-ai';
 import {
@@ -93,6 +94,7 @@ import {
 import { cyberAlertDetails, cyberDecisionDetails } from './cyber-record-details';
 import {
   localDateOnly,
+  riskRuleForm,
   riskRuleReasonCodes,
   riskRulesConfig,
   riskRulePreviewBody,
@@ -808,7 +810,17 @@ function showRemediation(finding: ConfigurableCrudRecord) {
 }
 
 export const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
-  'risk-rules': riskRulesConfig,
+  'risk-rules': {
+    ...riskRulesConfig,
+    filterActions: [
+      {
+        key: 'aiSuggestRiskRules',
+        label: 'cyberSecurity.ai.suggestRules',
+        icon: 'auto_awesome',
+        tooltip: 'cyberSecurity.ai.suggestRulesHelp',
+      },
+    ],
+  },
   vulnerabilities: defineCrud({
     ...readOnly,
     endpoint: 'cyber-security/vulnerabilities',
@@ -1730,6 +1742,49 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
     }
   }
 
+  private async showRiskRuleSuggestions(): Promise<void> {
+    const account = this.listFilterValues()['cyberAccountUUID'];
+    let empty = false;
+    try {
+      const shown = await openDataViewerWhileLoading(
+        this.dialog,
+        {
+          title: 'cyberSecurity.ai.suggestRules',
+          loading: 'cyberSecurity.ai.loading.suggestRules',
+        },
+        async () => {
+          const response = await this.api.post<{ data?: ConfigurableCrudRecord }>(
+            'cyber-security/risk-rules/ai-suggest',
+            { accountUUID: account ? String(account) : null, language: this.language() },
+            AI_CALL,
+          );
+          const data = response?.data ?? {};
+          const suggestions = (data['suggestions'] as unknown[] | undefined) ?? [];
+          if (!suggestions.length) {
+            empty = true;
+            return null;
+          }
+          return suggestionsView(data, this.t.bind(this), (suggestion) => {
+            const criteria = suggestion.criteria ?? {};
+            return this.openFormOnlyDialog(
+              riskRuleForm({
+                ...criteria,
+                name: suggestion['name'],
+                reasonCode: suggestion['reasonCode'],
+                reason: suggestion['reason'],
+                compensatingControl: suggestion['compensatingControl'] ?? '',
+                validUntil: suggestion['validUntil'],
+              }),
+            );
+          });
+        },
+      );
+      if (!shown && empty) this.snack.success(this.t('cyberSecurity.ai.noSuggestions'));
+    } catch (error) {
+      this.aiError(error, 'cyberSecurity.ai.failed');
+    }
+  }
+
   private async showTriage(): Promise<void> {
     const account = this.listFilterValues()['cyberAccountUUID'];
     let empty = false;
@@ -2031,6 +2086,7 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
       );
     }
     if (action.key === 'aiDigest') return this.showDigest();
+    if (action.key === 'aiSuggestRiskRules') return this.showRiskRuleSuggestions();
     if (action.key === 'aiTriage') return this.showTriage();
     if (action.key !== 'enableAll') return;
     const ok = await this.confirmAction(

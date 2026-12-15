@@ -12699,6 +12699,15 @@
   "Show photo": "Ver foto",
   "Photo taken with this punch": "Foto tirada nesta marcação",
   "cyberSecurity.ai.generatedNote": "Texto gerado por IA a partir dos dados da plataforma; confira antes de agir",
+  "cyberSecurity.ai.suggestRules": "Sugerir com IA",
+  "cyberSecurity.ai.suggestRulesHelp": "Sugere regras de aceite para itens sem correção a partir do backlog. Usa créditos de IA; nada é criado sem a sua revisão.",
+  "cyberSecurity.ai.loading.suggestRules": "Analisando o backlog sem correção com IA…",
+  "cyberSecurity.ai.noSuggestions": "Nenhum item sem correção elegível para sugerir regras.",
+  "cyberSecurity.ai.useSuggestion": "Usar esta sugestão",
+  "cyberSecurity.ai.compensatingControls": "Controles compensatórios sugeridos",
+  "cyberSecurity.ai.rationale": "Justificativa",
+  "cyberSecurity.ai.eligible": "Elegíveis",
+  "cyberSecurity.ai.blocked": "Bloqueadas",
   "cyberSecurity.ai.whatIsIt": "O que é",
   "cyberSecurity.ai.risk": "Risco neste servidor",
   "cyberSecurity.ai.steps": "Como resolver",
@@ -18424,5 +18433,6 @@
   "home.attention.financial.pay_kyc_pending": "Verificação MNSCloud Pay pendente",
   "home.rows.financial.rows.top_debtors": "Maiores devedores",
   "home.row.financial.debtor_detail": "{{count}} título(s) vencido(s) · mais antigo em {{at}}",
-  "home.row.financial.state.overdue": "Vencido"
+  "home.row.financial.state.overdue": "Vencido",
+  "support.tickets.openSubscription": "Abrir assinatura"
 }

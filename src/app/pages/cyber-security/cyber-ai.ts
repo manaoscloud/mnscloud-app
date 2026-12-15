@@ -115,6 +115,76 @@ export function digestView(data: Row, t: Translate): DataViewerDialogData {
   };
 }
 
+type RiskRuleSuggestion = Row & { criteria?: Row; group?: Row; preview?: Row };
+
+/** Review-only AI suggestions; the primary action opens the canonical rule form. */
+export function suggestionsView(
+  data: Row,
+  t: Translate,
+  useSuggestion?: (suggestion: RiskRuleSuggestion) => void | Promise<void>,
+): DataViewerDialogData {
+  const suggestions = (data['suggestions'] as RiskRuleSuggestion[] | undefined) ?? [];
+  const sections: DataViewerSection[] = suggestions.map((suggestion, index) => {
+    const criteria = suggestion.criteria ?? {};
+    const group = suggestion.group ?? {};
+    const preview = suggestion.preview ?? {};
+    return {
+      title: `${index + 1}. ${String(suggestion['name'] ?? '')}`,
+      action: useSuggestion
+        ? {
+            label: 'cyberSecurity.ai.useSuggestion',
+            icon: 'edit',
+            run: () => useSuggestion(suggestion),
+          }
+        : undefined,
+      details: [
+        {
+          label: 'cyberSecurity.riskRules.criteria',
+          value: [criteria['package'], criteria['osId'], criteria['osVersionId']]
+            .filter(Boolean)
+            .join(' · '),
+        },
+        {
+          label: 'cyberSecurity.vuln.distroState.label',
+          value: `cyberSecurity.vuln.distroState.${criteria['distroState'] ?? 'unknown'}`,
+          translate: true,
+        },
+        {
+          label: 'cyberSecurity.vuln.reasonCode',
+          value: `cyberSecurity.vuln.reasonCode.${suggestion['reasonCode'] ?? ''}`,
+          translate: true,
+        },
+        { label: 'cyberSecurity.vuln.riskReason', value: suggestion['reason'] ?? '' },
+        { label: 'cyberSecurity.vuln.compensatingControl', value: suggestion['compensatingControl'] || '-' },
+        { label: 'cyberSecurity.vuln.riskUntil', value: suggestion['validUntil'] ?? '', kind: 'date' },
+        { label: 'cyberSecurity.ai.rationale', value: suggestion['rationale'] ?? '' },
+      ],
+      table: {
+        columns: [
+          { key: 'eligible', label: 'cyberSecurity.ai.eligible', translate: false },
+          { key: 'blocked', label: 'cyberSecurity.ai.blocked', translate: false },
+        ],
+        rows: [
+          {
+            eligible: preview['matchedFindings'] ?? group['eligibleCount'] ?? 0,
+            blocked: preview['blockedFindings'] ?? 0,
+          },
+        ],
+      },
+    };
+  });
+  const controls = (data['controls'] as unknown[] | undefined) ?? [];
+  const warning = String(data['warning'] ?? '');
+  sections.push({ title: 'cyberSecurity.ai.compensatingControls', message: list(controls) });
+  if (warning) sections.push({ title: 'cyberSecurity.ai.warning', message: warning });
+  sections.push({ title: AI_NOTE, message: t(AI_NOTE) });
+  return {
+    title: 'cyberSecurity.ai.suggestRules',
+    description: `${data['groupsConsidered'] ?? 0} · ${t(AI_NOTE)}`,
+    sections,
+  };
+}
+
 /** Alert triage: one section per group with its alerts; nothing was blocked or changed. */
 export function triageView(data: Row, t: Translate): DataViewerDialogData {
   const groups = (data['groups'] as Row[] | undefined) ?? [];

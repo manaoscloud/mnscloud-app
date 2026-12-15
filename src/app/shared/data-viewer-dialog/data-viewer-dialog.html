@@ -248,6 +248,23 @@
     </div>
   }
 
+  @if (section.action; as sectionAction) {
+    <div class="data-viewer-section-action">
+      <button
+        mat-stroked-button
+        color="primary"
+        type="button"
+        mat-dialog-close
+        (click)="runSectionAction(sectionAction)"
+      >
+        @if (sectionAction.icon) {
+          <mat-icon>{{ sectionAction.icon }}</mat-icon>
+        }
+        {{ sectionAction.label | transloco }}
+      </button>
+    </div>
+  }
+
   @if (section.code; as block) {
     <div class="data-viewer-code-header">
       @if (block.title && block.title !== section.title) {
