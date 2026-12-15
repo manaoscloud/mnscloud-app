@@ -6,6 +6,7 @@ describe('Cyber Security risk acceptance rules', () => {
     expect(riskRulesConfig.columns.map((column) => column.id)).toEqual(
       jasmine.arrayContaining(['id', 'name', 'scope', 'criteria', 'status', 'accepted']),
     );
+    expect(riskRulesConfig.columns.map((column) => column.id)).toContain('distroState');
     expect(riskRulesConfig.statusFilterOptions?.map((option) => option.value)).toEqual(
       jasmine.arrayContaining(['active', 'pending_approval', '']),
     );
@@ -31,7 +32,16 @@ describe('Cyber Security risk acceptance rules', () => {
       osVersionId: undefined,
       maxCvss: undefined,
       compensatingControl: undefined,
+      distroState: undefined,
     });
+  });
+
+  it('includes distro state in the optional form field and preview body', () => {
+    const form = riskRuleForm();
+    const field = form.fields.find((candidate) => candidate.key === 'distroState');
+    expect(field?.type).toBe('select');
+    const body = riskRulePreviewBody({ reasonCode: 'no_vendor_fix', distroState: 'end_of_life' });
+    expect(body['distroState']).toBe('end_of_life');
   });
 
   it('shows approve only for pending rules and revoke for pending or active rules', () => {
