@@ -4,6 +4,7 @@ import { MatPaginatorModule, type PageEvent } from '@angular/material/paginator'
 import type { Sort } from '@angular/material/sort';
 import { Component, input, output } from '@angular/core';
 import { MatChipsModule } from '@angular/material/chips';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { MnsDateTimePipe } from '../date-time/date-time.pipe';
 
@@ -23,6 +24,8 @@ export interface DashboardRecord {
   status: string;
   tone: 'success' | 'danger' | 'running' | 'skipped';
   details: DashboardRecordDetail[];
+  route?: string;
+  queryParams?: Record<string, string>;
 }
 
 /** Presentation only: callers own mapping, scope, requests and status semantics. */
@@ -38,6 +41,7 @@ export interface DashboardRecord {
     MatSelectModule,
     MatFormFieldModule,
     MatPaginatorModule,
+    RouterLink,
   ],
   template: `
     <section class="dashboard-panel">
@@ -68,8 +72,19 @@ export interface DashboardRecord {
             <article class="inventory-row">
               <div class="inventory-title">
                 <div>
-                  <strong>{{ row.name }}</strong
-                  ><span>{{
+                  @if (row.route) {
+                    <strong>
+                      <a
+                        class="dashboard-record-link"
+                        [routerLink]="row.route"
+                        [queryParams]="row.queryParams ?? null"
+                        >{{ row.name }}</a
+                      >
+                    </strong>
+                  } @else {
+                    <strong>{{ row.name }}</strong>
+                  }
+                  <span>{{
                     row.translateMeta ? (row.meta | transloco: row.metaParams ?? {}) : row.meta
                   }}</span>
                 </div>
