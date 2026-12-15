@@ -97,6 +97,7 @@ $midnight-theme: mat.define-theme(
   // Chart series (mns-trend-chart): validated for CVD separation and >= 3:1 on the surface.
   --mns-chart-1: #{if(mat.get-theme-type($theme) == dark, #3987e5, #2a78d6)};
   --mns-chart-2: #{if(mat.get-theme-type($theme) == dark, #d95926, #eb6834)};
+  --mns-chart-3: #{if(mat.get-theme-type($theme) == dark, #4fd1a5, #16805a)};
   // Material 3 has no warning role: one amber per theme type, readable on surface (>= 4.5:1).
   --mns-status-warning: #{if(mat.get-theme-type($theme) == dark, #f2b84b, #8a5a00)};
   // Positive state (open, connected, delivered): readable on surface in both theme types.

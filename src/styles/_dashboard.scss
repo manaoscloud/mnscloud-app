@@ -385,6 +385,67 @@ mns-dashboard-page {
     color: var(--mat-sys-color-on-surface-variant);
     font-size: 0.78rem;
   }
+  .empty-state a,
+  .dashboard-panel > a,
+  .dashboard-panel-link {
+    color: var(--mat-sys-color-primary);
+    font-weight: 500;
+    text-decoration: none;
+    justify-self: start;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-color-primary);
+      outline-offset: 2px;
+      border-radius: 0.25rem;
+    }
+  }
+  .dashboard-period-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+  .dashboard-period-toggle {
+    flex-wrap: wrap;
+    border-radius: 999px;
+    --mat-button-toggle-height: 34px;
+    --mat-button-toggle-shape: 999px;
+    --mat-button-toggle-background-color: transparent;
+    --mat-button-toggle-text-color: var(--mat-sys-color-on-surface-variant);
+    --mat-button-toggle-selected-state-background-color: var(--mat-sys-color-primary-container);
+    --mat-button-toggle-selected-state-text-color: var(--mat-sys-color-on-primary-container);
+    --mat-button-toggle-divider-color: var(--mat-sys-color-outline-variant);
+  }
+  .dashboard-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    margin-top: 0.2rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--mat-sys-color-on-surface-variant);
+
+    mat-icon {
+      width: 15px;
+      height: 15px;
+      font-size: 15px;
+      line-height: 15px;
+      color: inherit;
+    }
+
+    &.delta-up {
+      color: var(--mns-status-success);
+    }
+
+    &.delta-down {
+      color: var(--mat-sys-color-error);
+    }
+  }
   dd {
     margin: 0.2rem 0 0;
     overflow-wrap: anywhere;
