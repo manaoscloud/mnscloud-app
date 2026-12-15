@@ -21,6 +21,14 @@ export function documentOnLegalHold(row: ConfigurableCrudRecord): boolean {
   return Number(row['RdcLegalHold'] ?? 0) === 1 || row['RdcLegalHold'] === true;
 }
 
+export function documentOnCustomerHold(row: ConfigurableCrudRecord): boolean {
+  return Number(row['RdcCustomerHold'] ?? 0) === 1 || row['RdcCustomerHold'] === true;
+}
+
+export function gedCustomerMode(row: ConfigurableCrudRecord): boolean {
+  return String(row['GacOperationMode'] ?? '').toLowerCase() === 'customer';
+}
+
 export function documentDisposalState(row: ConfigurableCrudRecord): string {
   const state = row['RdcDisposalState'];
   return typeof state === 'string' ? state : '';
@@ -57,6 +65,18 @@ export function documentLegalHoldText(row: ConfigurableCrudRecord, t: Translate)
 
 export function documentLegalHoldChipClass(row: ConfigurableCrudRecord): string {
   return documentOnLegalHold(row) ? 'chip-failed' : 'chip-skipped';
+}
+
+export function documentCustomerHoldText(row: ConfigurableCrudRecord, t: Translate): string {
+  return documentOnCustomerHold(row) ? t('documents.retention.customerHold') : '-';
+}
+
+export function documentCustomerHoldChipClass(row: ConfigurableCrudRecord): string {
+  return documentOnCustomerHold(row) ? 'chip-warning' : 'chip-skipped';
+}
+
+export function documentCustomerHoldAtText(row: ConfigurableCrudRecord): string {
+  return row['RdcCustomerHoldAt'] ? isoToLocalDateTime(row['RdcCustomerHoldAt']) : '-';
 }
 
 export function documentDisposalText(row: ConfigurableCrudRecord, t: Translate): string {
@@ -136,17 +156,35 @@ export function documentRetentionRowActions(
       pageDescription: 'documents.retention.holdDescription',
       createTitle: hold ? 'documents.retention.placeHold' : 'documents.retention.releaseHold',
       savedMessage: 'documents.retention.holdSaved',
-      initialValues: { revision: row['RdcRevision'], hold, reason: '' },
+      initialValues: {
+        revision: row['RdcRevision'],
+        hold,
+        reason: '',
+        operationMode: row['GacOperationMode'] ?? '',
+      },
+      payload: (values) => ({
+        revision: values['revision'],
+        hold: values['hold'],
+        reason: values['reason'],
+      }),
       fields: [
         hiddenField('revision'),
         hiddenField('hold'),
+        {
+          key: 'operationMode',
+          label: 'ged.operation.mode.field',
+          hiddenWhen: () => true,
+        },
         {
           key: 'reason',
           label: 'documents.retention.reason',
           type: 'textarea',
           required: true,
           span: 4,
-          help: 'documents.retention.holdReasonHelp',
+          helpWhen: ({ values }) =>
+            gedCustomerMode(values)
+              ? 'documents.retention.customerModeHoldHelp'
+              : 'documents.retention.holdReasonHelp',
           // notes-tab-exempt: the reason is the only input of this action dialog.
         },
       ],
@@ -247,7 +285,10 @@ export function documentRetentionRowActions(
       label: 'documents.retention.requestDisposal',
       icon: 'delete_sweep',
       visible: (row) =>
-        canDispose() && !documentOnLegalHold(row) && documentDisposalState(row) === '',
+        canDispose() &&
+        !gedCustomerMode(row) &&
+        !documentOnLegalHold(row) &&
+        documentDisposalState(row) === '',
       form: (row) =>
         defineCrud({
           endpoint: `${endpoint(row)}/${row['RdcUUID']}/disposal`,
@@ -278,6 +319,7 @@ export function documentRetentionRowActions(
       icon: 'rule',
       visible: (row) =>
         canDispose() &&
+        !gedCustomerMode(row) &&
         documentDisposalState(row) === 'requested' &&
         !documentDisposalRequestedBy(row, currentUserUuid()),
       form: (row) =>
