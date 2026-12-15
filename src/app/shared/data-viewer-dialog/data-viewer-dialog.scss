@@ -354,3 +354,9 @@
 .data-viewer-message li + li {
   margin-top: 0.4rem;
 }
+
+.data-viewer-section-action {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}

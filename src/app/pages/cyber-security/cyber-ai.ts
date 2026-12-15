@@ -130,6 +130,13 @@ export function suggestionsView(
     const preview = suggestion.preview ?? {};
     return {
       title: `${index + 1}. ${String(suggestion['name'] ?? '')}`,
+      action: useSuggestion
+        ? {
+            label: 'cyberSecurity.ai.useSuggestion',
+            icon: 'edit',
+            run: () => useSuggestion(suggestion),
+          }
+        : undefined,
       details: [
         {
           label: 'cyberSecurity.riskRules.criteria',
@@ -149,7 +156,7 @@ export function suggestionsView(
         },
         { label: 'cyberSecurity.vuln.riskReason', value: suggestion['reason'] ?? '' },
         { label: 'cyberSecurity.vuln.compensatingControl', value: suggestion['compensatingControl'] || '-' },
-        { label: 'cyberSecurity.vuln.riskUntil', value: suggestion['validUntil'] ?? '', kind: 'datetime' },
+        { label: 'cyberSecurity.vuln.riskUntil', value: suggestion['validUntil'] ?? '', kind: 'date' },
         { label: 'cyberSecurity.ai.rationale', value: suggestion['rationale'] ?? '' },
       ],
       table: {
@@ -159,14 +166,13 @@ export function suggestionsView(
         ],
         rows: [
           {
-            eligible: preview['eligible'] ?? preview['eligibleCount'] ?? group['eligibleCount'] ?? 0,
-            blocked: preview['blocked'] ?? preview['blockedFindings'] ?? 0,
+            eligible: preview['matchedFindings'] ?? group['eligibleCount'] ?? 0,
+            blocked: preview['blockedFindings'] ?? 0,
           },
         ],
       },
     };
   });
-  const first = suggestions[0];
   const controls = (data['controls'] as unknown[] | undefined) ?? [];
   const warning = String(data['warning'] ?? '');
   sections.push({ title: 'cyberSecurity.ai.compensatingControls', message: list(controls) });
@@ -176,14 +182,6 @@ export function suggestionsView(
     title: 'cyberSecurity.ai.suggestRules',
     description: `${data['groupsConsidered'] ?? 0} · ${t(AI_NOTE)}`,
     sections,
-    action:
-      first && useSuggestion
-        ? {
-            label: 'cyberSecurity.ai.useSuggestion',
-            icon: 'edit',
-            run: () => useSuggestion(first),
-          }
-        : undefined,
   };
 }
 

@@ -1743,6 +1743,7 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
   }
 
   private async showRiskRuleSuggestions(): Promise<void> {
+    const account = this.listFilterValues()['cyberAccountUUID'];
     let empty = false;
     try {
       const shown = await openDataViewerWhileLoading(
@@ -1754,7 +1755,7 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
         async () => {
           const response = await this.api.post<{ data?: ConfigurableCrudRecord }>(
             'cyber-security/risk-rules/ai-suggest',
-            { language: this.language() },
+            { accountUUID: account ? String(account) : null, language: this.language() },
             AI_CALL,
           );
           const data = response?.data ?? {};
