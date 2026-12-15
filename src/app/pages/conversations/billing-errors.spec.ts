@@ -79,7 +79,8 @@ for (const flow of [
 
         await page.saveItem();
 
-        expect(post).toHaveBeenCalledWith(flow.endpoint, flow.payload, {});
+        // One toast: the save handles its own failure (no second toast from the interceptor).
+        expect(post).toHaveBeenCalledWith(flow.endpoint, flow.payload, { handledErrors: true });
         expect(snack.error).toHaveBeenCalledOnceWith(expected);
         expect(snack.success).not.toHaveBeenCalled();
         expect(closeDialog).not.toHaveBeenCalled();

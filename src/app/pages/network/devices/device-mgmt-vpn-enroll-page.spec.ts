@@ -77,7 +77,7 @@ describe('NetworkDevicesPage enroll script with real dialogs', () => {
     expect(api.post).toHaveBeenCalledWith(
       'network/devices/DEV-1/mgmt-vpn/enroll-script',
       { routerOs: 7 },
-      undefined,
+      { handledErrors: true },
     );
     const scriptCall = openSpy.calls
       .allArgs()

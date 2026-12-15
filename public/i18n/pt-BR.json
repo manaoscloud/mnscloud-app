@@ -18530,5 +18530,9 @@
   "action.optionShort": "Opção",
   "logs.search.saveViewShort": "Salvar",
   "logs.search.deleteViewShort": "Excluir",
-  "CSV": "CSV"
+  "CSV": "CSV",
+  "Operation failed.": "Não foi possível concluir a operação.",
+  "Unexpected error occurred.": "Ocorreu um erro inesperado.",
+  "Too many requests. Please wait a moment and try again.": "Muitas solicitações. Aguarde um momento e tente novamente.",
+  "Your session has expired. Please sign in again.": "Sua sessão expirou. Entre novamente."
 }
