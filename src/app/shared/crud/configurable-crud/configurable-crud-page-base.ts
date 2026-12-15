@@ -648,6 +648,8 @@ export type ConfigurableCrudRelatedCollection = {
   bulkDelete?: ConfigurableCrudBulkDelete;
   /** Label of the header create button (defaults to `New`). */
   addLabel?: string;
+  /** Full accessible action text for the abbreviated create label. */
+  addTooltip?: string;
   /** Title of the create dialog (defaults to `addLabel`, then `New`). */
   createTitle?: string;
   /** Title of the edit dialog; editing needs `updateEndpoint`. */
@@ -736,6 +738,8 @@ export type ConfigurableCrudConfig = {
   embedded?: boolean;
   /** Label of the header create button (defaults to `New`). */
   createLabel?: string;
+  /** Full accessible action text for the abbreviated create label. */
+  createTooltip?: string;
   /**
    * Read-only global table (`mns-global-table`): no filters, header actions, create, edit, delete
    * or selection; sorting, density, columns, pagination, mobile cards and row actions remain.
@@ -2097,6 +2101,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       createTitle: collection.createTitle ?? collection.addLabel ?? 'New',
       editTitle: collection.editTitle ?? 'Edit',
       createLabel: collection.addLabel,
+      createTooltip: collection.addTooltip,
       dialogDescription: collection.dialogDescription ?? '',
       searchPlaceholder: 'Search',
       emptyLabel: collection.emptyLabel,

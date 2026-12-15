@@ -37,6 +37,7 @@ export type IspChildCollectionSpec = {
   initialValues?: ConfigurableCrudRecord;
   payload?: (values: ConfigurableCrudRecord, editing: boolean) => ConfigurableCrudRecord;
   addLabel?: string;
+  addTooltip?: string;
   createTitle?: string;
   editTitle?: string;
   savedMessage?: string;
@@ -76,6 +77,7 @@ export function ispChildCollection(
         pageDescription: spec.description,
         emptyLabel: spec.emptyLabel,
         createLabel: spec.addLabel,
+        createTooltip: spec.addTooltip,
         createTitle: spec.createTitle ?? spec.addLabel ?? 'New',
         editTitle: spec.editTitle ?? 'Edit',
         savedMessage: spec.savedMessage ?? 'Record saved successfully.',
