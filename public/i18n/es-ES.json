@@ -18327,5 +18327,14 @@
   "cyberSecurity.riskRules.blockedAttacked": "Bloqueadas: ataque detectado",
   "cyberSecurity.riskRules.blockedNeedsControl": "Bloqueadas: expuestas con CVSS 9+ sin control compensatorio",
   "notifications.cyberRiskRuleExpiring": "La regla de aceptación {{name}} vence el {{date}}",
-  "Risk acceptance rules": "Reglas de aceptación de riesgo"
+  "Risk acceptance rules": "Reglas de aceptación de riesgo",
+  "Due from": "Vencimiento desde",
+  "Due to": "Vencimiento hasta",
+  "Aging": "Rango de atraso",
+  "Days overdue": "Días de atraso",
+  "1 to 15 days": "1 a 15 días",
+  "16 to 30 days": "16 a 30 días",
+  "31 to 60 days": "31 a 60 días",
+  "61 to 90 days": "61 a 90 días",
+  "Over 90 days": "Más de 90 días"
 }

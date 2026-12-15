@@ -1,6 +1,7 @@
 import type {
   ConfigurableCrudColumn,
   ConfigurableCrudField,
+  ConfigurableCrudListFilter,
   ConfigurableCrudQuickCreateConfig,
   ConfigurableCrudRecord,
   ConfigurableCrudRowAction,
@@ -34,10 +35,25 @@ export const FINANCIAL_TITLE_STATUSES = [
   { value: 'canceled', label: 'Canceled' },
 ];
 
+export const FINANCIAL_TITLE_FORM_STATUSES = [
+  { value: 'open', label: 'Open' },
+  { value: 'canceled', label: 'Canceled' },
+];
+
+export const FINANCIAL_TITLE_AGING_OPTIONS = [
+  { value: '1-15', label: '1 to 15 days' },
+  { value: '16-30', label: '16 to 30 days' },
+  { value: '31-60', label: '31 to 60 days' },
+  { value: '61-90', label: '61 to 90 days' },
+  { value: '90+', label: 'Over 90 days' },
+];
+
 /** Status behaviour, bulk delete and initial values shared by every title page. */
 export function financialTitleBase(spec: FinancialTitleSpec) {
   return {
     bulkDelete: true,
+    serverSidePagination: true,
+    serverSideFiltering: true,
     statusMode: 'string' as const,
     activeValue: 'open',
     inactiveValue: 'canceled',
@@ -72,9 +88,46 @@ export function financialTitleColumns(spec: FinancialTitleSpec): ConfigurableCru
     },
     { id: 'docNumber', label: 'Document number', field: 'DocNumber' },
     { id: 'dueDate', label: 'Due date', field: 'DueDate', kind: 'date' },
+    {
+      id: 'daysOverdue',
+      label: 'Days overdue',
+      field: 'DaysOverdue',
+      kind: 'number',
+      visibleWhen: (row) => Number(row['DaysOverdue'] ?? 0) > 0,
+    },
     { id: 'amount', label: 'Amount', field: 'Amount', kind: 'currency' },
     { id: 'open', label: 'Open balance', field: 'OpenAmount', kind: 'currency' },
     { id: 'status', label: 'Status', field: 'Status', kind: 'status' },
+  ];
+}
+
+export function financialTitleListFilters(
+  spec: FinancialTitleSpec,
+): ConfigurableCrudListFilter[] {
+  return [
+    {
+      key: spec.party.key,
+      label: spec.party.label,
+      type: 'search-select',
+      span: 1,
+      remoteLookup: {
+        endpoint: spec.party.endpoint,
+        searchParam: 'q',
+        uuidField: spec.party.source,
+        labelField: 'Name',
+        selectedLabelField: spec.party.nameField,
+      },
+    },
+    { key: 'dueFrom', label: 'Due from', type: 'date', span: 1 },
+    { key: 'dueTo', label: 'Due to', type: 'date', span: 1 },
+    {
+      key: 'aging',
+      label: 'Aging',
+      type: 'select',
+      options: FINANCIAL_TITLE_AGING_OPTIONS,
+      translateOptions: true,
+      span: 1,
+    },
   ];
 }
 
@@ -85,7 +138,7 @@ export function financialTitleFields(spec: FinancialTitleSpec): ConfigurableCrud
       source: 'Status',
       label: 'Status',
       type: 'status',
-      options: FINANCIAL_TITLE_STATUSES,
+      options: FINANCIAL_TITLE_FORM_STATUSES,
       span: 1,
     },
     {
@@ -182,6 +235,7 @@ export function financialTitleCrud(spec: FinancialTitleSpec) {
   return {
     ...financialTitleBase(spec),
     columns: financialTitleColumns(spec),
+    listFilters: financialTitleListFilters(spec),
     rowActions: financialTitleRowActions(spec),
   };
 }

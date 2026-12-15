@@ -18327,5 +18327,14 @@
   "cyberSecurity.riskRules.blockedAttacked": "Blocked: attack detected",
   "cyberSecurity.riskRules.blockedNeedsControl": "Blocked: exposed CVSS 9+ without a compensating control",
   "notifications.cyberRiskRuleExpiring": "Risk rule {{name}} expires on {{date}}",
-  "Risk acceptance rules": "Risk acceptance rules"
+  "Risk acceptance rules": "Risk acceptance rules",
+  "Due from": "Due from",
+  "Due to": "Due to",
+  "Aging": "Aging",
+  "Days overdue": "Days overdue",
+  "1 to 15 days": "1 to 15 days",
+  "16 to 30 days": "16 to 30 days",
+  "31 to 60 days": "31 to 60 days",
+  "61 to 90 days": "61 to 90 days",
+  "Over 90 days": "Over 90 days"
 }

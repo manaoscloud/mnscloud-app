@@ -541,7 +541,7 @@ export type ConfigurableCrudListFilter = {
   label: string;
   paramKey?: string;
   /** `text` is a free-form input applied like Search (Enter or Apply). */
-  type: 'select' | 'search-select' | 'text';
+  type: 'select' | 'search-select' | 'text' | 'date';
   /**
    * Client-side predicate over the loaded rows. A filter with `match` is never sent to the API
    * (for example testing a number against each row regex).
@@ -1442,22 +1442,30 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       });
     }
     this.formValues.set(this.emptyFormValues());
+    const queryParamMap = this.quickCreateMode
+      ? null
+      : inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap;
     // `?search=` opens the list already searched (links from maps and other pages).
-    const initialSearch = this.quickCreateMode
-      ? ''
-      : (
-          inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap.get('search') ?? ''
-        ).trim();
-    const queryStatus = this.quickCreateMode
-      ? ''
-      : (
-          inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap.get('status') ?? ''
-        ).trim();
+    const initialSearch = (queryParamMap?.get('search') ?? '').trim();
+    const queryStatus = (queryParamMap?.get('status') ?? '').trim();
     const initialStatus = queryStatus || (config.initialStatus ?? '');
-    if (initialSearch || initialStatus) {
+    const initialExtra: Record<string, string | number | boolean | null> = {};
+    if (queryParamMap) {
+      for (const filter of config.listFilters ?? []) {
+        const paramKey = filter.paramKey ?? filter.key;
+        const raw = (queryParamMap.get(paramKey) ?? queryParamMap.get(filter.key) ?? '').trim();
+        if (raw) initialExtra[filter.key] = raw;
+      }
+    }
+    if (initialSearch || initialStatus || Object.keys(initialExtra).length) {
       if (initialSearch) this.search.set(initialSearch);
       if (initialStatus) this.status.set(initialStatus);
-      this.appliedFilters.set({ search: initialSearch, status: initialStatus, extra: {} });
+      if (Object.keys(initialExtra).length) this.listFilterValues.set(initialExtra);
+      this.appliedFilters.set({
+        search: initialSearch,
+        status: initialStatus,
+        extra: initialExtra,
+      });
     }
     this.itemsResource = resource({
       params: () =>
@@ -3439,6 +3447,26 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   onListFilterInput(filter: ConfigurableCrudListFilter, value: string): void {
     this.setListFilterValue(filter, value);
     if (!value.trim() && this.appliedFilters().extra[filter.key]) this.applySearchFilters();
+  }
+
+  /** Value binding for MatDatepickerInput in list filters must always be a Date or null. */
+  listFilterDateValue(filter: ConfigurableCrudListFilter): Date | null {
+    const normalized = this.normalizeDateForPayload(this.listFilterValues()[filter.key]);
+    if (!normalized) return null;
+    const [year, month, day] = normalized.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  }
+
+  onListFilterDateInput(
+    filter: ConfigurableCrudListFilter,
+    event: { value: Date | null; targetElement: HTMLElement },
+  ): void {
+    const rawValue =
+      event.targetElement instanceof HTMLInputElement ? event.targetElement.value.trim() : '';
+    if (event.value === null && rawValue) return;
+    const normalized = event.value ? (this.normalizeDateForPayload(event.value) ?? '') : '';
+    this.setListFilterValue(filter, normalized);
+    this.applySearchFilters();
   }
 
   listFilterLoading(filter: ConfigurableCrudListFilter): boolean {
