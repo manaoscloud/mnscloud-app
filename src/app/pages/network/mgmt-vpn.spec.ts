@@ -36,6 +36,7 @@ import {
 import {
   deviceConfig,
   devicePayload,
+  mgmtVpnAddressOptions,
   NetworkDevicesPage,
   selectableMgmtVpnAddresses,
   usesMgmtVpnAddress,
@@ -230,6 +231,8 @@ describe('Management VPN addresses', () => {
       ['NETWORK_MGMT_VPN_ADDRESS_NOT_FOUND', 'addressNotFound'],
       ['NETWORK_MGMT_VPN_ENROLLMENT_NOT_CONFIGURED', 'enrollmentNotConfigured'],
       ['NETWORK_MGMT_VPN_SCRIPT_UNSUPPORTED', 'scriptUnsupported'],
+      ['NETWORK_MGMT_VPN_NOT_CONFIGURED', 'notConfigured'],
+      ['NETWORK_MGMT_VPN_POOL_EXHAUSTED', 'poolExhausted'],
     ]) {
       expect(mgmtVpnErrorMessage({ error: { code } })).toBe(`network.mgmtVpn.error.${key}`);
     }
@@ -384,6 +387,34 @@ describe('Device form on the management VPN path', () => {
     ]);
   });
 
+  it('always offers automatic allocation first, even without assigned addresses', () => {
+    expect(mgmtVpnAddressOptions([], '').map((option) => option.value)).toEqual(['']);
+    expect(mgmtVpnAddressOptions(addresses, 'D1').map((option) => option.value)).toEqual([
+      '',
+      '10.200.1.1',
+      '10.200.1.2',
+    ]);
+    const cfg = deviceConfig(
+      false,
+      () => true,
+      (key) => key,
+      () => undefined,
+      {
+        currentUserUUID: () => 'U1',
+        canConsole: false,
+        canReadRecordings: false,
+        showConnection: async () => {},
+        showRecording: async () => {},
+      },
+      () => false,
+      () => undefined,
+    );
+    const field = cfg.fields.find((candidate) => candidate.key === 'mgmtVpnAddress')!;
+    expect(field.required).toBeFalsy();
+    expect(field.requiredWhen).toBeUndefined();
+    expect(field.placeholder).toBe('network.mgmtVpnAutomatic');
+  });
+
   it('uses the address select only for tenant devices on that path', () => {
     expect(usesMgmtVpnAddress(false, { networkPath: 'mgmt_vpn' })).toBeTrue();
     expect(usesMgmtVpnAddress(false, { networkPath: 'public' })).toBeFalse();
@@ -401,6 +432,13 @@ describe('Device form on the management VPN path', () => {
     expect(devicePayload({ ...values, networkPath: 'mgmt_vpn' }, true)['managementHost']).toBe(
       'router.example.net',
     );
+    expect(
+      devicePayload({
+        managementHost: 'router.example.net',
+        mgmtVpnAddress: '',
+        networkPath: 'mgmt_vpn',
+      })['managementHost'],
+    ).toBeNull();
   });
 });
 
