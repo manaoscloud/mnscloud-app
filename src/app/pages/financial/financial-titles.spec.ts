@@ -1,3 +1,4 @@
+import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { ApiService } from '../../services/api.service';
@@ -13,6 +14,63 @@ import {
 } from './financial-titles';
 import { FinancialPayablesPage } from './payables/payables';
 import { FinancialReceivablesPage } from './receivables/receivables';
+
+async function setupTitlePage<T>(
+  pageType: Type<T>,
+  queryParams: Record<string, string> = {},
+  data: { items: unknown[]; total: number } = { items: [], total: 0 },
+) {
+  const api = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'post', 'put', 'delete']);
+  api.get.and.resolveTo({ data });
+
+  await TestBed.configureTestingModule(
+    configurableCrudTestingModule({
+      page: pageType,
+      api,
+      snackbar: jasmine.createSpyObj('SnackbarService', ['success', 'error', 'warning', 'info']),
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } },
+        },
+      ],
+    }),
+  ).compileComponents();
+
+  const fixture = TestBed.createComponent(pageType);
+  fixture.detectChanges();
+  await fixture.whenStable();
+
+  return { fixture, page: fixture.componentInstance, api };
+}
+
+function getListCalls(api: jasmine.SpyObj<ApiService>, endpointPrefix: string): string[] {
+  return api.get.calls
+    .allArgs()
+    .map(([url]) => String(url))
+    .filter((url) => url.startsWith(endpointPrefix));
+}
+
+async function expectDeepLinkLoad<T extends FinancialReceivablesPage | FinancialPayablesPage>(opts: {
+  pageType: Type<T>;
+  endpointPrefix: string;
+  queryParams: Record<string, string>;
+  expectedStatus: string;
+  expectedFilters: Record<string, string>;
+  expectedUrlParts: string[];
+}) {
+  const { page, api } = await setupTitlePage(opts.pageType, opts.queryParams);
+
+  expect(page.status()).toBe(opts.expectedStatus);
+  expect(page.listFilterValues()).toEqual(opts.expectedFilters);
+
+  const listCalls = getListCalls(api, opts.endpointPrefix);
+  expect(listCalls.length).toBeGreaterThan(0);
+  const lastUrl = listCalls[listCalls.length - 1];
+  for (const part of opts.expectedUrlParts) {
+    expect(lastUrl).toContain(part);
+  }
+}
 
 describe('Financial titles status, filters and deep links', () => {
   it('keeps derived statuses in list options and restricts form status to open/canceled', () => {
@@ -48,89 +106,45 @@ describe('Financial titles status, filters and deep links', () => {
   });
 
   it('applies receivables deep-link query params on load', async () => {
-    const api = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'post', 'put', 'delete']);
-    api.get.and.resolveTo({ data: { items: [], total: 0 } });
-
-    await TestBed.configureTestingModule(
-      configurableCrudTestingModule({
-        page: FinancialReceivablesPage,
-        api,
-        snackbar: jasmine.createSpyObj('SnackbarService', ['success', 'error', 'warning', 'info']),
-        providers: [
-          {
-            provide: ActivatedRoute,
-            useValue: {
-              snapshot: {
-                queryParamMap: convertToParamMap({
-                  status: 'overdue',
-                  dueFrom: '2026-01-01',
-                  dueTo: '2026-01-31',
-                  aging: '16-30',
-                  customerUUID: 'cust-123',
-                }),
-              },
-            },
-          },
-        ],
-      }),
-    ).compileComponents();
-
-    const fixture = TestBed.createComponent(FinancialReceivablesPage);
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const page = fixture.componentInstance;
-    expect(page.status()).toBe('overdue');
-    expect(page.listFilterValues()).toEqual({
-      dueFrom: '2026-01-01',
-      dueTo: '2026-01-31',
-      aging: '16-30',
-      customerUUID: 'cust-123',
+    await expectDeepLinkLoad({
+      pageType: FinancialReceivablesPage,
+      endpointPrefix: 'financial/receivables?',
+      queryParams: {
+        status: 'overdue',
+        dueFrom: '2026-01-01',
+        dueTo: '2026-01-31',
+        aging: '16-30',
+        customerUUID: 'cust-123',
+      },
+      expectedStatus: 'overdue',
+      expectedFilters: {
+        dueFrom: '2026-01-01',
+        dueTo: '2026-01-31',
+        aging: '16-30',
+        customerUUID: 'cust-123',
+      },
+      expectedUrlParts: [
+        'limit=5',
+        'offset=0',
+        'status=overdue',
+        'dueFrom=2026-01-01',
+        'dueTo=2026-01-31',
+        'aging=16-30',
+        'customerUUID=cust-123',
+      ],
     });
-
-    const listCalls = api.get.calls
-      .allArgs()
-      .map(([url]) => String(url))
-      .filter((url) => url.startsWith('financial/receivables?'));
-    expect(listCalls.length).toBeGreaterThan(0);
-    const lastUrl = listCalls[listCalls.length - 1];
-    expect(lastUrl).toContain('limit=5');
-    expect(lastUrl).toContain('offset=0');
-    expect(lastUrl).toContain('status=overdue');
-    expect(lastUrl).toContain('dueFrom=2026-01-01');
-    expect(lastUrl).toContain('dueTo=2026-01-31');
-    expect(lastUrl).toContain('aging=16-30');
-    expect(lastUrl).toContain('customerUUID=cust-123');
   });
 
   it('uses server-side pagination with 5-row default page size and keeps filters/search working', async () => {
-    const api = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'post', 'put', 'delete']);
-    api.get.and.resolveTo({
-      data: {
+    const { fixture, page, api } = await setupTitlePage(
+      FinancialReceivablesPage,
+      {},
+      {
         items: [{ FinReceivableUUID: 'r-1', Description: 'Invoice 1', Status: 'open' }],
         total: 230,
       },
-    });
+    );
 
-    await TestBed.configureTestingModule(
-      configurableCrudTestingModule({
-        page: FinancialReceivablesPage,
-        api,
-        snackbar: jasmine.createSpyObj('SnackbarService', ['success', 'error', 'warning', 'info']),
-        providers: [
-          {
-            provide: ActivatedRoute,
-            useValue: { snapshot: { queryParamMap: convertToParamMap({}) } },
-          },
-        ],
-      }),
-    ).compileComponents();
-
-    const fixture = TestBed.createComponent(FinancialReceivablesPage);
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const page = fixture.componentInstance;
     expect(page.serverSidePagination()).toBeTrue();
     expect(page.pageSize()).toBe(5);
     expect(page.paginatorLength()).toBe(230);
@@ -145,10 +159,7 @@ describe('Financial titles status, filters and deep links', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const listCalls = api.get.calls
-      .allArgs()
-      .map(([url]) => String(url))
-      .filter((url) => url.startsWith('financial/receivables?'));
+    const listCalls = getListCalls(api, 'financial/receivables?');
     expect(listCalls[0]).toContain('limit=5');
     expect(listCalls[0]).toContain('offset=0');
     expect(listCalls.some((url) => url.includes('limit=10') && url.includes('offset=20'))).toBeTrue();
@@ -160,53 +171,27 @@ describe('Financial titles status, filters and deep links', () => {
   });
 
   it('applies payables deep-link query params on load', async () => {
-    const api = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'post', 'put', 'delete']);
-    api.get.and.resolveTo({ data: { items: [], total: 0 } });
-
-    await TestBed.configureTestingModule(
-      configurableCrudTestingModule({
-        page: FinancialPayablesPage,
-        api,
-        snackbar: jasmine.createSpyObj('SnackbarService', ['success', 'error', 'warning', 'info']),
-        providers: [
-          {
-            provide: ActivatedRoute,
-            useValue: {
-              snapshot: {
-                queryParamMap: convertToParamMap({
-                  status: 'partial',
-                  dueFrom: '2026-02-01',
-                  aging: '90+',
-                  supplierUUID: 'supp-456',
-                }),
-              },
-            },
-          },
-        ],
-      }),
-    ).compileComponents();
-
-    const fixture = TestBed.createComponent(FinancialPayablesPage);
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const page = fixture.componentInstance;
-    expect(page.status()).toBe('partial');
-    expect(page.listFilterValues()).toEqual({
-      dueFrom: '2026-02-01',
-      aging: '90+',
-      supplierUUID: 'supp-456',
+    await expectDeepLinkLoad({
+      pageType: FinancialPayablesPage,
+      endpointPrefix: 'financial/payables?',
+      queryParams: {
+        status: 'partial',
+        dueFrom: '2026-02-01',
+        aging: '90+',
+        supplierUUID: 'supp-456',
+      },
+      expectedStatus: 'partial',
+      expectedFilters: {
+        dueFrom: '2026-02-01',
+        aging: '90+',
+        supplierUUID: 'supp-456',
+      },
+      expectedUrlParts: [
+        'status=partial',
+        'dueFrom=2026-02-01',
+        'aging=90%2B',
+        'supplierUUID=supp-456',
+      ],
     });
-
-    const listCalls = api.get.calls
-      .allArgs()
-      .map(([url]) => String(url))
-      .filter((url) => url.startsWith('financial/payables?'));
-    expect(listCalls.length).toBeGreaterThan(0);
-    const lastUrl = listCalls[listCalls.length - 1];
-    expect(lastUrl).toContain('status=partial');
-    expect(lastUrl).toContain('dueFrom=2026-02-01');
-    expect(lastUrl).toContain('aging=90%2B');
-    expect(lastUrl).toContain('supplierUUID=supp-456');
   });
 });
