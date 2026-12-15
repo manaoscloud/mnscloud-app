@@ -490,29 +490,29 @@ const noFixStatusOptions: ConfigurableCrudOption[] = [
 /** Accept / revoke risk row actions shared by the findings tables. */
 function findingRiskActions(): ConfigurableCrudRowAction[] {
   return [
-        {
-          key: 'acceptRisk',
-          label: 'cyberSecurity.vuln.acceptRisk',
-          icon: 'verified_user',
-          visible: (finding) => finding['status'] === 'open',
-          form: (finding) => riskAcceptanceForm(finding),
+    {
+      key: 'acceptRisk',
+      label: 'cyberSecurity.vuln.acceptRisk',
+      icon: 'verified_user',
+      visible: (finding) => finding['status'] === 'open',
+      form: (finding) => riskAcceptanceForm(finding),
+    },
+    {
+      key: 'revokeRisk',
+      label: 'cyberSecurity.vuln.revokeRisk',
+      icon: 'undo',
+      visible: (finding) => finding['status'] === 'accepted_risk',
+      request: {
+        method: 'delete',
+        endpoint: (finding) => riskAcceptanceEndpoint(finding),
+        successMessage: 'cyberSecurity.vuln.riskRevoked',
+        confirm: {
+          title: 'cyberSecurity.vuln.revokeRisk',
+          message: 'cyberSecurity.vuln.revokeRiskConfirm',
+          confirmLabel: 'cyberSecurity.vuln.revokeRisk',
         },
-        {
-          key: 'revokeRisk',
-          label: 'cyberSecurity.vuln.revokeRisk',
-          icon: 'undo',
-          visible: (finding) => finding['status'] === 'accepted_risk',
-          request: {
-            method: 'delete',
-            endpoint: (finding) => riskAcceptanceEndpoint(finding),
-            successMessage: 'cyberSecurity.vuln.riskRevoked',
-            confirm: {
-              title: 'cyberSecurity.vuln.revokeRisk',
-              message: 'cyberSecurity.vuln.revokeRiskConfirm',
-              confirmLabel: 'cyberSecurity.vuln.revokeRisk',
-            },
-          },
-        },
+      },
+    },
   ];
 }
 
