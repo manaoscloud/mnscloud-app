@@ -102,6 +102,14 @@ import {
   distroStateColumn,
   distroStateFilterOptions,
 } from './risk-rules';
+import {
+  notAffectedSourceOptions,
+  setVexStatementPreviewHandler,
+  vexJustificationOptions,
+  vexStatementForm,
+  vexStatementPreviewBody,
+  vexStatementsConfig,
+} from './vex-statements';
 
 /** The page words AI failures itself (aiError), so the global raw HTTP toast stays off. */
 const AI_CALL = { silent: true } as const;
@@ -421,6 +429,7 @@ function platformConfig(section: CyberSection, config: ConfigurableCrudConfig) {
 
 const findingStatuses: ConfigurableCrudOption[] = [
   { value: 'open', label: 'cyberSecurity.vuln.status.open' },
+  { value: 'not_affected', label: 'cyberSecurity.vuln.status.not_affected' },
   { value: 'fixed', label: 'cyberSecurity.vuln.status.fixed' },
   { value: 'accepted_risk', label: 'cyberSecurity.vuln.status.accepted_risk' },
   { value: 'false_positive', label: 'cyberSecurity.vuln.status.false_positive' },
@@ -442,6 +451,40 @@ const noFixStatusOptions: ConfigurableCrudOption[] = [
   { value: '', label: 'All' },
   { value: 'open', label: 'cyberSecurity.vuln.status.open' },
   { value: 'accepted_risk', label: 'cyberSecurity.vuln.status.accepted_risk' },
+  { value: 'not_affected', label: 'cyberSecurity.vuln.status.not_affected' },
+];
+
+const findingNotAffectedTone = (value: unknown): string =>
+  value === 'statement' ? 'chip-success' : value === 'distro' ? 'chip-skipped' : 'chip-neutral';
+
+const findingApplicabilityVisible = (finding: ConfigurableCrudRecord): boolean =>
+  finding['status'] === 'open' && Boolean(finding['kev']) &&
+  ['unimportant', 'negligible'].includes(String(finding['urgency'] ?? ''));
+
+const findingVexAction = (): ConfigurableCrudRowAction[] => [
+  {
+    key: 'validateApplicability',
+    label: 'cyberSecurity.vex.validateApplicability',
+    icon: 'fact_check',
+    tooltip: 'cyberSecurity.vex.validateApplicabilityHelp',
+    visible: findingApplicabilityVisible,
+    form: (finding) => vexStatementForm({
+      code: finding['code'], osId: finding['osId'], osVersionId: finding['osVersionId'],
+      package: finding['package'], installedVersion: finding['installedVersion'],
+      cyberAccountUUID: finding['cyberAccountUUID'],
+    }),
+  },
+  {
+    key: 'declareNotAffected',
+    label: 'cyberSecurity.vex.declare',
+    icon: 'gavel',
+    visible: (finding) => finding['status'] === 'open',
+    form: (finding) => vexStatementForm({
+      code: finding['code'], osId: finding['osId'], osVersionId: finding['osVersionId'],
+      package: finding['package'], installedVersion: finding['installedVersion'],
+      cyberAccountUUID: finding['cyberAccountUUID'],
+    }),
+  },
 ];
 
 /** Accept / revoke risk row actions shared by the findings tables. */
@@ -595,6 +638,9 @@ function vulnerabilityFindings(row: ConfigurableCrudRecord): ConfigurableCrudCon
       },
       { id: 'due', label: 'cyberSecurity.vuln.due', field: 'dueAt', kind: 'datetime' },
       { id: 'status', label: 'Status', field: 'status', kind: 'status', options: findingStatuses },
+      { id: 'notAffectedSource', label: 'cyberSecurity.vex.source.label', field: 'notAffectedSource', kind: 'status', options: notAffectedSourceOptions, chipClass: findingNotAffectedTone },
+      { id: 'vexJustification', label: 'cyberSecurity.vex.justification.label', field: 'vexJustification', options: vexJustificationOptions },
+      { id: 'vexValidUntil', label: 'cyberSecurity.vex.validUntil', field: 'vexValidUntil', kind: 'date' },
       distroStateColumn,
     ],
     fields: [],
@@ -615,6 +661,7 @@ function vulnerabilityFindings(row: ConfigurableCrudRecord): ConfigurableCrudCon
         run: (finding) => aiExplainDialog?.(finding),
       },
       findingPatchAction,
+      ...findingVexAction(),
       ...findingRiskActions(),
     ],
   });
@@ -679,6 +726,9 @@ export function noFixFindings(): ConfigurableCrudConfig {
         chipClass: priorityTone,
       },
       { id: 'status', label: 'Status', field: 'status', kind: 'status', options: findingStatuses },
+      { id: 'notAffectedSource', label: 'cyberSecurity.vex.source.label', field: 'notAffectedSource', kind: 'status', options: notAffectedSourceOptions, chipClass: findingNotAffectedTone },
+      { id: 'vexJustification', label: 'cyberSecurity.vex.justification.label', field: 'vexJustification', options: vexJustificationOptions },
+      { id: 'vexValidUntil', label: 'cyberSecurity.vex.validUntil', field: 'vexValidUntil', kind: 'date' },
       distroStateColumn,
       {
         id: 'bulkBlock',
@@ -704,6 +754,7 @@ export function noFixFindings(): ConfigurableCrudConfig {
       },
     ],
     rowActions: [
+      ...findingVexAction(),
       ...findingRiskActions(),
       {
         key: 'revokeBatch',
@@ -813,6 +864,11 @@ export const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
   'risk-rules': {
     ...riskRulesConfig,
     filterActions: [
+      {
+        key: 'vexStatements',
+        label: 'cyberSecurity.vex.list',
+        icon: 'fact_check',
+      },
       {
         key: 'aiSuggestRiskRules',
         label: 'cyberSecurity.ai.suggestRules',
@@ -1676,6 +1732,7 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
       openDataViewerDialog(this.dialog, deviceFindingView(finding, this.t.bind(this)));
     riskRulePreviewDialog = (values) => this.previewRiskRule(values);
     setRiskRulePreviewHandler((values) => riskRulePreviewDialog?.(values));
+    setVexStatementPreviewHandler((values) => this.previewVexStatement(values));
     platformMaster = () =>
       hasEffectivePermission(auth.user()?.permissions ?? [], 'platform.master.access') ||
       auth.user()?.resourceAccess?.cyberPlatform === true;
@@ -2035,6 +2092,12 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
       ]);
       return;
     }
+    if (action.key === 'vexStatements') {
+      return this.runRowAction(
+        { key: 'vexStatements', label: 'cyberSecurity.vex.list', icon: 'fact_check', collection: () => vexStatementsConfig },
+        {},
+      );
+    }
     if (action.key === patchSettingsFilterAction.key) return this.editPatchSettings();
     if (action.key === 'patchCampaigns') {
       if (!this.platformScope) await this.loadPatchSettings();
@@ -2111,6 +2174,37 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
       this.snack.error(
         this.t(this.errorMessage(error) || 'cyberSecurity.inventory.enableAllFailed'),
       );
+    }
+  }
+
+  private async previewVexStatement(values: ConfigurableCrudRecord): Promise<void> {
+    try {
+      await openDataViewerWhileLoading(
+        this.dialog,
+        {
+          title: 'cyberSecurity.vex.preview',
+          description: 'cyberSecurity.vex.previewDescription',
+          loading: 'cyberSecurity.vex.previewLoading',
+        },
+        async () => {
+          const response = await this.api.post<{ data?: ConfigurableCrudRecord }>(
+            'cyber-security/vex-statements/preview',
+            vexStatementPreviewBody(values),
+          );
+          const data = response?.data ?? {};
+          return {
+            title: 'cyberSecurity.vex.preview',
+            description: 'cyberSecurity.vex.previewDescription',
+            details: [
+              { label: 'cyberSecurity.vex.matched', value: data['matched'] ? this.t('Yes') : this.t('No') },
+              { label: 'cyberSecurity.vex.findingCount', value: Array.isArray(data['findings']) ? data['findings'].length : 0 },
+              { label: 'KEV', value: data['kev'] ? this.t('Yes') : this.t('No') },
+            ],
+          };
+        },
+      );
+    } catch (error) {
+      this.snack.error(this.t(this.errorMessage(error) || 'cyberSecurity.vex.previewFailed'));
     }
   }
 

@@ -38,6 +38,7 @@ const createdViaOptions: ConfigurableCrudOption[] = [
 ];
 
 export const distroStateOptions: ConfigurableCrudOption[] = [
+  { value: 'not_affected', label: 'cyberSecurity.vuln.distroState.not_affected' },
   { value: 'affected', label: 'cyberSecurity.vuln.distroState.affected' },
   { value: 'fix_deferred', label: 'cyberSecurity.vuln.distroState.fix_deferred' },
   { value: 'will_not_fix', label: 'cyberSecurity.vuln.distroState.will_not_fix' },
