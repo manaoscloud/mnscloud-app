@@ -110,7 +110,14 @@
             </button>
           }
           @if (canCreate()) {
-            <button mat-stroked-button color="primary" type="button" (click)="startCreate()">
+            <button
+              mat-stroked-button
+              color="primary"
+              type="button"
+              [matTooltip]="(config.createTooltip ?? config.createTitle ?? config.createLabel ?? 'New') | transloco"
+              [attr.aria-label]="(config.createTooltip ?? config.createTitle ?? config.createLabel ?? 'New') | transloco"
+              (click)="startCreate()"
+            >
               <mat-icon>add</mat-icon>
               {{ 'New' | transloco }}
             </button>
@@ -334,11 +341,25 @@
           </div>
         }
         <div class="filter-actions-end">
-          <button mat-stroked-button color="primary" type="button" (click)="applySearchFilters()">
+          <button
+            mat-stroked-button
+            color="primary"
+            type="button"
+            [matTooltip]="'Apply' | transloco"
+            [attr.aria-label]="'Apply' | transloco"
+            (click)="applySearchFilters()"
+          >
             <mat-icon>filter_alt</mat-icon>
             {{ 'Apply' | transloco }}
           </button>
-          <button mat-stroked-button color="primary" type="button" (click)="clearSearchFilters()">
+          <button
+            mat-stroked-button
+            color="primary"
+            type="button"
+            [matTooltip]="'Clear' | transloco"
+            [attr.aria-label]="'Clear' | transloco"
+            (click)="clearSearchFilters()"
+          >
             <mat-icon>backspace</mat-icon>
             {{ 'Clear' | transloco }}
           </button>
