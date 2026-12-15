@@ -20,6 +20,40 @@ import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
  */
 export type SupportDesk = 'tenant' | 'platform';
 
+export type SupportTicketRecord = ConfigurableCrudRecord & {
+  ChannelCode?: string | null;
+  channelCode?: string | null;
+  ChannelName?: string | null;
+  IspSubscriptionUUID?: string | null;
+  ispSubscriptionUUID?: string | null;
+  IspSubscriptionID?: string | null;
+  ispSubscriptionID?: string | null;
+};
+
+export function ticketChannelCode(row: ConfigurableCrudRecord): string {
+  return String(row['ChannelCode'] ?? row['channelCode'] ?? '').trim();
+}
+
+export function isCustomerPortalTicket(row: ConfigurableCrudRecord): boolean {
+  return ticketChannelCode(row) === 'customer_portal';
+}
+
+export function ticketSubscriptionUUID(row: ConfigurableCrudRecord): string {
+  return String(row['IspSubscriptionUUID'] ?? row['ispSubscriptionUUID'] ?? '').trim();
+}
+
+export function ticketSubscriptionID(row: ConfigurableCrudRecord): string {
+  return String(row['IspSubscriptionID'] ?? row['ispSubscriptionID'] ?? '').trim();
+}
+
+export function ticketSubscriptionLink(
+  row: ConfigurableCrudRecord,
+): { path: string[]; queryParams: Record<string, string> } | null {
+  const id = ticketSubscriptionID(row);
+  if (!id) return null;
+  return { path: ['/isp/subscriptions'], queryParams: { search: id } };
+}
+
 export function supportDesk(route: ActivatedRoute): SupportDesk {
   const desk = route.snapshot.data['supportDesk'];
   if (desk !== 'platform' && desk !== 'tenant') throw new Error('Support context is required');

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "2c8493d139ae",
+  "version": "494f5e84b76d",
   "language": "pt-BR",
   "entries": [
     {
@@ -8874,6 +8874,10 @@
           "help": ""
         },
         {
+          "label": "Assinatura",
+          "help": ""
+        },
+        {
           "label": "Módulo",
           "help": "Módulo comercial do chamado. A equipe que atende o módulo recebe os novos chamados."
         },
@@ -9117,6 +9121,10 @@
         },
         {
           "label": "Cliente",
+          "help": ""
+        },
+        {
+          "label": "Assinatura",
           "help": ""
         },
         {

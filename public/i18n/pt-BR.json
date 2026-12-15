@@ -18404,5 +18404,6 @@
   "home.attention.financial.pay_kyc_pending": "Verificação MNSCloud Pay pendente",
   "home.rows.financial.rows.top_debtors": "Maiores devedores",
   "home.row.financial.debtor_detail": "{{count}} título(s) vencido(s) · mais antigo em {{at}}",
-  "home.row.financial.state.overdue": "Vencido"
+  "home.row.financial.state.overdue": "Vencido",
+  "support.tickets.openSubscription": "Abrir assinatura"
 }
