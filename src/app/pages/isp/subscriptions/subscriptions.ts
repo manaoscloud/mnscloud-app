@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
@@ -10,6 +10,7 @@ import { SnackbarService } from '../../../services/snackbar.service';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudField,
+  ConfigurableCrudFilterAction,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
@@ -19,6 +20,7 @@ import { injectIspAccountApi } from '../../../shared/isp/isp-account-context';
 import { SlowConfirmDialogComponent } from '../../../shared/slow-confirm-dialog/slow-confirm-dialog';
 import { ispChildCollection, ispStateChipClass } from '../isp-child-crud';
 import { BulkHoldAction, openBulkHoldDialog } from './bulk-hold-dialog';
+import { openPortalRequestsDialog } from './portal-requests-dialog';
 import { subscriptionRowActions } from './subscription-actions';
 import {
   firstText,
@@ -232,6 +234,7 @@ interface SubscriptionsConfigDeps {
   openTrustUnlock: (row: ConfigurableCrudRecord) => Promise<void>;
   openBulkHold: (action: BulkHoldAction, ids: string[]) => Promise<boolean>;
   openBatch: (batchUUID: string) => void;
+  pendingRequestsCount: () => number;
 }
 
 /** Subscriptions page; `can` reads the effective permissions of the signed-in user. */
@@ -239,6 +242,7 @@ function subscriptionsConfig(deps: SubscriptionsConfigDeps) {
   const canUnblock = () => deps.can('tenant.isp.subscriptions.unblock');
   const canBulkBlock = () => deps.can('tenant.isp.subscriptions.bulk-block');
   const canRecordNoticeDelivery = () => deps.can('tenant.isp.subscriptions.notice-evidence');
+  const canManageRequests = () => deps.can('tenant.isp.subscriptions.update');
   return defineCrud({
     endpoint: 'isp/subscriptions',
     uuidField: 'IsbUUID',
@@ -251,6 +255,17 @@ function subscriptionsConfig(deps: SubscriptionsConfigDeps) {
     createTitle: 'New subscription',
     editTitle: 'Edit subscription',
     bulkDelete: 'per-row',
+    filterActions: canManageRequests()
+      ? [
+          {
+            key: 'portal-requests',
+            label: 'isp.portalRequests.toolbarButton',
+            icon: 'move_to_inbox',
+            tooltip: 'isp.portalRequests.toolbarTooltip',
+            badge: deps.pendingRequestsCount,
+          },
+        ]
+      : [],
     bulkActions: [
       {
         key: 'bulk-block',
@@ -552,6 +567,10 @@ function subscriptionsConfig(deps: SubscriptionsConfigDeps) {
   styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class IspSubscriptionsPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+  private readonly canManageRequests: boolean;
+  private readonly openRequestsDialog: () => Promise<void>;
+  private readonly loadPendingRequestsCount: () => Promise<void>;
+
   constructor() {
     const auth = inject(AuthService);
     const api = injectIspAccountApi('isp/subscriptions');
@@ -562,9 +581,32 @@ export class IspSubscriptionsPage extends ConfigurableCrudPageBase<ConfigurableC
     const dateTime = inject(DateTimeFormatService);
     const router = inject(Router);
     let reloadList = () => {};
+    const pendingRequestsCount = signal(0);
 
     const can = (permission: string) =>
       hasEffectivePermission(auth.user()?.permissions ?? [], permission);
+    const canManageRequests = can('tenant.isp.subscriptions.update');
+
+    const loadPendingRequestsCount = async (): Promise<void> => {
+      if (!canManageRequests) return;
+      try {
+        const response = await api.get<{
+          data?: { items?: unknown[]; total?: number };
+        }>('isp/subscription-requests?status=pending');
+        const total = response?.data?.total;
+        const count =
+          typeof total === 'number' ? total : (response?.data?.items?.length ?? 0);
+        pendingRequestsCount.set(count);
+      } catch {
+        // Keep the badge silent if the background count fails.
+      }
+    };
+
+    const openRequestsDialog = async (): Promise<void> => {
+      const changed = await openPortalRequestsDialog(dialog, destroyRef, { api });
+      void loadPendingRequestsCount();
+      if (changed) reloadList();
+    };
 
     const formatDateTime = (value: unknown): string => {
       if (value === null || value === undefined || value === '') return '';
@@ -637,8 +679,24 @@ export class IspSubscriptionsPage extends ConfigurableCrudPageBase<ConfigurableC
         openTrustUnlock,
         openBulkHold,
         openBatch,
+        pendingRequestsCount,
       }),
     );
+    this.canManageRequests = canManageRequests;
+    this.openRequestsDialog = openRequestsDialog;
+    this.loadPendingRequestsCount = loadPendingRequestsCount;
     reloadList = () => this.refreshList();
+    if (canManageRequests) void loadPendingRequestsCount();
+  }
+
+  override refreshList(): void {
+    super.refreshList();
+    if (this.canManageRequests) void this.loadPendingRequestsCount();
+  }
+
+  override handleFilterAction(action: ConfigurableCrudFilterAction): void {
+    if (action.key === 'portal-requests') {
+      void this.openRequestsDialog();
+    }
   }
 }

@@ -77,6 +77,7 @@ import { NgClass, NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 
 import { firstValueFrom, map, Observable } from 'rxjs';
 
+import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -164,6 +165,7 @@ export const CONFIGURABLE_CRUD_IMPORTS = [
   SecretContentFieldComponent,
   RouterLink,
   RefreshButtonComponent,
+  MatBadgeModule,
   MatButtonModule,
   MatCardModule,
   MatCheckboxModule,
@@ -692,6 +694,7 @@ export type ConfigurableCrudFilterAction = {
   label: string;
   icon: string;
   tooltip?: string;
+  badge?: () => number | null | undefined;
 };
 
 /**
@@ -2213,6 +2216,11 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
 
   isFilterActionDisabled(_action: ConfigurableCrudFilterAction): boolean {
     return false;
+  }
+
+  filterActionBadge(action: ConfigurableCrudFilterAction): number | null {
+    const count = action.badge?.() ?? 0;
+    return count > 0 ? count : null;
   }
 
   /**
