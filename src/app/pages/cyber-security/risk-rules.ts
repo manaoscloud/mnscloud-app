@@ -32,6 +32,11 @@ const statuses: ConfigurableCrudOption[] = [
   { value: 'expired', label: 'cyberSecurity.riskRules.status.expired' },
 ];
 
+const createdViaOptions: ConfigurableCrudOption[] = [
+  { value: 'app', label: 'cyberSecurity.riskRules.createdVia.app' },
+  { value: 'portal', label: 'cyberSecurity.riskRules.createdVia.portal' },
+];
+
 export const distroStateOptions: ConfigurableCrudOption[] = [
   { value: 'affected', label: 'cyberSecurity.vuln.distroState.affected' },
   { value: 'fix_deferred', label: 'cyberSecurity.vuln.distroState.fix_deferred' },
@@ -246,6 +251,13 @@ const columns: ConfigurableCrudColumn[] = [
     kind: 'status',
     options: statuses,
     chipClass: tone,
+  },
+  {
+    id: 'createdVia',
+    label: 'cyberSecurity.riskRules.createdVia',
+    field: 'createdVia',
+    kind: 'status',
+    options: createdViaOptions,
   },
   {
     id: 'accepted',

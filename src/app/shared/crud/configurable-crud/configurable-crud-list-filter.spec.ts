@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { ApiService } from '../../../services/api.service';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
@@ -144,5 +145,40 @@ describe('ConfigurableCrud list filter matching', () => {
     await fixture.whenStable();
 
     expect(page.filteredRows().length).toBe(2);
+  });
+
+  it('initializes listFilters and status from route queryParams on load', async () => {
+    TestBed.resetTestingModule();
+    const routeApi = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'post', 'put', 'delete']);
+    routeApi.get.and.resolveTo({ data: { items: mockRows, total: 2 } });
+
+    await TestBed.configureTestingModule(
+      configurableCrudTestingModule({
+        page: ListFilterTestPage,
+        api: routeApi,
+        snackbar: jasmine.createSpyObj('SnackbarService', ['success', 'error', 'warning', 'info']),
+        providers: [
+          {
+            provide: ActivatedRoute,
+            useValue: {
+              snapshot: {
+                queryParamMap: convertToParamMap({
+                  providerUUID: '0344C432B18511F193D1BC2411DB6508',
+                }),
+              },
+            },
+          },
+        ],
+      }),
+    ).compileComponents();
+
+    const fixture = TestBed.createComponent(ListFilterTestPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const page = fixture.componentInstance;
+    expect(page.listFilterValues()['providerFilter']).toBe('0344C432B18511F193D1BC2411DB6508');
+    expect(page.filteredRows().length).toBe(1);
+    expect(page.filteredRows()[0]['name']).toBe('DO EUA Basic');
   });
 });

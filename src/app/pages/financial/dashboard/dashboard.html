@@ -1,0 +1,235 @@
+<mns-dashboard-page
+  [title]="'financial.dashboard.title'"
+  [description]="'financial.dashboard.description'"
+  [loading]="dashboard.isLoading()"
+  [error]="dashboard.error()"
+  [hasData]="dashboard.hasData()"
+  (refresh)="dashboard.reload()"
+>
+  <div class="dashboard-grid">
+    @if (data().receivable; as rec) {
+      <article class="dashboard-metric" [class.state-bad]="rec.overdueAmount > 0">
+        <mat-icon>south_west</mat-icon>
+        <div>
+          <span class="dashboard-metric-label">{{
+            'financial.dashboard.kpi.receivable_open' | transloco
+          }}</span>
+          <a class="dashboard-metric-link" routerLink="/financial/receivables">
+            <strong class="dashboard-metric-value">{{ formatCurrency(rec.openAmount) }}</strong>
+          </a>
+          <a
+            class="dashboard-metric-sublink"
+            routerLink="/financial/receivables"
+            [queryParams]="{ status: 'overdue' }"
+          >
+            {{
+              'financial.dashboard.kpi.overdue_sub'
+                | transloco
+                  : {
+                      amount: formatCurrency(rec.overdueAmount),
+                      count: formatNumber(rec.overdueCount),
+                    }
+            }}
+          </a>
+        </div>
+      </article>
+    }
+
+    @if (data().payable; as pay) {
+      <article class="dashboard-metric" [class.state-warn]="pay.overdueAmount > 0">
+        <mat-icon>north_east</mat-icon>
+        <div>
+          <span class="dashboard-metric-label">{{
+            'financial.dashboard.kpi.payable_open' | transloco
+          }}</span>
+          <a class="dashboard-metric-link" routerLink="/financial/payables">
+            <strong class="dashboard-metric-value">{{ formatCurrency(pay.openAmount) }}</strong>
+          </a>
+          <a
+            class="dashboard-metric-sublink"
+            routerLink="/financial/payables"
+            [queryParams]="{ status: 'overdue' }"
+          >
+            {{
+              'financial.dashboard.kpi.overdue_sub'
+                | transloco
+                  : {
+                      amount: formatCurrency(pay.overdueAmount),
+                      count: formatNumber(pay.overdueCount),
+                    }
+            }}
+          </a>
+        </div>
+      </article>
+    }
+
+    @if (cashSummary(); as cash) {
+      <article class="dashboard-metric" [class]="cash.tone">
+        <mat-icon>account_balance_wallet</mat-icon>
+        <div>
+          <span class="dashboard-metric-label">{{ cash.label | transloco }}</span>
+          <a class="dashboard-metric-link" [routerLink]="cash.route">
+            <strong class="dashboard-metric-value">{{ formatCurrency(cash.amount) }}</strong>
+          </a>
+          @if (formatDelta(cash.amount, cash.previous); as delta) {
+            <small class="dashboard-metric-hint">{{
+              'financial.dashboard.kpi.vs_previous' | transloco: { delta }
+            }}</small>
+          }
+        </div>
+      </article>
+    }
+
+    @if (data().receivable; as rec) {
+      <article
+        class="dashboard-metric"
+        [class.state-warn]="(rec.delinquency.rate ?? 0) > 5"
+        [class.state-bad]="(rec.delinquency.rate ?? 0) > 15"
+      >
+        <mat-icon>percent</mat-icon>
+        <div>
+          <span class="dashboard-metric-label">{{
+            'financial.dashboard.kpi.delinquency' | transloco
+          }}</span>
+          <a
+            class="dashboard-metric-link"
+            routerLink="/financial/receivables"
+            [queryParams]="{ status: 'overdue' }"
+          >
+            <strong class="dashboard-metric-value">{{ formatPercent(rec.delinquency.rate) }}</strong>
+          </a>
+          <small class="dashboard-metric-hint">{{
+            'financial.dashboard.kpi.window_90' | transloco
+          }}</small>
+        </div>
+      </article>
+    }
+  </div>
+
+  @if (data().receivable !== null || data().payable !== null) {
+    <div class="dashboard-sections">
+      @if (data().receivable !== null) {
+        <section class="dashboard-panel">
+          <mns-horizontal-bar-chart
+            [title]="'financial.dashboard.aging_receivable'"
+            [subtitle]="'financial.dashboard.aging_subtitle'"
+            [items]="receivableAging()"
+            [emptyLabel]="'financial.dashboard.aging_empty'"
+            emptyRoute="/financial/receivables"
+            emptyActionLabel="financial.dashboard.view_receivables"
+          />
+        </section>
+      }
+
+      @if (data().payable !== null) {
+        <section class="dashboard-panel">
+          <mns-horizontal-bar-chart
+            [title]="'financial.dashboard.aging_payable'"
+            [subtitle]="'financial.dashboard.aging_subtitle'"
+            [items]="payableAging()"
+            [emptyLabel]="'financial.dashboard.aging_empty'"
+            emptyRoute="/financial/payables"
+            emptyActionLabel="financial.dashboard.view_payables"
+          />
+        </section>
+      }
+    </div>
+  }
+
+  @if (data().receivable !== null || data().payable !== null) {
+    <div class="dashboard-sections">
+      @if (data().receivable !== null) {
+        <mns-dashboard-record-list
+          [title]="'financial.dashboard.top_debtors'"
+          [items]="topDebtors()"
+          [emptyLabel]="'financial.dashboard.no_debtors'"
+        >
+          @if (!topDebtors().length) {
+            <a routerLink="/financial/receivables">{{
+              'financial.dashboard.view_receivables' | transloco
+            }}</a>
+          }
+        </mns-dashboard-record-list>
+      }
+
+      @if (data().payable !== null) {
+        <mns-dashboard-record-list
+          [title]="'financial.dashboard.upcoming_payables'"
+          [items]="upcomingPayables()"
+          [emptyLabel]="'financial.dashboard.no_upcoming_payables'"
+        >
+          <a
+            routerLink="/financial/payables"
+            [queryParams]="{ dueFrom: todayIso(), dueTo: next7Iso() }"
+          >
+            {{ 'financial.dashboard.view_due_7d' | transloco }}
+          </a>
+        </mns-dashboard-record-list>
+      }
+    </div>
+  }
+
+  @if (data().charges; as charges) {
+    <section class="dashboard-panel">
+      <div class="panel-header">
+        <div>
+          <h2>{{ 'financial.dashboard.charges.title' | transloco }}</h2>
+          <p>{{ 'financial.dashboard.charges.subtitle' | transloco }}</p>
+        </div>
+      </div>
+      <div class="dashboard-strip">
+        <a
+          class="dashboard-strip-item"
+          routerLink="/financial/payment-charges"
+          [queryParams]="{ status: 'open' }"
+        >
+          <span>{{ 'financial.dashboard.charges.open' | transloco }}</span>
+          <strong>{{ formatNumber(charges.openCount) }}</strong>
+          <small>{{ formatCurrency(charges.openAmount) }}</small>
+        </a>
+        <a
+          class="dashboard-strip-item"
+          routerLink="/financial/payment-charges"
+          [queryParams]="{ status: 'overdue' }"
+        >
+          <span>{{ 'financial.dashboard.charges.overdue' | transloco }}</span>
+          <strong>{{ formatNumber(charges.overdueCount) }}</strong>
+        </a>
+        <a
+          class="dashboard-strip-item"
+          routerLink="/financial/payment-charges"
+          [queryParams]="{ status: 'paid' }"
+        >
+          <span>{{ 'financial.dashboard.charges.paid_period' | transloco }}</span>
+          <strong>{{ formatNumber(charges.paidPeriodCount) }}</strong>
+          <small>{{ formatCurrency(charges.paidPeriodAmount) }}</small>
+        </a>
+      </div>
+    </section>
+  }
+
+  @if (attentionItems().length) {
+    <section class="dashboard-panel" aria-live="polite">
+      <div class="panel-header">
+        <div>
+          <h2>{{ 'financial.dashboard.attention.title' | transloco }}</h2>
+        </div>
+        <span class="panel-count">{{ attentionItems().length }}</span>
+      </div>
+      <div class="alert-list">
+        @for (item of attentionItems(); track item.code) {
+          <a
+            class="dashboard-alert dashboard-alert-link"
+            [class.alert-error]="item.severity === 'error'"
+            [class.alert-warning]="item.severity === 'warning'"
+            [routerLink]="item.route"
+            [queryParams]="item.queryParams"
+          >
+            <mat-icon>{{ item.severity === 'error' ? 'error' : 'warning' }}</mat-icon>
+            <span>{{ item.key | transloco: item.params }}</span>
+          </a>
+        }
+      </div>
+    </section>
+  }
+</mns-dashboard-page>

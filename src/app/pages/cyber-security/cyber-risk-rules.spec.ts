@@ -7,6 +7,9 @@ describe('Cyber Security risk acceptance rules', () => {
       jasmine.arrayContaining(['id', 'name', 'scope', 'criteria', 'status', 'accepted']),
     );
     expect(riskRulesConfig.columns.map((column) => column.id)).toContain('distroState');
+    expect(riskRulesConfig.columns.map((column) => column.id)).toContain('createdVia');
+    const createdVia = riskRulesConfig.columns.find((column) => column.id === 'createdVia');
+    expect(createdVia?.options?.map((option) => option.value)).toEqual(['app', 'portal']);
     expect(riskRulesConfig.statusFilterOptions?.map((option) => option.value)).toEqual(
       jasmine.arrayContaining(['active', 'pending_approval', '']),
     );
