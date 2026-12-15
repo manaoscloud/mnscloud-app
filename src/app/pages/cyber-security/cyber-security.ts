@@ -1745,6 +1745,25 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
     return aiLanguage(this.transloco.getActiveLang());
   }
 
+  /** Turn the VEX procedure codes into locale keys before the shared CRUD toast renders them. */
+  protected override errorMessage(error: unknown): string {
+    const envelope = error && typeof error === 'object'
+      ? error as { error?: unknown; code?: unknown }
+      : undefined;
+    const value = envelope?.error;
+    const code = typeof value === 'string'
+      ? value
+      : typeof value === 'object' && value !== null
+        ? (value as { code?: unknown; error?: unknown }).code ?? (value as { error?: unknown }).error
+        : envelope?.code;
+    const vexCodes = new Set([
+      'same_user', 'not_pending', 'no_findings', 'invalid_justification',
+      'evidence_required', 'invalid_validity',
+    ]);
+    if (typeof code === 'string' && vexCodes.has(code)) return `cyberSecurity.vex.error.${code}`;
+    return super.errorMessage(error);
+  }
+
   /** AI refusals get their own text; other failures the API text, never the raw HTTP line. */
   private aiError(error: unknown, fallback: string): void {
     this.snack.error(this.t(aiFailureKey(error) ?? apiErrorText(error) ?? fallback));

@@ -40,7 +40,7 @@ describe('Cyber Security VEX applicability statements', () => {
 
   it('does not show approval to the creator', () => {
     const approve = vexStatementsConfig.rowActions?.find((action) => action.key === 'approve');
-    expect(approve?.visible?.({ status: 'pending_approval', createdByUUID: 'u1', currentUserUUID: 'u1' })).toBeFalse();
-    expect(approve?.visible?.({ status: 'pending_approval', createdByUUID: 'u1', currentUserUUID: 'u2' })).toBeTrue();
+    expect(approve?.visible?.({ status: 'pending_approval', isCreator: true })).toBeFalse();
+    expect(approve?.visible?.({ status: 'pending_approval', isCreator: false })).toBeTrue();
   });
 });

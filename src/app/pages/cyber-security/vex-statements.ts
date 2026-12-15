@@ -10,13 +10,13 @@ import { hasEffectivePermission } from '../../core/guards/permission.guard';
 import { AuthService } from '../../services/auth.service';
 
 const VEX_ACCEPT_PERMISSION = 'tenant.cyber-security.vulnerabilities.accept';
-let authenticatedUserUUID = '';
+/** Must match the CyberSecurityFinding installed-version column. */
+export const VEX_INSTALLED_VERSION_MAX_LENGTH = 255;
 let canAcceptVex = false;
 let authContextReady = false;
 
 /** Supplies the live session context to the static CRUD configuration callbacks. */
 export const setVexStatementAuthContext = (auth: AuthService): void => {
-  authenticatedUserUUID = auth.user()?.uuid ?? '';
   canAcceptVex = hasEffectivePermission(auth.user()?.permissions ?? [], VEX_ACCEPT_PERMISSION);
   authContextReady = true;
 };
@@ -42,10 +42,8 @@ const tone = (value: unknown): string =>
   value === 'active' ? 'chip-success' : value === 'pending_approval' ? 'chip-queued' : 'chip-skipped';
 
 const canApprove = (row: ConfigurableCrudRecord): boolean => {
-  const creator = row['createdByUUID'] ?? row['createdBy'];
-  const currentUser = authenticatedUserUUID || row['currentUserUUID'] || row['userUUID'];
   return (!authContextReady || canAcceptVex) && row['status'] === 'pending_approval' && row['canApprove'] !== false &&
-    row['isCreator'] !== true && !(creator && currentUser && creator === currentUser);
+    row['isCreator'] === false;
 };
 
 export const vexStatementPreviewBody = (values: ConfigurableCrudRecord): ConfigurableCrudRecord => ({
@@ -95,7 +93,7 @@ export function vexStatementForm(initialValues: ConfigurableCrudRecord = {}): Co
       { key: 'osId', label: 'cyberSecurity.vex.osId', required: true, maxLength: 32, disabledWhen: () => true },
       { key: 'osVersionId', label: 'cyberSecurity.vex.osVersionId', required: true, maxLength: 32, disabledWhen: () => true },
       { key: 'package', label: 'cyberSecurity.vuln.package', required: true, maxLength: 255, disabledWhen: () => true },
-      { key: 'installedVersion', label: 'cyberSecurity.vuln.installed', required: true, maxLength: 255, disabledWhen: () => true },
+      { key: 'installedVersion', label: 'cyberSecurity.vuln.installed', required: true, maxLength: VEX_INSTALLED_VERSION_MAX_LENGTH, disabledWhen: () => true },
       { key: 'justification', label: 'cyberSecurity.vex.justification.label', type: 'select', required: true, options: vexJustificationOptions },
       { key: 'evidence', label: 'cyberSecurity.vex.evidence', type: 'textarea', required: true, minLength: 20, maxLength: 5000, span: 4, rows: 5 },
       { key: 'validUntil', label: 'cyberSecurity.vex.validUntil', type: 'date', required: true, minToday: true, maxTodayDays: 180, help: 'cyberSecurity.vex.validUntilHelp' },
