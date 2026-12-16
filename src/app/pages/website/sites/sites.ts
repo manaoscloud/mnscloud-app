@@ -84,7 +84,7 @@ export function websiteSitePayload(
   };
 }
 
-function websiteSitesConfig(resale = false): ConfigurableCrudConfig {
+export function websiteSitesConfig(resale = false): ConfigurableCrudConfig {
   return defineCrud({
     endpoint: WEBSITE_SITES_ENDPOINT,
     uuidField: 'siteUUID',
@@ -366,7 +366,9 @@ function siteActionForm(
   });
 }
 
-function websiteSiteResaleActions(row: ConfigurableCrudRecord): ConfigurableCrudRowAction[] {
+// Website's three endpoints have different payloads and a customer lookup, so the generic
+// account-resale member/publication helper cannot represent this small action set safely.
+export function websiteSiteResaleActions(row: ConfigurableCrudRecord): ConfigurableCrudRowAction[] {
   const uuid = String(row['siteUUID'] ?? '');
   const revision = Number(row['revision'] ?? 0);
   return [
@@ -401,14 +403,14 @@ function websiteSiteResaleActions(row: ConfigurableCrudRecord): ConfigurableCrud
       visible: () => row['kind'] === 'customer',
       form: () =>
         siteActionForm(`website/sites/${uuid}/portal`, 'website.portal', {
-          enabled: row['portalEnabled'] ? 0 : 1,
+          enabled: row['portalEnabled'] ? true : false,
           revision,
         }, [
           {
             key: 'enabled',
             label: 'website.portal',
             type: 'select',
-            options: [{ value: 0, label: 'No' }, { value: 1, label: 'Yes' }],
+            options: [{ value: false, label: 'No' }, { value: true, label: 'Yes' }],
           },
           { key: 'revision', label: 'documents.revision', hiddenWhen: () => true },
         ]),
