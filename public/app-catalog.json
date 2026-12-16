@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "c62eb55cab94",
+  "version": "363e98e49d30",
   "language": "pt-BR",
   "entries": [
     {
@@ -6058,7 +6058,7 @@
         },
         {
           "label": "Caminho de gestão",
-          "help": "Por onde a plataforma chega ao equipamento: pela internet, pela VPN de gestão ou por um conector instalado na rede."
+          "help": ""
         },
         {
           "label": "Conector",
@@ -11698,7 +11698,7 @@
         },
         {
           "label": "Caminho de gestão",
-          "help": "Por onde a plataforma chega ao equipamento: pela internet, pela VPN de gestão ou por um conector instalado na rede."
+          "help": ""
         },
         {
           "label": "Conector",

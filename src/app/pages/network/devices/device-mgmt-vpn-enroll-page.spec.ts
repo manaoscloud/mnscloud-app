@@ -4,6 +4,7 @@ import { ApiService } from '../../../services/api.service';
 import { SnackbarService } from '../../../services/snackbar.service';
 import { configurableCrudTestingModule } from '../../../shared/crud/configurable-crud/configurable-crud-testing';
 import { InstallCommandDialogComponent } from '../../../shared/install-command-dialog/install-command-dialog';
+import { BillingService } from '../../billing/shared/billing.service';
 import { MgmtVpnEnrollFormDialog } from './device-mgmt-vpn-enroll';
 import { NetworkDevicesPage } from './devices';
 
@@ -42,8 +43,15 @@ describe('NetworkDevicesPage enroll script with real dialogs', () => {
       'warning',
       'info',
     ]);
+    const billing = jasmine.createSpyObj<BillingService>('BillingService', ['listCatalog']);
+    billing.listCatalog.and.resolveTo([]);
     await TestBed.configureTestingModule(
-      configurableCrudTestingModule({ page: NetworkDevicesPage, api, snackbar: snack }),
+      configurableCrudTestingModule({
+        page: NetworkDevicesPage,
+        api,
+        snackbar: snack,
+        providers: [{ provide: BillingService, useValue: billing }],
+      }),
     ).compileComponents();
     const fixture = TestBed.createComponent(NetworkDevicesPage);
     fixture.detectChanges();

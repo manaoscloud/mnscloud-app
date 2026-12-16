@@ -13507,6 +13507,8 @@
   "network.path.mgmt_vpn": "VPN de gestão",
   "network.path.connector": "Conector",
   "network.pathHelp": "Por onde a plataforma chega ao equipamento: pela internet, pela VPN de gestão ou por um conector instalado na rede.",
+  "network.mgmtVpn.billingHelp": "VPN de gestão: {{price}} por equipamento conectado, por mês.",
+  "network.mgmtVpn.billingHelpFallback": "Cobrado por equipamento conectado, por mês",
   "network.connector": "Conector",
   "network.connectorHelp": "Conector instalado na sua rede que alcança este equipamento. Com este caminho o host de gerenciamento deve ser um endereço IP.",
   "network.apiUrl": "URL da API",
