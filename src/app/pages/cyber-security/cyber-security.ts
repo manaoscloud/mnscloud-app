@@ -512,7 +512,8 @@ const findingNotAffectedTone = (value: unknown): string =>
   value === 'statement' ? 'chip-success' : value === 'distro' ? 'chip-skipped' : 'chip-neutral';
 
 const findingApplicabilityVisible = (finding: ConfigurableCrudRecord): boolean =>
-  finding['status'] === 'open' && Boolean(finding['kev']) &&
+  finding['status'] === 'open' &&
+  Boolean(finding['kev']) &&
   ['unimportant', 'negligible'].includes(String(finding['urgency'] ?? ''));
 
 const findingVexAction = (): ConfigurableCrudRowAction[] => [
@@ -522,22 +523,30 @@ const findingVexAction = (): ConfigurableCrudRowAction[] => [
     icon: 'fact_check',
     tooltip: 'cyberSecurity.vex.validateApplicabilityHelp',
     visible: (finding) => vexStatementMutationsAllowed() && findingApplicabilityVisible(finding),
-    form: (finding) => vexStatementForm({
-      code: finding['code'], osId: finding['osId'], osVersionId: finding['osVersionId'],
-      package: finding['package'], installedVersion: finding['installedVersion'],
-      cyberAccountUUID: finding['cyberAccountUUID'],
-    }),
+    form: (finding) =>
+      vexStatementForm({
+        code: finding['code'],
+        osId: finding['osId'],
+        osVersionId: finding['osVersionId'],
+        package: finding['package'],
+        installedVersion: finding['installedVersion'],
+        cyberAccountUUID: finding['cyberAccountUUID'],
+      }),
   },
   {
     key: 'declareNotAffected',
     label: 'cyberSecurity.vex.declare',
     icon: 'gavel',
     visible: (finding) => vexStatementMutationsAllowed() && finding['status'] === 'open',
-    form: (finding) => vexStatementForm({
-      code: finding['code'], osId: finding['osId'], osVersionId: finding['osVersionId'],
-      package: finding['package'], installedVersion: finding['installedVersion'],
-      cyberAccountUUID: finding['cyberAccountUUID'],
-    }),
+    form: (finding) =>
+      vexStatementForm({
+        code: finding['code'],
+        osId: finding['osId'],
+        osVersionId: finding['osVersionId'],
+        package: finding['package'],
+        installedVersion: finding['installedVersion'],
+        cyberAccountUUID: finding['cyberAccountUUID'],
+      }),
   },
 ];
 
@@ -692,9 +701,26 @@ function vulnerabilityFindings(row: ConfigurableCrudRecord): ConfigurableCrudCon
       },
       { id: 'due', label: 'cyberSecurity.vuln.due', field: 'dueAt', kind: 'datetime' },
       { id: 'status', label: 'Status', field: 'status', kind: 'status', options: findingStatuses },
-      { id: 'notAffectedSource', label: 'cyberSecurity.vex.source.label', field: 'notAffectedSource', kind: 'status', options: notAffectedSourceOptions, chipClass: findingNotAffectedTone },
-      { id: 'vexJustification', label: 'cyberSecurity.vex.justification.label', field: 'vexJustification', options: vexJustificationOptions },
-      { id: 'vexValidUntil', label: 'cyberSecurity.vex.validUntil', field: 'vexValidUntil', kind: 'date' },
+      {
+        id: 'notAffectedSource',
+        label: 'cyberSecurity.vex.source.label',
+        field: 'notAffectedSource',
+        kind: 'status',
+        options: notAffectedSourceOptions,
+        chipClass: findingNotAffectedTone,
+      },
+      {
+        id: 'vexJustification',
+        label: 'cyberSecurity.vex.justification.label',
+        field: 'vexJustification',
+        options: vexJustificationOptions,
+      },
+      {
+        id: 'vexValidUntil',
+        label: 'cyberSecurity.vex.validUntil',
+        field: 'vexValidUntil',
+        kind: 'date',
+      },
       distroStateColumn,
     ],
     fields: [],
@@ -780,9 +806,26 @@ export function noFixFindings(): ConfigurableCrudConfig {
         chipClass: priorityTone,
       },
       { id: 'status', label: 'Status', field: 'status', kind: 'status', options: findingStatuses },
-      { id: 'notAffectedSource', label: 'cyberSecurity.vex.source.label', field: 'notAffectedSource', kind: 'status', options: notAffectedSourceOptions, chipClass: findingNotAffectedTone },
-      { id: 'vexJustification', label: 'cyberSecurity.vex.justification.label', field: 'vexJustification', options: vexJustificationOptions },
-      { id: 'vexValidUntil', label: 'cyberSecurity.vex.validUntil', field: 'vexValidUntil', kind: 'date' },
+      {
+        id: 'notAffectedSource',
+        label: 'cyberSecurity.vex.source.label',
+        field: 'notAffectedSource',
+        kind: 'status',
+        options: notAffectedSourceOptions,
+        chipClass: findingNotAffectedTone,
+      },
+      {
+        id: 'vexJustification',
+        label: 'cyberSecurity.vex.justification.label',
+        field: 'vexJustification',
+        options: vexJustificationOptions,
+      },
+      {
+        id: 'vexValidUntil',
+        label: 'cyberSecurity.vex.validUntil',
+        field: 'vexValidUntil',
+        kind: 'date',
+      },
       distroStateColumn,
       {
         id: 'bulkBlock',
@@ -2367,8 +2410,14 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
             title: 'cyberSecurity.vex.preview',
             description: 'cyberSecurity.vex.previewDescription',
             details: [
-              { label: 'cyberSecurity.vex.matched', value: data['matched'] ? this.t('Yes') : this.t('No') },
-              { label: 'cyberSecurity.vex.findingCount', value: Array.isArray(data['findings']) ? data['findings'].length : 0 },
+              {
+                label: 'cyberSecurity.vex.matched',
+                value: data['matched'] ? this.t('Yes') : this.t('No'),
+              },
+              {
+                label: 'cyberSecurity.vex.findingCount',
+                value: Array.isArray(data['findings']) ? data['findings'].length : 0,
+              },
               { label: 'KEV', value: data['kev'] ? this.t('Yes') : this.t('No') },
             ],
           };

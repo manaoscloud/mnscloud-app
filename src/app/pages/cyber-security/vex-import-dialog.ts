@@ -272,7 +272,7 @@ const BATCH_APPROVE_TABLE = defineGlobalTable({
               <div class="vex-result-meta">
                 @if (res.format) {
                   <span class="status-pill status-chip state-chip chip-queued">
-                    {{ ('cyberSecurity.vex.origin.' + res.format) | transloco }}
+                    {{ 'cyberSecurity.vex.origin.' + res.format | transloco }}
                   </span>
                 }
                 @if (res.documentId) {
@@ -424,7 +424,8 @@ export class CyberVexImportDialogComponent {
     const counts = this.result()?.counts;
     if (!counts) return [];
     const primaryKey = this.mode() === 'import' ? 'created' : 'wouldCreate';
-    const primaryValue = this.mode() === 'import' ? (counts.created ?? 0) : (counts.wouldCreate ?? 0);
+    const primaryValue =
+      this.mode() === 'import' ? (counts.created ?? 0) : (counts.wouldCreate ?? 0);
     return [
       {
         key: primaryKey,

@@ -11,13 +11,27 @@ describe('Cyber Security VEX applicability statements', () => {
   it('uses the canonical statement endpoint and lifecycle actions', () => {
     expect(vexStatementsConfig.endpoint).toBe('cyber-security/vex-statements');
     expect(vexStatementsConfig.columns.map((column) => column.id)).toEqual(
-      jasmine.arrayContaining(['code', 'justification', 'validUntil', 'findingCount', 'origin', 'status']),
+      jasmine.arrayContaining([
+        'code',
+        'justification',
+        'validUntil',
+        'findingCount',
+        'origin',
+        'status',
+      ]),
     );
-    expect(vexStatementsConfig.rowActions?.map((action) => action.key)).toEqual(['approve', 'revoke']);
+    expect(vexStatementsConfig.rowActions?.map((action) => action.key)).toEqual([
+      'approve',
+      'revoke',
+    ]);
     expect(vexStatementsConfig.listFilters?.map((filter) => filter.key)).toContain('origin');
     expect(vexStatementsConfig.filterActions?.map((action) => action.key)).toContain('importVex');
-    expect(vexStatementsConfig.bulkActions?.map((action) => action.key)).toContain('approveSelected');
-    expect(vexStatementsConfig.bulkActions?.find((action) => action.key === 'approveSelected')?.max).toBe(200);
+    expect(vexStatementsConfig.bulkActions?.map((action) => action.key)).toContain(
+      'approveSelected',
+    );
+    expect(
+      vexStatementsConfig.bulkActions?.find((action) => action.key === 'approveSelected')?.max,
+    ).toBe(200);
   });
 
   it('defines all five contract justifications and bounded evidence/validity', () => {
@@ -34,7 +48,9 @@ describe('Cyber Security VEX applicability statements', () => {
   });
 
   it('prefills the finding identity and omits empty optional scope', () => {
-    expect(vexStatementPreviewBody({ code: 'CVE-2092-VEX-1', package: '', osId: 'debian' })).toEqual({
+    expect(
+      vexStatementPreviewBody({ code: 'CVE-2092-VEX-1', package: '', osId: 'debian' }),
+    ).toEqual({
       code: 'CVE-2092-VEX-1',
       osId: 'debian',
       osVersionId: undefined,
@@ -56,7 +72,9 @@ describe('Cyber Security VEX applicability statements', () => {
     expect(vexOriginLabel(null)).toBe('cyberSecurity.vex.origin.manual');
     expect(vexOriginLabel('openvex')).toBe('cyberSecurity.vex.origin.openvex');
     expect(vexOriginLabel('csaf')).toBe('cyberSecurity.vex.origin.csaf');
-    expect(vexErrorKey('vex_format_unsupported')).toBe('cyberSecurity.vex.error.vex_format_unsupported');
+    expect(vexErrorKey('vex_format_unsupported')).toBe(
+      'cyberSecurity.vex.error.vex_format_unsupported',
+    );
     expect(vexErrorKey({ error: { code: 'same_user' } })).toBe('cyberSecurity.vex.error.same_user');
   });
 });

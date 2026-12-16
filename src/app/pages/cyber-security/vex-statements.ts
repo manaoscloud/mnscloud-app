@@ -24,11 +24,26 @@ export const setVexStatementAuthContext = (auth: AuthService): void => {
 export const vexStatementMutationsAllowed = (): boolean => canAcceptVex;
 
 export const vexJustificationOptions: ConfigurableCrudOption[] = [
-  { value: 'component_not_present', label: 'cyberSecurity.vex.justification.component_not_present' },
-  { value: 'vulnerable_code_not_present', label: 'cyberSecurity.vex.justification.vulnerable_code_not_present' },
-  { value: 'vulnerable_code_not_in_execute_path', label: 'cyberSecurity.vex.justification.vulnerable_code_not_in_execute_path' },
-  { value: 'vulnerable_code_cannot_be_controlled_by_adversary', label: 'cyberSecurity.vex.justification.vulnerable_code_cannot_be_controlled_by_adversary' },
-  { value: 'inline_mitigations_already_exist', label: 'cyberSecurity.vex.justification.inline_mitigations_already_exist' },
+  {
+    value: 'component_not_present',
+    label: 'cyberSecurity.vex.justification.component_not_present',
+  },
+  {
+    value: 'vulnerable_code_not_present',
+    label: 'cyberSecurity.vex.justification.vulnerable_code_not_present',
+  },
+  {
+    value: 'vulnerable_code_not_in_execute_path',
+    label: 'cyberSecurity.vex.justification.vulnerable_code_not_in_execute_path',
+  },
+  {
+    value: 'vulnerable_code_cannot_be_controlled_by_adversary',
+    label: 'cyberSecurity.vex.justification.vulnerable_code_cannot_be_controlled_by_adversary',
+  },
+  {
+    value: 'inline_mitigations_already_exist',
+    label: 'cyberSecurity.vex.justification.inline_mitigations_already_exist',
+  },
 ];
 
 export const vexStatementStatuses: ConfigurableCrudOption[] = [
@@ -89,14 +104,24 @@ export const vexErrorKey = (error: unknown): string | null => {
 };
 
 const tone = (value: unknown): string =>
-  value === 'active' ? 'chip-success' : value === 'pending_approval' ? 'chip-queued' : 'chip-skipped';
+  value === 'active'
+    ? 'chip-success'
+    : value === 'pending_approval'
+      ? 'chip-queued'
+      : 'chip-skipped';
 
 const canApprove = (row: ConfigurableCrudRecord): boolean => {
-  return (!authContextReady || canAcceptVex) && row['status'] === 'pending_approval' && row['canApprove'] !== false &&
-    row['isCreator'] === false;
+  return (
+    (!authContextReady || canAcceptVex) &&
+    row['status'] === 'pending_approval' &&
+    row['canApprove'] !== false &&
+    row['isCreator'] === false
+  );
 };
 
-export const vexStatementPreviewBody = (values: ConfigurableCrudRecord): ConfigurableCrudRecord => ({
+export const vexStatementPreviewBody = (
+  values: ConfigurableCrudRecord,
+): ConfigurableCrudRecord => ({
   code: values['code'] || undefined,
   osId: values['osId'] || undefined,
   osVersionId: values['osVersionId'] || undefined,
@@ -116,7 +141,9 @@ const previewButton = {
   onClick: ({ values }: { values: ConfigurableCrudRecord }) => previewHandler?.(values),
 };
 
-export function vexStatementForm(initialValues: ConfigurableCrudRecord = {}): ConfigurableCrudConfig {
+export function vexStatementForm(
+  initialValues: ConfigurableCrudRecord = {},
+): ConfigurableCrudConfig {
   return defineCrud({
     endpoint: 'cyber-security/vex-statements',
     uuidField: 'statementUUID',
@@ -125,7 +152,11 @@ export function vexStatementForm(initialValues: ConfigurableCrudRecord = {}): Co
     createTitle: 'cyberSecurity.vex.declare',
     savedMessage: 'cyberSecurity.vex.created',
     statusFilter: false,
-    initialValues: { validUntil: localDateOnly(180), justification: 'component_not_present', ...initialValues },
+    initialValues: {
+      validUntil: localDateOnly(180),
+      justification: 'component_not_present',
+      ...initialValues,
+    },
     payload: (values) => ({
       code: values['code'],
       osId: values['osId'],
@@ -139,14 +170,67 @@ export function vexStatementForm(initialValues: ConfigurableCrudRecord = {}): Co
     }),
     columns: [],
     fields: [
-      { key: 'code', label: 'cyberSecurity.vex.code', required: true, maxLength: 64, disabledWhen: () => true, suffixButtons: [previewButton] },
-      { key: 'osId', label: 'cyberSecurity.vex.osId', required: true, maxLength: 32, disabledWhen: () => true },
-      { key: 'osVersionId', label: 'cyberSecurity.vex.osVersionId', required: true, maxLength: 32, disabledWhen: () => true },
-      { key: 'package', label: 'cyberSecurity.vuln.package', required: true, maxLength: 255, disabledWhen: () => true },
-      { key: 'installedVersion', label: 'cyberSecurity.vuln.installed', required: true, maxLength: VEX_INSTALLED_VERSION_MAX_LENGTH, disabledWhen: () => true },
-      { key: 'justification', label: 'cyberSecurity.vex.justification.label', type: 'select', required: true, options: vexJustificationOptions },
-      { key: 'evidence', label: 'cyberSecurity.vex.evidence', type: 'textarea', required: true, minLength: 20, maxLength: 5000, span: 4 },
-      { key: 'validUntil', label: 'cyberSecurity.vex.validUntil', type: 'date', required: true, minToday: true, maxTodayDays: 180, help: 'cyberSecurity.vex.validUntilHelp' },
+      {
+        key: 'code',
+        label: 'cyberSecurity.vex.code',
+        required: true,
+        maxLength: 64,
+        disabledWhen: () => true,
+        suffixButtons: [previewButton],
+      },
+      {
+        key: 'osId',
+        label: 'cyberSecurity.vex.osId',
+        required: true,
+        maxLength: 32,
+        disabledWhen: () => true,
+      },
+      {
+        key: 'osVersionId',
+        label: 'cyberSecurity.vex.osVersionId',
+        required: true,
+        maxLength: 32,
+        disabledWhen: () => true,
+      },
+      {
+        key: 'package',
+        label: 'cyberSecurity.vuln.package',
+        required: true,
+        maxLength: 255,
+        disabledWhen: () => true,
+      },
+      {
+        key: 'installedVersion',
+        label: 'cyberSecurity.vuln.installed',
+        required: true,
+        maxLength: VEX_INSTALLED_VERSION_MAX_LENGTH,
+        disabledWhen: () => true,
+      },
+      {
+        key: 'justification',
+        label: 'cyberSecurity.vex.justification.label',
+        type: 'select',
+        required: true,
+        options: vexJustificationOptions,
+      },
+      {
+        key: 'evidence',
+        label: 'cyberSecurity.vex.evidence',
+        type: 'textarea',
+        required: true,
+        minLength: 20,
+        maxLength: 5000,
+        span: 4,
+      },
+      {
+        key: 'validUntil',
+        label: 'cyberSecurity.vex.validUntil',
+        type: 'date',
+        required: true,
+        minToday: true,
+        maxTodayDays: 180,
+        help: 'cyberSecurity.vex.validUntilHelp',
+      },
     ],
   });
 }
@@ -154,10 +238,25 @@ export function vexStatementForm(initialValues: ConfigurableCrudRecord = {}): Co
 const columns: ConfigurableCrudColumn[] = [
   { id: 'code', label: 'CVE', field: 'code', translateValue: false },
   { id: 'package', label: 'cyberSecurity.vuln.package', field: 'package', translateValue: false },
-  { id: 'installedVersion', label: 'cyberSecurity.vuln.installed', field: 'installedVersion', translateValue: false },
-  { id: 'justification', label: 'cyberSecurity.vex.justification.label', field: 'justification', options: vexJustificationOptions },
+  {
+    id: 'installedVersion',
+    label: 'cyberSecurity.vuln.installed',
+    field: 'installedVersion',
+    translateValue: false,
+  },
+  {
+    id: 'justification',
+    label: 'cyberSecurity.vex.justification.label',
+    field: 'justification',
+    options: vexJustificationOptions,
+  },
   { id: 'validUntil', label: 'cyberSecurity.vex.validUntil', field: 'validUntil', kind: 'date' },
-  { id: 'findingCount', label: 'cyberSecurity.vex.findingCount', field: 'findingCount', kind: 'number' },
+  {
+    id: 'findingCount',
+    label: 'cyberSecurity.vex.findingCount',
+    field: 'findingCount',
+    kind: 'number',
+  },
   {
     id: 'origin',
     label: 'cyberSecurity.vex.origin.label',
@@ -167,7 +266,14 @@ const columns: ConfigurableCrudColumn[] = [
     chipClass: vexOriginTone,
     value: (row) => vexOriginLabel(row['origin']),
   },
-  { id: 'status', label: 'Status', field: 'status', kind: 'status', options: vexStatementStatuses, chipClass: tone },
+  {
+    id: 'status',
+    label: 'Status',
+    field: 'status',
+    kind: 'status',
+    options: vexStatementStatuses,
+    chipClass: tone,
+  },
   { id: 'createdBy', label: 'cyberSecurity.vex.createdBy', field: 'createdByName' },
   { id: 'approvedBy', label: 'cyberSecurity.vex.approvedBy', field: 'approvedByName' },
 ];
@@ -219,14 +325,33 @@ export const vexStatementsConfig: ConfigurableCrudConfig = defineCrud({
   columns,
   rowActions: [
     {
-      key: 'approve', label: 'cyberSecurity.vex.approve', icon: 'verified',
+      key: 'approve',
+      label: 'cyberSecurity.vex.approve',
+      icon: 'verified',
       visible: canApprove,
-      request: { method: 'post', endpoint: (row) => `cyber-security/vex-statements/${row['statementUUID']}/approve`, successMessage: 'cyberSecurity.vex.approved' },
+      request: {
+        method: 'post',
+        endpoint: (row) => `cyber-security/vex-statements/${row['statementUUID']}/approve`,
+        successMessage: 'cyberSecurity.vex.approved',
+      },
     },
     {
-      key: 'revoke', label: 'cyberSecurity.vex.revoke', icon: 'undo',
-      visible: (row) => canAcceptVex && (row['status'] === 'pending_approval' || row['status'] === 'active'),
-      request: { method: 'post', endpoint: (row) => `cyber-security/vex-statements/${row['statementUUID']}/revoke`, body: () => ({ reason: '' }), successMessage: 'cyberSecurity.vex.revoked', confirm: { title: 'cyberSecurity.vex.revoke', message: 'cyberSecurity.vex.revokeConfirm', confirmLabel: 'cyberSecurity.vex.revoke' } },
+      key: 'revoke',
+      label: 'cyberSecurity.vex.revoke',
+      icon: 'undo',
+      visible: (row) =>
+        canAcceptVex && (row['status'] === 'pending_approval' || row['status'] === 'active'),
+      request: {
+        method: 'post',
+        endpoint: (row) => `cyber-security/vex-statements/${row['statementUUID']}/revoke`,
+        body: () => ({ reason: '' }),
+        successMessage: 'cyberSecurity.vex.revoked',
+        confirm: {
+          title: 'cyberSecurity.vex.revoke',
+          message: 'cyberSecurity.vex.revokeConfirm',
+          confirmLabel: 'cyberSecurity.vex.revoke',
+        },
+      },
     },
   ],
 });
