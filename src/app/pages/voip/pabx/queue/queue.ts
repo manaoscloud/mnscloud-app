@@ -159,7 +159,8 @@ function config(): ConfigurableCrudConfig {
         key: 'queueMembers',
         label: 'Members',
         emptyLabel: 'No members linked',
-        addLabel: 'Add',
+        addLabel: 'action.memberShort',
+        addTooltip: 'New queue member',
         createTitle: 'New queue member',
         endpoint: (queueUUID) => `voip/pabx/queues/${queueUUID}/members`,
         deleteEndpoint: (queueUUID, row) =>

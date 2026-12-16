@@ -26,14 +26,15 @@ const ATTENTION = new Set(['blocked', 'failed']);
 const SUCCESS_RETENTION_MS = 10_000;
 
 export function acceptedOperations(response: unknown): AsyncOperation[] {
-  const data = (
-    response as {
-      data?: { operation?: AsyncOperation; accepted?: { operation: AsyncOperation }[] };
-    }
-  )?.data;
+  const data = (response as { data?: { operation?: AsyncOperation; accepted?: unknown } })?.data;
+  // `accepted` is a list of queued operations only on asynchronous routes; synchronous ones
+  // (e.g. bulk risk acceptance) answer a count there.
+  const accepted = Array.isArray(data?.accepted)
+    ? (data.accepted as ({ operation?: AsyncOperation } | null)[])
+    : [];
   const operations = data?.operation
     ? [data.operation]
-    : (data?.accepted?.map((item) => item.operation) ?? []);
+    : accepted.map((item) => item?.operation as AsyncOperation);
   return operations.filter(
     (item) =>
       typeof item?.operationUUID === 'string' &&

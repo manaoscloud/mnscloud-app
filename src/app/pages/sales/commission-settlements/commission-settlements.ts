@@ -85,7 +85,8 @@ const config = defineCrud({
   pageDescription:
     'Generate, review and approve seller commissions for paid sales, including later cancellation reversals.',
   createTitle: 'Generate settlement',
-  createLabel: 'Generate settlement',
+  createLabel: 'action.settleShort',
+  createTooltip: 'Generate settlement',
   savedMessage: 'Commission settlements generated.',
   dialogDescription:
     'Choose an inclusive period. Leave the seller empty to generate drafts for all active sellers.',

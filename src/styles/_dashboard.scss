@@ -417,9 +417,29 @@ mns-dashboard-page {
     --mat-button-toggle-shape: 999px;
     --mat-button-toggle-background-color: transparent;
     --mat-button-toggle-text-color: var(--mat-sys-color-on-surface-variant);
-    --mat-button-toggle-selected-state-background-color: var(--mat-sys-color-primary-container);
-    --mat-button-toggle-selected-state-text-color: var(--mat-sys-color-on-primary-container);
+    --mat-button-toggle-selected-state-background-color: color-mix(
+      in srgb,
+      var(--mat-sys-color-primary) 14%,
+      transparent
+    );
+    --mat-button-toggle-selected-state-text-color: var(--mat-sys-color-on-surface);
     --mat-button-toggle-divider-color: var(--mat-sys-color-outline-variant);
+  }
+  @media (max-width: 600px) {
+    .dashboard-period-bar {
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+    .dashboard-period-toggle {
+      flex-wrap: nowrap;
+      width: max-content;
+    }
   }
   .dashboard-delta {
     display: inline-flex;

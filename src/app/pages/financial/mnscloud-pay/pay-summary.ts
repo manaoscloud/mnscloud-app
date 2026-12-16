@@ -1,27 +1,23 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { ApiService } from '../../../services/api.service';
+import { AppI18nService } from '../../../services/app-i18n.service';
+import { DashboardPageComponent } from '../../../shared/dashboard/dashboard-page';
+import { dashboardResource } from '../../../shared/dashboard/dashboard-resource';
 import {
-  CONFIGURABLE_CRUD_IMPORTS,
-  ConfigurableCrudPageBase,
-  ConfigurableCrudRecord,
-} from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
-import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
+  formatFinancialCurrency,
+  resolvePayKycView,
+  type FinancialPaySummary,
+} from '../shared/financial-format';
 
-type SummaryRow = ConfigurableCrudRecord & { key: string; item: string; value: string };
-
-const KYC_LABELS: Record<string, string> = {
-  APPROVED: 'Approved',
-  PENDING: 'Pending',
-  AWAITING_APPROVAL: 'Awaiting approval',
-  REJECTED: 'Rejected',
+const EMPTY_PAY_SUMMARY: FinancialPaySummary = {
+  configured: false,
+  kyc: null,
+  bankBalance: null,
+  balances: null,
 };
-
-function brl(value: unknown): string {
-  const n = Number(value ?? 0);
-  return (Number.isFinite(n) ? n : 0).toLocaleString('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  });
-}
 
 /**
  * MNSCloud Pay summary of the tenant (handoff 2026-11-21, G2): verification (KYC), the bank's
@@ -30,84 +26,29 @@ function brl(value: unknown): string {
 @Component({
   selector: 'app-financial-pay-summary',
   standalone: true,
-  imports: CONFIGURABLE_CRUD_IMPORTS,
-  templateUrl: '../../../shared/crud/configurable-crud/configurable-crud-page.html',
-  styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
+  imports: [DashboardPageComponent, MatIconModule, RouterLink, TranslocoPipe],
+  templateUrl: './pay-summary.html',
 })
-export class FinancialPaySummaryPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
-  private readonly summaryRows;
-  private readonly summaryLoading;
+export class FinancialPaySummaryPage {
+  private readonly api = inject(ApiService);
+  private readonly i18n = inject(AppI18nService);
 
-  constructor() {
-    const rows = signal<SummaryRow[]>([]);
-    const loading = signal(true);
-    super(
-      defineCrud({
-        endpoint: 'financial/gateway-accounts/mnscloud-pay/summary',
-        uuidField: 'key',
-        pageTitle: 'MNSCloud Pay summary',
-        pageDescription:
-          'Account verification, the balance the bank reports and the MNSCloud Pay ledger of your account.',
-        readOnly: true,
-        pagination: false,
-        rows: () => rows(),
-        rowsLoading: () => loading(),
-        statusFilter: false,
-        initialValues: {},
-        fields: [],
-        columns: [
-          { id: 'item', label: 'Item', field: 'item', kind: 'identity' },
-          { id: 'value', label: 'Value', field: 'value', translateValue: false },
-        ],
-      }),
-    );
-    this.summaryRows = rows;
-    this.summaryLoading = loading;
-    void this.loadSummary();
-  }
-
-  private async loadSummary(): Promise<void> {
-    this.summaryLoading.set(true);
-    try {
-      const res = await this.api.get<{ data?: Record<string, any> }>(
+  readonly summary = dashboardResource({
+    defaultValue: EMPTY_PAY_SUMMARY,
+    loader: async () => {
+      const response = await this.api.get<{ data?: FinancialPaySummary }>(
         'financial/gateway-accounts/mnscloud-pay/summary',
       );
-      const d = res?.data ?? {};
-      const t = (key: string) => this.t(key);
-      const kyc = (value: unknown) => t(KYC_LABELS[String(value ?? '')] ?? 'Pending');
-      const b = d['balances'] ?? {};
-      const rows: SummaryRow[] = d['configured']
-        ? [
-            { key: 'kyc', item: t('Account verification'), value: kyc(d['kyc']?.general) },
-            { key: 'kyc-doc', item: t('Documents'), value: kyc(d['kyc']?.documentation) },
-            { key: 'kyc-bank', item: t('Bank account'), value: kyc(d['kyc']?.bankAccount) },
-            {
-              key: 'bank',
-              item: t('Balance at the bank'),
-              value: d['bankBalance'] === null ? '—' : brl(d['bankBalance']),
-            },
-            { key: 'balance', item: t('Subaccount balance'), value: brl(b['subaccount_balance']) },
-            {
-              key: 'receipts',
-              item: t('Received from customers'),
-              value: brl(b['customer_receipts']),
-            },
-            { key: 'fees', item: t('MNSCloud Pay fees'), value: brl(b['fees']) },
-            { key: 'transit', item: t('Payouts in transit'), value: brl(b['payout_in_transit']) },
-            { key: 'paid', item: t('Paid out to your bank'), value: brl(b['tenant_bank']) },
-          ]
-        : [
-            {
-              key: 'none',
-              item: t('MNSCloud Pay'),
-              value: t('Not configured. Set it up in Financial > Gateways.'),
-            },
-          ];
-      this.summaryRows.set(rows);
-    } catch (error) {
-      this.snack.error(this.t(this.errorMessage(error)));
-    } finally {
-      this.summaryLoading.set(false);
-    }
+      return response?.data ?? EMPTY_PAY_SUMMARY;
+    },
+  });
+
+  readonly data = computed(() => this.summary.value());
+  readonly generalKyc = computed(() => resolvePayKycView(this.data().kyc?.general));
+  readonly documentationKyc = computed(() => resolvePayKycView(this.data().kyc?.documentation));
+  readonly bankAccountKyc = computed(() => resolvePayKycView(this.data().kyc?.bankAccount));
+
+  formatCurrency(value: number | null | undefined): string {
+    return formatFinancialCurrency(value, this.i18n.language(), 'BRL');
   }
 }

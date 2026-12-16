@@ -17,6 +17,16 @@ export type { FileUploadProgress, FileUploadPhase } from '../shared/upload/file-
 const FINANCIAL_ACCOUNT_SCOPED_ENDPOINT =
   /^financial\/(gateway-accounts|payables|payment-charges|receivables|settlements)([/?]|$)/;
 
+/**
+ * `silent`: failures are thrown without an error toast (optional background calls).
+ * `handledErrors`: the caller shows the failure itself (one toast); 401 stays global.
+ */
+export interface MutationOptions {
+  idempotencyKey?: string;
+  silent?: boolean;
+  handledErrors?: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
@@ -354,7 +364,7 @@ export class ApiService {
     method: 'POST' | 'PUT' | 'DELETE',
     endpoint: string,
     body?: any,
-    options?: { idempotencyKey?: string; silent?: boolean },
+    options?: MutationOptions,
   ): Promise<T> {
     this.assertEnvironment(endpoint);
     const session = this.auth.sessionGeneration();
@@ -390,7 +400,11 @@ export class ApiService {
           headers: headers.set('Idempotency-Key', key),
           body,
           withCredentials: true,
-          ...(options?.silent ? { context: silentErrorsContext() } : {}),
+          ...(options?.silent
+            ? { context: silentErrorsContext() }
+            : options?.handledErrors
+              ? { context: handledErrorsContext() }
+              : {}),
         }),
       );
       this.pendingMutationKeys.delete(digest);
@@ -403,11 +417,10 @@ export class ApiService {
     }
   }
 
-  /** `silent`: failures are thrown without an error toast (optional background calls). */
   async post<T>(
     endpoint: string,
     body: any,
-    options?: { idempotencyKey?: string; silent?: boolean },
+    options?: MutationOptions,
   ): Promise<T> {
     return await this.mutation<T>('POST', endpoint, body, options);
   }
@@ -510,7 +523,7 @@ export class ApiService {
   async put<T>(
     endpoint: string,
     body: any,
-    options?: { idempotencyKey?: string; silent?: boolean },
+    options?: MutationOptions,
   ): Promise<T> {
     return await this.mutation<T>('PUT', endpoint, body, options);
   }
