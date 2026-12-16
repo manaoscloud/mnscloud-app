@@ -389,6 +389,46 @@ export const routes: Routes = [
               scope: 'tenant',
               permission: 'tenant.ai.settings.manage',
               breadcrumb: 'tenantAi.title',
+              tenantAiSection: 'policy',
+            },
+          },
+          {
+            path: 'settings/tenant-ai/providers',
+            canActivate: [environmentGuard, permissionGuard],
+            loadComponent: () =>
+              import('./pages/settings/tenant-ai/tenant-ai').then((m) => m.TenantAiPage),
+            title: 'Settings • Own AI • Providers | mnscloud',
+            data: {
+              scope: 'tenant',
+              permission: 'tenant.ai.settings.manage',
+              breadcrumb: 'tenantAi.providers',
+              tenantAiSection: 'providers',
+            },
+          },
+          {
+            path: 'settings/tenant-ai/features',
+            canActivate: [environmentGuard, permissionGuard],
+            loadComponent: () =>
+              import('./pages/settings/tenant-ai/tenant-ai').then((m) => m.TenantAiPage),
+            title: 'Settings • Own AI • Features | mnscloud',
+            data: {
+              scope: 'tenant',
+              permission: 'tenant.ai.settings.manage',
+              breadcrumb: 'tenantAi.features',
+              tenantAiSection: 'features',
+            },
+          },
+          {
+            path: 'settings/tenant-ai/usage',
+            canActivate: [environmentGuard, permissionGuard],
+            loadComponent: () =>
+              import('./pages/settings/tenant-ai/tenant-ai').then((m) => m.TenantAiPage),
+            title: 'Settings • Own AI • Usage | mnscloud',
+            data: {
+              scope: 'tenant',
+              permission: 'tenant.ai.settings.manage',
+              breadcrumb: 'tenantAi.usage',
+              tenantAiSection: 'usage',
             },
           },
           {
