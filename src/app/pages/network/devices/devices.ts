@@ -57,6 +57,7 @@ import {
   type NetworkTaxonomy,
 } from '../network-taxonomy';
 import { NetworkTaxonomyService } from '../network-taxonomy.service';
+import { BillingService, type BillingCatalogItem } from '../../billing/shared/billing.service';
 import { credentialCollectionConfig } from '../network-credentials';
 import {
   ConnectionActions,
@@ -88,6 +89,26 @@ import {
 } from '../mgmt-vpn/mgmt-vpn-state';
 
 type Translate = (key: string) => string;
+
+export type MgmtVpnPrice = { amount: number; currency: string };
+
+/** Finds the tenant-facing monthly catalog price for the management VPN resource. */
+export function mgmtVpnPriceFromCatalog(rows: readonly BillingCatalogItem[]): MgmtVpnPrice | null {
+  const row = rows.find(
+    (item) =>
+      ['module.network.mgmt_tunnel', 'network.mgmt_tunnel'].includes(String(item.BprCode ?? '')) &&
+      item.BpcBillingMode === 'MONTHLY' &&
+      item.BpcUnitCode === 'UNIT' &&
+      typeof item.BpcUnitPrice === 'number' &&
+      Number.isFinite(item.BpcUnitPrice) &&
+      item.BpcUnitPrice >= 0,
+  );
+  if (!row) return null;
+  const currency = String(row.BpcCurrency ?? '').trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(currency)
+    ? { amount: Number(row.BpcUnitPrice), currency }
+    : null;
+}
 
 /** Devices copied from Hosting network devices keep being edited there (the API refuses here). */
 function managedByHosting(row: ConfigurableCrudRecord): boolean {
@@ -141,6 +162,12 @@ export function mgmtVpnAddressOptions(
   ];
 }
 
+/** A stale device revision: the edit keeps the draft and asks to reopen the device. */
+export function deviceErrorMessage(error: unknown): string | null {
+  const code = (error as { error?: { code?: unknown } } | null)?.error?.code;
+  return code === 'NETWORK_REVISION_CONFLICT' ? 'network.deviceRevisionConflict' : null;
+}
+
 /** Tenant devices are reached only while remote support is on (managed device unit, ST-J1). */
 function remoteSupportOff(platform: boolean, row: ConfigurableCrudRecord): string | null {
   return !platform && Number(row['NwdRemoteSupportEnabled'] ?? 0) !== 1
@@ -185,6 +212,7 @@ function deviceFields(
   translate: Translate,
   hasMgmtAddresses: () => boolean,
   taxonomy: () => NetworkTaxonomy | undefined,
+  mgmtVpnPrice: () => MgmtVpnPrice | null,
 ): ConfigurableCrudField[] {
   const sites = `${networkBase(platform)}/sites?status=1`;
   return [
@@ -292,7 +320,24 @@ function deviceFields(
       required: true,
       tab: 'network',
       span: 1,
-      help: 'network.pathHelp',
+      helpWhen: ({ values }) => {
+        if (!usesMgmtVpnAddress(platform, values)) return 'network.pathHelp';
+        return mgmtVpnPrice()
+          ? 'network.mgmtVpn.billingHelp'
+          : 'network.mgmtVpn.billingHelpFallback';
+      },
+      helpParams: ({ values }): Record<string, string | number> => {
+        if (!usesMgmtVpnAddress(platform, values)) return {};
+        const price = mgmtVpnPrice();
+        return price
+          ? {
+              price: new Intl.NumberFormat(undefined, {
+                style: 'currency',
+                currency: price.currency,
+              }).format(price.amount),
+            }
+          : {};
+      },
     },
     {
       key: 'connectorUuid',
@@ -455,8 +500,8 @@ function accessDialogConfig(
     pageDescription: 'network.accessDialogDescription',
     createTitle: 'network.newAccessMethod',
     editTitle: 'network.editAccessMethod',
-      createLabel: 'network.newAccessMethodShort',
-      createTooltip: 'network.newAccessMethod',
+    createLabel: 'network.newAccessMethodShort',
+    createTooltip: 'network.newAccessMethod',
     emptyLabel: 'network.noAccessMethods',
     savedMessage: 'network.accessSaved',
     deletedMessage: 'network.accessDeleted',
@@ -483,6 +528,7 @@ export function deviceConfig(
   hasMgmtAddresses: () => boolean,
   openSupportSession: (row: ConfigurableCrudRecord) => void,
   taxonomy: () => NetworkTaxonomy | undefined = () => undefined,
+  mgmtVpnPrice: () => MgmtVpnPrice | null = () => null,
 ): ConfigurableCrudConfig {
   const base = networkBase(platform);
   const canWrite = can('tenant.network.devices.write');
@@ -496,6 +542,8 @@ export function deviceConfig(
     ...crudTexts('Device'),
     bulkDelete: 'per-row',
     ...crudRights(can, 'devices', 'NwdRevision'),
+    // Credential writes finish in the background and move the device revision (vault reference).
+    editRevisionField: 'revision',
     canEditRow: (row) => !managedByHosting(row),
     canDeleteRow: (row) => !managedByHosting(row),
     tabLabels: { network: 'network.networkTab', authentication: 'network.accessTab' },
@@ -545,7 +593,13 @@ export function deviceConfig(
       revision: null,
       notes: '',
     },
-    fields: deviceFields(platform, translate, hasMgmtAddresses, taxonomy),
+    fields: deviceFields(
+      platform,
+      translate,
+      hasMgmtAddresses,
+      taxonomy,
+      mgmtVpnPrice,
+    ),
     columns: [
       {
         id: 'name',
@@ -775,6 +829,21 @@ export class NetworkDevicesPage extends ConfigurableCrudPageBase<ConfigurableCru
     defaultValue: [] as NetworkDeviceType[],
   });
   private readonly platform: boolean;
+  private readonly billing = inject(BillingService);
+  private readonly mgmtVpnPrice = resource({
+    params: () =>
+      !this.platform && formText(this.formValues()['networkPath']) === 'mgmt_vpn' ? {} : undefined,
+    loader: async () => {
+      try {
+        const rows = await this.billing.listCatalog();
+        return mgmtVpnPriceFromCatalog(rows);
+      } catch {
+        // Price discovery must not prevent a tenant from editing a device.
+        return null;
+      }
+    },
+    defaultValue: null as MgmtVpnPrice | null,
+  });
   /** Own management VPN addresses of the tenant, loaded while the management VPN path is chosen. */
   private readonly mgmtAddresses = resource({
     params: () =>
@@ -835,6 +904,7 @@ export class NetworkDevicesPage extends ConfigurableCrudPageBase<ConfigurableCru
           void router.navigate([link.path], { queryParams: link.query });
         },
         () => page?.taxonomyService.taxonomy(platform),
+        () => page?.mgmtVpnPriceValue() ?? null,
       ),
     );
     this.base = networkBase(platform);
@@ -845,6 +915,10 @@ export class NetworkDevicesPage extends ConfigurableCrudPageBase<ConfigurableCru
   }
 
   readonly taxonomyService = inject(NetworkTaxonomyService);
+
+  private mgmtVpnPriceValue(): MgmtVpnPrice | null {
+    return this.mgmtVpnPrice.hasValue() ? this.mgmtVpnPrice.value() : null;
+  }
 
   /** Catalog code of the selected system vendor (tenant union list or platform catalog list). */
   private selectedVendorCode(): string {
@@ -915,15 +989,12 @@ export class NetworkDevicesPage extends ConfigurableCrudPageBase<ConfigurableCru
     if (action.key === 'mgmt-vpn-state') return this.openMgmtVpnState(row);
     if (action.key === 'mgmt-vpn-enroll-script') return this.openEnrollScript(row);
     if (action.key === 'mgmt-vpn-peer-key')
-      return this.openFormOnlyDialog(
-        peerKeyFormConfig(this.base, row),
-        MgmtVpnEnrollFormDialog,
-      );
+      return this.openFormOnlyDialog(peerKeyFormConfig(this.base, row), MgmtVpnEnrollFormDialog);
     return super.handleRowAction(action, row);
   }
 
   protected override errorMessage(error: unknown): string {
-    return mgmtVpnErrorMessage(error) ?? super.errorMessage(error);
+    return mgmtVpnErrorMessage(error) ?? deviceErrorMessage(error) ?? super.errorMessage(error);
   }
 
   private async openMgmtVpnState(row: ConfigurableCrudRecord): Promise<void> {

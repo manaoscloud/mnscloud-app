@@ -1,4 +1,5 @@
 import { ElementRef } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { ApiService } from '../../../services/api.service';
@@ -22,6 +23,7 @@ describe('tenant AI policy page', () => {
         { provide: AppI18nService, useValue: { t: (key: string) => key } },
         { provide: SnackbarService, useValue: { warning: jasmine.createSpy('warning') } },
         { provide: MatDialog, useValue: {} },
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { tenantAiSection: 'policy' } } } },
         { provide: ElementRef, useValue: new ElementRef(document.createElement('div')) },
       ],
     });
@@ -69,5 +71,8 @@ describe('tenant AI policy page', () => {
     await page.reload();
     expect(service.policy).not.toHaveBeenCalled();
     expect(page.dirty()).toBeTrue();
+  });
+  it('selects the section from the global menu route', () => {
+    expect(page.selectedSection()).toBe('policy');
   });
 });
