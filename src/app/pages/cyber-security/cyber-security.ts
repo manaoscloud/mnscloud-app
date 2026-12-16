@@ -114,7 +114,7 @@ import {
   vexStatementPreviewBody,
   setVexStatementAuthContext,
   setVexStatementDetailHandler,
-  mapVexStatementRecord,
+  vexScopeValue,
   vexStatementMutationsAllowed,
   vexStatementsConfig,
 } from './vex-statements';
@@ -2557,23 +2557,23 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
 
   private async showVexStatement(row: ConfigurableCrudRecord): Promise<void> {
     const uuid = String(row['statementUUID'] ?? '').trim();
-    let item = mapVexStatementRecord(row);
+    let item = row;
     if (uuid) {
       try {
         const response = await this.api.get<{ data?: ConfigurableCrudRecord }>(
           `cyber-security/vex-statements/${encodeURIComponent(uuid)}`,
         );
-        item = mapVexStatementRecord(response?.data ?? row);
+        item = response?.data ?? row;
       } catch {
         // The list record still contains the useful detail fields.
       }
     }
     openDataViewerDialog(this.dialog, {
       title: String(item['code'] ?? 'cyberSecurity.vex.title'),
-      description: String(item['package'] ?? ''),
+      description: vexScopeValue(item['package'], (key) => this.t(key)),
       details: [
-        { label: 'cyberSecurity.vuln.package', value: item['package'] ?? '', translate: false },
-        { label: 'cyberSecurity.vuln.installed', value: item['installedVersion'] ?? '', translate: false },
+        { label: 'cyberSecurity.vuln.package', value: vexScopeValue(item['package'], (key) => this.t(key)), translate: false },
+        { label: 'cyberSecurity.vuln.installed', value: vexScopeValue(item['installedVersion'], (key) => this.t(key)), translate: false },
         { label: 'cyberSecurity.vex.validUntil', value: item['validUntil'] ?? '', kind: 'date-only' },
         { label: 'cyberSecurity.vex.proposedByAgent', value: item['proposedByAgent'] ? this.t('Yes') : this.t('No') },
         ...(item['opsApprovalUUID'] ? [{ label: 'cyberSecurity.vex.opsApproval', value: item['opsApprovalUUID'], monospace: true }] : []),

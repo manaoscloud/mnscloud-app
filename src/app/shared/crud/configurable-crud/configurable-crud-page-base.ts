@@ -718,8 +718,6 @@ export type ConfigurableCrudFormNotice = {
 };
 
 export type ConfigurableCrudConfig = {
-  /** Normalize API records before rendering (for example compatibility field aliases). */
-  mapRow?: (row: ConfigurableCrudRecord) => ConfigurableCrudRecord;
   /** Optional grouping of the current server page; all mutations keep the canonical row actions. */
   board?: {
     groupField: string;
@@ -3860,7 +3858,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       return this.lookupLabel(column.lookupKey, row[field]) || this.displayValue(row[field]);
     }
     if (column.kind === 'boolean') return this.booleanLabel(row[field]);
-    if (column.kind === 'date-only') return formatDateOnly(row[field], this.transloco.getActiveLang()) || '-';
+    if (column.kind === 'date-only') return formatDateOnly(row[field], this.dateTime.locale()) || '-';
     if (column.kind === 'date') return this.dateTime.formatDate(this.dateValue(row[field])) || '-';
     if (column.kind === 'datetime' || this.isDateTimeColumn(column, row[field])) {
       return this.dateTime.formatDateTime(this.dateValue(row[field])) || '-';
@@ -4347,9 +4345,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   }
 
   private normalizeRows(rows: T[] | undefined): T[] {
-    return Array.isArray(rows)
-      ? rows.map((row) => (this.config.mapRow ? this.config.mapRow(row) as T : row))
-      : [];
+    return Array.isArray(rows) ? rows : [];
   }
 
   private filterRows(rows: T[]): T[] {

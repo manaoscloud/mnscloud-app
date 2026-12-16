@@ -25,7 +25,7 @@ import {
   vexStatementForm,
   vexStatementPreviewBody,
   vexStatementsConfig,
-  mapVexStatementRecord,
+  vexScopeValue,
 } from './vex-statements';
 import { formatDateOnly } from '../../shared/date-time/date-only';
 
@@ -76,6 +76,7 @@ describe('Cyber Security VEX applicability statements', () => {
       ]),
     );
     expect(vexStatementsConfig.rowActions?.map((action) => action.key)).toEqual([
+      'details',
       'approve',
       'revoke',
     ]);
@@ -110,22 +111,13 @@ describe('Cyber Security VEX applicability statements', () => {
     );
   });
 
-  it('maps VEX package/version compatibility fields and agent metadata', () => {
-    expect(
-      mapVexStatementRecord({
-        packageName: 'openssl',
-        installed_version: '3.0.11',
-        proposedByAgent: 1,
-        opsApprovalUUID: 'approval-uuid',
-      }),
-    ).toEqual(
-      jasmine.objectContaining({
-        package: 'openssl',
-        installedVersion: '3.0.11',
-        proposedByAgent: 1,
-        opsApprovalUUID: 'approval-uuid',
-      }),
-    );
+  it('shows an empty package or version scope as any', () => {
+    const t = (key: string) => (key === 'Any' ? 'Qualquer' : key);
+    expect(vexScopeValue(null, t)).toBe('Qualquer');
+    expect(vexScopeValue('', t)).toBe('Qualquer');
+    expect(vexScopeValue('openssh', t)).toBe('openssh');
+    const pkg = vexStatementsConfig.columns.find((column) => column.id === 'package');
+    expect(pkg?.value?.({ package: null }, t, {})).toBe('Qualquer');
   });
 
   it('prefills the finding identity and omits empty optional scope', () => {

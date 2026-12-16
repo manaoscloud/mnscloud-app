@@ -23,12 +23,9 @@ export const setVexStatementAuthContext = (auth: AuthService): void => {
 
 export const vexStatementMutationsAllowed = (): boolean => canAcceptVex;
 
-export const mapVexStatementRecord = (row: ConfigurableCrudRecord): ConfigurableCrudRecord => ({
-  ...row,
-  package: row['package'] ?? row['packageName'] ?? row['package_name'],
-  installedVersion:
-    row['installedVersion'] ?? row['installed_version'] ?? row['installed_version_name'],
-});
+/** An empty package or version scope means the statement covers any of them. */
+export const vexScopeValue = (value: unknown, t: (key: string) => string): string =>
+  String(value ?? '').trim() || t('Any');
 
 let vexStatementDetailHandler: ((row: ConfigurableCrudRecord) => void) | null = null;
 export const setVexStatementDetailHandler = (handler: typeof vexStatementDetailHandler): void => {
@@ -252,12 +249,19 @@ export function vexStatementForm(
 
 const columns: ConfigurableCrudColumn[] = [
   { id: 'code', label: 'CVE', field: 'code', translateValue: false },
-  { id: 'package', label: 'cyberSecurity.vuln.package', field: 'package', translateValue: false },
+  {
+    id: 'package',
+    label: 'cyberSecurity.vuln.package',
+    field: 'package',
+    translateValue: false,
+    value: (row, t) => vexScopeValue(row['package'], t),
+  },
   {
     id: 'installedVersion',
     label: 'cyberSecurity.vuln.installed',
     field: 'installedVersion',
     translateValue: false,
+    value: (row, t) => vexScopeValue(row['installedVersion'], t),
   },
   {
     id: 'justification',
@@ -308,7 +312,6 @@ export const vexStatementsConfig: ConfigurableCrudConfig = defineCrud({
   canCreate: false,
   canEdit: false,
   canDelete: false,
-  mapRow: mapVexStatementRecord,
   serverSidePagination: true,
   statusMode: 'string',
   activeValue: 'active',
@@ -342,7 +345,7 @@ export const vexStatementsConfig: ConfigurableCrudConfig = defineCrud({
       key: 'details',
       label: 'Details',
       icon: 'visibility',
-      run: (row) => vexStatementDetailHandler?.(mapVexStatementRecord(row)),
+      run: (row) => vexStatementDetailHandler?.(row),
     },
     {
       key: 'approve',
