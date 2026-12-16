@@ -12,6 +12,7 @@ import {
   MetricsMonitorResourceOption,
 } from '../../../shared/monitoring/metrics-monitor/metrics-monitor.types';
 import { AppI18nService } from '../../../services/app-i18n.service';
+import { DateTimeFormatService } from '../../../services/date-time-format.service';
 import { BreadcrumbLabelsService } from '../../../shared/breadcrumb/breadcrumb-labels.service';
 import { ApiService } from '../../../services/api.service';
 import { ReportProblemButtonComponent } from '../../../shared/support-report-dialog/report-problem-button';
@@ -76,10 +77,10 @@ type Snapshot = {
         <section class="host-snapshot dashboard-panel">
           <h2>{{ 'monitoring.hostSnapshot.title' | transloco }}</h2>
           <div class="host-snapshot-meta">
-            @if (host.bootTime) {
+            @if (formatBootTime(host.bootTime); as bootTime) {
               <span
                 ><strong>{{ 'monitoring.hostSnapshot.bootTime' | transloco }}:</strong>
-                {{ host.bootTime }}</span
+                {{ bootTime }}</span
               >
             }
             @if (host.uptimeSeconds !== null) {
@@ -110,6 +111,7 @@ export class AgentTelemetryPage {
     () => this.data?.name || this.view().resources.find((r) => r.kind === 'host')?.name || '',
   );
   private readonly i18n = inject(AppI18nService);
+  private readonly dateTime = inject(DateTimeFormatService);
   private readonly translate = inject(TranslocoService);
   readonly hours = signal(
     [1, 24, 168].includes(Number(this.route.snapshot.queryParamMap.get('hours')))
@@ -226,7 +228,6 @@ export class AgentTelemetryPage {
         id: 'memoryBytes',
         label: 'monitoring.hostSnapshot.memory',
         field: 'memoryBytes',
-        kind: 'number',
       },
     ],
   });
@@ -243,7 +244,30 @@ export class AgentTelemetryPage {
   processRows(host: HostSnapshot): ConfigurableCrudRecord[] {
     return [...host.topProcesses]
       .sort((a, b) => (b.cpuPercent ?? -1) - (a.cpuPercent ?? -1))
-      .map((process) => ({ ...process, key: String(process.pid) }));
+      .map((process) => ({
+        ...process,
+        key: String(process.pid),
+        cpuPercent: process.cpuPercent === null ? null : Math.round(process.cpuPercent * 10) / 10,
+        memoryBytes: this.formatMemory(process.memoryBytes),
+      }));
+  }
+
+  formatBootTime(value: string | null): string {
+    return this.dateTime.formatDateTime(value, 'short', 'medium');
+  }
+
+  private formatMemory(bytes: number): string {
+    const units = ['B', 'KiB', 'MiB', 'GiB'];
+    let value = Math.max(0, bytes);
+    let unitIndex = 0;
+    while (value >= 1024 && unitIndex < units.length - 1) {
+      value /= 1024;
+      unitIndex += 1;
+    }
+    return `${new Intl.NumberFormat(this.i18n.language(), {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }).format(value)} ${units[unitIndex]}`;
   }
 
   formatUptime(seconds: number): string {
@@ -295,6 +319,29 @@ export class AgentTelemetryPage {
   }
 
   metricLabel(metricKey: string, fallback: string): string {
+    if (metricKey.startsWith('host.cpu.') && metricKey.endsWith('usage_percent')) {
+      return 'monitoring.metric.cpuUsage';
+    }
+    if (metricKey.startsWith('host.memory.')) {
+      if (metricKey.endsWith('usage_percent')) return 'monitoring.metric.memoryUsage';
+      if (metricKey.endsWith('available_bytes')) return 'monitoring.metric.memoryAvailable';
+      if (metricKey.endsWith('total_bytes')) return 'monitoring.metric.memoryTotal';
+      if (metricKey.endsWith('used_bytes')) return 'monitoring.metric.memoryUsed';
+    }
+    if (metricKey.startsWith('host.disk.')) {
+      if (metricKey.endsWith('usage_percent')) return 'monitoring.metric.systemDiskUsage';
+      if (metricKey.endsWith('available_bytes')) {
+        return 'monitoring.metric.systemDiskAvailable';
+      }
+      if (metricKey.endsWith('total_bytes')) return 'monitoring.metric.systemDiskTotal';
+      if (metricKey.endsWith('used_bytes')) return 'monitoring.metric.systemDiskUsed';
+    }
+    if (metricKey.startsWith('host.swap.')) {
+      if (metricKey.endsWith('usage_percent')) return 'monitoring.metric.swapUsage';
+      if (metricKey.endsWith('available_bytes')) return 'monitoring.metric.swapAvailable';
+      if (metricKey.endsWith('total_bytes')) return 'monitoring.metric.swapTotal';
+      if (metricKey.endsWith('used_bytes')) return 'monitoring.metric.swapUsed';
+    }
     if (metricKey.includes('usage_percent')) return 'monitoring.metric.usagePercent';
     if (metricKey.includes('queue_length')) return 'monitoring.metric.queueLength';
     if (metricKey.includes('total_bytes')) return 'monitoring.metric.totalBytes';
