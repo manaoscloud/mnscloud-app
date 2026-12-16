@@ -18779,5 +18779,11 @@
   "Too many requests. Please wait a moment and try again.": "Too many requests. Please wait a moment and try again.",
   "Your session has expired. Please sign in again.": "Your session has expired. Please sign in again.",
   "crud.createdRecordIdentifierMissing": "The saved record could not be identified.",
-  "Select an environment before continuing.": "Select an environment before continuing."
+  "Select an environment before continuing.": "Select an environment before continuing.",
+  "operations.error.controlPlaneUnavailable": "The platform API did not answer; retrying automatically.",
+  "operations.error.vpsProvisionRetry": "A provisioning step failed; retrying automatically.",
+  "operations.error.vpsProvisionPending": "The server is still being prepared.",
+  "operations.error.requiresReview": "Stopped for review: check the resource status and its last error.",
+  "Invalid SSH public key. Use the OpenSSH format (ssh-ed25519 AAAA... comment), one key per line.": "Invalid SSH public key. Use the OpenSSH format (ssh-ed25519 AAAA... comment), one key per line.",
+  "ssh-ed25519 AAAA... comment (one OpenSSH public key per line; Lightsail: ssh-rsa only)": "ssh-ed25519 AAAA... comment (one OpenSSH public key per line; Lightsail: ssh-rsa only)"
 }

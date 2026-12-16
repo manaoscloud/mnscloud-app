@@ -53,6 +53,14 @@ const ACTION_LABELS: Record<string, string> = {
   submit: 'operations.action.submit',
 };
 
+/** Error codes of an operation that have a readable text (translated by their key). */
+const OPERATION_ERROR_LABELS: Record<string, string> = {
+  CONTROL_PLANE_UNAVAILABLE: 'operations.error.controlPlaneUnavailable',
+  VPS_PROVISION_RETRY: 'operations.error.vpsProvisionRetry',
+  VPS_PROVISION_PENDING: 'operations.error.vpsProvisionPending',
+  EXECUTION_OUTCOME_REQUIRES_REVIEW: 'operations.error.requiresReview',
+};
+
 @Component({
   selector: 'mns-async-operation-activity',
   standalone: true,
@@ -93,7 +101,9 @@ const ACTION_LABELS: Record<string, string> = {
                 </span>
               </div>
               @if (operation.errorCode) {
-                <div class="activity-error">{{ operation.errorCode }}</div>
+                <div class="activity-error" [attr.title]="operation.errorCode">
+                  {{ errorLabel(operation.errorCode) | transloco }}
+                </div>
               }
               @if (
                 (operation.canRecheck &&
@@ -292,6 +302,11 @@ export class AsyncOperationActivityComponent {
 
   shortId(uuid: string) {
     return uuid.replace(/-/g, '').slice(0, 8).toUpperCase();
+  }
+
+  /** Readable text of a known error code; any other code is shown as it is. */
+  errorLabel(code: string) {
+    return OPERATION_ERROR_LABELS[code] ?? code;
   }
 
   stateLabel(state: string) {
