@@ -16,6 +16,13 @@ export type TenantAiPolicy = {
   defaultProviderUUID: string | null;
   maxCallsPerHour: number | null;
 };
+export type TenantAiSection = 'policy' | 'providers' | 'features' | 'usage';
+export const TENANT_AI_SECTIONS: ReadonlyArray<{ id: TenantAiSection; label: string }> = [
+  { id: 'policy', label: 'tenantAi.policy' },
+  { id: 'providers', label: 'tenantAi.providers' },
+  { id: 'features', label: 'tenantAi.features' },
+  { id: 'usage', label: 'tenantAi.usage' },
+];
 export const PLATFORM_POLICY: TenantAiPolicy = {
   mode: 'platform',
   fallbackOnError: false,

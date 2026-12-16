@@ -70,4 +70,19 @@ describe('tenant AI policy page', () => {
     expect(service.policy).not.toHaveBeenCalled();
     expect(page.dirty()).toBeTrue();
   });
+  it('switches sections and loads usage only when selected', async () => {
+    const api = TestBed.inject(ApiService) as jasmine.SpyObj<ApiService>;
+    const get = api.get as jasmine.Spy;
+    get.calls.reset();
+
+    expect(page.selectedSection()).toBe('policy');
+    page.selectSection('providers');
+    expect(page.selectedSection()).toBe('providers');
+    expect(get).not.toHaveBeenCalledWith('ai/usage/summary?days=30');
+
+    page.selectSection('usage');
+    await Promise.resolve();
+    expect(page.selectedSection()).toBe('usage');
+    expect(get).toHaveBeenCalledWith('ai/usage/summary?days=30');
+  });
 });
