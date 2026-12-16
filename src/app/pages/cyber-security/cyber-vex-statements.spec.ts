@@ -1,5 +1,7 @@
 import {
+  vexErrorKey,
   vexJustificationOptions,
+  vexOriginLabel,
   vexStatementForm,
   vexStatementPreviewBody,
   vexStatementsConfig,
@@ -9,9 +11,13 @@ describe('Cyber Security VEX applicability statements', () => {
   it('uses the canonical statement endpoint and lifecycle actions', () => {
     expect(vexStatementsConfig.endpoint).toBe('cyber-security/vex-statements');
     expect(vexStatementsConfig.columns.map((column) => column.id)).toEqual(
-      jasmine.arrayContaining(['code', 'justification', 'validUntil', 'findingCount', 'status']),
+      jasmine.arrayContaining(['code', 'justification', 'validUntil', 'findingCount', 'origin', 'status']),
     );
     expect(vexStatementsConfig.rowActions?.map((action) => action.key)).toEqual(['approve', 'revoke']);
+    expect(vexStatementsConfig.listFilters?.map((filter) => filter.key)).toContain('origin');
+    expect(vexStatementsConfig.filterActions?.map((action) => action.key)).toContain('importVex');
+    expect(vexStatementsConfig.bulkActions?.map((action) => action.key)).toContain('approveSelected');
+    expect(vexStatementsConfig.bulkActions?.find((action) => action.key === 'approveSelected')?.max).toBe(200);
   });
 
   it('defines all five contract justifications and bounded evidence/validity', () => {
@@ -42,5 +48,15 @@ describe('Cyber Security VEX applicability statements', () => {
     const approve = vexStatementsConfig.rowActions?.find((action) => action.key === 'approve');
     expect(approve?.visible?.({ status: 'pending_approval', isCreator: true })).toBeFalse();
     expect(approve?.visible?.({ status: 'pending_approval', isCreator: false })).toBeTrue();
+  });
+
+  it('allows selecting only pending statements and maps origin and VEX error codes', () => {
+    expect(vexStatementsConfig.canSelectRow?.({ status: 'pending_approval' })).toBeTrue();
+    expect(vexStatementsConfig.canSelectRow?.({ status: 'active' })).toBeFalse();
+    expect(vexOriginLabel(null)).toBe('cyberSecurity.vex.origin.manual');
+    expect(vexOriginLabel('openvex')).toBe('cyberSecurity.vex.origin.openvex');
+    expect(vexOriginLabel('csaf')).toBe('cyberSecurity.vex.origin.csaf');
+    expect(vexErrorKey('vex_format_unsupported')).toBe('cyberSecurity.vex.error.vex_format_unsupported');
+    expect(vexErrorKey({ error: { code: 'same_user' } })).toBe('cyberSecurity.vex.error.same_user');
   });
 });

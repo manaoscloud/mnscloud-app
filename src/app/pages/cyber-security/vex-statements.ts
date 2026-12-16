@@ -38,6 +38,56 @@ export const vexStatementStatuses: ConfigurableCrudOption[] = [
   { value: 'expired', label: 'cyberSecurity.vex.status.expired' },
 ];
 
+export const vexOriginOptions: ConfigurableCrudOption[] = [
+  { value: 'manual', label: 'cyberSecurity.vex.origin.manual' },
+  { value: 'openvex', label: 'cyberSecurity.vex.origin.openvex' },
+  { value: 'csaf', label: 'cyberSecurity.vex.origin.csaf' },
+];
+
+export const vexOriginLabel = (value: unknown): string => {
+  if (value === 'openvex') return 'cyberSecurity.vex.origin.openvex';
+  if (value === 'csaf') return 'cyberSecurity.vex.origin.csaf';
+  return 'cyberSecurity.vex.origin.manual';
+};
+
+export const vexOriginTone = (value: unknown): string =>
+  value === 'openvex' || value === 'csaf' ? 'chip-queued' : 'chip-skipped';
+
+const VEX_ERROR_CODES = new Set([
+  'same_user',
+  'not_pending',
+  'no_findings',
+  'invalid_justification',
+  'evidence_required',
+  'invalid_validity',
+  'kev',
+  'vex_format_unsupported',
+]);
+
+/** Extracts a known VEX error code from an API error envelope, if present. */
+export const vexErrorCode = (error: unknown): string | null => {
+  const envelope =
+    error && typeof error === 'object' ? (error as { error?: unknown; code?: unknown }) : undefined;
+  const value = envelope?.error;
+  const code =
+    typeof value === 'string'
+      ? value
+      : typeof value === 'object' && value !== null
+        ? ((value as { code?: unknown; error?: unknown }).code ??
+          (value as { error?: unknown }).error)
+        : envelope?.code;
+  return typeof code === 'string' && VEX_ERROR_CODES.has(code) ? code : null;
+};
+
+/** Maps a known VEX error code (or error envelope) to its translation key. */
+export const vexErrorKey = (error: unknown): string | null => {
+  if (typeof error === 'string' && VEX_ERROR_CODES.has(error)) {
+    return `cyberSecurity.vex.error.${error}`;
+  }
+  const code = vexErrorCode(error);
+  return code ? `cyberSecurity.vex.error.${code}` : null;
+};
+
 const tone = (value: unknown): string =>
   value === 'active' ? 'chip-success' : value === 'pending_approval' ? 'chip-queued' : 'chip-skipped';
 
@@ -108,6 +158,15 @@ const columns: ConfigurableCrudColumn[] = [
   { id: 'justification', label: 'cyberSecurity.vex.justification.label', field: 'justification', options: vexJustificationOptions },
   { id: 'validUntil', label: 'cyberSecurity.vex.validUntil', field: 'validUntil', kind: 'date' },
   { id: 'findingCount', label: 'cyberSecurity.vex.findingCount', field: 'findingCount', kind: 'number' },
+  {
+    id: 'origin',
+    label: 'cyberSecurity.vex.origin.label',
+    field: 'origin',
+    kind: 'status',
+    options: vexOriginOptions,
+    chipClass: vexOriginTone,
+    value: (row) => vexOriginLabel(row['origin']),
+  },
   { id: 'status', label: 'Status', field: 'status', kind: 'status', options: vexStatementStatuses, chipClass: tone },
   { id: 'createdBy', label: 'cyberSecurity.vex.createdBy', field: 'createdByName' },
   { id: 'approvedBy', label: 'cyberSecurity.vex.approvedBy', field: 'approvedByName' },
@@ -128,6 +187,33 @@ export const vexStatementsConfig: ConfigurableCrudConfig = defineCrud({
   inactiveValue: 'revoked',
   statusOptions: vexStatementStatuses,
   statusFilterOptions: [...vexStatementStatuses, { value: '', label: 'All' }],
+  listFilters: [
+    {
+      key: 'origin',
+      label: 'cyberSecurity.vex.origin.label',
+      type: 'select',
+      options: vexOriginOptions,
+    },
+  ],
+  filterActions: [
+    {
+      key: 'importVex',
+      label: 'cyberSecurity.vex.import.action',
+      icon: 'upload_file',
+      tooltip: 'cyberSecurity.vex.import.help',
+    },
+  ],
+  canSelectRow: (row) => row['status'] === 'pending_approval',
+  bulkActions: [
+    {
+      key: 'approveSelected',
+      label: 'cyberSecurity.vex.approveSelected',
+      icon: 'verified',
+      max: 200,
+      visible: () => vexStatementMutationsAllowed(),
+      run: () => false,
+    },
+  ],
   fields: [],
   initialValues: {},
   columns,

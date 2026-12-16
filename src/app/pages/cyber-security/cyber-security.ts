@@ -1,8 +1,10 @@
 import { Component, afterNextRender, inject } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
+  ConfigurableCrudBulkAction,
   ConfigurableCrudColumn,
   ConfigurableCrudConfig,
   ConfigurableCrudFilterAction,
@@ -12,6 +14,7 @@ import {
   ConfigurableCrudRecord,
   ConfigurableCrudRowAction,
 } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
+import { openCrudComponentDialog } from '../../shared/dialog/crud-dialog.util';
 import { defineCrud } from '../../shared/crud/configurable-crud/define-crud';
 import {
   openDataViewerDialog,
@@ -105,6 +108,7 @@ import {
 import {
   notAffectedSourceOptions,
   setVexStatementPreviewHandler,
+  vexErrorKey,
   vexJustificationOptions,
   vexStatementForm,
   vexStatementPreviewBody,
@@ -112,6 +116,11 @@ import {
   vexStatementMutationsAllowed,
   vexStatementsConfig,
 } from './vex-statements';
+import {
+  CyberVexBatchApproveResultDialogComponent,
+  CyberVexImportDialogComponent,
+  type VexBatchApproveResultItem,
+} from './vex-import-dialog';
 
 /** The page words AI failures itself (aiError), so the global raw HTTP toast stays off. */
 const AI_CALL = { silent: true } as const;
@@ -1740,6 +1749,91 @@ export class CyberBulkRiskAcceptanceDialog extends ConfigurableCrudCollectionDia
 }
 
 @Component({
+  selector: 'app-cyber-vex-statements-dialog',
+  standalone: true,
+  imports: CONFIGURABLE_CRUD_IMPORTS,
+  templateUrl: '../../shared/crud/configurable-crud/configurable-crud-page.html',
+  styleUrls: ['../../shared/crud/configurable-crud/configurable-crud-page.scss'],
+})
+export class CyberVexStatementsDialog extends ConfigurableCrudCollectionDialog {
+  override statusChipTooltip(row: ConfigurableCrudRecord, column: ConfigurableCrudColumn): string {
+    if (column.id === 'origin' && row['sourceDocumentId']) {
+      return String(row['sourceDocumentId']);
+    }
+    return super.statusChipTooltip(row, column);
+  }
+
+  override isFilterActionDisabled(action: ConfigurableCrudFilterAction): boolean {
+    if (action.key === 'importVex') return !vexStatementMutationsAllowed();
+    return super.isFilterActionDisabled(action);
+  }
+
+  override async handleFilterAction(action: ConfigurableCrudFilterAction): Promise<void> {
+    if (action.key !== 'importVex') return super.handleFilterAction(action);
+    const binding = openCrudComponentDialog(
+      this.dialog,
+      CyberVexImportDialogComponent,
+      'crud-form-dialog',
+      { data: { api: this.api } },
+    );
+    const imported = await firstValueFrom(binding.ref.afterClosed()).finally(binding.stop);
+    if (imported) this.refreshList();
+  }
+
+  override async runBulkAction(action: ConfigurableCrudBulkAction): Promise<void> {
+    if (action.key !== 'approveSelected') return super.runBulkAction(action);
+    const ids = [...this.selectedUUIDs()];
+    if (!ids.length) return;
+    if (action.max && ids.length > action.max) {
+      this.snack.warning(
+        this.t('Select at most {count} records').replace('{count}', String(action.max)),
+      );
+      return;
+    }
+    try {
+      const response = await this.api.post<{ data?: VexBatchApproveResultItem[] }>(
+        'cyber-security/vex-statements/approve-batch',
+        { statementUUIDs: ids },
+        { handledErrors: true },
+      );
+      const results = Array.isArray(response?.data) ? response.data : [];
+      const rowByUuid = new Map(
+        this.rows().map((row) => [String(row[this.config.uuidField]), row]),
+      );
+      const enriched = results.map((item) => {
+        const row = rowByUuid.get(item.statementUUID);
+        return {
+          ...item,
+          code: item.code ?? (row ? String(row['code'] ?? '') : undefined),
+          package: item.package ?? (row ? String(row['package'] ?? '') : undefined),
+        };
+      });
+      const approvedCount = enriched.filter((item) => item.outcome === 'approved').length;
+      const errorCount = enriched.filter((item) => item.outcome === 'error').length;
+      this.selectedUUIDs.set(new Set());
+      this.refreshList();
+      if (errorCount > 0) {
+        const binding = openCrudComponentDialog(
+          this.dialog,
+          CyberVexBatchApproveResultDialogComponent,
+          'crud-form-dialog',
+          { data: { items: enriched, approvedCount, errorCount } },
+        );
+        await firstValueFrom(binding.ref.afterClosed()).finally(binding.stop);
+      } else {
+        this.snack.success(this.t('cyberSecurity.vex.batchApproved', { count: approvedCount }));
+      }
+    } catch (error) {
+      this.snack.error(this.t(this.errorMessage(error) || 'cyberSecurity.vex.batchApproveFailed'));
+    }
+  }
+
+  protected override errorMessage(error: unknown): string {
+    return vexErrorKey(error) ?? super.errorMessage(error);
+  }
+}
+
+@Component({
   selector: 'app-cyber-security',
   standalone: true,
   imports: CONFIGURABLE_CRUD_IMPORTS,
@@ -1804,21 +1898,7 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
 
   /** Turn the VEX procedure codes into locale keys before the shared CRUD toast renders them. */
   protected override errorMessage(error: unknown): string {
-    const envelope = error && typeof error === 'object'
-      ? error as { error?: unknown; code?: unknown }
-      : undefined;
-    const value = envelope?.error;
-    const code = typeof value === 'string'
-      ? value
-      : typeof value === 'object' && value !== null
-        ? (value as { code?: unknown; error?: unknown }).code ?? (value as { error?: unknown }).error
-        : envelope?.code;
-    const vexCodes = new Set([
-      'same_user', 'not_pending', 'no_findings', 'invalid_justification',
-      'evidence_required', 'invalid_validity', 'kev',
-    ]);
-    if (typeof code === 'string' && vexCodes.has(code)) return `cyberSecurity.vex.error.${code}`;
-    return super.errorMessage(error);
+    return vexErrorKey(error) ?? super.errorMessage(error);
   }
 
   /** AI refusals get their own text; other failures the API text, never the raw HTTP line. */
@@ -2172,10 +2252,22 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
       return;
     }
     if (action.key === 'vexStatements') {
-      return this.runRowAction(
-        { key: 'vexStatements', label: 'cyberSecurity.vex.list', icon: 'fact_check', collection: () => vexStatementsConfig },
-        {},
+      const binding = openCrudComponentDialog(
+        this.dialog,
+        CyberVexStatementsDialog,
+        ['crud-form-dialog', 'crud-collection-dialog'],
+        {
+          data: {
+            ...vexStatementsConfig,
+            requestApi: this.api,
+            collectionDialog: true,
+            formOnly: false,
+          },
+        },
       );
+      await firstValueFrom(binding.ref.afterClosed()).finally(binding.stop);
+      this.refreshList();
+      return;
     }
     if (action.key === patchSettingsFilterAction.key) return this.editPatchSettings();
     if (action.key === 'patchCampaigns') {
