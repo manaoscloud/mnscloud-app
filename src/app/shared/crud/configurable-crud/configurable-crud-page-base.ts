@@ -4116,6 +4116,9 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
 
   /** Full URL of the delete request of one row. */
   protected deleteUrlFor(row: T): string {
+    if (typeof this.config.deleteEndpoint === 'function') {
+      return this.config.deleteEndpoint(row);
+    }
     return `${this.deleteEndpointFor(row)}/${this.recordUUID(row)}`;
   }
 
