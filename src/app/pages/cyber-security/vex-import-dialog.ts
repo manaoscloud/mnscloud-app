@@ -88,8 +88,7 @@ const VEX_IMPORT_ITEMS_TABLE = defineGlobalTable({
   key: 'cyber-vex-import-items',
   uuidField: '_rowKey',
   emptyLabel: 'cyberSecurity.vex.import.emptyItems',
-  initialPageSize: 10,
-  pageSizeOptions: [10, 25, 50],
+  pageSizeOptions: [5, 10, 25, 50],
   columns: [
     { id: 'code', label: 'CVE', field: 'code', translateValue: false },
     { id: 'package', label: 'cyberSecurity.vuln.package', field: 'package', translateValue: false },
@@ -138,8 +137,7 @@ const BATCH_APPROVE_TABLE = defineGlobalTable({
   key: 'cyber-vex-batch-approve-result',
   uuidField: 'statementUUID',
   emptyLabel: 'cyberSecurity.vex.import.emptyItems',
-  initialPageSize: 10,
-  pageSizeOptions: [10, 25, 50],
+  pageSizeOptions: [5, 10, 25, 50],
   columns: [
     { id: 'code', label: 'CVE', field: 'code', translateValue: false },
     { id: 'package', label: 'cyberSecurity.vuln.package', field: 'package', translateValue: false },

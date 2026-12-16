@@ -293,14 +293,6 @@ export const vexStatementsConfig: ConfigurableCrudConfig = defineCrud({
   inactiveValue: 'revoked',
   statusOptions: vexStatementStatuses,
   statusFilterOptions: [...vexStatementStatuses, { value: '', label: 'All' }],
-  listFilters: [
-    {
-      key: 'origin',
-      label: 'cyberSecurity.vex.origin.label',
-      type: 'select',
-      options: vexOriginOptions,
-    },
-  ],
   filterActions: [
     {
       key: 'importVex',
