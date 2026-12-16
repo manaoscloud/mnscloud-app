@@ -335,6 +335,7 @@ const RETRY_DNS_ACTION: ConfigurableCrudRowAction = {
 function siteActionForm(
   endpoint: string,
   title: string,
+  description: string,
   initialValues: ConfigurableCrudRecord,
   fields: ConfigurableCrudConfig['fields'],
 ): ConfigurableCrudConfig {
@@ -342,7 +343,7 @@ function siteActionForm(
     endpoint,
     uuidField: 'siteUUID',
     pageTitle: title,
-    pageDescription: title,
+    pageDescription: description,
     createTitle: title,
     editTitle: title,
     dialogDescription: title,
@@ -377,24 +378,27 @@ export function websiteSiteResaleActions(row: ConfigurableCrudRecord): Configura
       label: 'website.customerSet',
       icon: 'person',
       form: () =>
-        siteActionForm(`website/sites/${uuid}/customer`, 'website.customerSet', {
-          customerUUID: row['customerUUID'] ?? '',
-          revision,
-        }, [
-          {
-            key: 'customerUUID',
-            label: 'website.customer',
-            type: 'search-select',
-            remoteLookup: {
-              endpoint: 'registry/customers?status=1',
-              uuidField: 'CustomerUUID',
-              labelField: 'Name',
-              selectedLabelField: 'CustomerName',
+        siteActionForm(
+          `website/sites/${uuid}/customer`,
+          'website.customerSet',
+          'website.customerSetDescription',
+          { customerUUID: row['customerUUID'] ?? '', revision },
+          [
+            {
+              key: 'customerUUID',
+              label: 'website.customer',
+              type: 'search-select',
+              remoteLookup: {
+                endpoint: 'registry/customers?status=1',
+                uuidField: 'CustomerUUID',
+                labelField: 'Name',
+                selectedLabelField: 'CustomerName',
+              },
+              quickCreate: quickCreateFor('RegCustomerRcuUUID'),
             },
-            quickCreate: quickCreateFor('RegCustomerRcuUUID'),
-          },
-          { key: 'revision', label: 'documents.revision', hiddenWhen: () => true },
-        ]),
+            { key: 'revision', label: 'documents.revision', hiddenWhen: () => true },
+          ],
+        ),
     },
     {
       key: 'portal',
@@ -402,31 +406,37 @@ export function websiteSiteResaleActions(row: ConfigurableCrudRecord): Configura
       icon: row['portalEnabled'] ? 'public_off' : 'public',
       visible: () => row['kind'] === 'customer',
       form: () =>
-        siteActionForm(`website/sites/${uuid}/portal`, 'website.portal', {
-          enabled: row['portalEnabled'] ? true : false,
-          revision,
-        }, [
-          {
-            key: 'enabled',
-            label: 'website.portal',
-            type: 'select',
-            options: [{ value: false, label: 'No' }, { value: true, label: 'Yes' }],
-          },
-          { key: 'revision', label: 'documents.revision', hiddenWhen: () => true },
-        ]),
+        siteActionForm(
+          `website/sites/${uuid}/portal`,
+          'website.portal',
+          'website.portalDescription',
+          { enabled: row['portalEnabled'] ? true : false, revision },
+          [
+            {
+              key: 'enabled',
+              label: 'website.portal',
+              type: 'select',
+              options: [{ value: false, label: 'No' }, { value: true, label: 'Yes' }],
+            },
+            { key: 'revision', label: 'documents.revision', hiddenWhen: () => true },
+          ],
+        ),
     },
     {
       key: 'notes',
       label: 'website.notes',
       icon: 'notes',
       form: () =>
-        siteActionForm(`website/sites/${uuid}/notes`, 'website.notes', {
-          notes: row['notes'] ?? '',
-          revision,
-        }, [
-          { key: 'notes', label: 'website.notes', type: 'textarea' },
-          { key: 'revision', label: 'documents.revision', hiddenWhen: () => true },
-        ]),
+        siteActionForm(
+          `website/sites/${uuid}/notes`,
+          'website.notes',
+          'website.notesDescription',
+          { notes: row['notes'] ?? '', revision },
+          [
+            { key: 'notes', label: 'website.notes', type: 'textarea' },
+            { key: 'revision', label: 'documents.revision', hiddenWhen: () => true },
+          ],
+        ),
     },
   ];
 }
