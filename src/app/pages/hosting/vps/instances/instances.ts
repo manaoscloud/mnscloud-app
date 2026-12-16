@@ -655,7 +655,6 @@ const HOSTING_VPS_INSTANCE_CONFIG: ConfigurableCrudConfig = {
       payloadKey: 'sshKey',
       label: 'SSH Key',
       type: 'textarea',
-      rows: 3,
       span: 4,
       placeholder:
         'ssh-ed25519 AAAA... comment (one OpenSSH public key per line; Lightsail: ssh-rsa only)',
