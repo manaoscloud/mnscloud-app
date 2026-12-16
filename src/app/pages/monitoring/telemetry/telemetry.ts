@@ -196,7 +196,6 @@ export class AgentTelemetryPage {
     key: 'monitoring/agent-host-services',
     uuidField: 'key',
     emptyLabel: 'monitoring.hostSnapshot.noServices',
-    pagination: false,
     columns: [
       { id: 'name', label: 'monitoring.hostSnapshot.name', field: 'name' },
       { id: 'displayName', label: 'monitoring.hostSnapshot.displayName', field: 'displayName' },
@@ -214,7 +213,6 @@ export class AgentTelemetryPage {
     key: 'monitoring/agent-host-processes',
     uuidField: 'key',
     emptyLabel: 'monitoring.hostSnapshot.noProcesses',
-    pagination: false,
     columns: [
       { id: 'name', label: 'monitoring.hostSnapshot.name', field: 'name' },
       { id: 'pid', label: 'monitoring.hostSnapshot.pid', field: 'pid', kind: 'number' },
