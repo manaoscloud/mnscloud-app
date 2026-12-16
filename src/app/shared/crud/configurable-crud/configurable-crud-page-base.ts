@@ -106,6 +106,7 @@ import { ApiService } from '../../../services/api.service';
 import type { MutationOptions } from '../../../services/api.service';
 import { AppI18nService } from '../../../services/app-i18n.service';
 import { DateTimeFormatService } from '../../../services/date-time-format.service';
+import { formatDateOnly } from '../../date-time/date-only';
 import { SnackbarService } from '../../../services/snackbar.service';
 import { SystemParameterService } from '../../../services/system-parameter.service';
 import {
@@ -481,6 +482,7 @@ export type ConfigurableCrudColumn = {
     | 'boolean'
     | 'text'
     | 'date'
+    | 'date-only'
     | 'datetime'
     | 'currency'
     | 'number'
@@ -3856,6 +3858,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       return this.lookupLabel(column.lookupKey, row[field]) || this.displayValue(row[field]);
     }
     if (column.kind === 'boolean') return this.booleanLabel(row[field]);
+    if (column.kind === 'date-only') return formatDateOnly(row[field], this.dateTime.locale()) || '-';
     if (column.kind === 'date') return this.dateTime.formatDate(this.dateValue(row[field])) || '-';
     if (column.kind === 'datetime' || this.isDateTimeColumn(column, row[field])) {
       return this.dateTime.formatDateTime(this.dateValue(row[field])) || '-';
@@ -4500,6 +4503,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     }
     if (
       column.kind === 'date' ||
+      column.kind === 'date-only' ||
       column.kind === 'datetime' ||
       this.isDateTimeColumn(column, row[field])
     ) {

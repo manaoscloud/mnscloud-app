@@ -23,6 +23,15 @@ export const setVexStatementAuthContext = (auth: AuthService): void => {
 
 export const vexStatementMutationsAllowed = (): boolean => canAcceptVex;
 
+/** An empty package or version scope means the statement covers any of them. */
+export const vexScopeValue = (value: unknown, translate: (key: string) => string): string =>
+  String(value ?? '').trim() || translate('Any');
+
+let vexStatementDetailHandler: ((row: ConfigurableCrudRecord) => void) | null = null;
+export const setVexStatementDetailHandler = (handler: typeof vexStatementDetailHandler): void => {
+  vexStatementDetailHandler = handler;
+};
+
 export const vexJustificationOptions: ConfigurableCrudOption[] = [
   {
     value: 'component_not_present',
@@ -240,12 +249,19 @@ export function vexStatementForm(
 
 const columns: ConfigurableCrudColumn[] = [
   { id: 'code', label: 'CVE', field: 'code', translateValue: false },
-  { id: 'package', label: 'cyberSecurity.vuln.package', field: 'package', translateValue: false },
+  {
+    id: 'package',
+    label: 'cyberSecurity.vuln.package',
+    field: 'package',
+    translateValue: false,
+    value: (row, t) => vexScopeValue(row['package'], t),
+  },
   {
     id: 'installedVersion',
     label: 'cyberSecurity.vuln.installed',
     field: 'installedVersion',
     translateValue: false,
+    value: (row, t) => vexScopeValue(row['installedVersion'], t),
   },
   {
     id: 'justification',
@@ -253,7 +269,13 @@ const columns: ConfigurableCrudColumn[] = [
     field: 'justification',
     options: vexJustificationOptions,
   },
-  { id: 'validUntil', label: 'cyberSecurity.vex.validUntil', field: 'validUntil', kind: 'date' },
+  { id: 'validUntil', label: 'cyberSecurity.vex.validUntil', field: 'validUntil', kind: 'date-only' },
+  {
+    id: 'proposedByAgent',
+    label: 'cyberSecurity.vex.proposedByAgent',
+    field: 'proposedByAgent',
+    kind: 'boolean',
+  },
   {
     id: 'findingCount',
     label: 'cyberSecurity.vex.findingCount',
@@ -319,6 +341,12 @@ export const vexStatementsConfig: ConfigurableCrudConfig = defineCrud({
   initialValues: {},
   columns,
   rowActions: [
+    {
+      key: 'details',
+      label: 'Details',
+      icon: 'visibility',
+      run: (row) => vexStatementDetailHandler?.(row),
+    },
     {
       key: 'approve',
       label: 'cyberSecurity.vex.approve',

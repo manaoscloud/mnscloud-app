@@ -25,7 +25,9 @@ import {
   vexStatementForm,
   vexStatementPreviewBody,
   vexStatementsConfig,
+  vexScopeValue,
 } from './vex-statements';
+import { formatDateOnly } from '../../shared/date-time/date-only';
 
 const SAMPLE_OPENVEX_DOC = {
   '@context': 'https://openvex.dev/ns/v0.2.0',
@@ -74,6 +76,7 @@ describe('Cyber Security VEX applicability statements', () => {
       ]),
     );
     expect(vexStatementsConfig.rowActions?.map((action) => action.key)).toEqual([
+      'details',
       'approve',
       'revoke',
     ]);
@@ -98,6 +101,23 @@ describe('Cyber Security VEX applicability statements', () => {
     const form = vexStatementForm();
     expect(form.fields.find((field) => field.key === 'evidence')?.minLength).toBe(20);
     expect(form.fields.find((field) => field.key === 'validUntil')?.maxTodayDays).toBe(180);
+  });
+
+  it('formats VEX date-only values without a timezone shift', () => {
+    expect(formatDateOnly('2027-06-10T00:00:00Z', 'pt-BR')).toBe('10/06/2027');
+    expect(formatDateOnly('2027-06-10', 'pt-BR')).toBe('10/06/2027');
+    expect(vexStatementsConfig.columns.find((column) => column.id === 'validUntil')?.kind).toBe(
+      'date-only',
+    );
+  });
+
+  it('shows an empty package or version scope as any', () => {
+    const t = (key: string) => (key === 'Any' ? 'Qualquer' : key);
+    expect(vexScopeValue(null, t)).toBe('Qualquer');
+    expect(vexScopeValue('', t)).toBe('Qualquer');
+    expect(vexScopeValue('openssh', t)).toBe('openssh');
+    const pkg = vexStatementsConfig.columns.find((column) => column.id === 'package');
+    expect(pkg?.value?.({ package: null }, t, {})).toBe('Qualquer');
   });
 
   it('prefills the finding identity and omits empty optional scope', () => {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "363e98e49d30",
+  "version": "841d02b9fbf5",
   "language": "pt-BR",
   "entries": [
     {
@@ -2472,6 +2472,14 @@
           "help": ""
         }
       ]
+    },
+    {
+      "route": "/cyber-security/vex-statements",
+      "menuPath": "Cibersegurança › Declarações VEX",
+      "scope": "tenant",
+      "title": "Declarações VEX",
+      "description": "",
+      "fields": []
     },
     {
       "route": "/cyber-security/vulnerabilities",
@@ -10098,6 +10106,14 @@
           "help": ""
         }
       ]
+    },
+    {
+      "route": "/system/cyber-security/vex-statements",
+      "menuPath": "Cibersegurança › Declarações VEX",
+      "scope": "platform",
+      "title": "Declarações VEX",
+      "description": "",
+      "fields": []
     },
     {
       "route": "/system/cyber-security/vulnerabilities",
