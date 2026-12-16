@@ -1,7 +1,7 @@
 import { FieldHelpComponent } from '../../../shared/forms/field-help';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form, min, validate } from '@angular/forms/signals';
-import { MatTabsModule } from '@angular/material/tabs';
+import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -24,6 +24,8 @@ import { TenantAiUsagePage } from '../tenant-ai-usage/tenant-ai-usage';
 import {
   TenantAiService,
   TenantAiPolicy,
+  TenantAiSection,
+  TENANT_AI_SECTIONS,
   PLATFORM_POLICY,
   POLICY_MODE_OPTIONS,
   tenantAiError,
@@ -35,7 +37,7 @@ import {
   imports: [
     FieldHelpComponent,
     FormField,
-    MatTabsModule,
+    MatButtonModule,
     MatSlideToggleModule,
     MatFormFieldModule,
     MatInputModule,
@@ -48,6 +50,7 @@ import {
     TenantAiUsagePage,
   ],
   templateUrl: './tenant-ai.html',
+  styleUrls: ['./tenant-ai.scss'],
 })
 export class TenantAiPage {
   private readonly api = inject(ApiService);
@@ -76,6 +79,8 @@ export class TenantAiPage {
     { source: string; calls: number; errors: number; tokens: number; cost: number }[]
   >([]);
   readonly summaryError = signal(false);
+  readonly selectedSection = signal<TenantAiSection>('policy');
+  readonly sections = TENANT_AI_SECTIONS;
   private providerRequest = 0;
   constructor() {
     void this.reload();
@@ -177,6 +182,10 @@ export class TenantAiPage {
     } catch {
       this.summaryError.set(true);
     }
+  }
+  selectSection(section: TenantAiSection): void {
+    this.selectedSection.set(section);
+    if (section === 'usage') void this.loadSummary();
   }
   private apply(policy: TenantAiPolicy): void {
     this.baseline.set({ ...policy });
