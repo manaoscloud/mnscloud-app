@@ -18620,6 +18620,7 @@
   "cyberSecurity.riskRules.blockedNeedsControl": "Bloqueadas: expuestas con CVSS 9+ sin control compensatorio",
   "notifications.cyberRiskRuleExpiring": "La regla de aceptación {{name}} vence el {{date}}",
   "Risk acceptance rules": "Reglas de aceptación de riesgo",
+  "VEX statements": "Declaraciones VEX",
   "Due from": "Vencimiento desde",
   "Due to": "Vencimiento hasta",
   "Aging": "Rango de atraso",

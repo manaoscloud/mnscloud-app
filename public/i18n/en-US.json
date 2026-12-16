@@ -18620,6 +18620,7 @@
   "cyberSecurity.riskRules.blockedNeedsControl": "Blocked: exposed CVSS 9+ without a compensating control",
   "notifications.cyberRiskRuleExpiring": "Risk rule {{name}} expires on {{date}}",
   "Risk acceptance rules": "Risk acceptance rules",
+  "VEX statements": "VEX statements",
   "Due from": "Due from",
   "Due to": "Due to",
   "Aging": "Aging",
