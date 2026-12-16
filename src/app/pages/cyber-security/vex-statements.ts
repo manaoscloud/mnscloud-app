@@ -85,20 +85,17 @@ const VEX_ERROR_CODES = new Set([
   'vex_import_busy',
 ]);
 
-/** Extracts a known VEX error code from an API error envelope, if present. */
-export const vexErrorCode = (error: unknown): string | null => {
-  const envelope =
-    error && typeof error === 'object' ? (error as { error?: unknown; code?: unknown }) : undefined;
-  const value = envelope?.error;
-  const code =
-    typeof value === 'string'
-      ? value
-      : typeof value === 'object' && value !== null
-        ? ((value as { code?: unknown; error?: unknown }).code ??
-          (value as { error?: unknown }).error)
-        : envelope?.code;
-  return typeof code === 'string' && VEX_ERROR_CODES.has(code) ? code : null;
+const unwrapVexErrorCode = (value: unknown, depth = 0): string | null => {
+  if (typeof value === 'string') return VEX_ERROR_CODES.has(value) ? value : null;
+  if (!value || typeof value !== 'object' || depth > 3) return null;
+  const record = value as { code?: unknown; error?: unknown };
+  if (typeof record.code === 'string' && VEX_ERROR_CODES.has(record.code)) return record.code;
+  if (record.error !== undefined) return unwrapVexErrorCode(record.error, depth + 1);
+  return null;
 };
+
+/** Extracts a known VEX error code from an API error envelope, if present. */
+export const vexErrorCode = (error: unknown): string | null => unwrapVexErrorCode(error);
 
 /** Maps a known VEX error code (or error envelope) to its translation key. */
 export const vexErrorKey = (error: unknown): string | null => {

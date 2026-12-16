@@ -50,6 +50,16 @@ function flushPendingGets(http: HttpTestingController, urlPart: string): void {
   }
 }
 
+async function expectOneAsync(http: HttpTestingController, url: string) {
+  for (let i = 0; i < 40; i++) {
+    const matches = http.match(url);
+    if (matches.length === 1) return matches[0];
+    if (matches.length > 1) return http.expectOne(url);
+    await new Promise<void>((resolve) => setTimeout(resolve, 5));
+  }
+  return http.expectOne(url);
+}
+
 describe('Cyber Security VEX applicability statements', () => {
   it('uses the canonical statement endpoint and lifecycle actions', () => {
     expect(vexStatementsConfig.endpoint).toBe('cyber-security/vex-statements');
@@ -168,6 +178,16 @@ describe('CyberVexImportDialogComponent', () => {
         { provide: SnackbarService, useValue: snackSpy },
         { provide: MatDialogRef, useValue: dialogRefSpy },
         {
+          provide: SystemParameterService,
+          useValue: {
+            context: signal('test-context'),
+            contextKey: () => 'test-context',
+            resolveDefaultCurrency: () => Promise.resolve('BRL'),
+            resolveDefaultTimezone: () => Promise.resolve('UTC'),
+            resolveDefaultLanguage: () => Promise.resolve('en-US'),
+          },
+        },
+        {
           provide: MAT_DIALOG_DATA,
           useFactory: () => ({ api: TestBed.inject(ApiService) }),
         },
@@ -200,7 +220,8 @@ describe('CyberVexImportDialogComponent', () => {
     fixture.detectChanges();
 
     const previewPromise = component.preview();
-    const previewReq = http.expectOne(
+    const previewReq = await expectOneAsync(
+      http,
       resolveApiUrl('cyber-security/vex-statements/import/preview'),
     );
     expect(previewReq.request.method).toBe('POST');
@@ -250,7 +271,10 @@ describe('CyberVexImportDialogComponent', () => {
     expect(fixture.nativeElement.querySelector('mns-global-table')).toBeTruthy();
 
     const importPromise = component.importStatements();
-    const importReq = http.expectOne(resolveApiUrl('cyber-security/vex-statements/import'));
+    const importReq = await expectOneAsync(
+      http,
+      resolveApiUrl('cyber-security/vex-statements/import'),
+    );
     expect(importReq.request.method).toBe('POST');
     expect(importReq.request.body.document).toBeUndefined();
     expect(importReq.request.body.documentText).toBe(verbatimText);
@@ -310,7 +334,8 @@ describe('CyberVexImportDialogComponent', () => {
 
     component.rawJson.set(JSON.stringify({ foo: 'bar' }));
     const previewPromise = component.preview();
-    const previewReq = http.expectOne(
+    const previewReq = await expectOneAsync(
+      http,
       resolveApiUrl('cyber-security/vex-statements/import/preview'),
     );
     previewReq.flush(
@@ -331,14 +356,19 @@ describe('CyberVexImportDialogComponent', () => {
     const fakeInput = { files: [file] } as unknown as HTMLInputElement;
 
     component.onFileSelected({ target: fakeInput } as unknown as Event);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    for (let i = 0; i < 40 && !component.rawJson(); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
     fixture.detectChanges();
 
     expect(component.fileName()).toBe('vendor-vex.json');
     expect(component.rawJson()).toBe(fileText);
 
     const importPromise = component.importStatements();
-    const importReq = http.expectOne(resolveApiUrl('cyber-security/vex-statements/import'));
+    const importReq = await expectOneAsync(
+      http,
+      resolveApiUrl('cyber-security/vex-statements/import'),
+    );
     expect(importReq.request.body.documentText).toBe(fileText);
     importReq.flush(
       { error: { code: 'vex_import_busy', message: 'Busy' } },
@@ -492,10 +522,13 @@ describe('CyberVexStatementsDialog approve-batch', () => {
       });
     }
 
+    flushPendingGets(http, 'help/videos');
+
     return fixture;
   }
 
   afterEach(() => {
+    flushPendingGets(http, 'help/videos');
     flushPendingGets(http, 'cyber-security/vex-statements');
     http.verify();
   });
@@ -510,7 +543,10 @@ describe('CyberVexStatementsDialog approve-batch', () => {
     component.selectedUUIDs.set(new Set(['stmt-1', 'stmt-2']));
     const runPromise = component.runBulkAction(approveAction);
 
-    const batchReq = http.expectOne(resolveApiUrl('cyber-security/vex-statements/approve-batch'));
+    const batchReq = await expectOneAsync(
+      http,
+      resolveApiUrl('cyber-security/vex-statements/approve-batch'),
+    );
     expect(batchReq.request.method).toBe('POST');
     expect(batchReq.request.body).toEqual({ statementUUIDs: ['stmt-1', 'stmt-2'] });
     batchReq.flush({
@@ -537,7 +573,10 @@ describe('CyberVexStatementsDialog approve-batch', () => {
     component.selectedUUIDs.set(new Set(['stmt-1', 'stmt-2']));
     const runPromise = component.runBulkAction(approveAction);
 
-    const batchReq = http.expectOne(resolveApiUrl('cyber-security/vex-statements/approve-batch'));
+    const batchReq = await expectOneAsync(
+      http,
+      resolveApiUrl('cyber-security/vex-statements/approve-batch'),
+    );
     batchReq.flush({
       data: [
         { statementUUID: 'stmt-1', outcome: 'approved' },
