@@ -105,6 +105,44 @@ describe('Configurable CRUD edit revision after a related change', () => {
     expect(page.editingRecord()?.['Revision']).toBe(4);
   });
 
+  it('accepts a revision the API returns as a string', async () => {
+    server = { uuid: 'p1', Name: 'EDGE', Revision: '5' };
+    relatedChanged();
+    await settle();
+    expect(page.formValues()['revision']).toBe('5');
+  });
+
+  it('never steps back when an older reload answers last', async () => {
+    let answer!: (value: unknown) => void;
+    api.get.and.callFake((endpoint: string) =>
+      endpoint === 'test/parents/p1'
+        ? (new Promise((resolve) => (answer = resolve)) as never)
+        : (Promise.resolve({ data: { items: [], total: 0 } }) as never),
+    );
+    relatedChanged();
+    const older = answer;
+    relatedChanged();
+    answer({ data: { uuid: 'p1', Name: 'EDGE', Revision: 6 } });
+    await settle();
+    older({ data: { uuid: 'p1', Name: 'EDGE', Revision: 5 } });
+    await settle();
+    expect(page.formValues()['revision']).toBe(6);
+  });
+
+  it('drops the reload when another record is open meanwhile', async () => {
+    server = { uuid: 'p1', Name: 'EDGE', Revision: 5 };
+    relatedChanged();
+    page.editingRecord.set({ uuid: 'p2', Name: 'OTHER', Revision: 1 });
+    page.formValues.set({ name: 'OTHER', revision: 1 });
+    await settle();
+    expect(page.formValues()['revision']).toBe(1);
+  });
+
+  it('keeps background watches on the parent lifetime', () => {
+    const injector = page.relatedCollectionInjector(page.relatedCollections()[0]);
+    expect(injector?.get(CONFIGURABLE_CRUD_EMBEDDED).lifetime).toBeDefined();
+  });
+
   it('ignores a failed reload', async () => {
     api.get.and.rejectWith(new Error('offline'));
     relatedChanged();

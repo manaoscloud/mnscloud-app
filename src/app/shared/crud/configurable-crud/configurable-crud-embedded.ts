@@ -1,4 +1,4 @@
-import { InjectionToken } from '@angular/core';
+import { DestroyRef, InjectionToken } from '@angular/core';
 
 import type {
   ConfigurableCrudConfig,
@@ -27,6 +27,11 @@ export type ConfigurableCrudEmbeddedHost = {
   rowAdded: (created: ConfigurableCrudRecord | null) => Promise<void>;
   /** A child row was updated, deleted or changed by a row action. */
   changed: () => void;
+  /**
+   * Lifetime of the parent page: a background operation of the child outlives its tab (the tab
+   * content is destroyed when the user switches tabs) and must still reach the parent.
+   */
+  lifetime?: DestroyRef;
   /** Registers the child table reload; returns the matching detach. */
   attach: (reload: () => void) => () => void;
 };
