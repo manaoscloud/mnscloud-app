@@ -13474,6 +13474,7 @@
   "network.deleteDevice": "Delete device",
   "network.deleteDeviceMessage": "Delete this device? Its access methods are removed too.",
   "network.deviceSaved": "Device saved successfully.",
+  "network.deviceRevisionConflict": "This device changed after the form was opened. Your entries are still in the form: copy what you need, close it and open the device again to edit the current version.",
   "network.deviceDeleted": "Device deleted.",
   "network.deviceDeleteFailed": "Failed to delete the device.",
   "network.deviceNamePlaceholder": "E.g. CORE01",

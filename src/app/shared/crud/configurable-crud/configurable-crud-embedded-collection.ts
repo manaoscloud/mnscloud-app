@@ -44,6 +44,14 @@ export class ConfigurableCrudEmbeddedCollection extends ConfigurableCrudPageBase
     return super.fieldLoading(field) || this.embeddedHost.loading(field);
   }
 
+  /** The end of a background operation (a queued write) is a change the parent must see too. */
+  protected override trackOperation(response: unknown): boolean {
+    return this.operations.observe(response, this.destroyRef, () => {
+      this.refreshList();
+      this.embeddedHost.changed();
+    });
+  }
+
   protected override deleteUrlFor(row: ConfigurableCrudRecord): string {
     return this.embeddedHost.deleteUrl(row);
   }
