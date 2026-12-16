@@ -28,7 +28,10 @@ export class ConfigurableCrudEmbeddedCollection extends ConfigurableCrudPageBase
   constructor() {
     super({ ...inject(CONFIGURABLE_CRUD_EMBEDDED).config, embedded: true });
     const detach = this.embeddedHost.attach(() => this.refreshList());
-    this.destroyRef.onDestroy(detach);
+    this.destroyRef.onDestroy(() => {
+      this.alive = false;
+      detach();
+    });
   }
 
   protected override lookupOptions(key: string): readonly ConfigurableCrudOption[] {
@@ -42,6 +45,19 @@ export class ConfigurableCrudEmbeddedCollection extends ConfigurableCrudPageBase
 
   override fieldLoading(field: ConfigurableCrudField): boolean {
     return super.fieldLoading(field) || this.embeddedHost.loading(field);
+  }
+
+  protected alive = true;
+
+  /**
+   * The end of a background operation (a queued write) is a change the parent must see too, also
+   * after the user left this tab: the watch lives as long as the parent page.
+   */
+  protected override trackOperation(response: unknown): boolean {
+    return this.operations.observe(response, this.embeddedHost.lifetime ?? this.destroyRef, () => {
+      if (this.alive) this.refreshList();
+      this.embeddedHost.changed();
+    });
   }
 
   protected override deleteUrlFor(row: ConfigurableCrudRecord): string {

@@ -23,7 +23,8 @@ export const CRM_WORKSPACES_CONFIG = defineCrud({
   editTitle: 'crm.editWorkspace',
   serverSidePagination: true,
   bulkDelete: 'per-row',
-  deletePayload: (row) => ({ revision: row['CwsRevision'] }),
+  deleteEndpoint: (row) =>
+    `crm/workspaces/${row['CwsUUID']}?revision=${encodeURIComponent(String(row['CwsRevision']))}`,
   initialValues: { CwsName: '', notes: '', RegCustomerRcuUUID: null, CwsStatus: 1 },
   fields: [
     {

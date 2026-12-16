@@ -1,7 +1,7 @@
 import { FieldHelpComponent } from '../../../shared/forms/field-help';
+import { ActivatedRoute } from '@angular/router';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form, min, validate } from '@angular/forms/signals';
-import { MatTabsModule } from '@angular/material/tabs';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -24,6 +24,7 @@ import { TenantAiUsagePage } from '../tenant-ai-usage/tenant-ai-usage';
 import {
   TenantAiService,
   TenantAiPolicy,
+  TenantAiSection,
   PLATFORM_POLICY,
   POLICY_MODE_OPTIONS,
   tenantAiError,
@@ -35,7 +36,6 @@ import {
   imports: [
     FieldHelpComponent,
     FormField,
-    MatTabsModule,
     MatSlideToggleModule,
     MatFormFieldModule,
     MatInputModule,
@@ -48,9 +48,11 @@ import {
     TenantAiUsagePage,
   ],
   templateUrl: './tenant-ai.html',
+  styleUrls: ['./tenant-ai.scss'],
 })
 export class TenantAiPage {
   private readonly api = inject(ApiService);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly service = inject(TenantAiService);
   private readonly i18n = inject(AppI18nService);
   private readonly dialog = inject(MatDialog);
@@ -76,6 +78,9 @@ export class TenantAiPage {
     { source: string; calls: number; errors: number; tokens: number; cost: number }[]
   >([]);
   readonly summaryError = signal(false);
+  readonly selectedSection = signal<TenantAiSection>(
+    (this.route?.snapshot.data['tenantAiSection'] as TenantAiSection | undefined) ?? 'policy',
+  );
   private providerRequest = 0;
   constructor() {
     void this.reload();
@@ -95,6 +100,7 @@ export class TenantAiPage {
       this.entitled.set(entitled);
       this.apply(entitled ? policy : { ...PLATFORM_POLICY });
       await this.searchProviders('');
+      if (this.selectedSection() === 'usage') void this.loadSummary();
     } catch (error) {
       this.handleError(error);
     } finally {

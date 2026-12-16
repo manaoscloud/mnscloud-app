@@ -16,6 +16,7 @@ export type TenantAiPolicy = {
   defaultProviderUUID: string | null;
   maxCallsPerHour: number | null;
 };
+export type TenantAiSection = 'policy' | 'providers' | 'features' | 'usage';
 export const PLATFORM_POLICY: TenantAiPolicy = {
   mode: 'platform',
   fallbackOnError: false,

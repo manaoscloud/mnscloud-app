@@ -17,10 +17,7 @@ import {
   isHttpError,
   OPERATION_FAILED_MESSAGE,
 } from '../../../core/api-error-message';
-import {
-  ApiErrorToastService,
-  offersProblemReport,
-} from '../../../core/api-error-toast.service';
+import { ApiErrorToastService, offersProblemReport } from '../../../core/api-error-toast.service';
 import { remoteLookupParameters } from './remote-lookup-parameters';
 import { isRecordUUID, shortRecordUUID } from './record-uuid-label';
 import { MNS_MENU } from '../../menu/mns-menu';
@@ -812,6 +809,14 @@ export type ConfigurableCrudConfig = {
   listFilters?: readonly ConfigurableCrudListFilter[];
   rowActions?: readonly ConfigurableCrudRowAction[];
   relatedCollections?: readonly ConfigurableCrudRelatedCollection[];
+  /**
+   * Form field holding the record revision. When a related collection changes (including the end
+   * of its background operation) the open edit dialog reloads the record and takes the new
+   * revision only if no other form field changed on the server: the parent's own side effect
+   * (for example a credential stored in the vault) must not leave the form on a stale revision,
+   * while a change made by someone else still answers the save with a conflict.
+   */
+  editRevisionField?: string;
   /**
    * Derives dependent form values after a field changes. `current` already holds the new `value`
    * under `key`; return the complete next record.
@@ -2071,9 +2076,14 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       deleteUrl: (row) => collection.deleteEndpoint(parentUUID, row),
       rowAdded: async (created) => {
         this.refreshList();
+        void this.refreshEditingRevision(parentUUID);
         await this.afterRelatedCollectionRowAdded(collection, parentUUID, created);
       },
-      changed: () => this.refreshList(),
+      changed: () => {
+        this.refreshList();
+        void this.refreshEditingRevision(parentUUID);
+      },
+      lifetime: this.destroyRef,
       attach: (reload) => {
         this.embeddedReloads.set(collection.key, reload);
         return () => {
@@ -4116,6 +4126,9 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
 
   /** Full URL of the delete request of one row. */
   protected deleteUrlFor(row: T): string {
+    if (typeof this.config.deleteEndpoint === 'function') {
+      return this.config.deleteEndpoint(row);
+    }
     return `${this.deleteEndpointFor(row)}/${this.recordUUID(row)}`;
   }
 
@@ -4622,6 +4635,39 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     return next;
   }
 
+  /**
+   * Takes the current revision of the record open for edit after a related change (see
+   * `editRevisionField`). Never retries a save and never overwrites a field the server changed:
+   * when any other form field differs, the stale revision stays and the save reports the conflict.
+   */
+  protected async refreshEditingRevision(parentUUID: string): Promise<void> {
+    const key = this.config.editRevisionField;
+    const field = key ? this.config.fields.find((item) => item.key === key) : undefined;
+    const open = this.editingRecord();
+    if (!key || !field || !open || this.recordUUID(open) !== parentUUID) return;
+    let fresh: ConfigurableCrudRecord | null;
+    try {
+      fresh = quickCreateResponseRecord(
+        await this.api.get<unknown>(`${this.config.endpoint}/${parentUUID}`, { silent: true }),
+      );
+    } catch {
+      return;
+    }
+    // Overlapping reloads: compare with the record open now, and never step back to an older one.
+    const current = this.editingRecord();
+    if (!fresh || !current || this.recordUUID(current) !== parentUUID) return;
+    const source = field.source ?? field.key;
+    if (!newerRevision(current[source], fresh[source])) return;
+    const changedElsewhere = this.config.fields.some((item) => {
+      if (item.key === key) return false;
+      const name = item.source ?? item.key;
+      return Object.hasOwn(fresh, name) && !sameRecordValue(current[name], fresh[name]);
+    });
+    if (changedElsewhere) return;
+    this.editingRecord.set({ ...current, ...fresh } as T);
+    this.formValues.update((values) => ({ ...values, [key]: fresh[source] }));
+  }
+
   protected reflectSavedRecord(current: T, payload: ConfigurableCrudRecord): void {
     const uuid = this.recordUUID(current);
     const values: ConfigurableCrudRecord = {};
@@ -4898,10 +4944,12 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     if (!translations || typeof translations !== 'object') return false;
     const record = translations as Record<string, unknown>;
     if (Object.prototype.hasOwnProperty.call(record, key)) return true;
-    return key.split('.').reduce<unknown>((value, segment) => {
-      if (!value || typeof value !== 'object') return undefined;
-      return (value as Record<string, unknown>)[segment];
-    }, record) !== undefined;
+    return (
+      key.split('.').reduce<unknown>((value, segment) => {
+        if (!value || typeof value !== 'object') return undefined;
+        return (value as Record<string, unknown>)[segment];
+      }, record) !== undefined
+    );
   }
 }
 
@@ -4937,6 +4985,26 @@ function optionText(value: unknown): string | null {
   if (value === null || value === undefined || typeof value === 'object') return null;
   const normalized = String(value).trim();
   return normalized || null;
+}
+
+/** Equality of two record values as the API returns them (numbers may arrive as strings). */
+function sameRecordValue(left: unknown, right: unknown): boolean {
+  const text = (value: unknown) =>
+    value === null || value === undefined
+      ? ''
+      : typeof value === 'object'
+        ? JSON.stringify(value)
+        : String(value);
+  return text(left) === text(right);
+}
+
+/** A numeric revision only moves forward; an opaque one counts as newer when it differs. */
+function newerRevision(current: unknown, fresh: unknown): boolean {
+  if (fresh === null || fresh === undefined || sameRecordValue(current, fresh)) return false;
+  const [from, to] = [Number(current), Number(fresh)];
+  return Number.isFinite(from) && Number.isFinite(to) && String(current ?? '').trim() !== ''
+    ? to > from
+    : true;
 }
 
 /** Create responses carry the record under different envelopes; return the first object found. */
