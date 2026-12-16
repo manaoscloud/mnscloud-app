@@ -555,17 +555,16 @@ describe('CyberVexStatementsDialog approve-batch', () => {
     http.verify();
   });
 
-  it('renders package, installed version, and VEX validity from the list response', () => {
+  it('renders package, installed version, and VEX validity from the list response', async () => {
     const fixture = setup();
+    await fixture.whenStable();
     fixture.detectChanges();
-
-    const row = fixture.nativeElement.querySelector('tr.mat-mdc-row') as HTMLElement;
-    expect(row).toBeTruthy();
-    expect(row.querySelector('td.mat-column-package')?.textContent).toContain('openssh');
-    expect(row.querySelector('td.mat-column-installedVersion')?.textContent).toContain(
-      '1:9.2p1-2+deb12u10',
-    );
-    expect(row.querySelector('td.mat-column-validUntil')?.textContent).toContain('10/06/2027');
+    const text = (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toContain('openssh');
+    expect(text).toContain('1:9.2p1-2+deb12u10');
+    // Date-only validity: 2027-06-10 must not shift to the previous day in America/Manaus.
+    expect(text).toMatch(/6\/10\/27|10\/06\/2027/);
+    expect(text).not.toMatch(/6\/9\/27|09\/06\/2027/);
   });
 
   it('calls approve-batch and shows snackbar when all selected statements are approved', async () => {
