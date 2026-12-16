@@ -3,24 +3,7 @@
   [description]="'tenantAi.description' | transloco"
   (refresh)="reload()"
 >
-  <div class="tenant-ai-layout">
-    <nav class="tenant-ai-navigation" [attr.aria-label]="'tenantAi.navigation' | transloco">
-      <p class="tenant-ai-navigation-title">{{ 'tenantAi.title' | transloco }}</p>
-      @for (section of sections; track section.id) {
-        <button
-          mat-button
-          type="button"
-          class="tenant-ai-navigation-item"
-          [class.is-active]="selectedSection() === section.id"
-          [attr.aria-current]="selectedSection() === section.id ? 'page' : null"
-          (click)="selectSection(section.id)"
-        >
-          {{ section.label | transloco }}
-        </button>
-      }
-    </nav>
-
-    <main class="tenant-ai-content">
+  <div class="tenant-ai-content">
       @if (selectedSection() === 'policy') {
         <mns-settings-page
           [title]="'tenantAi.policy' | transloco"
@@ -112,6 +95,5 @@
         </div>
         <app-tenant-ai-usage />
       }
-    </main>
   </div>
 </mns-detail-page>

@@ -4,7 +4,7 @@ import {
   cyberSecurityRouteData,
   cyberSecuritySectionRoutes,
 } from './pages/cyber-security/cyber-security-navigation';
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
 import { resaleAccountData } from './pages/resale/resale-account-modules';
 import { authGuard } from './core/guards/auth.guard';
 import { userResolver } from './core/resolvers/user.resolver';
@@ -75,6 +75,26 @@ const loadNetworkDevicePage = () =>
   import('./pages/network/devices/devices').then((m) => m.NetworkDevicesPage);
 const loadNetworkDeviceGroupPage = () =>
   import('./pages/network/device-groups/device-groups').then((m) => m.NetworkDeviceGroupsPage);
+
+const loadTenantAiPage = () =>
+  import('./pages/settings/tenant-ai/tenant-ai').then((m) => m.TenantAiPage);
+const tenantAiRoute = (
+  path: string,
+  section: 'policy' | 'providers' | 'features' | 'usage',
+  title: string,
+  breadcrumb: string,
+): Route => ({
+  path,
+  canActivate: [environmentGuard, permissionGuard],
+  loadComponent: loadTenantAiPage,
+  title: `Settings • Own AI • ${title} | mnscloud`,
+  data: {
+    scope: 'tenant',
+    permission: 'tenant.ai.settings.manage',
+    breadcrumb,
+    tenantAiSection: section,
+  },
+});
 
 export const routes: Routes = [
   // Raiz → dashboard
@@ -379,18 +399,15 @@ export const routes: Routes = [
               breadcrumb: 'Tutorial videos',
             },
           },
-          {
-            path: 'settings/tenant-ai',
-            canActivate: [environmentGuard, permissionGuard],
-            loadComponent: () =>
-              import('./pages/settings/tenant-ai/tenant-ai').then((m) => m.TenantAiPage),
-            title: 'Settings • Own AI | mnscloud',
-            data: {
-              scope: 'tenant',
-              permission: 'tenant.ai.settings.manage',
-              breadcrumb: 'tenantAi.title',
-            },
-          },
+          tenantAiRoute('settings/tenant-ai', 'policy', 'Policy', 'tenantAi.title'),
+          tenantAiRoute(
+            'settings/tenant-ai/providers',
+            'providers',
+            'Providers',
+            'tenantAi.providers',
+          ),
+          tenantAiRoute('settings/tenant-ai/features', 'features', 'Features', 'tenantAi.features'),
+          tenantAiRoute('settings/tenant-ai/usage', 'usage', 'Usage', 'tenantAi.usage'),
           {
             path: 'settings/ai/tenant-keys',
             canActivate: [permissionGuard],
