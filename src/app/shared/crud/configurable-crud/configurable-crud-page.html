@@ -289,6 +289,10 @@
                 [disabled]="isFilterActionDisabled(action)"
                 [matTooltip]="action.tooltip ?? action.label | transloco"
                 [attr.aria-label]="action.label | transloco"
+                [matBadge]="filterActionBadge(action)"
+                [matBadgeHidden]="!filterActionBadge(action)"
+                matBadgeSize="small"
+                matBadgeColor="warn"
                 (click)="handleFilterAction(action)"
               >
                 <mat-icon>{{ action.icon }}</mat-icon>
