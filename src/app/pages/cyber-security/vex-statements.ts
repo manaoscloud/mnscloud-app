@@ -23,6 +23,18 @@ export const setVexStatementAuthContext = (auth: AuthService): void => {
 
 export const vexStatementMutationsAllowed = (): boolean => canAcceptVex;
 
+export const mapVexStatementRecord = (row: ConfigurableCrudRecord): ConfigurableCrudRecord => ({
+  ...row,
+  package: row['package'] ?? row['packageName'] ?? row['package_name'],
+  installedVersion:
+    row['installedVersion'] ?? row['installed_version'] ?? row['installed_version_name'],
+});
+
+let vexStatementDetailHandler: ((row: ConfigurableCrudRecord) => void) | null = null;
+export const setVexStatementDetailHandler = (handler: typeof vexStatementDetailHandler): void => {
+  vexStatementDetailHandler = handler;
+};
+
 export const vexJustificationOptions: ConfigurableCrudOption[] = [
   {
     value: 'component_not_present',
@@ -253,7 +265,13 @@ const columns: ConfigurableCrudColumn[] = [
     field: 'justification',
     options: vexJustificationOptions,
   },
-  { id: 'validUntil', label: 'cyberSecurity.vex.validUntil', field: 'validUntil', kind: 'date' },
+  { id: 'validUntil', label: 'cyberSecurity.vex.validUntil', field: 'validUntil', kind: 'date-only' },
+  {
+    id: 'proposedByAgent',
+    label: 'cyberSecurity.vex.proposedByAgent',
+    field: 'proposedByAgent',
+    kind: 'boolean',
+  },
   {
     id: 'findingCount',
     label: 'cyberSecurity.vex.findingCount',
@@ -290,6 +308,7 @@ export const vexStatementsConfig: ConfigurableCrudConfig = defineCrud({
   canCreate: false,
   canEdit: false,
   canDelete: false,
+  mapRow: mapVexStatementRecord,
   serverSidePagination: true,
   statusMode: 'string',
   activeValue: 'active',
@@ -319,6 +338,12 @@ export const vexStatementsConfig: ConfigurableCrudConfig = defineCrud({
   initialValues: {},
   columns,
   rowActions: [
+    {
+      key: 'details',
+      label: 'Details',
+      icon: 'visibility',
+      run: (row) => vexStatementDetailHandler?.(mapVexStatementRecord(row)),
+    },
     {
       key: 'approve',
       label: 'cyberSecurity.vex.approve',

@@ -10,6 +10,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { SnackbarService } from '../../services/snackbar.service';
 import { DateTimeFormatService } from '../../services/date-time-format.service';
+import { formatDateOnly } from '../date-time/date-only';
 import { CrudDialogBinding, openCrudTemplateDialog } from '../dialog/crud-dialog.util';
 import { MessageBlock, messageBlocks } from '../message-layout/message-layout';
 import { ReportProblemButtonComponent } from '../support-report-dialog/report-problem-button';
@@ -25,7 +26,7 @@ export type DataViewerStatus = {
 export type DataViewerDetail = {
   label: string;
   value: unknown;
-  kind?: 'text' | 'datetime' | 'date';
+  kind?: 'text' | 'datetime' | 'date' | 'date-only';
   monospace?: boolean;
   translate?: boolean;
   wide?: boolean;
@@ -181,6 +182,7 @@ export class DataViewerDialogComponent {
     if (detail.kind === 'date') {
       return this.dateTime.formatDate(this.dateValue(detail.value)) || '-';
     }
+    if (detail.kind === 'date-only') return formatDateOnly(detail.value, this.dateTime.locale()) || '-';
     return this.displayValue(detail.value);
   }
 

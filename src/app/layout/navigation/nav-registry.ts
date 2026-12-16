@@ -3626,6 +3626,16 @@ export const NAV_ITEMS: NavItem[] = [
         requiresEnvironment: true,
       },
       {
+        id: 'cyber-security/vex-statements',
+        label: 'nav.cyber-security.vex-statements',
+        icon: 'fact_check',
+        category: 'threats',
+        route: '/cyber-security/vex-statements',
+        masterRoute: '/system/cyber-security/vex-statements',
+        permissions: ['tenant.cyber-security.servers.read'],
+        requiresEnvironment: true,
+      },
+      {
         id: 'cyber-security/alerts',
         label: 'nav.cyber-security.alerts',
         icon: 'notification_important',

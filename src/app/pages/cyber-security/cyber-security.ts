@@ -113,6 +113,8 @@ import {
   vexStatementForm,
   vexStatementPreviewBody,
   setVexStatementAuthContext,
+  setVexStatementDetailHandler,
+  mapVexStatementRecord,
   vexStatementMutationsAllowed,
   vexStatementsConfig,
 } from './vex-statements';
@@ -137,7 +139,8 @@ type CyberSection =
   | 'exposure'
   | 'hardening'
   | 'network'
-  | 'risk-rules';
+  | 'risk-rules'
+  | 'vex-statements';
 
 const options = (values: string[]): ConfigurableCrudOption[] =>
   values.map((value) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1) }));
@@ -974,6 +977,7 @@ export const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
       },
     ],
   },
+  'vex-statements': vexStatementsConfig,
   vulnerabilities: defineCrud({
     ...readOnly,
     endpoint: 'cyber-security/vulnerabilities',
@@ -1930,6 +1934,7 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
     riskRulePreviewDialog = (values) => this.previewRiskRule(values);
     setRiskRulePreviewHandler((values) => riskRulePreviewDialog?.(values));
     setVexStatementPreviewHandler((values) => this.previewVexStatement(values));
+    setVexStatementDetailHandler((row) => this.showVexStatement(row));
     platformMaster = () =>
       hasEffectivePermission(auth.user()?.permissions ?? [], 'platform.master.access') ||
       auth.user()?.resourceAccess?.cyberPlatform === true;
@@ -2548,6 +2553,34 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
     } catch (error) {
       this.snack.error(this.t(this.errorMessage(error) || 'cyberSecurity.vuln.loadFailed'));
     }
+  }
+
+  private async showVexStatement(row: ConfigurableCrudRecord): Promise<void> {
+    const uuid = String(row['statementUUID'] ?? '').trim();
+    let item = mapVexStatementRecord(row);
+    if (uuid) {
+      try {
+        const response = await this.api.get<{ data?: ConfigurableCrudRecord }>(
+          `cyber-security/vex-statements/${encodeURIComponent(uuid)}`,
+        );
+        item = mapVexStatementRecord(response?.data ?? row);
+      } catch {
+        // The list record still contains the useful detail fields.
+      }
+    }
+    openDataViewerDialog(this.dialog, {
+      title: String(item['code'] ?? 'cyberSecurity.vex.title'),
+      description: String(item['package'] ?? ''),
+      details: [
+        { label: 'cyberSecurity.vuln.package', value: item['package'] ?? '', translate: false },
+        { label: 'cyberSecurity.vuln.installed', value: item['installedVersion'] ?? '', translate: false },
+        { label: 'cyberSecurity.vex.validUntil', value: item['validUntil'] ?? '', kind: 'date-only' },
+        { label: 'cyberSecurity.vex.proposedByAgent', value: item['proposedByAgent'] ? this.t('Yes') : this.t('No') },
+        ...(item['opsApprovalUUID'] ? [{ label: 'cyberSecurity.vex.opsApproval', value: item['opsApprovalUUID'], monospace: true }] : []),
+        { label: 'cyberSecurity.vex.justification.label', value: item['justification'] ?? '', translate: true },
+        { label: 'cyberSecurity.vex.evidence', value: item['evidence'] ?? '', translate: false, wide: true },
+      ],
+    });
   }
 
   /** Rule-based "how to fix" of one finding (command, restart, advisory and links from the API). */
