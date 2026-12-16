@@ -24,8 +24,8 @@ export const setVexStatementAuthContext = (auth: AuthService): void => {
 export const vexStatementMutationsAllowed = (): boolean => canAcceptVex;
 
 /** An empty package or version scope means the statement covers any of them. */
-export const vexScopeValue = (value: unknown, t: (key: string) => string): string =>
-  String(value ?? '').trim() || t('Any');
+export const vexScopeValue = (value: unknown, translate: (key: string) => string): string =>
+  String(value ?? '').trim() || translate('Any');
 
 let vexStatementDetailHandler: ((row: ConfigurableCrudRecord) => void) | null = null;
 export const setVexStatementDetailHandler = (handler: typeof vexStatementDetailHandler): void => {
