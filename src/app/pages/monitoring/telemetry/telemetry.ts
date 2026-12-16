@@ -15,19 +15,45 @@ import { AppI18nService } from '../../../services/app-i18n.service';
 import { BreadcrumbLabelsService } from '../../../shared/breadcrumb/breadcrumb-labels.service';
 import { ApiService } from '../../../services/api.service';
 import { ReportProblemButtonComponent } from '../../../shared/support-report-dialog/report-problem-button';
+import {
+  GlobalTableComponent,
+  defineGlobalTable,
+} from '../../../shared/crud/configurable-crud/global-table';
+import type { ConfigurableCrudRecord } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 type Resource = { uuid: string; kind: string; name: string; observedAt: string | null };
 type Envelope<T> = { data: { items: T[] } };
+type HostService = {
+  name: string;
+  displayName: string;
+  startType: 'automatic' | 'automatic-delayed';
+  state: 'stopped' | 'stop-pending' | 'start-pending' | 'paused';
+};
+type TopProcess = { pid: number; name: string; cpuPercent: number | null; memoryBytes: number };
+type HostSnapshot = {
+  observedAt: string;
+  bootTime: string | null;
+  uptimeSeconds: number | null;
+  services: HostService[];
+  topProcesses: TopProcess[];
+};
 type Snapshot = {
   resources: Resource[];
   points: MetricsMonitorPoint[];
   selected: Resource | undefined;
+  hostSnapshot: HostSnapshot | null;
 };
 
 @Component({
   selector: 'mns-agent-telemetry',
   standalone: true,
-  imports: [ReportProblemButtonComponent, MetricsMonitorComponent],
+  imports: [
+    ReportProblemButtonComponent,
+    MetricsMonitorComponent,
+    GlobalTableComponent,
+    TranslocoPipe,
+  ],
   template: `
     <mns-metrics-monitor
       title="Agent monitoring"
@@ -45,7 +71,31 @@ type Snapshot = {
       (refresh)="refresh()"
       (fullPage)="fullPage()"
       (closeRequest)="dialog?.close()"
-    />
+    >
+      @if (view().hostSnapshot; as host) {
+        <section class="host-snapshot dashboard-panel">
+          <h2>{{ 'monitoring.hostSnapshot.title' | transloco }}</h2>
+          <div class="host-snapshot-meta">
+            @if (host.bootTime) {
+              <span
+                ><strong>{{ 'monitoring.hostSnapshot.bootTime' | transloco }}:</strong>
+                {{ host.bootTime }}</span
+              >
+            }
+            @if (host.uptimeSeconds !== null) {
+              <span
+                ><strong>{{ 'monitoring.hostSnapshot.uptime' | transloco }}:</strong>
+                {{ formatUptime(host.uptimeSeconds) }}</span
+              >
+            }
+          </div>
+          <h3>{{ 'monitoring.hostSnapshot.services' | transloco }}</h3>
+          <mns-global-table [config]="servicesTable" [rows]="serviceRows(host)" />
+          <h3>{{ 'monitoring.hostSnapshot.processes' | transloco }}</h3>
+          <mns-global-table [config]="processesTable" [rows]="processRows(host)" />
+        </section>
+      }
+    </mns-metrics-monitor>
   `,
 })
 export class AgentTelemetryPage {
@@ -68,12 +118,22 @@ export class AgentTelemetryPage {
   );
   readonly selectedUUID = signal(this.route.snapshot.queryParamMap.get('resource') ?? '');
   readonly snapshot = resource<Snapshot, { uuid: string; selected: string; hours: number }>({
-    defaultValue: { resources: [], points: [], selected: undefined },
+    defaultValue: { resources: [], points: [], selected: undefined, hostSnapshot: null },
     params: () => ({ uuid: this.uuid, selected: this.selectedUUID(), hours: this.hours() }),
     loader: async ({ params }) => {
       const response = await this.api.get<Envelope<Resource>>(
         `monitoring/agents/${params.uuid}/resources`,
       );
+      let hostSnapshot: HostSnapshot | null = null;
+      try {
+        const snapshotResponse = await this.api.get<{ data: HostSnapshot | null }>(
+          `monitoring/agents/${params.uuid}/host-snapshot`,
+          { silent: true },
+        );
+        hostSnapshot = snapshotResponse.data;
+      } catch {
+        // Older APIs do not expose host snapshots; resource telemetry remains usable.
+      }
       const resources = response.data.items;
       const selected =
         resources.find((r) => r.uuid === params.selected) ??
@@ -86,28 +146,112 @@ export class AgentTelemetryPage {
         : undefined;
       const points = (history?.data.items ?? []).map((p) => ({
         ...p,
+        label: this.metricLabel(p.metricKey, p.label),
         bucketEpoch: Number(p.bucketEpoch),
         average: Number(p.average),
         minimum: Number(p.minimum),
         maximum: Number(p.maximum),
         samples: Number(p.samples),
       }));
-      return { resources, selected, points };
+      return { resources, selected, points, hostSnapshot };
     },
   });
   readonly view = computed<Snapshot>(() =>
     this.snapshot.hasValue()
       ? this.snapshot.value()
-      : { resources: [], points: [], selected: undefined },
+      : { resources: [], points: [], selected: undefined, hostSnapshot: null },
   );
   readonly options = computed<MetricsMonitorResourceOption[]>(() =>
-    this.view().resources.map((r) => ({
-      value: r.uuid,
-      label: r.name,
-      description: (this.i18n.language(), this.translate.translate(this.kindLabel(r.kind))),
-      searchText: r.kind + ' ' + r.name,
-    })),
+    [...this.view().resources]
+      .sort((a, b) => this.resourceGroup(a.kind).localeCompare(this.resourceGroup(b.kind)))
+      .flatMap((r, index, resources) => {
+        const previous = resources[index - 1];
+        const group = this.resourceGroup(r.kind);
+        const header =
+          !previous || this.resourceGroup(previous.kind) !== group
+            ? [
+                {
+                  value: `__group_kind_${group}`,
+                  label: this.translate.translate(this.kindLabel(group)),
+                  disabled: true,
+                  optionClass: 'select-group-option',
+                },
+              ]
+            : [];
+        return [
+          ...header,
+          {
+            value: r.uuid,
+            label: r.name,
+            description: (this.i18n.language(), this.translate.translate(this.kindLabel(group))),
+            searchText: r.kind + ' ' + r.name,
+          },
+        ];
+      }),
   );
+
+  readonly servicesTable = defineGlobalTable({
+    key: 'monitoring/agent-host-services',
+    uuidField: 'key',
+    emptyLabel: 'monitoring.hostSnapshot.noServices',
+    pagination: false,
+    columns: [
+      { id: 'name', label: 'monitoring.hostSnapshot.name', field: 'name' },
+      { id: 'displayName', label: 'monitoring.hostSnapshot.displayName', field: 'displayName' },
+      {
+        id: 'startType',
+        label: 'monitoring.hostSnapshot.startType',
+        field: 'startType',
+        translateValue: true,
+      },
+      { id: 'state', label: 'monitoring.hostSnapshot.state', field: 'state', translateValue: true },
+    ],
+  });
+
+  readonly processesTable = defineGlobalTable({
+    key: 'monitoring/agent-host-processes',
+    uuidField: 'key',
+    emptyLabel: 'monitoring.hostSnapshot.noProcesses',
+    pagination: false,
+    columns: [
+      { id: 'name', label: 'monitoring.hostSnapshot.name', field: 'name' },
+      { id: 'pid', label: 'monitoring.hostSnapshot.pid', field: 'pid', kind: 'number' },
+      {
+        id: 'cpuPercent',
+        label: 'monitoring.hostSnapshot.cpuPercent',
+        field: 'cpuPercent',
+        kind: 'number',
+      },
+      {
+        id: 'memoryBytes',
+        label: 'monitoring.hostSnapshot.memory',
+        field: 'memoryBytes',
+        kind: 'number',
+      },
+    ],
+  });
+
+  serviceRows(host: HostSnapshot): ConfigurableCrudRecord[] {
+    return host.services.map((service) => ({
+      ...service,
+      key: service.name,
+      startType: `monitoring.service.${service.startType}`,
+      state: `monitoring.service.${service.state}`,
+    }));
+  }
+
+  processRows(host: HostSnapshot): ConfigurableCrudRecord[] {
+    return [...host.topProcesses]
+      .sort((a, b) => (b.cpuPercent ?? -1) - (a.cpuPercent ?? -1))
+      .map((process) => ({ ...process, key: String(process.pid) }));
+  }
+
+  formatUptime(seconds: number): string {
+    const days = Math.floor(seconds / 86400);
+    const hours = Math.floor((seconds % 86400) / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    return `${days} ${this.translate.translate('monitoring.hostSnapshot.days')} ${hours} ${this.translate.translate('monitoring.hostSnapshot.hours')} ${minutes} ${this.translate.translate('monitoring.hostSnapshot.minutes')}`;
+  }
 
   /** Page or dialog: the active route's scope picks the /system or tenant link. */
   private readonly routeScope = inject(RouteScopeService);
@@ -129,12 +273,39 @@ export class AgentTelemetryPage {
     inject(DestroyRef);
   }
 
+  resourceGroup(kind: string): string {
+    const normalized = kind.replace(/^host\./, '');
+    return normalized === 'core' ? 'cpu.core' : normalized;
+  }
+
   kindLabel(kind: string) {
-    return kind === 'host.network'
-      ? 'Network interface'
-      : kind === 'host.filesystem'
-        ? 'Filesystem'
-        : 'Host';
+    return kind === 'network'
+      ? 'monitoring.resourceKind.network'
+      : kind === 'filesystem' || kind === 'volume'
+        ? 'monitoring.resourceKind.filesystem'
+        : kind === 'physical_disk'
+          ? 'monitoring.resourceKind.physicalDisk'
+          : kind === 'pagefile'
+            ? 'monitoring.resourceKind.pagefile'
+            : kind === 'system'
+              ? 'monitoring.resourceKind.system'
+              : kind === 'cpu.core'
+                ? 'monitoring.resourceKind.cpuCore'
+                : 'monitoring.resourceKind.cpu';
+  }
+
+  metricLabel(metricKey: string, fallback: string): string {
+    if (metricKey.includes('usage_percent')) return 'monitoring.metric.usagePercent';
+    if (metricKey.includes('queue_length')) return 'monitoring.metric.queueLength';
+    if (metricKey.includes('total_bytes')) return 'monitoring.metric.totalBytes';
+    if (metricKey.includes('available_bytes')) return 'monitoring.metric.availableBytes';
+    if (metricKey.includes('used_bytes')) return 'monitoring.metric.usedBytes';
+    if (metricKey.includes('uptime_seconds')) return 'monitoring.metric.uptime';
+    if (metricKey.includes('read_iops')) return 'monitoring.metric.readIops';
+    if (metricKey.includes('write_iops')) return 'monitoring.metric.writeIops';
+    if (metricKey.includes('read_latency_ms')) return 'monitoring.metric.readLatency';
+    if (metricKey.includes('write_latency_ms')) return 'monitoring.metric.writeLatency';
+    return fallback;
   }
 
   refresh() {
