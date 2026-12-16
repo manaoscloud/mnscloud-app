@@ -12,6 +12,7 @@ import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudConfig,
   ConfigurableCrudField,
+  ConfigurableCrudFieldContext,
   ConfigurableCrudOption,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
@@ -25,13 +26,17 @@ import { AuthService } from '../../../services/auth.service';
 import {
   ACTIVE_TICKET_STATUSES,
   SupportDesk,
+  SupportTicketRecord,
   TICKET_STATUS_FILTER_OPTIONS,
   TICKET_STATUS_OPTIONS,
   agentTimelineCollection,
   attachmentsCollection,
+  isCustomerPortalTicket,
   supportBase,
   supportDesk,
   ticketStatusChip,
+  ticketSubscriptionID,
+  ticketSubscriptionLink,
 } from '../shared/support-desk';
 import { refinementForm } from '../shared/feature-requests';
 
@@ -119,8 +124,10 @@ export function supportTicketsConfig(
   api: () => ApiService,
   dialog: () => MatDialog,
   canLaunch: () => boolean = () => false,
+  navigate: (commands: string[], extras?: { queryParams?: Record<string, string> }) => unknown = () =>
+    undefined,
 ): ConfigurableCrudConfig {
-  return config(desk, api, dialog, canLaunch);
+  return config(desk, api, dialog, canLaunch, navigate);
 }
 
 function config(
@@ -128,6 +135,8 @@ function config(
   api: () => ApiService,
   dialog: () => MatDialog,
   canLaunch: () => boolean = () => false,
+  navigate: (commands: string[], extras?: { queryParams?: Record<string, string> }) => unknown = () =>
+    undefined,
 ): ConfigurableCrudConfig {
   const base = supportBase(desk);
   const platform = desk === 'platform';
@@ -241,6 +250,16 @@ function config(
                   String(row['Subject'] ?? ''),
                 ),
             },
+            {
+              key: 'open-subscription',
+              label: 'support.tickets.openSubscription',
+              icon: 'router',
+              visible: (row: ConfigurableCrudRecord) => Boolean(ticketSubscriptionID(row)),
+              run: (row: ConfigurableCrudRecord) => {
+                const link = ticketSubscriptionLink(row);
+                if (link) void navigate(link.path, { queryParams: link.queryParams });
+              },
+            },
           ]),
       ...(platform
         ? [
@@ -322,6 +341,33 @@ function config(
         label: 'Module',
         value: (row, translate) => supportModuleLabel(row['ModuleCode'], translate),
       },
+      ...(platform
+        ? []
+        : [
+            {
+              id: 'origin',
+              field: 'ChannelCode',
+              label: 'Origin',
+              kind: 'status' as const,
+              chipClass: (_value: unknown, row: ConfigurableCrudRecord) =>
+                isCustomerPortalTicket(row) ? 'chip-running' : 'chip-skipped',
+              value: (row: ConfigurableCrudRecord) =>
+                isCustomerPortalTicket(row)
+                  ? 'Customer portal'
+                  : String(row['ChannelName'] ?? '').trim() || '-',
+            },
+            {
+              id: 'subscription',
+              field: 'IspSubscriptionID',
+              label: 'Subscription',
+              rowAction: 'open-subscription',
+              value: (row: ConfigurableCrudRecord, translate: (key: string) => string) => {
+                const id = ticketSubscriptionID(row);
+                return id ? `${translate('Subscription')} ${id}` : '';
+              },
+              visibleWhen: (row: ConfigurableCrudRecord) => Boolean(ticketSubscriptionID(row)),
+            },
+          ]),
       {
         id: 'requester',
         field: 'CustomerName',
@@ -424,6 +470,36 @@ function config(
         'SupportTicketChannelStcUUID',
         true,
       ),
+      ...(platform
+        ? []
+        : [
+            {
+              key: 'ispSubscriptionDisplay',
+              label: 'Subscription',
+              span: 1 as const,
+              hiddenWhen: ({ values }: ConfigurableCrudFieldContext) =>
+                !String(values['ispSubscriptionDisplay'] ?? '').trim(),
+              disabledWhen: () => true,
+              fromRecord: (_value: unknown, row: ConfigurableCrudRecord) =>
+                ticketSubscriptionID(row),
+              suffixButtons: [
+                {
+                  icon: 'open_in_new',
+                  tooltip: 'support.tickets.openSubscription',
+                  visibleWhen: ({ values }: ConfigurableCrudFieldContext) =>
+                    Boolean(String(values['ispSubscriptionDisplay'] ?? '').trim()),
+                  onClick: ({ values }: ConfigurableCrudFieldContext) => {
+                    const link = ticketSubscriptionLink({
+                      IspSubscriptionID: values['ispSubscriptionDisplay'],
+                    });
+                    if (!link) return;
+                    dialog().closeAll();
+                    void navigate(link.path, { queryParams: link.queryParams });
+                  },
+                },
+              ],
+            },
+          ]),
       catalogField(
         'typeUUID',
         'TypeUUID',
@@ -532,9 +608,9 @@ function config(
   templateUrl: '../../../shared/crud/configurable-crud/configurable-crud-page.html',
   styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
-export class SupportTicketsPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+export class SupportTicketsPage extends ConfigurableCrudPageBase<SupportTicketRecord> {
   private readonly desk: SupportDesk;
-  private readonly router = inject(Router);
+  private readonly router: Router;
   private readonly auth = inject(AuthService);
   private readonly moduleCodes = signal<string[]>([]);
 
@@ -551,6 +627,7 @@ export class SupportTicketsPage extends ConfigurableCrudPageBase<ConfigurableCru
     const api = inject(ApiService);
     const dialog = inject(MatDialog);
     const auth = inject(AuthService);
+    const router = inject(Router);
     super(
       config(
         desk,
@@ -562,9 +639,11 @@ export class SupportTicketsPage extends ConfigurableCrudPageBase<ConfigurableCru
             auth.user()?.permissions ?? [],
             'tenant.support.remote.sessions.write',
           ),
+        (commands, extras) => router.navigate(commands, extras),
       ),
     );
     this.desk = desk;
+    this.router = router;
     void loadSupportModules(api, `${supportBase(desk)}/modules`).then((codes) =>
       this.moduleCodes.set(codes),
     );
@@ -800,11 +879,12 @@ export class SupportTicketsPage extends ConfigurableCrudPageBase<ConfigurableCru
   }
 
   protected override augmentPayload(payload: ConfigurableCrudRecord) {
+    const { ispSubscriptionDisplay: _ispSubscriptionDisplay, ...rest } = payload;
     return {
-      ...payload,
+      ...rest,
       ...(this.editingRecord() ? { expectedRevision: this.editingRecord()?.['Revision'] } : {}),
-      assignedToUserUUID: payload['assignedToUserUUID'] || null,
-      teamUUID: payload['teamUUID'] || null,
+      assignedToUserUUID: rest['assignedToUserUUID'] || null,
+      teamUUID: rest['teamUUID'] || null,
     };
   }
 }

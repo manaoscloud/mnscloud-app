@@ -11,8 +11,9 @@ export function classifyCrud(ts, html = '') {
   // RuntimeServerCrudPage (shared/runtime-server) is the generic base plus the Agent installation
   // actions of the runtime modules; it renders the same shared template. A related collection with
   // its own table component (`collection.component`) extends ConfigurableCrudEmbeddedCollection.
+  // A one-shot form dialog extends ConfigurableCrudCollectionDialog (same base and template).
   if (
-    /extends\s+(?:ConfigurableCrudPageBase|RuntimeServerCrudPage|ConfigurableCrudEmbeddedCollection)\b/.test(
+    /extends\s+(?:ConfigurableCrudPageBase|RuntimeServerCrudPage|ConfigurableCrudEmbeddedCollection|ConfigurableCrudCollectionDialog)\b/.test(
       ts,
     )
   )

@@ -46,6 +46,16 @@ test('explicit validation rejects empty, legacy and copied templates', () => {
   }
 });
 
+test('a form dialog extending ConfigurableCrudCollectionDialog is a generic CRUD', () => {
+  assert.equal(
+    classifyCrud(
+      "@Component({templateUrl:'../configurable-crud-page.html'}) export class D extends ConfigurableCrudCollectionDialog { startEdit() {} FormDialog = 1; }",
+      '<section class="app-page"><table mat-table>',
+    ),
+    'generic',
+  );
+});
+
 test('documented crud-template-exempt marker opts a non-CRUD table page out', () => {
   const html = '<section class="app-page"><table mat-table>';
   assert.equal(

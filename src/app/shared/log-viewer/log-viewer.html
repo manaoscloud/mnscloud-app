@@ -150,9 +150,20 @@
   </div>
   @if (canSave()) {
     <div class="header-actions">
-      <button mat-button (click)="saveView()">{{ 'logs.search.saveView' | transloco }}</button
-      ><button mat-button (click)="deleteView()" [disabled]="!selectedView()">
-        {{ 'logs.search.deleteView' | transloco }}
+      <button
+        mat-button
+        [matTooltip]="'logs.search.saveView' | transloco"
+        [attr.aria-label]="'logs.search.saveView' | transloco"
+        (click)="saveView()"
+      >{{ 'logs.search.saveViewShort' | transloco }}</button
+      ><button
+        mat-button
+        [matTooltip]="'logs.search.deleteView' | transloco"
+        [attr.aria-label]="'logs.search.deleteView' | transloco"
+        (click)="deleteView()"
+        [disabled]="!selectedView()"
+      >
+        {{ 'logs.search.deleteViewShort' | transloco }}
       </button>
     </div>
   }

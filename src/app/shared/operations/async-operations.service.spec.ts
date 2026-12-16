@@ -1,7 +1,7 @@
 import { DestroyRef, provideZonelessChangeDetection, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
-import { AsyncOperationsService } from './async-operations.service';
+import { AsyncOperationsService, acceptedOperations } from './async-operations.service';
 import { AuthService } from '../../services/auth.service';
 import { TenantService } from '../../services/tenant.service';
 import { ApiService } from '../../services/api.service';
@@ -186,5 +186,22 @@ describe('Queued operations in cookie sessions', () => {
     expect(service.visible().length).toBe(1);
     service.dismiss(operationUUID);
     expect(service.visible()).toEqual([]);
+  });
+});
+
+describe('acceptedOperations', () => {
+  const operationUUID = '0A1B2C3D4E5F67890123456789ABCDEF';
+
+  it('ignores a synchronous count in accepted (bulk risk acceptance, TKT-9DD2-9WSM-5894)', () => {
+    expect(
+      acceptedOperations({ data: { batchUUID: operationUUID, accepted: 2, skipped: [] } }),
+    ).toEqual([]);
+    expect(acceptedOperations({ data: { accepted: 'yes' } })).toEqual([]);
+  });
+
+  it('still reads queued operations from an accepted list', () => {
+    const operation = { operationUUID, state: 'queued' };
+    expect(acceptedOperations({ data: { accepted: [{ operation }, null] } })).toEqual([operation]);
+    expect(acceptedOperations({ data: { operation } })).toEqual([operation]);
   });
 });

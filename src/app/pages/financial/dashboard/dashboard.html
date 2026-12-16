@@ -4,8 +4,23 @@
   [loading]="dashboard.isLoading()"
   [error]="dashboard.error()"
   [hasData]="dashboard.hasData()"
-  (refresh)="dashboard.reload()"
+  (refresh)="reloadAll()"
 >
+  <div class="dashboard-period-bar">
+    <mat-button-toggle-group
+      class="dashboard-period-toggle"
+      [value]="period()"
+      [attr.aria-label]="'financial.dashboard.period.label' | transloco"
+      (change)="setPeriod($event.value)"
+    >
+      @for (option of periodOptions; track option.key) {
+        <mat-button-toggle [value]="option.key">
+          {{ option.label | transloco }}
+        </mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+  </div>
+
   <div class="dashboard-grid">
     @if (data().receivable; as rec) {
       <article class="dashboard-metric" [class.state-bad]="rec.overdueAmount > 0">
@@ -71,10 +86,13 @@
           <a class="dashboard-metric-link" [routerLink]="cash.route">
             <strong class="dashboard-metric-value">{{ formatCurrency(cash.amount) }}</strong>
           </a>
-          @if (formatDelta(cash.amount, cash.previous); as delta) {
-            <small class="dashboard-metric-hint">{{
-              'financial.dashboard.kpi.vs_previous' | transloco: { delta }
-            }}</small>
+          @if (deltaView(cash.amount, cash.previous); as delta) {
+            <small class="dashboard-delta" [class]="delta.toneClass">
+              <mat-icon aria-hidden="true">{{ delta.icon }}</mat-icon>
+              <span>{{
+                'financial.dashboard.kpi.vs_previous' | transloco: { delta: delta.formatted }
+              }}</span>
+            </small>
           }
         </div>
       </article>
@@ -105,6 +123,160 @@
       </article>
     }
   </div>
+
+  @if (hasEfficiencyMetrics()) {
+    <div class="dashboard-grid">
+      @if (data().receivable?.dso !== null && data().receivable?.dso !== undefined) {
+        <article class="dashboard-metric state-neutral">
+          <mat-icon>schedule</mat-icon>
+          <div>
+            <span class="dashboard-metric-label">{{
+              'financial.dashboard.kpi.dso' | transloco
+            }}</span>
+            <strong class="dashboard-metric-value">{{
+              'financial.dashboard.kpi.days_value'
+                | transloco: { value: formatNumber(data().receivable?.dso, 1) }
+            }}</strong>
+            <small class="dashboard-metric-hint">{{
+              'financial.dashboard.kpi.dso_help' | transloco
+            }}</small>
+          </div>
+        </article>
+      }
+
+      @if (
+        data().receivable?.averageDelayDays !== null &&
+        data().receivable?.averageDelayDays !== undefined
+      ) {
+        <article class="dashboard-metric state-warn">
+          <mat-icon>hourglass_bottom</mat-icon>
+          <div>
+            <span class="dashboard-metric-label">{{
+              'financial.dashboard.kpi.avg_delay' | transloco
+            }}</span>
+            <strong class="dashboard-metric-value">{{
+              'financial.dashboard.kpi.days_value'
+                | transloco: { value: formatNumber(data().receivable?.averageDelayDays, 1) }
+            }}</strong>
+            <small class="dashboard-metric-hint">{{
+              'financial.dashboard.kpi.avg_delay_help' | transloco
+            }}</small>
+          </div>
+        </article>
+      }
+
+      @if (data().payable?.dpo !== null && data().payable?.dpo !== undefined) {
+        <article class="dashboard-metric state-neutral">
+          <mat-icon>payments</mat-icon>
+          <div>
+            <span class="dashboard-metric-label">{{
+              'financial.dashboard.kpi.dpo' | transloco
+            }}</span>
+            <strong class="dashboard-metric-value">{{
+              'financial.dashboard.kpi.days_value'
+                | transloco: { value: formatNumber(data().payable?.dpo, 1) }
+            }}</strong>
+            <small class="dashboard-metric-hint">{{
+              'financial.dashboard.kpi.dpo_help' | transloco
+            }}</small>
+          </div>
+        </article>
+      }
+    </div>
+  }
+
+  @if (data().cash; as cash) {
+    <section class="dashboard-panel">
+      <div class="dashboard-strip">
+        @if (cash.receivedAmount !== null && cash.receivedAmount !== undefined) {
+          <div class="dashboard-strip-item">
+            <span>{{ 'financial.dashboard.kpi.received_period' | transloco }}</span>
+            <strong>{{ formatCurrency(cash.receivedAmount) }}</strong>
+            @if (deltaView(cash.receivedAmount, cash.receivedPrevious); as delta) {
+              <small class="dashboard-delta" [class]="delta.toneClass">
+                <mat-icon aria-hidden="true">{{ delta.icon }}</mat-icon>
+                <span>{{
+                  'financial.dashboard.kpi.vs_previous' | transloco: { delta: delta.formatted }
+                }}</span>
+              </small>
+            }
+          </div>
+        }
+        @if (cash.paidAmount !== null && cash.paidAmount !== undefined) {
+          <div class="dashboard-strip-item">
+            <span>{{ 'financial.dashboard.kpi.paid_period' | transloco }}</span>
+            <strong>{{ formatCurrency(cash.paidAmount) }}</strong>
+            @if (deltaView(cash.paidAmount, cash.paidPrevious, true); as delta) {
+              <small class="dashboard-delta" [class]="delta.toneClass">
+                <mat-icon aria-hidden="true">{{ delta.icon }}</mat-icon>
+                <span>{{
+                  'financial.dashboard.kpi.vs_previous' | transloco: { delta: delta.formatted }
+                }}</span>
+              </small>
+            }
+          </div>
+        }
+        @if (cash.netAmount !== null && cash.netAmount !== undefined) {
+          <div class="dashboard-strip-item">
+            <span>{{ 'financial.dashboard.kpi.net_period' | transloco }}</span>
+            <strong>{{ formatCurrency(cash.netAmount) }}</strong>
+            @if (deltaView(cash.netAmount, cash.netPrevious); as delta) {
+              <small class="dashboard-delta" [class]="delta.toneClass">
+                <mat-icon aria-hidden="true">{{ delta.icon }}</mat-icon>
+                <span>{{
+                  'financial.dashboard.kpi.vs_previous' | transloco: { delta: delta.formatted }
+                }}</span>
+              </small>
+            }
+          </div>
+        }
+      </div>
+
+      <mns-cash-flow-chart
+        [title]="'financial.dashboard.cashflow.title'"
+        [subtitle]="'financial.dashboard.cashflow.subtitle'"
+        [points]="cashFlowPoints()"
+        [granularity]="periodRange().granularity"
+        [seriesLabels]="{
+          in: 'financial.dashboard.cashflow.in',
+          out: 'financial.dashboard.cashflow.out',
+          net: 'financial.dashboard.cashflow.net',
+        }"
+        [format]="formatAxisCurrency"
+        [language]="language()"
+        [emptyLabel]="'financial.dashboard.cashflow.empty'"
+        [viewTableLabel]="'financial.dashboard.chart.view_table'"
+        [viewChartLabel]="'financial.dashboard.chart.view_chart'"
+        [tablePeriodLabel]="'financial.dashboard.chart.period'"
+      />
+    </section>
+  }
+
+  @if (data().receivable !== null || data().payable !== null) {
+    <section class="dashboard-panel">
+      <mns-cash-flow-chart
+        [title]="'financial.dashboard.projection.title'"
+        [subtitle]="'financial.dashboard.projection.subtitle'"
+        [points]="projectionPoints()"
+        [granularity]="'day'"
+        [seriesLabels]="{
+          in: 'financial.dashboard.projection.expected_in',
+          out: 'financial.dashboard.projection.expected_out',
+          net: 'financial.dashboard.projection.net',
+        }"
+        [format]="formatAxisCurrency"
+        [language]="language()"
+        [emptyLabel]="'financial.dashboard.projection.empty'"
+        [viewTableLabel]="'financial.dashboard.chart.view_table'"
+        [viewChartLabel]="'financial.dashboard.chart.view_chart'"
+        [tablePeriodLabel]="'financial.dashboard.chart.period'"
+        [horizons]="[30, 60, 90]"
+        [horizon]="projectionDays()"
+        [horizonLabel]="'financial.dashboard.projection.days_option'"
+        (horizonChange)="setProjectionDays($event)"
+      />
+    </section>
+  }
 
   @if (data().receivable !== null || data().payable !== null) {
     <div class="dashboard-sections">
@@ -145,7 +317,7 @@
           [emptyLabel]="'financial.dashboard.no_debtors'"
         >
           @if (!topDebtors().length) {
-            <a routerLink="/financial/receivables">{{
+            <a class="dashboard-panel-link" routerLink="/financial/receivables">{{
               'financial.dashboard.view_receivables' | transloco
             }}</a>
           }
@@ -159,6 +331,7 @@
           [emptyLabel]="'financial.dashboard.no_upcoming_payables'"
         >
           <a
+            class="dashboard-panel-link"
             routerLink="/financial/payables"
             [queryParams]="{ dueFrom: todayIso(), dueTo: next7Iso() }"
           >
@@ -204,6 +377,197 @@
           <strong>{{ formatNumber(charges.paidPeriodCount) }}</strong>
           <small>{{ formatCurrency(charges.paidPeriodAmount) }}</small>
         </a>
+      </div>
+    </section>
+  }
+
+  @if (collectionBlock(); as col) {
+    <section class="dashboard-panel" data-section="collection">
+      <div class="panel-header">
+        <div>
+          <h2>{{ 'financial.dashboard.collection.title' | transloco }}</h2>
+          <p>{{ 'financial.dashboard.collection.subtitle' | transloco }}</p>
+        </div>
+      </div>
+
+      <div class="dashboard-strip">
+        <div class="dashboard-strip-item">
+          <span>{{ 'financial.dashboard.collection.issued' | transloco }}</span>
+          <strong>{{ formatCurrency(col.totals.issuedAmount) }}</strong>
+          <small>{{ formatNumber(col.totals.issuedCount) }}</small>
+        </div>
+        <div class="dashboard-strip-item">
+          <span>{{ 'financial.dashboard.collection.received' | transloco }}</span>
+          <strong>{{ formatCurrency(col.totals.paidAmount) }}</strong>
+          <small>{{ formatNumber(col.totals.paidCount) }}</small>
+        </div>
+        <div class="dashboard-strip-item">
+          <span>{{ 'financial.dashboard.collection.conversion' | transloco }}</span>
+          <strong>{{ formatPercent(col.totals.conversionRate, 1) }}</strong>
+        </div>
+        <div class="dashboard-strip-item">
+          <span>{{ 'financial.dashboard.collection.avg_days' | transloco }}</span>
+          <strong>
+            @if (
+              col.totals.averageDaysToPay !== null && col.totals.averageDaysToPay !== undefined
+            ) {
+              {{
+                'financial.dashboard.kpi.days_value'
+                  | transloco: { value: formatNumber(col.totals.averageDaysToPay, 1) }
+              }}
+            } @else {
+              —
+            }
+          </strong>
+        </div>
+        <div class="dashboard-strip-item">
+          <span>{{ 'financial.dashboard.collection.fees' | transloco }}</span>
+          <strong>{{ formatCurrency(col.fees.amount) }}</strong>
+          <small>{{ formatNumber(col.fees.count) }}</small>
+        </div>
+        <div class="dashboard-strip-item">
+          <span>{{ 'financial.dashboard.collection.net_received' | transloco }}</span>
+          <strong>{{ formatCurrency(col.netReceived) }}</strong>
+        </div>
+      </div>
+
+      <mns-horizontal-bar-chart
+        [title]="'financial.dashboard.collection.by_method'"
+        [subtitle]="'financial.dashboard.collection.by_method_subtitle'"
+        [items]="collectionMethodBars()"
+        [emptyLabel]="'financial.dashboard.collection.empty'"
+      />
+
+      <mns-global-table [config]="collectionMethodsTable" [rows]="collectionMethodRows()" />
+    </section>
+  }
+
+  @if (paySummary(); as pay) {
+    <section class="dashboard-panel" data-section="pay">
+      <div class="panel-header">
+        <div>
+          <h2>{{ 'financial.dashboard.pay.title' | transloco }}</h2>
+          <p>{{ 'financial.dashboard.pay.subtitle' | transloco }}</p>
+        </div>
+        <span class="status-pill status-chip state-chip" [class]="payKyc().chipClass">
+          {{ payKyc().labelKey | transloco }}
+        </span>
+      </div>
+
+      <div class="dashboard-strip">
+        <div class="dashboard-strip-item">
+          <span>{{ 'financial.dashboard.pay.available' | transloco }}</span>
+          <strong>{{ formatCurrency(pay.balances?.subaccount_balance) }}</strong>
+        </div>
+        <div class="dashboard-strip-item">
+          <span>{{ 'financial.dashboard.pay.in_transit' | transloco }}</span>
+          <strong>{{ formatCurrency(pay.balances?.payout_in_transit) }}</strong>
+        </div>
+        <div class="dashboard-strip-item">
+          <span>{{ 'financial.dashboard.pay.paid_out' | transloco }}</span>
+          <strong>{{ formatCurrency(pay.balances?.tenant_bank) }}</strong>
+        </div>
+        <div class="dashboard-strip-item">
+          <span>{{ 'financial.dashboard.pay.fees' | transloco }}</span>
+          <strong>{{ formatCurrency(pay.balances?.fees) }}</strong>
+        </div>
+      </div>
+
+      <nav class="dashboard-navigation" [attr.aria-label]="'financial.dashboard.pay.title' | transloco">
+        <a class="dashboard-nav-link" routerLink="/financial/mnscloud-pay/summary">
+          <mat-icon aria-hidden="true">account_balance</mat-icon>
+          <span>{{ 'financial.dashboard.pay.link_summary' | transloco }}</span>
+          <mat-icon class="dashboard-nav-chevron" aria-hidden="true">chevron_right</mat-icon>
+        </a>
+        <a class="dashboard-nav-link" routerLink="/financial/mnscloud-pay/statement">
+          <mat-icon aria-hidden="true">receipt_long</mat-icon>
+          <span>{{ 'financial.dashboard.pay.link_statement' | transloco }}</span>
+          <mat-icon class="dashboard-nav-chevron" aria-hidden="true">chevron_right</mat-icon>
+        </a>
+        <a class="dashboard-nav-link" routerLink="/financial/mnscloud-pay/payouts">
+          <mat-icon aria-hidden="true">payments</mat-icon>
+          <span>{{ 'financial.dashboard.pay.link_payouts' | transloco }}</span>
+          <mat-icon class="dashboard-nav-chevron" aria-hidden="true">chevron_right</mat-icon>
+        </a>
+      </nav>
+    </section>
+  }
+
+  @if (hasRecurring()) {
+    <section class="dashboard-panel" data-section="recurring">
+      <div class="panel-header">
+        <div>
+          <h2>{{ 'financial.dashboard.recurring.title' | transloco }}</h2>
+          <p>{{ 'financial.dashboard.recurring.subtitle' | transloco }}</p>
+        </div>
+      </div>
+
+      <div class="dashboard-sections">
+        @if (recurringBilling(); as billing) {
+          <section class="dashboard-panel" data-section="recurring-billing">
+            <div class="panel-header">
+              <div>
+                <h2>{{ 'financial.dashboard.recurring.customer_billing' | transloco }}</h2>
+              </div>
+            </div>
+            <div class="dashboard-strip">
+              <div class="dashboard-strip-item">
+                <span>{{ 'financial.dashboard.recurring.active_contracts' | transloco }}</span>
+                <strong>{{ formatNumber(billing.activeContracts) }}</strong>
+              </div>
+              <div class="dashboard-strip-item">
+                <span>{{ 'financial.dashboard.recurring.suspended_contracts' | transloco }}</span>
+                <strong>{{ formatNumber(billing.suspendedContracts) }}</strong>
+              </div>
+              <div class="dashboard-strip-item">
+                <span>{{ 'financial.dashboard.recurring.mrr' | transloco }}</span>
+                <strong>{{ formatCurrency(billing.mrr) }}</strong>
+              </div>
+              <div class="dashboard-strip-item">
+                <span>{{ 'financial.dashboard.recurring.arpu' | transloco }}</span>
+                <strong>{{ formatCurrency(billing.arpu) }}</strong>
+              </div>
+              <div class="dashboard-strip-item">
+                <span>{{ 'financial.dashboard.recurring.churn_30d' | transloco }}</span>
+                <strong>{{ formatChurn(billing.churnCount30d, billing.churnRate30d) }}</strong>
+                <small>{{ 'financial.dashboard.recurring.churn_help' | transloco }}</small>
+              </div>
+            </div>
+          </section>
+        }
+
+        @if (recurringIsp(); as isp) {
+          <section class="dashboard-panel" data-section="recurring-isp">
+            <div class="panel-header">
+              <div>
+                <h2>{{ 'financial.dashboard.recurring.isp' | transloco }}</h2>
+              </div>
+            </div>
+            <div class="dashboard-strip">
+              <div class="dashboard-strip-item">
+                <span>{{ 'financial.dashboard.recurring.active_subscribers' | transloco }}</span>
+                <strong>{{ formatNumber(isp.activeSubscribers) }}</strong>
+              </div>
+              <div class="dashboard-strip-item">
+                <span>{{ 'financial.dashboard.recurring.suspended_subscribers' | transloco }}</span>
+                <strong>{{ formatNumber(isp.suspendedSubscribers) }}</strong>
+              </div>
+              <div class="dashboard-strip-item">
+                <span>{{ 'financial.dashboard.recurring.mrr' | transloco }}</span>
+                <strong>{{ formatCurrency(isp.mrr) }}</strong>
+              </div>
+              <div class="dashboard-strip-item">
+                <span>{{ 'financial.dashboard.recurring.arpu' | transloco }}</span>
+                <strong>{{ formatCurrency(isp.arpu) }}</strong>
+              </div>
+              <div class="dashboard-strip-item">
+                <span>{{ 'financial.dashboard.recurring.churn_30d' | transloco }}</span>
+                <strong>{{ formatChurn(isp.churnCount30d, isp.churnRate30d) }}</strong>
+                <small>{{ 'financial.dashboard.recurring.churn_help' | transloco }}</small>
+              </div>
+            </div>
+          </section>
+        }
       </div>
     </section>
   }

@@ -25,7 +25,7 @@ export type DataViewerStatus = {
 export type DataViewerDetail = {
   label: string;
   value: unknown;
-  kind?: 'text' | 'datetime';
+  kind?: 'text' | 'datetime' | 'date';
   monospace?: boolean;
   translate?: boolean;
   wide?: boolean;
@@ -75,6 +75,8 @@ export type DataViewerSection = {
   message?: unknown;
   /** Renders the section closed behind its title (for example the raw technical record). */
   collapsed?: boolean;
+  /** Optional per-section action: closes the viewer, then runs `run` (for example "use this item"). */
+  action?: { label: string; icon?: string; run: () => void | Promise<void> };
 };
 
 export type DataViewerDialogData = {
@@ -155,6 +157,10 @@ export class DataViewerDialogComponent {
     this.replaced.set(data);
   }
 
+  runSectionAction(action: NonNullable<DataViewerSection['action']>): void {
+    void action.run();
+  }
+
   runAction(): void {
     void this.action()?.run();
   }
@@ -171,6 +177,9 @@ export class DataViewerDialogComponent {
     if (this.isMasked(detail)) return '••••••••••';
     if (detail.kind === 'datetime') {
       return this.dateTime.formatDateTime(this.dateValue(detail.value)) || '-';
+    }
+    if (detail.kind === 'date') {
+      return this.dateTime.formatDate(this.dateValue(detail.value)) || '-';
     }
     return this.displayValue(detail.value);
   }

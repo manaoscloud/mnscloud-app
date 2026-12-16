@@ -11,9 +11,16 @@
       <div class="header-actions">
         <app-refresh-button [loading]="loading()" (refresh)="refreshList()" />
         @if (canCreate()) {
-          <button mat-stroked-button color="primary" type="button" (click)="startCreate()">
+          <button
+            mat-stroked-button
+            color="primary"
+            type="button"
+            [matTooltip]="(config.createTooltip ?? config.createTitle ?? config.createLabel ?? 'New') | transloco"
+            [attr.aria-label]="(config.createTooltip ?? config.createTitle ?? config.createLabel ?? 'New') | transloco"
+            (click)="startCreate()"
+          >
             <mat-icon>add</mat-icon>
-            {{ 'New' | transloco }}
+            {{ (config.createLabel ?? 'New') | transloco }}
           </button>
         }
         <!-- The list footer carries Report problem; a read-only list has no footer action, so it stays here. -->
@@ -43,9 +50,16 @@
       <div class="embedded-collection-toolbar header-actions">
         <app-refresh-button [loading]="loading()" (refresh)="refreshList()" />
         @if (canCreate()) {
-          <button mat-stroked-button color="primary" type="button" (click)="startCreate()">
+          <button
+            mat-stroked-button
+            color="primary"
+            type="button"
+            [matTooltip]="(config.createTooltip ?? config.createTitle ?? config.createLabel ?? 'New') | transloco"
+            [attr.aria-label]="(config.createTooltip ?? config.createTitle ?? config.createLabel ?? 'New') | transloco"
+            (click)="startCreate()"
+          >
             <mat-icon>add</mat-icon>
-            {{ config.createLabel ?? 'New' | transloco }}
+            {{ (config.createLabel ?? 'New') | transloco }}
           </button>
         }
       </div>
@@ -75,16 +89,20 @@
               color="primary"
               type="button"
               [disabled]="listExporting()"
+              [matTooltip]="'Export CSV' | transloco"
+              [attr.aria-label]="'Export CSV' | transloco"
               (click)="exportCsv()"
             >
               <mat-icon>download</mat-icon>
-              {{ 'Export CSV' | transloco }}
+              {{ 'CSV' | transloco }}
             </button>
             <button
               mat-stroked-button
               color="primary"
               type="button"
               [disabled]="listExporting()"
+              [matTooltip]="'Print' | transloco"
+              [attr.aria-label]="'Print' | transloco"
               (click)="printList()"
             >
               <mat-icon>print</mat-icon>
@@ -92,9 +110,16 @@
             </button>
           }
           @if (canCreate()) {
-            <button mat-stroked-button color="primary" type="button" (click)="startCreate()">
+            <button
+              mat-stroked-button
+              color="primary"
+              type="button"
+              [matTooltip]="(config.createTooltip ?? config.createTitle ?? config.createLabel ?? 'New') | transloco"
+              [attr.aria-label]="(config.createTooltip ?? config.createTitle ?? config.createLabel ?? 'New') | transloco"
+              (click)="startCreate()"
+            >
               <mat-icon>add</mat-icon>
-              {{ 'New' | transloco }}
+              {{ (config.createLabel ?? 'New') | transloco }}
             </button>
           }
         </div>
@@ -316,11 +341,25 @@
           </div>
         }
         <div class="filter-actions-end">
-          <button mat-stroked-button color="primary" type="button" (click)="applySearchFilters()">
+          <button
+            mat-stroked-button
+            color="primary"
+            type="button"
+            [matTooltip]="'Apply' | transloco"
+            [attr.aria-label]="'Apply' | transloco"
+            (click)="applySearchFilters()"
+          >
             <mat-icon>filter_alt</mat-icon>
             {{ 'Apply' | transloco }}
           </button>
-          <button mat-stroked-button color="primary" type="button" (click)="clearSearchFilters()">
+          <button
+            mat-stroked-button
+            color="primary"
+            type="button"
+            [matTooltip]="'Clear' | transloco"
+            [attr.aria-label]="'Clear' | transloco"
+            (click)="clearSearchFilters()"
+          >
             <mat-icon>backspace</mat-icon>
             {{ 'Clear' | transloco }}
           </button>

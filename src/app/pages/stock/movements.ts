@@ -29,7 +29,8 @@ const config = defineCrud({
   pageDescription:
     'Append-only ledger of stock receipts, issues, adjustments, transfers and sales; errors are reversed, never edited.',
   createTitle: 'New stock movement',
-  createLabel: 'New movement',
+  createLabel: 'action.newMovementShort',
+  createTooltip: 'New movement',
   canEdit: false,
   canDelete: false,
   statusFilter: false,

@@ -57,4 +57,13 @@ describe('Cyber Security risk acceptance rules', () => {
     expect(revoke.visible?.({ status: 'active' })).toBeTrue();
     expect(revoke.visible?.({ status: 'expired' })).toBeFalse();
   });
+
+  it('prefills the rule form from initial values without changing other defaults', () => {
+    const form = riskRuleForm({ name: 'AI draft', reasonCode: 'risk_accepted', package: 'lib' });
+    expect(form.initialValues?.['name']).toBe('AI draft');
+    expect(form.initialValues?.['reasonCode']).toBe('risk_accepted');
+    expect(form.initialValues?.['package']).toBe('lib');
+    expect(form.initialValues?.['validUntil']).toBeTruthy();
+    expect(riskRuleForm().initialValues?.['reasonCode']).toBe('no_vendor_fix');
+  });
 });
