@@ -18776,5 +18776,11 @@
   "Too many requests. Please wait a moment and try again.": "Muitas solicitações. Aguarde um momento e tente novamente.",
   "Your session has expired. Please sign in again.": "Sua sessão expirou. Entre novamente.",
   "crud.createdRecordIdentifierMissing": "Não foi possível identificar o registro salvo.",
-  "Select an environment before continuing.": "Selecione um ambiente antes de continuar."
+  "Select an environment before continuing.": "Selecione um ambiente antes de continuar.",
+  "operations.error.controlPlaneUnavailable": "A API da plataforma não respondeu; nova tentativa automática.",
+  "operations.error.vpsProvisionRetry": "Uma etapa do provisionamento falhou; nova tentativa automática.",
+  "operations.error.vpsProvisionPending": "O servidor ainda está sendo preparado.",
+  "operations.error.requiresReview": "Parada para revisão: confira a situação do recurso e o último erro.",
+  "Invalid SSH public key. Use the OpenSSH format (ssh-ed25519 AAAA... comment), one key per line.": "Chave SSH pública inválida. Use o formato OpenSSH (ssh-ed25519 AAAA... comentário), uma chave por linha.",
+  "ssh-ed25519 AAAA... comment (one OpenSSH public key per line; Lightsail: ssh-rsa only)": "ssh-ed25519 AAAA... comentário (uma chave pública OpenSSH por linha; Lightsail: somente ssh-rsa)"
 }
