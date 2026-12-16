@@ -47,7 +47,7 @@ export class ConfigurableCrudEmbeddedCollection extends ConfigurableCrudPageBase
     return super.fieldLoading(field) || this.embeddedHost.loading(field);
   }
 
-  private alive = true;
+  protected alive = true;
 
   /**
    * The end of a background operation (a queued write) is a change the parent must see too, also
