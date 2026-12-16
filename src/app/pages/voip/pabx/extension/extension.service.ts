@@ -36,6 +36,28 @@ export type VoipPabxExtensionGeneratedCredential = {
   vmPassword?: string | null;
 };
 
+export type VoipPabxExtensionFollowMeTarget = {
+  target: string;
+  ringSeconds: number;
+};
+
+export type VoipPabxExtensionCallForwardPolicy = {
+  dnd: boolean;
+  alwaysTarget: string | null;
+  busyTarget: string | null;
+  noAnswerTarget: string | null;
+  noAnswerSeconds: number;
+  followMe: boolean;
+  followMeTargets: VoipPabxExtensionFollowMeTarget[];
+  revision: number | null;
+  allowExternal?: boolean;
+};
+
+export type VoipPabxExtensionCallForwardPayload = Omit<
+  VoipPabxExtensionCallForwardPolicy,
+  'allowExternal'
+>;
+
 @Injectable({ providedIn: 'root' })
 export class VoipPabxExtensionService {
   private readonly api = inject(ApiService);
@@ -113,5 +135,13 @@ export class VoipPabxExtensionService {
 
   removeMany(ids: string[]) {
     return this.api.delete<any>(`${this.basePath}/bulk`, { ids });
+  }
+
+  getCallForward(uuid: string) {
+    return this.api.get<any>(`${this.basePath}/${uuid}/call-forward`);
+  }
+
+  saveCallForward(uuid: string, payload: VoipPabxExtensionCallForwardPayload) {
+    return this.api.put<any>(`${this.basePath}/${uuid}/call-forward`, payload);
   }
 }

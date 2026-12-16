@@ -1,0 +1,287 @@
+@if (controller.loading()) {
+  <div class="cf-loading">
+    <mat-spinner diameter="28" />
+    <span>{{ 'Loading' | transloco }}</span>
+  </div>
+} @else if (controller.loadError(); as loadError) {
+  <div class="cf-banner cf-banner-error" role="alert">
+    <span>{{ loadError | transloco }}</span>
+    <button mat-stroked-button type="button" (click)="controller.reload()">
+      {{ 'Retry' | transloco }}
+    </button>
+  </div>
+} @else {
+  <div class="cf-container">
+    @if (controller.formError(); as formError) {
+      <div class="cf-banner cf-banner-error" role="alert">
+        {{ formError | transloco }}
+      </div>
+    }
+
+    @if (!controller.allowExternal()) {
+      <div class="cf-banner cf-banner-info">
+        <mat-icon>info</mat-icon>
+        <span>{{ 'voipPabx.callForwardExternalDisabledHint' | transloco }}</span>
+      </div>
+    }
+
+    <div class="cf-toggle-row">
+      <mat-slide-toggle
+        data-field-key="dnd"
+        [checked]="controller.dnd()"
+        (change)="controller.setDnd($event.checked)"
+      >
+        {{ 'voipPabx.callForwardDnd' | transloco }}
+      </mat-slide-toggle>
+      <mns-field-help
+        [label]="'voipPabx.callForwardDnd' | transloco"
+        [text]="'voipPabx.callForwardDndHelp' | transloco"
+      />
+    </div>
+
+    <div class="form-grid">
+      <mat-form-field appearance="outline" class="span-1">
+        <mat-label>{{ 'voipPabx.callForwardAlwaysTarget' | transloco }}</mat-label>
+        @if (controller.allowExternal()) {
+          <input
+            matInput
+            type="text"
+            autocomplete="off"
+            data-field-key="alwaysTarget"
+            [mnsInvalid]="!!fieldError('alwaysTarget')"
+            [value]="controller.alwaysTarget()"
+            (input)="controller.setAlwaysTarget($any($event.target).value)"
+          />
+        } @else {
+          <mat-select
+            data-field-key="alwaysTarget"
+            [value]="controller.alwaysTarget()"
+            [mnsInvalid]="!!fieldError('alwaysTarget')"
+            (selectionChange)="controller.setAlwaysTarget($event.value)"
+          >
+            @for (option of controller.targetOptions(); track option.value) {
+              <mat-option [value]="option.value">{{ option.label }}</mat-option>
+            }
+          </mat-select>
+        }
+        <mns-field-help
+          matIconSuffix
+          [label]="'voipPabx.callForwardAlwaysTarget' | transloco"
+          [text]="'voipPabx.callForwardTargetHelp' | transloco"
+        />
+        @if (fieldError('alwaysTarget'); as err) {
+          <mat-error>{{ err | transloco }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="span-1">
+        <mat-label>{{ 'voipPabx.callForwardBusyTarget' | transloco }}</mat-label>
+        @if (controller.allowExternal()) {
+          <input
+            matInput
+            type="text"
+            autocomplete="off"
+            data-field-key="busyTarget"
+            [mnsInvalid]="!!fieldError('busyTarget')"
+            [value]="controller.busyTarget()"
+            (input)="controller.setBusyTarget($any($event.target).value)"
+          />
+        } @else {
+          <mat-select
+            data-field-key="busyTarget"
+            [value]="controller.busyTarget()"
+            [mnsInvalid]="!!fieldError('busyTarget')"
+            (selectionChange)="controller.setBusyTarget($event.value)"
+          >
+            @for (option of controller.targetOptions(); track option.value) {
+              <mat-option [value]="option.value">{{ option.label }}</mat-option>
+            }
+          </mat-select>
+        }
+        <mns-field-help
+          matIconSuffix
+          [label]="'voipPabx.callForwardBusyTarget' | transloco"
+          [text]="'voipPabx.callForwardTargetHelp' | transloco"
+        />
+        @if (fieldError('busyTarget'); as err) {
+          <mat-error>{{ err | transloco }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="span-1">
+        <mat-label>{{ 'voipPabx.callForwardNoAnswerTarget' | transloco }}</mat-label>
+        @if (controller.allowExternal()) {
+          <input
+            matInput
+            type="text"
+            autocomplete="off"
+            data-field-key="noAnswerTarget"
+            [disabled]="controller.followMe()"
+            [mnsInvalid]="!!fieldError('noAnswerTarget')"
+            [value]="controller.noAnswerTarget()"
+            (input)="controller.setNoAnswerTarget($any($event.target).value)"
+          />
+        } @else {
+          <mat-select
+            data-field-key="noAnswerTarget"
+            [disabled]="controller.followMe()"
+            [value]="controller.noAnswerTarget()"
+            [mnsInvalid]="!!fieldError('noAnswerTarget')"
+            (selectionChange)="controller.setNoAnswerTarget($event.value)"
+          >
+            @for (option of controller.targetOptions(); track option.value) {
+              <mat-option [value]="option.value">{{ option.label }}</mat-option>
+            }
+          </mat-select>
+        }
+        <mns-field-help
+          matIconSuffix
+          [label]="'voipPabx.callForwardNoAnswerTarget' | transloco"
+          [text]="'voipPabx.callForwardNoAnswerHelp' | transloco"
+        />
+        @if (fieldError('noAnswerTarget'); as err) {
+          <mat-error>{{ err | transloco }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="span-1">
+        <mat-label>{{ 'voipPabx.callForwardNoAnswerSeconds' | transloco }}</mat-label>
+        <input
+          matInput
+          type="number"
+          [min]="minSeconds"
+          [max]="maxSeconds"
+          data-field-key="noAnswerSeconds"
+          [mnsInvalid]="!!fieldError('noAnswerSeconds')"
+          [value]="controller.noAnswerSeconds()"
+          (input)="controller.setNoAnswerSeconds($any($event.target).value)"
+        />
+        <mns-field-help
+          matIconSuffix
+          [label]="'voipPabx.callForwardNoAnswerSeconds' | transloco"
+          [text]="'voipPabx.callForwardSecondsHelp' | transloco"
+        />
+        @if (fieldError('noAnswerSeconds'); as err) {
+          <mat-error>{{ err | transloco }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <div class="cf-followme-header">
+      <div class="cf-toggle-row">
+        <mat-slide-toggle
+          data-field-key="followMe"
+          [checked]="controller.followMe()"
+          (change)="controller.setFollowMe($event.checked)"
+        >
+          {{ 'voipPabx.callForwardFollowMe' | transloco }}
+        </mat-slide-toggle>
+        <mns-field-help
+          [label]="'voipPabx.callForwardFollowMe' | transloco"
+          [text]="'voipPabx.callForwardFollowMeHelp' | transloco"
+        />
+      </div>
+
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="controller.followMeTargets().length >= maxTargets"
+        (click)="controller.addFollowMeTarget()"
+      >
+        <mat-icon>add</mat-icon>
+        {{ 'voipPabx.callForwardAddDestination' | transloco }}
+      </button>
+    </div>
+
+    @if (controller.followMeTargets().length) {
+      <div class="cf-followme-list">
+        @for (item of controller.followMeTargets(); track $index) {
+          <div class="cf-followme-row">
+            <span class="cf-followme-order">#{{ $index + 1 }}</span>
+
+            <mat-form-field appearance="outline" class="span-1 cf-followme-target">
+              <mat-label>{{ 'voipPabx.callForwardDestination' | transloco }}</mat-label>
+              @if (controller.allowExternal()) {
+                <input
+                  matInput
+                  type="text"
+                  autocomplete="off"
+                  [attr.data-field-key]="'followMeTarget_' + $index"
+                  [mnsInvalid]="!!fieldError('followMeTarget_' + $index)"
+                  [value]="item.target"
+                  (input)="controller.updateFollowMeTarget($index, { target: $any($event.target).value })"
+                />
+              } @else {
+                <mat-select
+                  [attr.data-field-key]="'followMeTarget_' + $index"
+                  [value]="item.target"
+                  [mnsInvalid]="!!fieldError('followMeTarget_' + $index)"
+                  (selectionChange)="controller.updateFollowMeTarget($index, { target: $event.value })"
+                >
+                  @for (option of controller.targetOptions(); track option.value) {
+                    <mat-option [value]="option.value">{{ option.label }}</mat-option>
+                  }
+                </mat-select>
+              }
+              @if (fieldError('followMeTarget_' + $index); as err) {
+                <mat-error>{{ err | transloco }}</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="span-1 cf-followme-seconds">
+              <mat-label>{{ 'voipPabx.callForwardRingSeconds' | transloco }}</mat-label>
+              <input
+                matInput
+                type="number"
+                [min]="minSeconds"
+                [max]="maxSeconds"
+                [attr.data-field-key]="'followMeSeconds_' + $index"
+                [mnsInvalid]="!!fieldError('followMeSeconds_' + $index)"
+                [value]="item.ringSeconds"
+                (input)="onFollowMeSecondsInput($index, $any($event.target).value)"
+              />
+              @if (fieldError('followMeSeconds_' + $index); as err) {
+                <mat-error>{{ err | transloco }}</mat-error>
+              }
+            </mat-form-field>
+
+            <div class="cf-followme-actions">
+              <button
+                mat-icon-button
+                type="button"
+                [disabled]="$index === 0"
+                [matTooltip]="'voipPabx.callForwardMoveUp' | transloco"
+                [attr.aria-label]="'voipPabx.callForwardMoveUp' | transloco"
+                (click)="controller.moveFollowMeTarget($index, -1)"
+              >
+                <mat-icon>arrow_upward</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                type="button"
+                [disabled]="$index === controller.followMeTargets().length - 1"
+                [matTooltip]="'voipPabx.callForwardMoveDown' | transloco"
+                [attr.aria-label]="'voipPabx.callForwardMoveDown' | transloco"
+                (click)="controller.moveFollowMeTarget($index, 1)"
+              >
+                <mat-icon>arrow_downward</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                type="button"
+                color="warn"
+                [matTooltip]="'Remove' | transloco"
+                [attr.aria-label]="'Remove' | transloco"
+                (click)="controller.removeFollowMeTarget($index)"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="cf-empty-note">{{ 'voipPabx.callForwardFollowMeEmpty' | transloco }}</p>
+    }
+  </div>
+}
