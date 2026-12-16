@@ -3,6 +3,10 @@ import {
   documentDisposalChipClass,
   documentDisposalRequestedBy,
   documentDisposalText,
+  documentCustomerHoldAtText,
+  documentCustomerHoldText,
+  documentOnCustomerHold,
+  gedCustomerMode,
   documentLegalHoldText,
   documentRetentionRowActions,
   documentRetentionUntilText,
@@ -16,6 +20,7 @@ describe('document retention helpers', () => {
     'documents.retention.keptUntilBase': 'Kept until base date',
     'documents.retention.legalHold': 'Legal hold',
     'documents.retention.disposalRequested': 'Disposal requested',
+    'documents.retention.customerHold': 'Customer hold',
   };
   const t = (key: string) => dict[key] ?? key;
 
@@ -32,6 +37,19 @@ describe('document retention helpers', () => {
     expect(documentLegalHoldText({ RdcLegalHold: 0 }, t)).toBe('-');
     expect(documentDisposalText({ RdcDisposalState: 'requested' }, t)).toBe('Disposal requested');
     expect(documentDisposalChipClass({ RdcDisposalState: 'requested' })).toBe('chip-warning');
+  });
+
+  it('reads customer hold and customer-mode helpers', () => {
+    const row = {
+      RdcCustomerHold: 1,
+      RdcCustomerHoldAt: '2026-12-15 10:20:00',
+      GacOperationMode: 'customer',
+    };
+    expect(documentOnCustomerHold(row)).toBeTrue();
+    expect(documentCustomerHoldText(row, t)).toBe('Customer hold');
+    expect(documentCustomerHoldAtText(row)).toMatch(/^2026-12-15T\d{2}:20$/);
+    expect(gedCustomerMode(row)).toBeTrue();
+    expect(gedCustomerMode({ GacOperationMode: 'reseller' })).toBeFalse();
   });
 
   it('compares requester and user ignoring case and dashes', () => {
@@ -60,6 +78,14 @@ describe('document retention helpers', () => {
     ).toBeTrue();
     expect(by('request-disposal').visible!({ RdcLegalHold: 1 })).toBeFalse();
     expect(by('release-hold').visible!({ RdcLegalHold: 1 })).toBeTrue();
+    expect(by('request-disposal').visible!({ GacOperationMode: 'customer' })).toBeFalse();
+    expect(
+      by('decide-disposal').visible!({
+        GacOperationMode: 'customer',
+        RdcDisposalState: 'requested',
+        RdcDisposalRequestedByUserUUID: 'other',
+      }),
+    ).toBeFalse();
   });
 
   it('validates retention months and maps API error codes', () => {

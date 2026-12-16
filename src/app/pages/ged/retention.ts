@@ -13,10 +13,14 @@ import { defineCrud } from '../../shared/crud/configurable-crud/define-crud';
 import {
   documentDisposalChipClass,
   documentDisposalText,
+  documentCustomerHoldAtText,
+  documentCustomerHoldChipClass,
+  documentCustomerHoldText,
   documentLegalHoldChipClass,
   documentLegalHoldText,
   documentRetentionRowActions,
   documentRetentionUntilText,
+  gedCustomerMode,
 } from '../registry/document-retention';
 
 export const GED_RETENTION_FILTER_OPTIONS: readonly ConfigurableCrudOption[] = [
@@ -51,11 +55,33 @@ export const GED_RETENTION_COLUMNS: readonly ConfigurableCrudColumn[] = [
   },
   { id: 'holdReason', field: 'RdcLegalHoldReason', label: 'documents.retention.holdReason' },
   {
+    id: 'customerHold',
+    field: 'RdcCustomerHold',
+    label: 'documents.retention.customerHold',
+    kind: 'status',
+    value: (row, t) => documentCustomerHoldText(row, t),
+    chipClass: (_value, row) => documentCustomerHoldChipClass(row),
+  },
+  {
+    id: 'customerHoldReason',
+    field: 'RdcCustomerHoldReason',
+    label: 'documents.retention.customerHoldReason',
+  },
+  {
+    id: 'customerHoldAt',
+    field: 'RdcCustomerHoldAt',
+    label: 'documents.retention.customerHoldAt',
+    value: (row) => documentCustomerHoldAtText(row),
+  },
+  {
     id: 'disposal',
     field: 'RdcDisposalState',
     label: 'documents.retention.disposal',
     kind: 'status',
-    value: (row, t) => documentDisposalText(row, t),
+    value: (row, t) =>
+      gedCustomerMode(row) && !row['RdcDisposalState']
+        ? t('ged.retention.customerModeDisposalHint')
+        : documentDisposalText(row, t),
     chipClass: (_value, row) => documentDisposalChipClass(row),
   },
   {
