@@ -4106,10 +4106,35 @@ export const NAV_ITEMS: NavItem[] = [
         label: 'nav.settings.tenant-ai',
         icon: 'key',
         category: 'environment',
-        route: '/settings/tenant-ai',
         scope: 'tenant',
         permissions: ['tenant.ai.settings.manage'],
         requiresEnvironment: true,
+        children: [
+          {
+            id: 'settings/tenant-ai/policy',
+            label: 'nav.settings.tenant-ai.policy',
+            icon: 'tune',
+            route: '/settings/tenant-ai',
+          },
+          {
+            id: 'settings/tenant-ai/providers',
+            label: 'nav.settings.tenant-ai.providers',
+            icon: 'vpn_key',
+            route: '/settings/tenant-ai/providers',
+          },
+          {
+            id: 'settings/tenant-ai/features',
+            label: 'nav.settings.tenant-ai.features',
+            icon: 'extension',
+            route: '/settings/tenant-ai/features',
+          },
+          {
+            id: 'settings/tenant-ai/usage',
+            label: 'nav.settings.tenant-ai.usage',
+            icon: 'query_stats',
+            route: '/settings/tenant-ai/usage',
+          },
+        ],
       },
       // Platform AI providers shared by every AI feature (platform.ai.manage, no tenant needed).
       {
