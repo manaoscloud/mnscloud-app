@@ -2099,6 +2099,12 @@ export const routes: Routes = [
                     data: resaleAccountData('logs', { breadcrumb: 'logs.accounts' }),
                   },
                   {
+                    path: 'website',
+                    loadComponent: () =>
+                      import('./pages/website/sites/sites').then((m) => m.WebsiteResaleSitesPage),
+                    data: resaleAccountData('website'),
+                  },
+                  {
                     path: 'hr',
                     loadComponent: () =>
                       import('./pages/hr/accounts/accounts').then((m) => m.HrAccountsPage),

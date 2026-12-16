@@ -76,11 +76,15 @@ export function websiteSitePayload(
     locales,
     segment: plainText(values['segment']) || 'generic',
     themeDomainUUID: plainText(values['themeDomainUUID']) || null,
+    ...(!editing && plainText(values['customerUUID'])
+      ? { customerUUID: plainText(values['customerUUID']) }
+      : {}),
+    ...(!editing && plainText(values['notes']) ? { notes: plainText(values['notes']) } : {}),
     ...(editing ? { revision: Number(values['revision']) } : {}),
   };
 }
 
-function websiteSitesConfig(): ConfigurableCrudConfig {
+function websiteSitesConfig(resale = false): ConfigurableCrudConfig {
   return defineCrud({
     endpoint: WEBSITE_SITES_ENDPOINT,
     uuidField: 'siteUUID',
@@ -98,6 +102,9 @@ function websiteSitesConfig(): ConfigurableCrudConfig {
     deleteFailedMessage: 'website.siteDeleteFailed',
     // The list API has no status filter: load the tenant sites (up to 500) and filter them here.
     bulkDelete: 'per-row',
+    canCreate: !resale,
+    canEdit: !resale,
+    listQuery: resale ? { kind: 'customer' } : undefined,
     deletePayload: (row) => ({ revision: Number(row['revision']) }),
     statusMode: 'string',
     activeValue: 'published',
@@ -110,6 +117,8 @@ function websiteSitesConfig(): ConfigurableCrudConfig {
       locales: ['pt-BR'],
       segment: 'generic',
       themeDomainUUID: '',
+      customerUUID: '',
+      notes: '',
       revision: 1,
     },
     payload: websiteSitePayload,
@@ -169,9 +178,54 @@ function websiteSitesConfig(): ConfigurableCrudConfig {
         quickCreate: quickCreateFor('ThemeDomainTdoUUID'),
         help: 'website.customDomainHelp',
       },
+      {
+        key: 'customerUUID',
+        source: 'customerUUID',
+        label: 'website.customer',
+        type: 'search-select',
+        hiddenWhen: ({ editing }) => editing,
+        remoteLookup: {
+          endpoint: 'registry/customers?status=1',
+          uuidField: 'CustomerUUID',
+          labelField: 'Name',
+          selectedLabelField: 'CustomerName',
+        },
+        quickCreate: quickCreateFor('RegCustomerRcuUUID'),
+        help: 'website.customerHelp',
+      },
+      {
+        key: 'notes',
+        source: 'notes',
+        label: 'website.notes',
+        type: 'textarea',
+        hiddenWhen: ({ editing }) => editing,
+      },
     ],
     columns: [
       { id: 'name', field: 'name', label: 'Name', kind: 'identity', uuidField: 'siteUUID' },
+      {
+        id: 'kind',
+        field: 'kind',
+        label: 'website.kind',
+        kind: 'status',
+        options: [
+          { value: 'internal', label: 'website.kind.internal' },
+          { value: 'customer', label: 'website.kind.customer' },
+        ],
+      },
+      {
+        id: 'customer',
+        field: 'customerName',
+        label: 'website.customer',
+        kind: 'related',
+        uuidField: 'customerUUID',
+      },
+      {
+        id: 'portal',
+        field: 'portalEnabled',
+        label: 'website.portal',
+        kind: 'boolean',
+      },
       {
         id: 'autoDomain',
         field: 'autoDomain',
@@ -278,6 +332,103 @@ const RETRY_DNS_ACTION: ConfigurableCrudRowAction = {
   tooltip: 'website.retryDnsTooltip',
 };
 
+function siteActionForm(
+  endpoint: string,
+  title: string,
+  initialValues: ConfigurableCrudRecord,
+  fields: ConfigurableCrudConfig['fields'],
+): ConfigurableCrudConfig {
+  return defineCrud({
+    endpoint,
+    uuidField: 'siteUUID',
+    pageTitle: title,
+    pageDescription: title,
+    createTitle: title,
+    editTitle: title,
+    dialogDescription: title,
+    searchPlaceholder: '',
+    emptyLabel: '',
+    deleteTitle: '',
+    deleteMessage: '',
+    deleteSelectedTitle: '',
+    deleteSelectedMessage: '',
+    savedMessage: 'website.siteSaved',
+    deletedMessage: '',
+    deleteFailedMessage: '',
+    formOnly: true,
+    createMethod: 'put',
+    initialValues,
+    fields,
+    columns: [],
+    statusMode: 'string',
+    activeValue: '1',
+    inactiveValue: '0',
+  });
+}
+
+function websiteSiteResaleActions(row: ConfigurableCrudRecord): ConfigurableCrudRowAction[] {
+  const uuid = String(row['siteUUID'] ?? '');
+  const revision = Number(row['revision'] ?? 0);
+  return [
+    {
+      key: 'customer',
+      label: 'website.customerSet',
+      icon: 'person',
+      form: () =>
+        siteActionForm(`website/sites/${uuid}/customer`, 'website.customerSet', {
+          customerUUID: row['customerUUID'] ?? '',
+          revision,
+        }, [
+          {
+            key: 'customerUUID',
+            label: 'website.customer',
+            type: 'search-select',
+            remoteLookup: {
+              endpoint: 'registry/customers?status=1',
+              uuidField: 'CustomerUUID',
+              labelField: 'Name',
+              selectedLabelField: 'CustomerName',
+            },
+            quickCreate: quickCreateFor('RegCustomerRcuUUID'),
+          },
+          { key: 'revision', label: 'documents.revision', hiddenWhen: () => true },
+        ]),
+    },
+    {
+      key: 'portal',
+      label: row['portalEnabled'] ? 'website.portalUnpublish' : 'website.portalPublish',
+      icon: row['portalEnabled'] ? 'public_off' : 'public',
+      visible: () => row['kind'] === 'customer',
+      form: () =>
+        siteActionForm(`website/sites/${uuid}/portal`, 'website.portal', {
+          enabled: row['portalEnabled'] ? 0 : 1,
+          revision,
+        }, [
+          {
+            key: 'enabled',
+            label: 'website.portal',
+            type: 'select',
+            options: [{ value: 0, label: 'No' }, { value: 1, label: 'Yes' }],
+          },
+          { key: 'revision', label: 'documents.revision', hiddenWhen: () => true },
+        ]),
+    },
+    {
+      key: 'notes',
+      label: 'website.notes',
+      icon: 'notes',
+      form: () =>
+        siteActionForm(`website/sites/${uuid}/notes`, 'website.notes', {
+          notes: row['notes'] ?? '',
+          revision,
+        }, [
+          { key: 'notes', label: 'website.notes', type: 'textarea' },
+          { key: 'revision', label: 'documents.revision', hiddenWhen: () => true },
+        ]),
+    },
+  ];
+}
+
 /**
  * Website › List (tenant): the tenant's storefront sites with their automatic address, custom
  * domain, DNS and publication state. Content is edited in the site editor page.
@@ -308,6 +459,7 @@ export class WebsiteSitesPage extends ConfigurableCrudPageBase<ConfigurableCrudR
       ...(status !== 'suspended' ? [PUBLISH_ACTION] : []),
       ...(status === 'published' ? [UNPUBLISH_ACTION] : []),
       ...(row['dnsCanRetry'] === true ? [RETRY_DNS_ACTION] : []),
+      ...websiteSiteResaleActions(row),
     ];
   }
 
@@ -359,5 +511,26 @@ export class WebsiteSitesPage extends ConfigurableCrudPageBase<ConfigurableCrudR
       return this.rejectField('locales', 'website.validation.localesIncludeDefault');
     }
     return true;
+  }
+}
+
+@Component({
+  selector: 'app-website-resale-sites',
+  standalone: true,
+  imports: CONFIGURABLE_CRUD_IMPORTS,
+  templateUrl: '../../../shared/crud/configurable-crud/configurable-crud-page.html',
+  styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
+})
+export class WebsiteResaleSitesPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+  constructor() {
+    super(websiteSitesConfig(true));
+  }
+
+  protected override async fetchItems(filters: ConfigurableCrudFilters) {
+    return (await super.fetchItems(filters)).map(websiteSiteRow);
+  }
+
+  override rowActions(row: ConfigurableCrudRecord): readonly ConfigurableCrudRowAction[] {
+    return websiteSiteResaleActions(row);
   }
 }

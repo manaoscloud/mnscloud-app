@@ -305,6 +305,7 @@ export const NAV_ITEMS: NavItem[] = [
       { entitlementCode: 'module.infragis.*', permissions: ['tenant.infragis.accounts.read'] },
       { entitlementCode: 'module.isp.*', permissions: ['tenant.isp.accounts.read'] },
       { entitlementCode: 'module.logs.*' },
+      { entitlementCode: 'module.website.*' },
       { entitlementCode: 'module.hr.*', permissions: ['tenant.hr.accounts.read'] },
       { entitlementCode: 'module.sale.*', permissions: ['tenant.commerce.accounts.read'] },
     ],
