@@ -118,6 +118,20 @@ describe('Cyber Security VEX applicability statements', () => {
     expect(vexErrorKey('vex_format_unsupported')).toBe(
       'cyberSecurity.vex.error.vex_format_unsupported',
     );
+    expect(vexErrorKey('vex_document_invalid_json')).toBe(
+      'cyberSecurity.vex.error.vex_document_invalid_json',
+    );
+    expect(vexErrorKey('vex_document_missing_id')).toBe(
+      'cyberSecurity.vex.error.vex_document_missing_id',
+    );
+    expect(vexErrorKey('vex_document_too_complex')).toBe(
+      'cyberSecurity.vex.error.vex_document_too_complex',
+    );
+    expect(vexErrorKey('vex_document_too_large')).toBe(
+      'cyberSecurity.vex.error.vex_document_too_large',
+    );
+    expect(vexErrorKey('vex_too_many_items')).toBe('cyberSecurity.vex.error.vex_too_many_items');
+    expect(vexErrorKey('vex_import_busy')).toBe('cyberSecurity.vex.error.vex_import_busy');
     expect(vexErrorKey({ error: { code: 'same_user' } })).toBe('cyberSecurity.vex.error.same_user');
   });
 });
@@ -179,8 +193,9 @@ describe('CyberVexImportDialogComponent', () => {
     const fixture = setup();
     const component = fixture.componentInstance;
 
+    const verbatimText = `  ${JSON.stringify(SAMPLE_OPENVEX_DOC, null, 2)}  \n`;
     const textarea = fixture.nativeElement.querySelector('textarea') as HTMLTextAreaElement;
-    textarea.value = JSON.stringify(SAMPLE_OPENVEX_DOC);
+    textarea.value = verbatimText;
     textarea.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
@@ -189,7 +204,8 @@ describe('CyberVexImportDialogComponent', () => {
       resolveApiUrl('cyber-security/vex-statements/import/preview'),
     );
     expect(previewReq.request.method).toBe('POST');
-    expect(previewReq.request.body.document).toEqual(SAMPLE_OPENVEX_DOC);
+    expect(previewReq.request.body.document).toBeUndefined();
+    expect(previewReq.request.body.documentText).toBe(verbatimText);
 
     previewReq.flush({
       data: {
@@ -236,6 +252,8 @@ describe('CyberVexImportDialogComponent', () => {
     const importPromise = component.importStatements();
     const importReq = http.expectOne(resolveApiUrl('cyber-security/vex-statements/import'));
     expect(importReq.request.method).toBe('POST');
+    expect(importReq.request.body.document).toBeUndefined();
+    expect(importReq.request.body.documentText).toBe(verbatimText);
     importReq.flush({
       data: {
         format: 'openvex',
@@ -303,6 +321,33 @@ describe('CyberVexImportDialogComponent', () => {
     fixture.detectChanges();
 
     expect(component.errorText()).toBe('cyberSecurity.vex.error.vex_format_unsupported');
+  });
+
+  it('reads uploaded file text verbatim into documentText and maps vex_import_busy on import', async () => {
+    const fixture = setup();
+    const component = fixture.componentInstance;
+    const fileText = '{\n  "@context": "https://openvex.dev/ns/v0.2.0",\n  "statements": []\n}\n';
+    const file = new File([fileText], 'vendor-vex.json', { type: 'application/json' });
+    const fakeInput = { files: [file] } as unknown as HTMLInputElement;
+
+    component.onFileSelected({ target: fakeInput } as unknown as Event);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    fixture.detectChanges();
+
+    expect(component.fileName()).toBe('vendor-vex.json');
+    expect(component.rawJson()).toBe(fileText);
+
+    const importPromise = component.importStatements();
+    const importReq = http.expectOne(resolveApiUrl('cyber-security/vex-statements/import'));
+    expect(importReq.request.body.documentText).toBe(fileText);
+    importReq.flush(
+      { error: { code: 'vex_import_busy', message: 'Busy' } },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await importPromise;
+    fixture.detectChanges();
+
+    expect(component.errorText()).toBe('cyberSecurity.vex.error.vex_import_busy');
   });
 });
 

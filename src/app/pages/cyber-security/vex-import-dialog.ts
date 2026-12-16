@@ -523,37 +523,36 @@ export class CyberVexImportDialogComponent {
     this.mode.set(null);
   }
 
-  private parseDocument(): Record<string, unknown> | null {
+  private validateDocumentText(): boolean {
     try {
       const parsed: unknown = JSON.parse(this.rawJson());
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
         this.errorText.set(this.transloco.translate('cyberSecurity.vex.import.invalidJson'));
-        return null;
+        return false;
       }
-      return parsed as Record<string, unknown>;
+      return true;
     } catch {
       this.errorText.set(this.transloco.translate('cyberSecurity.vex.import.invalidJson'));
-      return null;
+      return false;
     }
   }
 
-  private buildPayload(document: Record<string, unknown>): Record<string, unknown> {
+  private buildPayload(documentText: string): Record<string, unknown> {
     return {
-      document,
+      documentText,
       ...(this.cyberAccountUUID() ? { cyberAccountUUID: this.cyberAccountUUID() } : {}),
       ...(this.validUntil() ? { validUntil: this.validUntil() } : {}),
     };
   }
 
   async preview(): Promise<void> {
-    const document = this.parseDocument();
-    if (!document) return;
+    if (!this.validateDocumentText()) return;
     this.loading.set(true);
     this.errorText.set('');
     try {
       const response = await this.data.api.post<{ data?: VexImportResponse }>(
         'cyber-security/vex-statements/import/preview',
-        this.buildPayload(document),
+        this.buildPayload(this.rawJson()),
         { handledErrors: true },
       );
       this.mode.set('preview');
@@ -567,14 +566,13 @@ export class CyberVexImportDialogComponent {
   }
 
   async importStatements(): Promise<void> {
-    const document = this.parseDocument();
-    if (!document) return;
+    if (!this.validateDocumentText()) return;
     this.loading.set(true);
     this.errorText.set('');
     try {
       const response = await this.data.api.post<{ data?: VexImportResponse }>(
         'cyber-security/vex-statements/import',
-        this.buildPayload(document),
+        this.buildPayload(this.rawJson()),
         { handledErrors: true },
       );
       const data = response?.data ?? {};

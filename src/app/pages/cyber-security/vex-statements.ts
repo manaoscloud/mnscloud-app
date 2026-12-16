@@ -76,7 +76,13 @@ const VEX_ERROR_CODES = new Set([
   'evidence_required',
   'invalid_validity',
   'kev',
+  'vex_document_invalid_json',
   'vex_format_unsupported',
+  'vex_document_missing_id',
+  'vex_document_too_complex',
+  'vex_document_too_large',
+  'vex_too_many_items',
+  'vex_import_busy',
 ]);
 
 /** Extracts a known VEX error code from an API error envelope, if present. */
