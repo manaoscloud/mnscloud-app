@@ -17,7 +17,22 @@ import {
 } from '../network-credentials';
 import { formText } from '../network-options';
 
-type Receipt = { data?: { operationState?: string; credentialState?: string; deleted?: boolean } };
+type Receipt = {
+  data?: {
+    operationState?: string;
+    credentialState?: string;
+    deleted?: boolean;
+    credentialUUID?: string | null;
+    operationUUID?: string | null;
+  };
+};
+
+/** Operation states still owned by the vault worker. */
+const IN_FLIGHT_STATES = new Set(['queued', 'running', 'retry']);
+/** Waits between reads of a queued vault operation (about four minutes in all). */
+export const CREDENTIAL_WATCH_DELAYS_MS: readonly number[] = [
+  2000, 3000, 5000, 5000, 10000, 10000, 15000, 15000, 30000, 30000, 30000, 30000, 30000, 30000,
+];
 
 /**
  * Device credentials (ST-C). Values go to the vault through a queued operation and are never shown
@@ -96,6 +111,7 @@ export class NetworkDeviceCredentialsCollection extends ConfigurableCrudEmbedded
       (context.response as { data?: { operationUUID?: string } } | null)?.data?.operationUUID,
     );
     if (queued) this.snack.info(this.t('network.credentialQueued'));
+    this.watchOperation(context.response as Receipt | null);
     await super.afterSave(context);
   }
 
@@ -135,8 +151,9 @@ export class NetworkDeviceCredentialsCollection extends ConfigurableCrudEmbedded
           ))
         )
           return;
-        await this.api.post(`${operation}/retry`, {});
+        const receipt = await this.api.post<Receipt>(`${operation}/retry`, {});
         this.snack.info(this.t('network.credentialQueued'));
+        this.watchOperation(receipt, this.recordUUID(row));
       } else {
         const receipt = await this.api.get<Receipt>(operation);
         const state = String(receipt?.data?.operationState ?? '');
@@ -173,6 +190,7 @@ export class NetworkDeviceCredentialsCollection extends ConfigurableCrudEmbedded
       );
       this.deleteIntents.delete(intent);
       const done = response?.data?.operationState === 'success';
+      if (!done) this.watchOperation(response, uuid);
       this.snack.success(
         this.t(done ? this.config.deletedMessage : 'network.credentialDeleteQueued'),
       );
@@ -187,6 +205,49 @@ export class NetworkDeviceCredentialsCollection extends ConfigurableCrudEmbedded
   private changed(): void {
     this.refreshList();
     this.parent.changed();
+  }
+
+  /**
+   * Follows a queued vault operation until the worker ends it, then reports the change: storing or
+   * removing a value moves the device revision, and the open device edit must take it. The watch
+   * lives as long as the parent page, because this tab is destroyed when the user leaves it.
+   */
+  protected watchOperation(receipt: Receipt | null | undefined, fallbackUUID?: string): void {
+    const operationUUID = receipt?.data?.operationUUID;
+    const credentialUUID = receipt?.data?.credentialUUID ?? fallbackUUID;
+    if (
+      !operationUUID ||
+      !credentialUUID ||
+      !IN_FLIGHT_STATES.has(String(receipt?.data?.operationState ?? 'queued'))
+    )
+      return;
+    const url = `${this.endpoint}/${credentialUUID}/operations/${operationUUID}`;
+    let parentAlive = true;
+    const lifetime = this.parent.lifetime ?? this.destroyRef;
+    const stop = lifetime.onDestroy(() => (parentAlive = false));
+    void (async () => {
+      try {
+        for (const delay of CREDENTIAL_WATCH_DELAYS_MS) {
+          await new Promise((resolve) => setTimeout(resolve, delay));
+          if (!parentAlive) return;
+          let state: string;
+          try {
+            state = String(
+              (await this.api.get<Receipt>(url, { silent: true }))?.data?.operationState ?? '',
+            );
+          } catch {
+            continue;
+          }
+          if (!parentAlive) return;
+          if (IN_FLIGHT_STATES.has(state)) continue;
+          if (this.alive) this.refreshList();
+          this.parent.changed();
+          return;
+        }
+      } finally {
+        stop();
+      }
+    })();
   }
 
   private clearValues(): void {
