@@ -242,7 +242,7 @@ function subscriptionsConfig(deps: SubscriptionsConfigDeps) {
   const canUnblock = () => deps.can('tenant.isp.subscriptions.unblock');
   const canBulkBlock = () => deps.can('tenant.isp.subscriptions.bulk-block');
   const canRecordNoticeDelivery = () => deps.can('tenant.isp.subscriptions.notice-evidence');
-  const canManageRequests = () => deps.can('tenant.isp.subscriptions.update');
+  const canReadRequests = () => deps.can('tenant.isp.subscriptions.read');
   return defineCrud({
     endpoint: 'isp/subscriptions',
     uuidField: 'IsbUUID',
@@ -255,7 +255,7 @@ function subscriptionsConfig(deps: SubscriptionsConfigDeps) {
     createTitle: 'New subscription',
     editTitle: 'Edit subscription',
     bulkDelete: 'per-row',
-    filterActions: canManageRequests()
+    filterActions: canReadRequests()
       ? [
           {
             key: 'portal-requests',
@@ -567,7 +567,7 @@ function subscriptionsConfig(deps: SubscriptionsConfigDeps) {
   styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class IspSubscriptionsPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
-  private readonly canManageRequests: boolean;
+  private readonly canReadRequests: boolean;
   private readonly openRequestsDialog: () => Promise<void>;
   private readonly loadPendingRequestsCount: () => Promise<void>;
 
@@ -585,10 +585,11 @@ export class IspSubscriptionsPage extends ConfigurableCrudPageBase<ConfigurableC
 
     const can = (permission: string) =>
       hasEffectivePermission(auth.user()?.permissions ?? [], permission);
-    const canManageRequests = can('tenant.isp.subscriptions.update');
+    const canReadRequests = can('tenant.isp.subscriptions.read');
+    const canWriteRequests = can('tenant.isp.subscriptions.write');
 
     const loadPendingRequestsCount = async (): Promise<void> => {
-      if (!canManageRequests) return;
+      if (!canReadRequests) return;
       try {
         const response = await api.get<{
           data?: { items?: unknown[]; total?: number };
@@ -603,7 +604,10 @@ export class IspSubscriptionsPage extends ConfigurableCrudPageBase<ConfigurableC
     };
 
     const openRequestsDialog = async (): Promise<void> => {
-      const changed = await openPortalRequestsDialog(dialog, destroyRef, { api });
+      const changed = await openPortalRequestsDialog(dialog, destroyRef, {
+        api,
+        canDecide: canWriteRequests,
+      });
       void loadPendingRequestsCount();
       if (changed) reloadList();
     };
@@ -682,16 +686,16 @@ export class IspSubscriptionsPage extends ConfigurableCrudPageBase<ConfigurableC
         pendingRequestsCount,
       }),
     );
-    this.canManageRequests = canManageRequests;
+    this.canReadRequests = canReadRequests;
     this.openRequestsDialog = openRequestsDialog;
     this.loadPendingRequestsCount = loadPendingRequestsCount;
     reloadList = () => this.refreshList();
-    if (canManageRequests) void loadPendingRequestsCount();
+    if (canReadRequests) void loadPendingRequestsCount();
   }
 
   override refreshList(): void {
     super.refreshList();
-    if (this.canManageRequests) void this.loadPendingRequestsCount();
+    if (this.canReadRequests) void this.loadPendingRequestsCount();
   }
 
   override handleFilterAction(action: ConfigurableCrudFilterAction): void {

@@ -176,7 +176,7 @@ describe('PortalRequestsDialogComponent', () => {
   let openSpy: jasmine.Spy;
   let dialogRefSpy: jasmine.SpyObj<MatDialogRef<PortalRequestsDialogComponent>>;
 
-  function setup() {
+  function setup(permissions: string[] = ['tenant.isp.subscriptions.read', 'tenant.isp.subscriptions.write']) {
     dialogRefSpy = jasmine.createSpyObj<MatDialogRef<PortalRequestsDialogComponent>>('MatDialogRef', [
       'close',
     ]);
@@ -199,7 +199,7 @@ describe('PortalRequestsDialogComponent', () => {
             user: signal({
               uuid: 'user-1',
               EnvironmentUUID: TEST_ENV_UUID,
-              permissions: ['tenant.isp.subscriptions.update'],
+              permissions,
             }),
             sessionGeneration: signal(1),
             isLoggedIn: () => true,
@@ -343,6 +343,34 @@ describe('PortalRequestsDialogComponent', () => {
     reloadReq.flush({ data: { items: [] } });
     await flushMicrotasks();
   });
+
+  it('hides approve and reject actions when user lacks write permission', async () => {
+    const fixture = setup(['tenant.isp.subscriptions.read']);
+    http.expectOne(resolveApiUrl('isp/subscription-requests?status=pending')).flush({
+      data: {
+        items: [
+          {
+            requestUUID: 'req-1',
+            subscriptionUUID: 'sub-1',
+            subscriptionID: 'SUB-100',
+            customerName: 'Maria Silva',
+            kind: 'address',
+            status: 'pending',
+            protocolCode: 'PRT-2026-001',
+            requested: { street: 'Rua Nova', number: '42' },
+          },
+        ],
+      },
+    });
+    await flushMicrotasks();
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    const approveAction = component.requestsTable.rowActions?.find((a) => a.key === 'approve');
+    const rejectAction = component.requestsTable.rowActions?.find((a) => a.key === 'reject');
+    expect(approveAction?.visible?.(component.rows()[0])).toBeFalse();
+    expect(rejectAction?.visible?.(component.rows()[0])).toBeFalse();
+  });
 });
 
 describe('PortalRequestDecisionDialogComponent', () => {
@@ -412,7 +440,7 @@ describe('PortalRequestDecisionDialogComponent', () => {
             user: signal({
               uuid: 'user-1',
               EnvironmentUUID: TEST_ENV_UUID,
-              permissions: ['tenant.isp.subscriptions.update'],
+              permissions: ['tenant.isp.subscriptions.read', 'tenant.isp.subscriptions.write'],
             }),
             sessionGeneration: signal(1),
             isLoggedIn: () => true,
@@ -583,14 +611,14 @@ describe('IspSubscriptionsPage portal requests toolbar action and badge', () => 
     http.verify();
   });
 
-  it('hides the portal requests toolbar action when user lacks update permission', () => {
-    const page = createPage(['tenant.isp.subscriptions.read']);
+  it('hides the portal requests toolbar action when user lacks read permission', () => {
+    const page = createPage([]);
     expect(page.filterActions().some((action) => action.key === 'portal-requests')).toBeFalse();
     http.expectNone(resolveApiUrl('isp/subscription-requests?status=pending'));
   });
 
-  it('shows the portal requests toolbar action with pending badge when permitted and opens dialog', async () => {
-    const page = createPage(['tenant.isp.subscriptions.update']);
+  it('shows the portal requests toolbar action with pending badge when read-permitted and opens dialog with write gate', async () => {
+    const page = createPage(['tenant.isp.subscriptions.read', 'tenant.isp.subscriptions.write']);
     const action = page.filterActions().find((item) => item.key === 'portal-requests');
     expect(action).toBeDefined();
 
@@ -610,7 +638,9 @@ describe('IspSubscriptionsPage portal requests toolbar action and badge', () => 
     page.handleFilterAction(action!);
     expect(dialogSpy.open).toHaveBeenCalledWith(
       PortalRequestsDialogComponent,
-      jasmine.any(Object),
+      jasmine.objectContaining({
+        data: jasmine.objectContaining({ canDecide: true }),
+      }),
     );
     await flushMicrotasks();
 
@@ -620,5 +650,35 @@ describe('IspSubscriptionsPage portal requests toolbar action and badge', () => 
 
     expect(action?.badge?.()).toBe(2);
     expect(page.refreshList).toHaveBeenCalled();
+  });
+
+  it('opens the portal requests dialog read-only when user has read without write permission', async () => {
+    const page = createPage(['tenant.isp.subscriptions.read']);
+    const action = page.filterActions().find((item) => item.key === 'portal-requests');
+    expect(action).toBeDefined();
+
+    http.expectOne(resolveApiUrl('isp/subscription-requests?status=pending')).flush({
+      data: { total: 1, items: [] },
+    });
+    await flushMicrotasks();
+
+    dialogSpy.open.and.returnValue({
+      afterClosed: () => of(false),
+      keydownEvents: () => EMPTY,
+    } as unknown as MatDialogRef<unknown>);
+
+    page.handleFilterAction(action!);
+    expect(dialogSpy.open).toHaveBeenCalledWith(
+      PortalRequestsDialogComponent,
+      jasmine.objectContaining({
+        data: jasmine.objectContaining({ canDecide: false }),
+      }),
+    );
+    await flushMicrotasks();
+
+    http.expectOne(resolveApiUrl('isp/subscription-requests?status=pending')).flush({
+      data: { total: 1, items: [] },
+    });
+    await flushMicrotasks();
   });
 });

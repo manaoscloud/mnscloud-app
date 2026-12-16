@@ -13,7 +13,9 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
+import { hasEffectivePermission } from '../../../core/guards/permission.guard';
 import { ApiService } from '../../../services/api.service';
+import { AuthService } from '../../../services/auth.service';
 import { SnackbarService } from '../../../services/snackbar.service';
 import { ConfigurableCrudRecord } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import {
@@ -58,6 +60,7 @@ export interface PortalRequestRow extends ConfigurableCrudRecord {
 
 export interface PortalRequestsDialogData {
   api: ApiService;
+  canDecide?: boolean;
 }
 
 interface PortalRequestDecisionDialogData {
@@ -502,7 +505,11 @@ export class PortalRequestsDialogComponent {
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   private readonly transloco = inject(TranslocoService);
+  private readonly auth = inject(AuthService, { optional: true });
 
+  readonly canDecide =
+    this.data.canDecide ??
+    hasEffectivePermission(this.auth?.user()?.permissions ?? [], 'tenant.isp.subscriptions.write');
   readonly statusOptions = REQUEST_STATUS_FILTER_OPTIONS;
   readonly statusFilter = signal<string>('pending');
   readonly loading = signal(false);
@@ -567,7 +574,7 @@ export class PortalRequestsDialogComponent {
         label: 'isp.portalRequests.approve',
         icon: 'check_circle',
         inline: true,
-        visible: (row) => row['status'] === 'pending',
+        visible: (row) => this.canDecide && row['status'] === 'pending',
         run: (row) => this.decide(row as PortalRequestRow, 'approve'),
       },
       {
@@ -575,7 +582,7 @@ export class PortalRequestsDialogComponent {
         label: 'isp.portalRequests.reject',
         icon: 'cancel',
         inline: true,
-        visible: (row) => row['status'] === 'pending',
+        visible: (row) => this.canDecide && row['status'] === 'pending',
         run: (row) => this.decide(row as PortalRequestRow, 'reject'),
       },
     ],
