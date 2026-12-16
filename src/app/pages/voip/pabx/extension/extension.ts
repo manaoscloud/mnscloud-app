@@ -1,4 +1,4 @@
-import { Component, effect, signal, untracked } from '@angular/core';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
 
 import {
   CONFIGURABLE_CRUD_IMPORTS,
@@ -19,11 +19,13 @@ import {
   runRuntimeDiagnostic,
   RuntimeDiagnosticResult,
 } from '../../../../shared/runtime-diagnostic/runtime-diagnostic.util';
+import { openExtensionCallForwardDialog } from './extension-call-forward-dialog';
 
 type PabxLookup = ConfigurableCrudOption & {
   requiresDomain: boolean;
   domainName: string;
   defaultCodecs: string[];
+  allowExternalForward: boolean;
 };
 
 type PresenceState = 'online' | 'offline' | 'never' | 'unknown' | 'disabled';
@@ -368,6 +370,11 @@ const config: ConfigurableCrudConfig = {
     ],
   },
   rowActions: [
+    {
+      key: 'call-forward',
+      label: 'voipPabx.callForwarding',
+      icon: 'phone_forwarded',
+    },
     {
       key: 'presence-history',
       label: 'Presence history',
@@ -727,6 +734,18 @@ export class VoipPabxExtensionPage extends ConfigurableCrudPageBase<ExtensionRec
   override handleRowAction(action: ConfigurableCrudRowAction, row: ExtensionRecord): void {
     const extensionUUID = String(row['VpeUUID'] ?? '').trim();
     if (!extensionUUID) return;
+    if (action.key === 'call-forward') {
+      const account = this.pabxOptionsState().find(
+        (option) => String(option.value) === String(row['VoipPabxAccountVpaUUID'] ?? ''),
+      );
+      openExtensionCallForwardDialog(this.dialog, {
+        extensionUUID,
+        accountUUID: String(row['VoipPabxAccountVpaUUID'] ?? ''),
+        allowExternal: Boolean(account?.allowExternalForward),
+        extensionUsername: String(row['VpeUsername'] ?? ''),
+      });
+      return;
+    }
     if (action.key === 'presence-history') {
       void this.openPresenceHistory(extensionUUID, row);
       return;
@@ -746,11 +765,13 @@ export class VoipPabxExtensionPage extends ConfigurableCrudPageBase<ExtensionRec
   protected override async afterSave(
     context: ConfigurableCrudSaveContext<ExtensionRecord>,
   ): Promise<void> {
-    if (context.mode !== 'create') return;
-    const pabx = this.pabxOptionsState().find(
-      (option) => String(option.value) === String(context.payload['pabxUUID']),
-    );
-    this.openGeneratedCredentials(context.response, pabx?.label ?? '-');
+    if (context.mode === 'create') {
+      const pabx = this.pabxOptionsState().find(
+        (option) => String(option.value) === String(context.payload['pabxUUID']),
+      );
+      this.openGeneratedCredentials(context.response, pabx?.label ?? '-');
+      return;
+    }
   }
 
   private async loadLookups(): Promise<void> {
@@ -779,6 +800,7 @@ export class VoipPabxExtensionPage extends ConfigurableCrudPageBase<ExtensionRec
               requiresDomain,
               domainName,
               defaultCodecs: splitCodecs(row['ServerAllowedCodecs']),
+              allowExternalForward: toBoolean(row['VpaAllowExternalForward']),
             };
           })
           .filter((option) => option.value),
@@ -999,6 +1021,7 @@ function mergePabxOption(
     requiresDomain: false,
     domainName: '',
     defaultCodecs: [],
+    allowExternalForward: false,
   };
   return [enriched, ...items.filter((item) => String(item.value) !== value)];
 }

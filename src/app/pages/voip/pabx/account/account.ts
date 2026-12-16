@@ -40,6 +40,11 @@ const deliveryModes: ConfigurableCrudOption[] = [
   { value: 'offline', label: 'Offline' },
 ];
 
+const yesNoOptions: readonly ConfigurableCrudOption[] = [
+  { value: 1, label: 'Yes' },
+  { value: 0, label: 'No' },
+];
+
 const timezones: ConfigurableCrudOption[] = buildTimezoneOptions({
   fallbackLabel: 'Tenant/System default',
 });
@@ -86,6 +91,7 @@ function config(): ConfigurableCrudConfig {
       dialPlanUUID: '',
       blacklistUUID: '',
       techPrefix: '',
+      allowExternalForward: 0,
       timezone: '',
       recordingStorageMode: 'default',
       storageBucketUUID: '',
@@ -255,6 +261,17 @@ function config(): ConfigurableCrudConfig {
         span: 1,
         autocomplete: 'off',
         help: 'Outbound tech prefix used when neither the extension nor the trunk defines one. Digits, # or *.',
+      },
+      {
+        key: 'allowExternalForward',
+        source: 'VpaAllowExternalForward',
+        payloadKey: 'allowExternalForward',
+        label: 'voipPabx.allowExternalForward',
+        type: 'select',
+        options: yesNoOptions,
+        tab: 'routing',
+        span: 1,
+        help: 'voipPabx.allowExternalForwardHelp',
       },
       {
         key: 'recordingStorageMode',
@@ -484,6 +501,8 @@ export class VoipPabxAccountPage extends ConfigurableCrudPageBase<ConfigurableCr
       ...outgoing,
       ...(!this.editingRecord() ? { idempotencyKey: this.realmRequestKey } : {}),
       isActive: Number(payload['isActive']) === 1,
+      allowExternalForward:
+        payload['allowExternalForward'] === true || Number(payload['allowExternalForward']) === 1,
       customerUUID: payload['customerUUID'] || null,
       notes: payload['notes'] || null,
       blacklistUUID: payload['blacklistUUID'] || null,
