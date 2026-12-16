@@ -95,7 +95,7 @@ export function vexStatementForm(initialValues: ConfigurableCrudRecord = {}): Co
       { key: 'package', label: 'cyberSecurity.vuln.package', required: true, maxLength: 255, disabledWhen: () => true },
       { key: 'installedVersion', label: 'cyberSecurity.vuln.installed', required: true, maxLength: VEX_INSTALLED_VERSION_MAX_LENGTH, disabledWhen: () => true },
       { key: 'justification', label: 'cyberSecurity.vex.justification.label', type: 'select', required: true, options: vexJustificationOptions },
-      { key: 'evidence', label: 'cyberSecurity.vex.evidence', type: 'textarea', required: true, minLength: 20, maxLength: 5000, span: 4, rows: 5 },
+      { key: 'evidence', label: 'cyberSecurity.vex.evidence', type: 'textarea', required: true, minLength: 20, maxLength: 5000, span: 4 },
       { key: 'validUntil', label: 'cyberSecurity.vex.validUntil', type: 'date', required: true, minToday: true, maxTodayDays: 180, help: 'cyberSecurity.vex.validUntilHelp' },
     ],
   });
