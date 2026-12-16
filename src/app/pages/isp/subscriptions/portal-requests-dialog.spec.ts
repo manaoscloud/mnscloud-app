@@ -1,4 +1,19 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ElementRef, provideZonelessChangeDetection, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { provideRouter } from '@angular/router';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { EMPTY, Subject, of } from 'rxjs';
+import { ApiService } from '../../../services/api.service';
+import { AuthService } from '../../../services/auth.service';
+import { SnackbarService } from '../../../services/snackbar.service';
+import { resolveApiUrl } from '../../../shared/runtime/app-runtime-config';
 import {
+  PortalRequestDecisionDialogComponent,
+  PortalRequestRow,
+  PortalRequestsDialogComponent,
   buildPortalRequestDecisionPayload,
   formatPortalRequestAddress,
   formatPortalRequestContact,
@@ -6,6 +21,24 @@ import {
   normalizePortalRequestRow,
   portalRequestStatusChipClass,
 } from './portal-requests-dialog';
+import { IspSubscriptionsPage } from './subscriptions';
+
+const TEST_ENV_UUID = '11111111-1111-4111-8111-111111111111';
+
+function drainBackgroundRequests(http: HttpTestingController): void {
+  for (const req of http.match(
+    (r) =>
+      r.url.includes('/help/videos') ||
+      r.url.includes('/settings/parameters/resolve/') ||
+      r.url.includes('/registry/customers') ||
+      r.url.includes('/isp/plans') ||
+      r.url.includes('/isp/subscriptions?'),
+  )) {
+    req.flush({ data: { items: [] } });
+  }
+}
+
+const flushMicrotasks = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 describe('ISP portal requests dialog helpers', () => {
   const translate = (key: string) => {
@@ -135,5 +168,457 @@ describe('ISP portal requests dialog helpers', () => {
       decision: 'reject',
       note: 'Endereço fora de cobertura',
     });
+  });
+});
+
+describe('PortalRequestsDialogComponent', () => {
+  let http: HttpTestingController;
+  let openSpy: jasmine.Spy;
+  let dialogRefSpy: jasmine.SpyObj<MatDialogRef<PortalRequestsDialogComponent>>;
+
+  function setup() {
+    dialogRefSpy = jasmine.createSpyObj<MatDialogRef<PortalRequestsDialogComponent>>('MatDialogRef', [
+      'close',
+    ]);
+
+    TestBed.configureTestingModule({
+      imports: [
+        PortalRequestsDialogComponent,
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: AuthService,
+          useValue: {
+            user: signal({
+              uuid: 'user-1',
+              EnvironmentUUID: TEST_ENV_UUID,
+              permissions: ['tenant.isp.subscriptions.update'],
+            }),
+            sessionGeneration: signal(1),
+            isLoggedIn: () => true,
+          },
+        },
+        {
+          provide: SnackbarService,
+          useValue: {
+            success: jasmine.createSpy('success'),
+            error: jasmine.createSpy('error'),
+            warning: jasmine.createSpy('warning'),
+          },
+        },
+        { provide: ElementRef, useValue: new ElementRef(document.createElement('div')) },
+        { provide: MatDialogRef, useValue: dialogRefSpy },
+        {
+          provide: MAT_DIALOG_DATA,
+          useFactory: () => ({ api: TestBed.inject(ApiService) }),
+        },
+      ],
+    });
+
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(PortalRequestsDialogComponent);
+    openSpy = spyOn(fixture.debugElement.injector.get(MatDialog), 'open');
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  afterEach(() => {
+    drainBackgroundRequests(http);
+    http.verify();
+  });
+
+  it('loads pending requests on init and updates rows', async () => {
+    const fixture = setup();
+    const req = http.expectOne(resolveApiUrl('isp/subscription-requests?status=pending'));
+    expect(req.request.method).toBe('GET');
+    req.flush({
+      data: {
+        items: [
+          {
+            requestUUID: 'req-1',
+            subscriptionUUID: 'sub-1',
+            subscriptionID: 'SUB-100',
+            customerName: 'Maria Silva',
+            kind: 'address',
+            status: 'pending',
+            protocolCode: 'PRT-2026-001',
+            requested: {
+              street: 'Rua Nova',
+              number: '42',
+              district: 'Centro',
+              city: 'Belo Horizonte',
+              state: 'MG',
+              zip: '30110000',
+            },
+            dateCreated: '2026-12-15T10:00:00Z',
+          },
+        ],
+      },
+    });
+    await flushMicrotasks();
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    expect(component.loading()).toBeFalse();
+    expect(component.pendingCount()).toBe(1);
+    expect(component.rows().length).toBe(1);
+    expect(component.rows()[0].protocolCode).toBe('PRT-2026-001');
+  });
+
+  it('filters by status and omits status param when All is selected', async () => {
+    const fixture = setup();
+    http.expectOne(resolveApiUrl('isp/subscription-requests?status=pending')).flush({
+      data: { items: [] },
+    });
+    await flushMicrotasks();
+
+    const component = fixture.componentInstance;
+    component.onStatusChange('approved');
+    const approvedReq = http.expectOne(resolveApiUrl('isp/subscription-requests?status=approved'));
+    expect(approvedReq.request.method).toBe('GET');
+    approvedReq.flush({ data: { items: [] } });
+    await flushMicrotasks();
+
+    component.onStatusChange('');
+    const allReq = http.expectOne(resolveApiUrl('isp/subscription-requests'));
+    expect(allReq.request.method).toBe('GET');
+    allReq.flush({ data: { items: [] } });
+    await flushMicrotasks();
+  });
+
+  it('opens decision dialog for pending rows and reloads when a decision is saved', async () => {
+    const fixture = setup();
+    const pendingRow = {
+      requestUUID: 'req-1',
+      subscriptionUUID: 'sub-1',
+      subscriptionID: 'SUB-100',
+      customerName: 'Maria Silva',
+      kind: 'address',
+      status: 'pending',
+      protocolCode: 'PRT-2026-001',
+      requested: { street: 'Rua Nova', number: '42' },
+    };
+    http.expectOne(resolveApiUrl('isp/subscription-requests?status=pending')).flush({
+      data: { items: [pendingRow] },
+    });
+    await flushMicrotasks();
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    const approveAction = component.requestsTable.rowActions?.find((a) => a.key === 'approve');
+    const rejectAction = component.requestsTable.rowActions?.find((a) => a.key === 'reject');
+    expect(approveAction?.visible?.(component.rows()[0])).toBeTrue();
+    expect(approveAction?.visible?.({ ...component.rows()[0], status: 'approved' })).toBeFalse();
+    expect(rejectAction?.visible?.({ ...component.rows()[0], status: 'rejected' })).toBeFalse();
+
+    const closed$ = new Subject<boolean>();
+    openSpy.and.returnValue({
+      afterClosed: () => closed$.asObservable(),
+      keydownEvents: () => EMPTY,
+    } as unknown as MatDialogRef<unknown>);
+
+    approveAction?.run?.(component.rows()[0]);
+    expect(openSpy).toHaveBeenCalledWith(
+      PortalRequestDecisionDialogComponent,
+      jasmine.objectContaining({
+        data: jasmine.objectContaining({
+          request: component.rows()[0],
+          decision: 'approve',
+        }),
+      }),
+    );
+
+    closed$.next(true);
+    closed$.complete();
+    expect(component.changed()).toBeTrue();
+
+    const reloadReq = http.expectOne(resolveApiUrl('isp/subscription-requests?status=pending'));
+    reloadReq.flush({ data: { items: [] } });
+    await flushMicrotasks();
+  });
+});
+
+describe('PortalRequestDecisionDialogComponent', () => {
+  let http: HttpTestingController;
+  let snackSpy: jasmine.SpyObj<SnackbarService>;
+  let dialogRefSpy: jasmine.SpyObj<MatDialogRef<PortalRequestDecisionDialogComponent>>;
+
+  const addressRequest: PortalRequestRow = {
+    requestUUID: 'req-addr-1',
+    subscriptionUUID: 'sub-addr-1',
+    subscriptionID: 'SUB-101',
+    customerName: 'Maria Silva',
+    kind: 'address',
+    status: 'pending',
+    protocolCode: 'PRT-2026-010',
+    requested: {
+      street: 'Rua Nova',
+      number: '42',
+      district: 'Centro',
+      city: 'Belo Horizonte',
+      state: 'MG',
+      zip: '30110000',
+    },
+    requestedSummary: 'Rua Nova, 42 · Centro · Belo Horizonte/MG · 30110-000',
+    decisionNote: '',
+    dateCreated: '2026-12-15T10:00:00Z',
+    dateDecided: '',
+  };
+
+  const contactRequest: PortalRequestRow = {
+    requestUUID: 'req-cnt-1',
+    subscriptionUUID: 'sub-cnt-1',
+    subscriptionID: 'SUB-102',
+    customerName: 'João Souza',
+    kind: 'contact',
+    status: 'pending',
+    protocolCode: 'PRT-2026-011',
+    requested: { phone: '11988887777', email: 'joao@example.com' },
+    requestedSummary: '11988887777 · joao@example.com',
+    decisionNote: '',
+    dateCreated: '2026-12-15T11:00:00Z',
+    dateDecided: '',
+  };
+
+  function setup(request: PortalRequestRow, decision: 'approve' | 'reject') {
+    snackSpy = jasmine.createSpyObj<SnackbarService>('SnackbarService', ['success', 'error']);
+    dialogRefSpy = jasmine.createSpyObj<MatDialogRef<PortalRequestDecisionDialogComponent>>(
+      'MatDialogRef',
+      ['close'],
+    );
+
+    TestBed.configureTestingModule({
+      imports: [
+        PortalRequestDecisionDialogComponent,
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: AuthService,
+          useValue: {
+            user: signal({
+              uuid: 'user-1',
+              EnvironmentUUID: TEST_ENV_UUID,
+              permissions: ['tenant.isp.subscriptions.update'],
+            }),
+            sessionGeneration: signal(1),
+            isLoggedIn: () => true,
+          },
+        },
+        { provide: SnackbarService, useValue: snackSpy },
+        { provide: MatDialogRef, useValue: dialogRefSpy },
+        {
+          provide: MAT_DIALOG_DATA,
+          useFactory: () => ({
+            api: TestBed.inject(ApiService),
+            request,
+            decision,
+          }),
+        },
+      ],
+    });
+
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(PortalRequestDecisionDialogComponent);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  afterEach(() => {
+    drainBackgroundRequests(http);
+    http.verify();
+  });
+
+  it('loads current subscription address for address approval and submits approve decision', async () => {
+    const fixture = setup(addressRequest, 'approve');
+    expect(fixture.componentInstance.loadingCurrentAddress()).toBeTrue();
+
+    const subReq = http.expectOne(resolveApiUrl('isp/subscriptions/sub-addr-1'));
+    expect(subReq.request.method).toBe('GET');
+    subReq.flush({
+      data: {
+        item: {
+          IsbAddressStreet: 'Rua Antiga',
+          IsbAddressNumber: '10',
+          IsbAddressDistrict: 'Savassi',
+          IsbAddressCity: 'Belo Horizonte',
+          IsbAddressState: 'MG',
+          IsbAddressZip: '30130000',
+        },
+      },
+    });
+    await flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.loadingCurrentAddress()).toBeFalse();
+    expect(fixture.componentInstance.currentAddress()).toBe(
+      'Rua Antiga, 10 · Savassi · Belo Horizonte/MG · 30130-000',
+    );
+    const values = Array.from(
+      fixture.nativeElement.querySelectorAll('.address-box-value') as NodeListOf<HTMLElement>,
+    ).map((el) => el.textContent?.trim());
+    expect(values).toEqual([
+      'Rua Antiga, 10 · Savassi · Belo Horizonte/MG · 30130-000',
+      'Rua Nova, 42 · Centro · Belo Horizonte/MG · 30110-000',
+    ]);
+
+    const confirmPromise = fixture.componentInstance.confirm();
+    await flushMicrotasks();
+    const decisionReq = http.expectOne(
+      resolveApiUrl('isp/subscription-requests/req-addr-1/decision'),
+    );
+    expect(decisionReq.request.method).toBe('POST');
+    expect(decisionReq.request.body).toEqual({ decision: 'approve' });
+    decisionReq.flush({ status: 'success' });
+    await confirmPromise;
+
+    expect(snackSpy.success).toHaveBeenCalled();
+    expect(dialogRefSpy.close).toHaveBeenCalledWith(true);
+  });
+
+  it('approves contact requests without loading current address', async () => {
+    const fixture = setup(contactRequest, 'approve');
+    expect(fixture.componentInstance.loadingCurrentAddress()).toBeFalse();
+    http.expectNone(resolveApiUrl('isp/subscriptions/sub-cnt-1'));
+
+    const confirmPromise = fixture.componentInstance.confirm();
+    await flushMicrotasks();
+    const decisionReq = http.expectOne(
+      resolveApiUrl('isp/subscription-requests/req-cnt-1/decision'),
+    );
+    expect(decisionReq.request.method).toBe('POST');
+    expect(decisionReq.request.body).toEqual({ decision: 'approve' });
+    decisionReq.flush({ status: 'success' });
+    await confirmPromise;
+
+    expect(dialogRefSpy.close).toHaveBeenCalledWith(true);
+  });
+
+  it('submits reject decision with trimmed optional note', async () => {
+    const fixture = setup(addressRequest, 'reject');
+    http.expectNone(resolveApiUrl('isp/subscriptions/sub-addr-1'));
+
+    fixture.componentInstance.note.set('  Endereço fora da área de cobertura  ');
+    const confirmPromise = fixture.componentInstance.confirm();
+    await flushMicrotasks();
+    const decisionReq = http.expectOne(
+      resolveApiUrl('isp/subscription-requests/req-addr-1/decision'),
+    );
+    expect(decisionReq.request.method).toBe('POST');
+    expect(decisionReq.request.body).toEqual({
+      decision: 'reject',
+      note: 'Endereço fora da área de cobertura',
+    });
+    decisionReq.flush({ status: 'success' });
+    await confirmPromise;
+
+    expect(snackSpy.success).toHaveBeenCalled();
+    expect(dialogRefSpy.close).toHaveBeenCalledWith(true);
+  });
+});
+
+describe('IspSubscriptionsPage portal requests toolbar action and badge', () => {
+  let http: HttpTestingController;
+  let dialogSpy: jasmine.SpyObj<MatDialog>;
+
+  function createPage(permissions: string[]) {
+    dialogSpy = jasmine.createSpyObj<MatDialog>('MatDialog', ['open', 'closeAll']);
+
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: {
+            user: signal({
+              uuid: 'user-1',
+              EnvironmentUUID: TEST_ENV_UUID,
+              permissions,
+            }),
+            sessionGeneration: signal(1),
+            isLoggedIn: () => true,
+          },
+        },
+        {
+          provide: SnackbarService,
+          useValue: {
+            success: jasmine.createSpy('success'),
+            error: jasmine.createSpy('error'),
+            warning: jasmine.createSpy('warning'),
+          },
+        },
+        { provide: MatDialog, useValue: dialogSpy },
+        { provide: ElementRef, useValue: new ElementRef(document.createElement('div')) },
+      ],
+    });
+
+    http = TestBed.inject(HttpTestingController);
+    return TestBed.runInInjectionContext(() => new IspSubscriptionsPage());
+  }
+
+  afterEach(() => {
+    drainBackgroundRequests(http);
+    http.verify();
+  });
+
+  it('hides the portal requests toolbar action when user lacks update permission', () => {
+    const page = createPage(['tenant.isp.subscriptions.read']);
+    expect(page.filterActions().some((action) => action.key === 'portal-requests')).toBeFalse();
+    http.expectNone(resolveApiUrl('isp/subscription-requests?status=pending'));
+  });
+
+  it('shows the portal requests toolbar action with pending badge when permitted and opens dialog', async () => {
+    const page = createPage(['tenant.isp.subscriptions.update']);
+    const action = page.filterActions().find((item) => item.key === 'portal-requests');
+    expect(action).toBeDefined();
+
+    const countReq = http.expectOne(resolveApiUrl('isp/subscription-requests?status=pending'));
+    expect(countReq.request.method).toBe('GET');
+    countReq.flush({ data: { total: 3, items: [] } });
+    await flushMicrotasks();
+
+    expect(action?.badge?.()).toBe(3);
+
+    dialogSpy.open.and.returnValue({
+      afterClosed: () => of(true),
+      keydownEvents: () => EMPTY,
+    } as unknown as MatDialogRef<unknown>);
+
+    spyOn(page, 'refreshList');
+    page.handleFilterAction(action!);
+    expect(dialogSpy.open).toHaveBeenCalledWith(
+      PortalRequestsDialogComponent,
+      jasmine.any(Object),
+    );
+    await flushMicrotasks();
+
+    const refreshCountReq = http.expectOne(resolveApiUrl('isp/subscription-requests?status=pending'));
+    refreshCountReq.flush({ data: { total: 2, items: [] } });
+    await flushMicrotasks();
+
+    expect(action?.badge?.()).toBe(2);
+    expect(page.refreshList).toHaveBeenCalled();
   });
 });
