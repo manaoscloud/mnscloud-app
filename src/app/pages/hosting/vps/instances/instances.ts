@@ -654,7 +654,11 @@ const HOSTING_VPS_INSTANCE_CONFIG: ConfigurableCrudConfig = {
       source: 'HviConfig',
       payloadKey: 'sshKey',
       label: 'SSH Key',
-      placeholder: 'ssh-rsa AAAA... comment (Lightsail: ssh-rsa OpenSSH only)',
+      type: 'textarea',
+      rows: 3,
+      span: 4,
+      placeholder:
+        'ssh-ed25519 AAAA... comment (one OpenSSH public key per line; Lightsail: ssh-rsa only)',
       tab: 'authentication',
       fromRecord: (value) => configString(value, 'sshKey'),
       hiddenWhen: ({ values }) =>
@@ -678,6 +682,26 @@ const HOSTING_VPS_INSTANCE_CONFIG: ConfigurableCrudConfig = {
     },
   ],
 };
+
+/** Same message as the API (helpers/sshPublicKeys.ts) for an `sshKey` Proxmox would refuse. */
+const INVALID_SSH_KEY_MESSAGE =
+  'Invalid SSH public key. Use the OpenSSH format (ssh-ed25519 AAAA... comment), one key per line.';
+const SSH_KEY_TYPES =
+  'ssh-ed25519|ssh-rsa|ssh-dss|ecdsa-sha2-nistp(?:256|384|521)|sk-ssh-ed25519@openssh\\.com|sk-ecdsa-sha2-nistp256@openssh\\.com';
+const SSH_KEY_SEPARATOR = new RegExp(`\\r?\\n|,(?=\\s*(?:${SSH_KEY_TYPES})\\s)`);
+const SSH_KEY_LINE = new RegExp(`^(?:${SSH_KEY_TYPES})\\s+[A-Za-z0-9+/]{16,}={0,2}(?:\\s+.*)?$`);
+
+/**
+ * Early check of the OpenSSH one-line format (one key per line or comma-separated); the API checks
+ * the key body too. An empty value is left to the required check.
+ */
+export function validSshPublicKeys(value: string): boolean {
+  const keys = value
+    .split(SSH_KEY_SEPARATOR)
+    .map((key) => key.trim())
+    .filter(Boolean);
+  return keys.every((key) => SSH_KEY_LINE.test(key));
+}
 
 @Component({
   selector: 'app-hosting-vps-instances',
@@ -1150,6 +1174,16 @@ export class HostingVpsInstancesPage extends ConfigurableCrudPageBase<Configurab
           ? 'SSH key is required for Lightsail instances.'
           : 'SSH key is required for SSH key authentication.',
       );
+    }
+    const currentSshKey = configString(this.editingRecord()?.['HviConfig'], 'sshKey') ?? '';
+    const sshKey = String(payload['sshKey'] ?? '');
+    // An unchanged stored key is left alone (the API checks only a changed key on edit).
+    if (
+      authMethod === 'ssh_key' &&
+      sshKey.trim() !== currentSshKey.trim() &&
+      !validSshPublicKeys(sshKey)
+    ) {
+      return this.rejectField('sshKey', INVALID_SSH_KEY_MESSAGE);
     }
     if (authMethod === 'password' && !normalizeString(payload['password'])) {
       return this.rejectField('password', 'Password is required for password authentication.');
