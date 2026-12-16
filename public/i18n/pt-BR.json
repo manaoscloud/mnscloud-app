@@ -13475,6 +13475,7 @@
   "network.deleteDevice": "Excluir equipamento",
   "network.deleteDeviceMessage": "Excluir este equipamento? As formas de acesso dele também são removidas.",
   "network.deviceSaved": "Equipamento salvo com sucesso.",
+  "network.deviceRevisionConflict": "Este equipamento foi alterado depois que o formulário foi aberto. Seus dados continuam no formulário: copie o que precisar, feche e abra o equipamento de novo para editar a versão atual.",
   "network.deviceDeleted": "Equipamento excluído.",
   "network.deviceDeleteFailed": "Falha ao excluir o equipamento.",
   "network.deviceNamePlaceholder": "Ex.: CORE01",

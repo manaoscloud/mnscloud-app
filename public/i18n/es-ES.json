@@ -13474,6 +13474,7 @@
   "network.deleteDevice": "Eliminar equipo",
   "network.deleteDeviceMessage": "¿Eliminar este equipo? Sus formas de acceso también se eliminan.",
   "network.deviceSaved": "Equipo guardado correctamente.",
+  "network.deviceRevisionConflict": "Este equipo cambió después de abrir el formulario. Sus datos siguen en el formulario: copie lo que necesite, ciérrelo y abra el equipo de nuevo para editar la versión actual.",
   "network.deviceDeleted": "Equipo eliminado.",
   "network.deviceDeleteFailed": "No se pudo eliminar el equipo.",
   "network.deviceNamePlaceholder": "Ej.: CORE01",

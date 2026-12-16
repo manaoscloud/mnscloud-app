@@ -162,6 +162,12 @@ export function mgmtVpnAddressOptions(
   ];
 }
 
+/** A stale device revision: the edit keeps the draft and asks to reopen the device. */
+export function deviceErrorMessage(error: unknown): string | null {
+  const code = (error as { error?: { code?: unknown } } | null)?.error?.code;
+  return code === 'NETWORK_REVISION_CONFLICT' ? 'network.deviceRevisionConflict' : null;
+}
+
 /** Tenant devices are reached only while remote support is on (managed device unit, ST-J1). */
 function remoteSupportOff(platform: boolean, row: ConfigurableCrudRecord): string | null {
   return !platform && Number(row['NwdRemoteSupportEnabled'] ?? 0) !== 1
@@ -494,8 +500,8 @@ function accessDialogConfig(
     pageDescription: 'network.accessDialogDescription',
     createTitle: 'network.newAccessMethod',
     editTitle: 'network.editAccessMethod',
-      createLabel: 'network.newAccessMethodShort',
-      createTooltip: 'network.newAccessMethod',
+    createLabel: 'network.newAccessMethodShort',
+    createTooltip: 'network.newAccessMethod',
     emptyLabel: 'network.noAccessMethods',
     savedMessage: 'network.accessSaved',
     deletedMessage: 'network.accessDeleted',
@@ -536,6 +542,8 @@ export function deviceConfig(
     ...crudTexts('Device'),
     bulkDelete: 'per-row',
     ...crudRights(can, 'devices', 'NwdRevision'),
+    // Credential writes finish in the background and move the device revision (vault reference).
+    editRevisionField: 'revision',
     canEditRow: (row) => !managedByHosting(row),
     canDeleteRow: (row) => !managedByHosting(row),
     tabLabels: { network: 'network.networkTab', authentication: 'network.accessTab' },
@@ -981,15 +989,12 @@ export class NetworkDevicesPage extends ConfigurableCrudPageBase<ConfigurableCru
     if (action.key === 'mgmt-vpn-state') return this.openMgmtVpnState(row);
     if (action.key === 'mgmt-vpn-enroll-script') return this.openEnrollScript(row);
     if (action.key === 'mgmt-vpn-peer-key')
-      return this.openFormOnlyDialog(
-        peerKeyFormConfig(this.base, row),
-        MgmtVpnEnrollFormDialog,
-      );
+      return this.openFormOnlyDialog(peerKeyFormConfig(this.base, row), MgmtVpnEnrollFormDialog);
     return super.handleRowAction(action, row);
   }
 
   protected override errorMessage(error: unknown): string {
-    return mgmtVpnErrorMessage(error) ?? super.errorMessage(error);
+    return mgmtVpnErrorMessage(error) ?? deviceErrorMessage(error) ?? super.errorMessage(error);
   }
 
   private async openMgmtVpnState(row: ConfigurableCrudRecord): Promise<void> {
