@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "494f5e84b76d",
+  "version": "0b726b4d74c1",
   "language": "pt-BR",
   "entries": [
     {
@@ -14247,6 +14247,10 @@
         {
           "label": "Prefixo técnico",
           "help": "Prefixo técnico de saída usado quando nem o ramal nem o tronco definem um. Dígitos, # ou *."
+        },
+        {
+          "label": "Permitir encaminhamento para números externos",
+          "help": "Permite que os ramais encaminhem chamadas ou usem Siga-me para números externos pela rota de saída da conta."
         },
         {
           "label": "Armazenamento de gravações",

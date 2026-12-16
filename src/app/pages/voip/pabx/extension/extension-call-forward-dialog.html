@@ -1,0 +1,34 @@
+<div class="call-forward-dialog">
+  <header class="dialog-header">
+    <div>
+      <h2 mat-dialog-title>{{ 'voipPabx.callForwarding' | transloco }}</h2>
+      <p>{{ data.extensionUsername || data.extensionUUID }}</p>
+    </div>
+    <div class="dialog-header-actions">
+      <mns-report-problem-button />
+      <button
+        mat-icon-button
+        type="button"
+        [attr.aria-label]="'Close' | transloco"
+        (click)="close()"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </header>
+
+  <mat-dialog-content>
+    <ng-container *ngComponentOutlet="tabComponent; injector: tabInjector" />
+  </mat-dialog-content>
+
+  <mat-dialog-actions>
+    <button mat-stroked-button type="button" (click)="close()">{{ 'Cancel' | transloco }}</button>
+    <button mat-flat-button color="primary" type="button" [disabled]="saving()" (click)="save()">
+      @if (saving()) {
+        {{ 'Saving' | transloco }}
+      } @else {
+        {{ 'Save' | transloco }}
+      }
+    </button>
+  </mat-dialog-actions>
+</div>
