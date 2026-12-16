@@ -1,6 +1,13 @@
+import { firstValueFrom } from 'rxjs';
 import { openAgentTelemetry } from '../telemetry/telemetry';
 import { injectPlatformScope } from '../../../core/scope/route-scope';
+import { ClipboardModule } from '@angular/cdk/clipboard';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialogModule, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import {
   CONFIGURABLE_CRUD_IMPORTS,
@@ -17,7 +24,10 @@ import {
   ConfigurableCrudRowAction,
   ConfigurableCrudSaveContext,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
-import { openInstallCommandDialog } from '../../../shared/install-command-dialog/open-install-command-dialog';
+import { openCrudComponentDialog } from '../../../shared/dialog/crud-dialog.util';
+import { ReportProblemButtonComponent } from '../../../shared/support-report-dialog/report-problem-button';
+import { ApiService } from '../../../services/api.service';
+import { SnackbarService } from '../../../services/snackbar.service';
 import { AuthService } from '../../../services/auth.service';
 import { notificationTitle } from '../../../services/notification-display';
 import {
@@ -36,6 +46,9 @@ type MonitoringAgent = ConfigurableCrudRecord & {
   resourceUUID?: string | null;
   resourceLabel?: string | null;
   hostname?: string | null;
+  osFamily?: 'linux' | 'windows' | 'macos' | 'other' | null;
+  osVersion?: string | null;
+  arch?: string | null;
   version?: string | null;
   buildRef?: string | null;
   latestVersion?: string | null;
@@ -133,6 +146,13 @@ const ALARM_FILTER_OPTIONS: readonly ConfigurableCrudOption[] = [
   { value: 'active', label: 'With alarm' },
 ];
 
+const OS_OPTIONS: readonly ConfigurableCrudOption[] = [
+  { value: 'linux', label: 'agents.os.linux' },
+  { value: 'windows', label: 'agents.os.windows' },
+  { value: 'macos', label: 'agents.os.macos' },
+  { value: 'other', label: 'agents.os.other' },
+];
+
 const INSTALL_ACTION: ConfigurableCrudRowAction = {
   key: 'install',
   label: 'Install command',
@@ -199,6 +219,12 @@ const agentsConfig = (platform: boolean): ConfigurableCrudConfig => ({
       label: 'Type',
       type: 'select',
       options: TYPE_OPTIONS,
+    },
+    {
+      key: 'os',
+      label: 'Operating system',
+      type: 'select',
+      options: OS_OPTIONS,
     },
     ...(platform
       ? [
@@ -294,6 +320,16 @@ const agentsConfig = (platform: boolean): ConfigurableCrudConfig => ({
       kind: 'related',
     },
     { id: 'hostname', label: 'Host', field: 'hostname' },
+    {
+      id: 'os',
+      label: 'Operating system',
+      field: 'osText',
+      translateValue: true,
+      detail: (row, translate) => {
+        const details = [row['osVersion'], row['arch']].filter(Boolean).join(' · ');
+        return details ? translate('agents.os.details') + `: ${details}` : '';
+      },
+    },
     { id: 'agentVersion', label: 'Agent', field: 'agentVersionText' },
     { id: 'uptime', label: 'Uptime', field: 'uptimeText' },
     { id: 'heartbeat', label: 'Heartbeat', field: 'lastHeartbeatAt', kind: 'datetime' },
@@ -680,22 +716,24 @@ export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAge
   private openTokenDialog() {
     const token = this.generatedToken();
     if (!token) return;
-    openInstallCommandDialog(
+    const binding = openCrudComponentDialog(
       this.dialog,
+      AgentInstallInstructionsDialogComponent,
+      'crud-form-dialog',
       {
-        title: 'Agent install command',
-        description: 'Run this command on the server that should be enrolled as an Agent.',
-        warning:
-          'This enrollment token is short-lived and shown only once. The runtime Agent token is issued directly to the server and is never displayed in the browser.',
-        details: [
-          { label: 'API base', value: window.location.origin, monospace: true },
-          { label: 'Resource type', value: 'mnscloud.agent', monospace: true },
-        ],
-        command: this.tokenCommand(token),
+        data: {
+          token,
+          apiBase: window.location.origin,
+          fallbackCommand: this.tokenCommand(token),
+        } satisfies AgentInstallDialogData,
       },
-      this.commandDialogDestroyRef,
-      () => this.generatedToken.set(''),
     );
+    const unregisterDestroy = this.commandDialogDestroyRef.onDestroy(() => binding.ref.close());
+    void firstValueFrom(binding.ref.afterClosed()).finally(() => {
+      unregisterDestroy();
+      binding.stop();
+      this.generatedToken.set('');
+    });
   }
 
   private decorateAgent(row: MonitoringAgent, alarms: Map<string, AgentAlarm>): MonitoringAgent {
@@ -706,6 +744,7 @@ export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAge
       alarmText: alarm?.text ?? null,
       connectionStatus: row.connectionStatus || 'offline',
       resourceLabel: row.resourceLabel || row.resourceUUID || '-',
+      osText: this.osText(row),
       agentVersionText: this.agentVersionText(row),
       uptimeText: this.formatUptime(row.uptimeSeconds),
     };
@@ -718,6 +757,8 @@ export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAge
     if (filters.status) params.set('status', String(filters.status));
     const type = filters.extra?.['type'];
     if (type) params.set('type', String(type));
+    const os = filters.extra?.['os'];
+    if (os) params.set('os', String(os));
     const query = params.toString();
     return query ? `?${query}` : '';
   }
@@ -905,6 +946,18 @@ export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAge
       .join('\n');
   }
 
+  private osText(row: MonitoringAgent) {
+    return row.osFamily === 'linux'
+      ? 'agents.os.linux'
+      : row.osFamily === 'windows'
+        ? 'agents.os.windows'
+        : row.osFamily === 'macos'
+          ? 'agents.os.macos'
+          : row.osFamily === 'other'
+            ? 'agents.os.other'
+            : 'agents.os.unknown';
+  }
+
   private parseCapabilities(value: string) {
     return [
       ...new Set(
@@ -941,6 +994,274 @@ export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAge
 
   private shellQuote(value: string) {
     return `'${value.replace(/'/g, `'\\''`)}'`;
+  }
+}
+
+type InstallOs = 'linux' | 'macos' | 'windows';
+type InstallCommand = { id: string; label: string; shell: string; command: string };
+type MassDeployment = {
+  msiUrl: string;
+  sha256SumsUrl: string;
+  signerThumbprints: string[];
+  msiexecCommand: string;
+  properties: Array<{ name: string; required: boolean; description: string }>;
+  notes: string[];
+};
+type InstallInstructions = {
+  os: InstallOs;
+  version: string;
+  tokenPlaceholder: string;
+  commands: InstallCommand[];
+  massDeployment?: MassDeployment;
+};
+type AgentInstallDialogData = {
+  token: string;
+  apiBase: string;
+  fallbackCommand: string;
+};
+
+@Component({
+  selector: 'mns-agent-install-instructions-dialog',
+  standalone: true,
+  imports: [
+    ClipboardModule,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatDialogModule,
+    MatIconModule,
+    ReportProblemButtonComponent,
+    TranslocoPipe,
+  ],
+  template: `
+    <div class="crud-dialog agent-install-dialog">
+      <header class="dialog-header">
+        <div>
+          <h2>{{ 'Agent install command' | transloco }}</h2>
+          <p>
+            {{ 'Run this command on the server that should be enrolled as an Agent.' | transloco }}
+          </p>
+        </div>
+        <mns-report-problem-button />
+      </header>
+      <mat-dialog-content class="dialog-content">
+        <section class="install-command-section">
+          <h3>{{ 'Operating system' | transloco }}</h3>
+          <mat-button-toggle-group [value]="selectedOs()" (change)="selectOs($event.value)">
+            <mat-button-toggle value="linux">{{ 'agents.os.linux' | transloco }}</mat-button-toggle>
+            <mat-button-toggle value="macos">{{ 'agents.os.macos' | transloco }}</mat-button-toggle>
+            <mat-button-toggle value="windows">{{
+              'agents.os.windows' | transloco
+            }}</mat-button-toggle>
+          </mat-button-toggle-group>
+        </section>
+        <section class="install-command-section">
+          <h3>{{ 'Security' | transloco }}</h3>
+          <p class="token-warning">
+            {{
+              'This enrollment token is short-lived and shown only once. The runtime Agent token is issued directly to the server and is never displayed in the browser.'
+                | transloco
+            }}
+          </p>
+          <div class="agent-token-row">
+            <code data-report-mask>{{ data.token }}</code>
+            <button
+              mat-stroked-button
+              type="button"
+              [cdkCopyToClipboard]="data.token"
+              (cdkCopyToClipboardCopied)="notifyCopied($event)"
+            >
+              <mat-icon>content_copy</mat-icon>{{ 'Copy token' | transloco }}
+            </button>
+          </div>
+        </section>
+        @if (loading()) {
+          <p>{{ 'Loading install instructions…' | transloco }}</p>
+        } @else if (error()) {
+          <p class="token-warning">{{ error() | transloco }}</p>
+        }
+        @if (selectedOs() === 'windows') {
+          <p class="token-warning">
+            {{ 'Run in Windows PowerShell as Administrator' | transloco }}
+          </p>
+        }
+        @for (command of commands(); track command.id) {
+          <section class="install-command-section">
+            <div class="install-command-part-header">
+              <h3>{{ commandLabel(command) | transloco }}</h3>
+              <button
+                mat-stroked-button
+                type="button"
+                [cdkCopyToClipboard]="commandText(command.command)"
+                (cdkCopyToClipboardCopied)="notifyCopied($event)"
+              >
+                <mat-icon>content_copy</mat-icon>{{ 'Copy' | transloco }}
+              </button>
+            </div>
+            <pre
+              class="agent-command"
+              data-report-mask
+            ><code>{{ commandText(command.command) }}</code></pre>
+          </section>
+        }
+        @if (massDeployment(); as mass) {
+          <details class="agent-mass-deployment">
+            <summary>{{ 'Mass deployment (GPO / Intune)' | transloco }}</summary>
+            <dl class="install-command-details">
+              <div class="install-command-detail">
+                <dt>{{ 'MSI URL' | transloco }}</dt>
+                <dd class="monospace">{{ mass.msiUrl }}</dd>
+              </div>
+              <div class="install-command-detail">
+                <dt>{{ 'SHA256SUMS URL' | transloco }}</dt>
+                <dd class="monospace">{{ mass.sha256SumsUrl }}</dd>
+              </div>
+              <div class="install-command-detail">
+                <dt>{{ 'Pinned signer thumbprints' | transloco }}</dt>
+                <dd class="monospace">{{ mass.signerThumbprints.join(', ') }}</dd>
+              </div>
+            </dl>
+            <div class="install-command-part-header">
+              <h3>{{ 'msiexec command' | transloco }}</h3>
+              <button
+                mat-stroked-button
+                type="button"
+                [cdkCopyToClipboard]="commandText(mass.msiexecCommand)"
+                (cdkCopyToClipboardCopied)="notifyCopied($event)"
+              >
+                <mat-icon>content_copy</mat-icon>{{ 'Copy' | transloco }}
+              </button>
+            </div>
+            <pre
+              class="agent-command"
+              data-report-mask
+            ><code>{{ commandText(mass.msiexecCommand) }}</code></pre>
+            <h3>{{ 'MSI properties' | transloco }}</h3>
+            <dl class="install-command-details">
+              @for (property of mass.properties; track property.name) {
+                <div class="install-command-detail">
+                  <dt>{{ property.name }}{{ property.required ? ' *' : '' }}</dt>
+                  <dd>{{ propertyDescription(property) | transloco }}</dd>
+                </div>
+              }
+            </dl>
+            <h3>{{ 'Notes' | transloco }}</h3>
+            @for (note of mass.notes; track note; let index = $index) {
+              <p>{{ noteText(note, index) | transloco }}</p>
+            }
+          </details>
+        }
+      </mat-dialog-content>
+      <mat-dialog-actions class="form-actions"
+        ><div class="secondary-actions">
+          <button mat-stroked-button type="button" mat-dialog-close>
+            {{ 'Close' | transloco }}
+          </button>
+        </div></mat-dialog-actions
+      >
+    </div>
+  `,
+})
+class AgentInstallInstructionsDialogComponent {
+  readonly data = inject<AgentInstallDialogData>(MAT_DIALOG_DATA);
+  private readonly api = inject(ApiService);
+  private readonly snack = inject(SnackbarService);
+  readonly selectedOs = signal<InstallOs>('linux');
+  readonly loading = signal(false);
+  readonly error = signal('');
+  readonly instructions = signal<InstallInstructions | null>(null);
+  private readonly cache = new Map<InstallOs, InstallInstructions>();
+  private requestNumber = 0;
+  private readonly transloco = inject(TranslocoService);
+
+  constructor() {
+    void this.load('linux');
+  }
+
+  readonly commands = computed(() => {
+    const instructions = this.instructions();
+    if (instructions) return instructions.commands;
+    if (this.loading() || !this.error() || this.selectedOs() === 'windows') return [];
+    return [
+      {
+        id: 'fallback',
+        label: 'agents.install.command.fallback',
+        shell: 'bash',
+        command: this.data.fallbackCommand,
+      },
+    ];
+  });
+
+  readonly massDeployment = computed(() => this.instructions()?.massDeployment ?? null);
+
+  selectOs(value: InstallOs): void {
+    if (value === this.selectedOs() && this.instructions()) return;
+    this.selectedOs.set(value);
+    this.instructions.set(null);
+    this.error.set('');
+    void this.load(value);
+  }
+
+  commandText(command: string): string {
+    return command.replaceAll(
+      this.instructions()?.tokenPlaceholder ?? '__ENROLLMENT_TOKEN__',
+      this.data.token,
+    );
+  }
+
+  notifyCopied(copied: boolean): void {
+    copied
+      ? this.snack.success(this.transloco.translate('agents.install.copySuccess'))
+      : this.snack.error(this.transloco.translate('agents.install.copyFailure'));
+  }
+
+  commandLabel(command: InstallCommand): string {
+    const key = `agents.install.command.${command.id}`;
+    return ['posix-installer', 'windows-msi', 'fallback'].includes(command.id)
+      ? key
+      : command.label;
+  }
+
+  propertyDescription(property: MassDeployment['properties'][number]): string {
+    const key = `agents.install.property.${property.name}`;
+    return ['APIBASE', 'ENROLLMENTTOKEN', 'INSTALLLABEL', 'PROXY', 'NOPROXY'].includes(
+      property.name,
+    )
+      ? key
+      : property.description;
+  }
+
+  noteText(note: string, index: number): string {
+    return index < 3 ? `agents.install.note.${index + 1}` : note;
+  }
+
+  private async load(os: InstallOs): Promise<void> {
+    const request = ++this.requestNumber;
+    const cached = this.cache.get(os);
+    if (cached) {
+      if (request !== this.requestNumber) return;
+      this.instructions.set(cached);
+      this.error.set('');
+      this.loading.set(false);
+      return;
+    }
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const response = await this.api.get<{ data?: InstallInstructions }>(
+        `monitoring/agents/install-instructions?os=${encodeURIComponent(os)}&apiBase=${encodeURIComponent(this.data.apiBase)}`,
+      );
+      const instructions = response.data;
+      if (!instructions) throw new Error('Install instructions were not returned.');
+      if (request !== this.requestNumber) return;
+      this.cache.set(os, instructions);
+      this.instructions.set(instructions);
+    } catch {
+      if (request !== this.requestNumber) return;
+      this.instructions.set(null);
+      this.error.set('agents.install.loadFailure');
+    } finally {
+      if (request === this.requestNumber) this.loading.set(false);
+    }
   }
 }
 
