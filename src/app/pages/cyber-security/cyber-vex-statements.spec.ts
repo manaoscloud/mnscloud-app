@@ -470,8 +470,8 @@ describe('CyberVexStatementsDialog approve-batch', () => {
       imports: [
         CyberVexStatementsDialog,
         TranslocoTestingModule.forRoot({
-          langs: { 'en-US': {} },
-          translocoConfig: { availableLangs: ['en-US'], defaultLang: 'en-US' },
+          langs: { 'pt-BR': {} },
+          translocoConfig: { availableLangs: ['pt-BR'], defaultLang: 'pt-BR' },
           preloadLangs: true,
         }),
       ],
@@ -501,7 +501,7 @@ describe('CyberVexStatementsDialog approve-batch', () => {
             contextKey: () => 'test-context',
             resolveDefaultCurrency: () => Promise.resolve('BRL'),
             resolveDefaultTimezone: () => Promise.resolve('UTC'),
-            resolveDefaultLanguage: () => Promise.resolve('en-US'),
+            resolveDefaultLanguage: () => Promise.resolve('pt-BR'),
           },
         },
         { provide: AsyncOperationsService, useValue: { observe: () => false } },
@@ -526,9 +526,11 @@ describe('CyberVexStatementsDialog approve-batch', () => {
           items: [
             {
               statementUUID: 'stmt-1',
-              code: 'CVE-2024-0001',
-              package: 'openssl',
-              status: 'pending_approval',
+              code: 'CVE-2026-123158',
+              package: 'openssh',
+              installedVersion: '1:9.2p1-2+deb12u10',
+              validUntil: '2027-06-10T00:00:00.000Z',
+              status: 'active',
             },
             {
               statementUUID: 'stmt-2',
@@ -551,6 +553,19 @@ describe('CyberVexStatementsDialog approve-batch', () => {
     flushPendingGets(http, 'help/videos');
     flushPendingGets(http, 'cyber-security/vex-statements');
     http.verify();
+  });
+
+  it('renders package, installed version, and VEX validity from the list response', () => {
+    const fixture = setup();
+    fixture.detectChanges();
+
+    const row = fixture.nativeElement.querySelector('tr.mat-mdc-row') as HTMLElement;
+    expect(row).toBeTruthy();
+    expect(row.querySelector('td.mat-column-package')?.textContent).toContain('openssh');
+    expect(row.querySelector('td.mat-column-installedVersion')?.textContent).toContain(
+      '1:9.2p1-2+deb12u10',
+    );
+    expect(row.querySelector('td.mat-column-validUntil')?.textContent).toContain('10/06/2027');
   });
 
   it('calls approve-batch and shows snackbar when all selected statements are approved', async () => {
@@ -616,8 +631,8 @@ describe('CyberVexStatementsDialog approve-batch', () => {
             {
               statementUUID: 'stmt-1',
               outcome: 'approved',
-              code: 'CVE-2024-0001',
-              package: 'openssl',
+              code: 'CVE-2026-123158',
+              package: 'openssh',
             },
             {
               statementUUID: 'stmt-2',
