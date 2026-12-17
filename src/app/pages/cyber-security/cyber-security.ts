@@ -218,12 +218,14 @@ const coverageLabelKey = (value: unknown): string => {
   }
 };
 
-const coverageReasonKey = (reason: unknown, coverage: unknown): string => {
+export const coverageReasonKey = (reason: unknown, coverage: unknown): string => {
   switch (String(reason ?? '').trim()) {
     case 'fixes_and_states':
       return 'cyberSecurity.inventory.coverageReasonFixesAndStates';
     case 'fixes_only':
       return 'cyberSecurity.inventory.coverageReasonFixesOnly';
+    case 'msrc':
+      return 'cyberSecurity.inventory.coverageReasonMsrc';
     case 'no_adapter':
       return 'cyberSecurity.inventory.coverageReasonNoAdapter';
     case 'version_unsupported':
@@ -233,6 +235,21 @@ const coverageReasonKey = (reason: unknown, coverage: unknown): string => {
         ? 'cyberSecurity.inventory.coverageReasonPending'
         : '';
   }
+};
+
+export const isWindowsOsPackage = (pkg: unknown): boolean =>
+  String(pkg ?? '').trim() === 'windows-os';
+
+export const findingPackageLabel = (pkg: unknown, t: (key: string) => string): string =>
+  isWindowsOsPackage(pkg) ? t('cyberSecurity.vuln.windowsOsPackage') : String(pkg ?? '');
+
+export const findingFixedVersionLabel = (finding: ConfigurableCrudRecord): string => {
+  const fixed = String(finding['fixedVersion'] ?? '').trim();
+  if (!isWindowsOsPackage(finding['package'])) return fixed;
+  const remediation = (finding['remediation'] ?? null) as Record<string, unknown> | null;
+  const advisory = String(remediation?.['advisory'] ?? finding['advisory'] ?? '').trim();
+  if (fixed && advisory) return `${fixed} (${advisory})`;
+  return fixed || advisory;
 };
 
 const readOnly = { canCreate: false, canEdit: false, canDelete: false } as const;
@@ -680,6 +697,7 @@ function vulnerabilityFindings(row: ConfigurableCrudRecord): ConfigurableCrudCon
         id: 'package',
         label: 'cyberSecurity.vuln.package',
         field: 'package',
+        value: (row, t) => findingPackageLabel(row['package'], t),
         translateValue: false,
       },
       {
@@ -692,6 +710,7 @@ function vulnerabilityFindings(row: ConfigurableCrudRecord): ConfigurableCrudCon
         id: 'fixed',
         label: 'cyberSecurity.vuln.fixedVersion',
         field: 'fixedVersion',
+        value: (row) => findingFixedVersionLabel(row),
         translateValue: false,
       },
       {
@@ -785,6 +804,7 @@ export function noFixFindings(): ConfigurableCrudConfig {
         id: 'package',
         label: 'cyberSecurity.vuln.package',
         field: 'package',
+        value: (row, t) => findingPackageLabel(row['package'], t),
         translateValue: false,
       },
       {
@@ -2572,13 +2592,45 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
       title: String(item['code'] ?? 'cyberSecurity.vex.title'),
       description: vexScopeValue(item['package'], (key) => this.t(key)),
       details: [
-        { label: 'cyberSecurity.vuln.package', value: vexScopeValue(item['package'], (key) => this.t(key)), translate: false },
-        { label: 'cyberSecurity.vuln.installed', value: vexScopeValue(item['installedVersion'], (key) => this.t(key)), translate: false },
-        { label: 'cyberSecurity.vex.validUntil', value: item['validUntil'] ?? '', kind: 'date-only' },
-        { label: 'cyberSecurity.vex.proposedByAgent', value: item['proposedByAgent'] ? this.t('Yes') : this.t('No') },
-        ...(item['opsApprovalUUID'] ? [{ label: 'cyberSecurity.vex.opsApproval', value: item['opsApprovalUUID'], monospace: true }] : []),
-        { label: 'cyberSecurity.vex.justification.label', value: item['justification'] ?? '', translate: true },
-        { label: 'cyberSecurity.vex.evidence', value: item['evidence'] ?? '', translate: false, wide: true },
+        {
+          label: 'cyberSecurity.vuln.package',
+          value: vexScopeValue(item['package'], (key) => this.t(key)),
+          translate: false,
+        },
+        {
+          label: 'cyberSecurity.vuln.installed',
+          value: vexScopeValue(item['installedVersion'], (key) => this.t(key)),
+          translate: false,
+        },
+        {
+          label: 'cyberSecurity.vex.validUntil',
+          value: item['validUntil'] ?? '',
+          kind: 'date-only',
+        },
+        {
+          label: 'cyberSecurity.vex.proposedByAgent',
+          value: item['proposedByAgent'] ? this.t('Yes') : this.t('No'),
+        },
+        ...(item['opsApprovalUUID']
+          ? [
+              {
+                label: 'cyberSecurity.vex.opsApproval',
+                value: item['opsApprovalUUID'],
+                monospace: true,
+              },
+            ]
+          : []),
+        {
+          label: 'cyberSecurity.vex.justification.label',
+          value: item['justification'] ?? '',
+          translate: true,
+        },
+        {
+          label: 'cyberSecurity.vex.evidence',
+          value: item['evidence'] ?? '',
+          translate: false,
+          wide: true,
+        },
       ],
     });
   }
@@ -2598,11 +2650,16 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
       ...(fix.advisoryUrl ? [fix.advisoryUrl] : []),
       ...(fix.links ?? []).map((link) => link.url),
     ];
+    const windowsOs = isWindowsOsPackage(finding['package']);
     openDataViewerDialog(this.dialog, {
       title: 'cyberSecurity.vuln.howToFix',
       description: `${finding['code'] ?? ''} · ${finding['agentName'] ?? ''}`,
       details: [
-        { label: 'cyberSecurity.vuln.package', value: finding['package'] ?? '', translate: false },
+        {
+          label: 'cyberSecurity.vuln.package',
+          value: findingPackageLabel(finding['package'], (key) => this.t(key)),
+          translate: false,
+        },
         {
           label: 'cyberSecurity.vuln.installed',
           value: finding['installedVersion'] ?? '',
@@ -2610,12 +2667,16 @@ export class CyberSecurityPage extends ConfigurableCrudPageBase<ConfigurableCrud
           translate: false,
         },
         {
-          label: 'cyberSecurity.vuln.fixedVersion',
+          label: windowsOs ? 'cyberSecurity.vuln.fixedBuild' : 'cyberSecurity.vuln.fixedVersion',
           value: finding['fixedVersion'] ?? '',
           monospace: true,
           translate: false,
         },
-        { label: 'cyberSecurity.vuln.advisory', value: fix.advisory ?? '', translate: false },
+        {
+          label: windowsOs ? 'cyberSecurity.vuln.kbAdvisory' : 'cyberSecurity.vuln.advisory',
+          value: fix.advisory ?? '',
+          translate: false,
+        },
         {
           label: 'cyberSecurity.vuln.exposed',
           value: finding['exposed'] ? this.t('Yes') : this.t('No'),

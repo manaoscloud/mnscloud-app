@@ -517,7 +517,8 @@ export function runView(
           { key: 'to', label: t('cyberSecurity.patch.to') },
         ],
         rows: updated.map((item) => ({
-          name: item['name'],
+          name:
+            item['name'] === 'windows-os' ? t('cyberSecurity.vuln.windowsOsPackage') : item['name'],
           from: item['from'] ?? '',
           to: item['to'] ?? '',
         })),
@@ -535,7 +536,10 @@ export function runView(
       },
     });
   } else if (packages.length) {
-    sections.push({ title: t('cyberSecurity.vuln.packages'), message: packages.join(', ') });
+    const labels = packages.map((pkg) =>
+      pkg === 'windows-os' ? t('cyberSecurity.vuln.windowsOsPackage') : pkg,
+    );
+    sections.push({ title: t('cyberSecurity.vuln.packages'), message: labels.join(', ') });
   }
   const output = typeof result?.['output'] === 'string' ? (result!['output'] as string) : '';
   if (output) sections.push({ title: t('cyberSecurity.patch.output'), code: { value: output } });
