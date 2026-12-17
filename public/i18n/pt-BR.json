@@ -8916,6 +8916,7 @@
   "conversations.channelKind.email": "E-mail",
   "conversations.channelKind.internal": "Interno",
   "conversations.channelKind.other": "Canal",
+  "conversations.channelKindUnsupported": "Este tipo de canal ainda não é suportado para novas conexões.",
   "conversations.delivery.queued": "Na fila",
   "conversations.delivery.sent": "Enviada",
   "conversations.delivery.delivered": "Entregue",
