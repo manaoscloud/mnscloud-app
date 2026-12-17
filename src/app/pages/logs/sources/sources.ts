@@ -3,14 +3,43 @@ import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
+  ConfigurableCrudRowAction,
+  ConfigurableCrudSaveContext,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
+import { openDataViewerWhileLoading } from '../../../shared/data-viewer-dialog/data-viewer-dialog';
 import {
   LOGS_BOOLEAN_OPTIONS,
   LOGS_TIER_OPTIONS,
   logsPayload,
   logsTenantColumns,
 } from '../logs-input';
+
+export function isLogsDeviceIpLiteral(value: string): boolean {
+  const ipv4 = value.split('.');
+  if (
+    ipv4.length === 4 &&
+    ipv4.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255)
+  )
+    return true;
+  if (!value.includes(':') || !/^[0-9a-f:]+$/i.test(value) || value.includes(':::')) return false;
+  const compressed = value.includes('::');
+  if ((value.match(/::/g) ?? []).length > 1) return false;
+  const groups = value.split(':').filter(Boolean);
+  if (groups.some((group) => group.length > 4)) return false;
+  return compressed ? groups.length < 8 : groups.length === 8;
+}
+
+export function logsSourceDeviceFollowUp(
+  uuid: string,
+  revision: number,
+  networkDeviceUUID: string | null,
+): { endpoint: string; body: ConfigurableCrudRecord } {
+  return {
+    endpoint: `logs/sources/${encodeURIComponent(uuid)}/device`,
+    body: { revision, networkDeviceUUID },
+  };
+}
 
 const config = defineCrud({
   endpoint: 'logs/sources',
@@ -30,6 +59,7 @@ const config = defineCrud({
     tier: '30d',
     syslogUdp: 1,
     syslogTcp: 1,
+    networkDeviceUUID: '',
   },
   payload: (values, editing) => logsPayload(values, editing),
   fields: [
@@ -56,6 +86,23 @@ const config = defineCrud({
       type: 'text',
       tab: 'network',
       help: 'logs.sourceAddressHelp',
+    },
+    {
+      key: 'networkDeviceUUID',
+      source: 'NetworkDeviceNwdUUID',
+      label: 'logs.networkDevice',
+      span: 1,
+      type: 'search-select',
+      tab: 'network',
+      help: 'logs.networkDeviceHelp',
+      remoteLookup: {
+        endpoint: 'logs/sources/device-options',
+        uuidField: 'NwdUUID',
+        labelField: 'NwdName',
+        selectedLabelField: 'NwdName',
+        parameters: { accountUUID: 'LogAccountLgaUUID' },
+        descriptionField: 'NwdManagementHost',
+      },
     },
     {
       key: 'tier',
@@ -114,8 +161,17 @@ const config = defineCrud({
         kind: 'text',
         value: (row, translate) => translate('logs.tiers.' + String(row['LsrTier'] ?? '30d')),
       },
+      { id: 'device', field: 'DeviceName', label: 'logs.networkDevice', kind: 'text' },
     ],
   ),
+  rowActions: [
+    {
+      key: 'device-config',
+      label: 'logs.networkDeviceConfig',
+      icon: 'content_copy',
+      tooltip: 'logs.networkDeviceConfigHelp',
+    },
+  ],
 });
 
 @Component({
@@ -126,7 +182,128 @@ const config = defineCrud({
   styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class LogsSourcePage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+  private pendingDeviceUUID: string | null = null;
+
   constructor() {
     super(config);
+  }
+
+  /** The device is a dedicated revisioned association, not part of the source CRUD payload. */
+  protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
+    this.pendingDeviceUUID = this.normalizedUUID(this.formValues()['networkDeviceUUID']);
+    const sourcePayload = { ...payload };
+    delete sourcePayload['networkDeviceUUID'];
+    return sourcePayload;
+  }
+
+  protected override async afterSave(
+    context: ConfigurableCrudSaveContext<ConfigurableCrudRecord>,
+  ): Promise<void> {
+    const currentDevice = this.normalizedUUID(context.record?.['NetworkDeviceNwdUUID']);
+    if (currentDevice === this.pendingDeviceUUID) return;
+
+    const responseRecord = (context.response as { data?: ConfigurableCrudRecord })?.data;
+    const uuid = String(
+      responseRecord?.['LsrUUID'] ??
+        context.record?.['LsrUUID'] ??
+        this.editingRecord()?.['LsrUUID'] ??
+        '',
+    );
+    const revision = Number(
+      responseRecord?.['LsrRevision'] ??
+        context.record?.['LsrRevision'] ??
+        this.formValues()['revision'],
+    );
+    if (!uuid || !Number.isFinite(revision)) return;
+
+    const followUp = logsSourceDeviceFollowUp(uuid, revision, this.pendingDeviceUUID);
+    await this.api.put(followUp.endpoint, followUp.body);
+    this.refreshList();
+  }
+
+  override async handleRowAction(action: ConfigurableCrudRowAction, row: ConfigurableCrudRecord) {
+    if (action.key !== 'device-config') return super.handleRowAction(action, row);
+    const uuid = String(row['LsrUUID'] ?? '');
+    if (!uuid) return;
+    try {
+      await openDataViewerWhileLoading(
+        this.dialog,
+        {
+          title: 'logs.networkDeviceConfig',
+          description: 'logs.networkDeviceConfigHelp',
+          loading: 'logs.networkDeviceConfigLoading',
+        },
+        async () => {
+          const response = await this.api.get<{
+            data?: {
+              format?: string;
+              target?: { address?: string; port?: number; protocol?: string };
+              snippet?: string;
+              notes?: string[];
+            };
+          }>(`logs/sources/${encodeURIComponent(uuid)}/device-config`);
+          const data = response.data;
+          if (!data) return null;
+          return {
+            title: 'logs.networkDeviceConfig',
+            description: 'logs.networkDeviceConfigHelp',
+            details: [
+              {
+                label: 'logs.networkDeviceConfigFormat',
+                value: data.format ?? '-',
+                monospace: true,
+              },
+              {
+                label: 'logs.networkDeviceConfigTarget',
+                value: `${data.target?.address ?? '-'}:${data.target?.port ?? '-'}`,
+                monospace: true,
+              },
+              {
+                label: 'logs.networkDeviceConfigProtocol',
+                value: data.target?.protocol ?? '-',
+                monospace: true,
+              },
+            ],
+            sections: [
+              {
+                title: 'logs.networkDeviceConfigSnippet',
+                code: { format: 'text', value: data.snippet ?? '', copy: true },
+              },
+              ...(data.notes?.length
+                ? [
+                    {
+                      title: 'logs.networkDeviceConfigNotes',
+                      message: data.notes.map((note) => this.transloco.translate(note)),
+                    },
+                  ]
+                : []),
+            ],
+          };
+        },
+      );
+    } catch (error) {
+      this.snack.error(this.t(this.errorMessage(error)));
+    }
+  }
+
+  override setFieldValue(key: string, value: unknown): void {
+    super.setFieldValue(key, value);
+    if (
+      key !== 'networkDeviceUUID' ||
+      !value ||
+      String(this.formValues()['address'] ?? '').trim()
+    )
+      return;
+    const item = (this.remoteLookups.value()['networkDeviceUUID']?.items ?? []).find(
+      (candidate: ConfigurableCrudRecord) =>
+        String(candidate['NwdUUID'] ?? '') === String(value),
+    );
+    const host = String(item?.['NwdManagementHost'] ?? '').trim();
+    if (isLogsDeviceIpLiteral(host)) super.setFieldValue('address', host);
+  }
+
+  private normalizedUUID(value: unknown): string | null {
+    const uuid = String(value ?? '').trim();
+    return uuid || null;
   }
 }
