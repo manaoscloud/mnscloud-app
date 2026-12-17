@@ -14,6 +14,7 @@ import { settlementsCollection } from './settlements';
 export type FinancialTitleSpec = {
   /** Settlement direction and the title UUID field (`FinReceivableUUID`, `FinPayableUUID`). */
   direction: 'receivable' | 'payable';
+  categoryKind: 'income' | 'expense';
   uuidField: string;
   /** Counterparty: customer of a receivable, supplier of a payable. */
   party: {
@@ -65,7 +66,11 @@ export function financialTitleBase(spec: FinancialTitleSpec) {
       description: '',
       docNumber: '',
       dueDate: null,
+      competenceDate: null,
       amount: 0,
+      categoryUUID: '',
+      costCenterUUID: '',
+      companyUUID: '',
       notes: '',
     },
     payload: financialTitlePayload,
@@ -87,7 +92,14 @@ export function financialTitleColumns(spec: FinancialTitleSpec): ConfigurableCru
       field: spec.party.nameField,
     },
     { id: 'docNumber', label: 'Document number', field: 'DocNumber' },
+    { id: 'category', label: 'financial.titles.category', field: 'CategoryName' },
     { id: 'dueDate', label: 'Due date', field: 'DueDate', kind: 'date' },
+    {
+      id: 'competenceDate',
+      label: 'financial.titles.competence_date',
+      field: 'CompetenceDate',
+      kind: 'date',
+    },
     {
       id: 'daysOverdue',
       label: 'Days overdue',
@@ -128,6 +140,47 @@ export function financialTitleListFilters(
       translateOptions: true,
       span: 1,
     },
+    {
+      key: 'categoryUUID',
+      label: 'financial.titles.category',
+      type: 'search-select',
+      span: 1,
+      remoteLookup: {
+        endpoint: `financial/categories?status=1&kind=${spec.categoryKind}`,
+        searchParam: 'q',
+        uuidField: 'FcaUUID',
+        labelField: 'FcaName',
+        descriptionField: 'FcaCode',
+        selectedLabelField: 'CategoryName',
+      },
+    },
+    {
+      key: 'costCenterUUID',
+      label: 'financial.titles.cost_center',
+      type: 'search-select',
+      span: 1,
+      remoteLookup: {
+        endpoint: 'registry/cost-centers?status=1',
+        searchParam: 'q',
+        uuidField: 'RccUUID',
+        labelField: 'RccName',
+        descriptionField: 'RccCode',
+        selectedLabelField: 'CostCenterName',
+      },
+    },
+    {
+      key: 'companyUUID',
+      label: 'Company',
+      type: 'search-select',
+      span: 1,
+      remoteLookup: {
+        endpoint: 'registry/companies?status=1',
+        searchParam: 'q',
+        uuidField: 'CompanyUUID',
+        labelField: 'Name',
+        selectedLabelField: 'CompanyName',
+      },
+    },
   ];
 }
 
@@ -161,6 +214,13 @@ export function financialTitleFields(spec: FinancialTitleSpec): ConfigurableCrud
     { key: 'docNumber', source: 'DocNumber', label: 'Document number', span: 1 },
     { key: 'dueDate', source: 'DueDate', label: 'Due date', type: 'date', required: true, span: 1 },
     {
+      key: 'competenceDate',
+      source: 'CompetenceDate',
+      label: 'financial.titles.competence_date',
+      type: 'date',
+      span: 1,
+    },
+    {
       key: 'amount',
       source: 'Amount',
       label: 'Amount',
@@ -168,6 +228,53 @@ export function financialTitleFields(spec: FinancialTitleSpec): ConfigurableCrud
       required: true,
       positive: true,
       span: 1,
+    },
+    {
+      key: 'categoryUUID',
+      source: 'CategoryUUID',
+      label: 'financial.titles.category',
+      type: 'search-select',
+      span: 1,
+      quickCreate: quickCreateFor('FinCategoryFcaUUID'),
+      remoteLookup: {
+        endpoint: `financial/categories?status=1&kind=${spec.categoryKind}`,
+        searchParam: 'q',
+        uuidField: 'FcaUUID',
+        labelField: 'FcaName',
+        descriptionField: 'FcaCode',
+        selectedLabelField: 'CategoryName',
+      },
+    },
+    {
+      key: 'costCenterUUID',
+      source: 'CostCenterUUID',
+      label: 'financial.titles.cost_center',
+      type: 'search-select',
+      span: 1,
+      quickCreate: quickCreateFor('RegCostCenterRccUUID'),
+      remoteLookup: {
+        endpoint: 'registry/cost-centers?status=1',
+        searchParam: 'q',
+        uuidField: 'RccUUID',
+        labelField: 'RccName',
+        descriptionField: 'RccCode',
+        selectedLabelField: 'CostCenterName',
+      },
+    },
+    {
+      key: 'companyUUID',
+      source: 'CompanyUUID',
+      label: 'Company',
+      type: 'search-select',
+      span: 1,
+      quickCreate: quickCreateFor('RegCompanyRcoUUID'),
+      remoteLookup: {
+        endpoint: 'registry/companies?status=1',
+        searchParam: 'q',
+        uuidField: 'CompanyUUID',
+        labelField: 'Name',
+        selectedLabelField: 'CompanyName',
+      },
     },
     {
       key: 'notes',
@@ -198,12 +305,17 @@ export function financialTitlePayload(payload: ConfigurableCrudRecord): Configur
     ...payload,
     docNumber: payload['docNumber'] || null,
     notes: payload['notes'] || null,
+    categoryUUID: payload['categoryUUID'] || null,
+    costCenterUUID: payload['costCenterUUID'] || null,
+    companyUUID: payload['companyUUID'] || null,
+    competenceDate: payload['competenceDate'] || null,
     amount: Number(payload['amount']),
   };
 }
 
 export const RECEIVABLE_TITLE: FinancialTitleSpec = {
   direction: 'receivable',
+  categoryKind: 'income',
   uuidField: 'FinReceivableUUID',
   party: {
     key: 'customerUUID',
@@ -218,6 +330,7 @@ export const RECEIVABLE_TITLE: FinancialTitleSpec = {
 
 export const PAYABLE_TITLE: FinancialTitleSpec = {
   direction: 'payable',
+  categoryKind: 'expense',
   uuidField: 'FinPayableUUID',
   party: {
     key: 'supplierUUID',

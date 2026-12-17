@@ -572,6 +572,70 @@
     </section>
   }
 
+  <section class="dashboard-panel" data-section="dre">
+    <div class="panel-header">
+      <div>
+        <h2>{{ 'financial.dashboard.dre.title' | transloco }}</h2>
+        <p>{{ 'financial.dashboard.dre.subtitle' | transloco }}</p>
+      </div>
+      <mat-button-toggle-group
+        [value]="dreRegime()"
+        [attr.aria-label]="'financial.dashboard.dre.regime_label' | transloco"
+        (change)="setDreRegime($event.value)"
+      >
+        <mat-button-toggle value="cash">
+          {{ 'financial.dashboard.dre.regime.cash' | transloco }}
+        </mat-button-toggle>
+        <mat-button-toggle value="accrual">
+          {{ 'financial.dashboard.dre.regime.accrual' | transloco }}
+        </mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+
+    @if (dreHasData()) {
+      <div class="dashboard-sections">
+        <section class="dashboard-panel">
+          <mns-global-table [config]="dreTable" [rows]="dreRows()" />
+          @if (
+            (dreData()?.uncategorized?.income ?? 0) !== 0 ||
+            (dreData()?.uncategorized?.expense ?? 0) !== 0
+          ) {
+            <div class="dashboard-navigation">
+              @if ((dreData()?.uncategorized?.income ?? 0) !== 0) {
+                <span class="dre-uncategorized-item">
+                  {{ 'financial.dashboard.dre.uncategorized_income' | transloco }}
+                  ({{ formatCurrency(dreData()?.uncategorized?.income) }})
+                </span>
+              }
+              @if ((dreData()?.uncategorized?.expense ?? 0) !== 0) {
+                <span class="dre-uncategorized-item">
+                  {{ 'financial.dashboard.dre.uncategorized_expense' | transloco }}
+                  ({{ formatCurrency(dreData()?.uncategorized?.expense) }})
+                </span>
+              }
+            </div>
+          }
+        </section>
+
+        <section class="dashboard-panel">
+          <mns-horizontal-bar-chart
+            [title]="'financial.dashboard.dre.top_expenses'"
+            [subtitle]="'financial.dashboard.dre.top_expenses_subtitle'"
+            [items]="dreTopExpenses()"
+            [emptyLabel]="'financial.dashboard.dre.top_expenses_empty'"
+          />
+        </section>
+      </div>
+    } @else {
+      <p class="empty-state">
+        {{ 'financial.dashboard.dre.empty' | transloco }}
+        <a routerLink="/financial/categories">{{
+          'financial.dashboard.dre.manage_categories' | transloco
+        }}</a>
+      </p>
+    }
+  </section>
+
   @if (attentionItems().length) {
     <section class="dashboard-panel" aria-live="polite">
       <div class="panel-header">

@@ -57,7 +57,9 @@ export interface HorizontalBarItem {
                   </span>
                   <span class="mns-hbar-value">
                     <strong>{{ bar.formattedValue }}</strong>
-                    <small>({{ bar.formattedCount }})</small>
+                    @if (bar.formattedCount) {
+                      <small>({{ bar.formattedCount }})</small>
+                    }
                   </span>
                 </a>
               } @else {
@@ -74,7 +76,9 @@ export interface HorizontalBarItem {
                   </span>
                   <span class="mns-hbar-value">
                     <strong>{{ bar.formattedValue }}</strong>
-                    <small>({{ bar.formattedCount }})</small>
+                    @if (bar.formattedCount) {
+                      <small>({{ bar.formattedCount }})</small>
+                    }
                   </span>
                 </div>
               }
@@ -125,6 +129,8 @@ export class HorizontalBarChartComponent {
   });
 
   ariaLabel(bar: HorizontalBarItem): string {
-    return `${bar.label}: ${bar.formattedValue} (${bar.formattedCount})`;
+    return bar.formattedCount
+      ? `${bar.label}: ${bar.formattedValue} (${bar.formattedCount})`
+      : `${bar.label}: ${bar.formattedValue}`;
   }
 }

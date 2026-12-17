@@ -1726,6 +1726,15 @@ export const routes: Routes = [
                 title: 'Financial • Payment Gateways | mnscloud',
                 data: { scope: 'tenant', context: 'financial' },
               },
+              {
+                path: 'financial/categories',
+                loadComponent: () =>
+                  import('./pages/financial/categories/categories').then(
+                    (m) => m.FinancialCategoriesPage,
+                  ),
+                title: 'Financial • Categories | mnscloud',
+                data: { scope: 'tenant', context: 'financial' },
+              },
 
               // Estoque
 

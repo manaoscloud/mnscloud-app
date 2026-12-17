@@ -12,6 +12,7 @@ import {
   resolvePeriodRange,
   type FinancialCollectionResponse,
   type FinancialDashboard,
+  type FinancialDre,
   type FinancialProjection,
   type FinancialRecurringResponse,
   type FinancialSeriesResponse,
@@ -247,6 +248,7 @@ interface SetupOptions {
   initialPeriod?: string;
   collectionResponse?: FinancialCollectionResponse | Error;
   recurringResponse?: FinancialRecurringResponse | Error;
+  dreResponse?: FinancialDre | null | Error;
 }
 
 async function setupDashboard(payload: FinancialDashboard, options: SetupOptions | string = {}) {
@@ -267,6 +269,10 @@ async function setupDashboard(payload: FinancialDashboard, options: SetupOptions
     if (url.startsWith('financial/dashboard/recurring')) {
       if (opts.recurringResponse instanceof Error) throw opts.recurringResponse;
       return { data: opts.recurringResponse ?? RECURRING_DATA };
+    }
+    if (url.startsWith('financial/dashboard/dre')) {
+      if (opts.dreResponse instanceof Error) throw opts.dreResponse;
+      return { data: opts.dreResponse ?? null };
     }
     return { data: payload };
   }) as unknown as ApiService['get']);
@@ -460,5 +466,119 @@ describe('FinancialDashboardPage', () => {
     expect(el.querySelectorAll('mns-dashboard-record-list').length).toBe(1);
     expect(el.querySelectorAll('mns-cash-flow-chart').length).toBe(2);
     expect(el.querySelector('.dashboard-alert-link')).toBeNull();
+  });
+
+  it('renders DRE table with subtotals, negative error styling, expandable categories, uncategorized links, top 5 expenses and regime toggle', async () => {
+    const dreData: FinancialDre = {
+      regime: 'cash',
+      period: { from: '2026-12-01', to: '2026-12-15' },
+      groups: [
+        {
+          group: 'revenue',
+          amount: 10000,
+          categories: [{ categoryUUID: 'c1', code: '1.1', name: 'Vendas', amount: 10000 }],
+        },
+        { group: 'deduction', amount: 1000, categories: [] },
+        {
+          group: 'cost',
+          amount: 4000,
+          categories: [{ categoryUUID: 'c2', code: '3.1', name: 'Mercadorias', amount: 4000 }],
+        },
+        {
+          group: 'operating_expense',
+          amount: 6000,
+          categories: [
+            { categoryUUID: 'c3', code: '4.1', name: 'Pessoal', amount: 3000 },
+            { categoryUUID: 'c4', code: '4.2', name: 'Aluguel', amount: 1200 },
+            { categoryUUID: 'c5', code: '4.3', name: 'Energia', amount: 800 },
+            { categoryUUID: 'c6', code: '4.4', name: 'Marketing', amount: 500 },
+            { categoryUUID: 'c7', code: '4.5', name: 'Software', amount: 300 },
+            { categoryUUID: 'c8', code: '4.6', name: 'Outras', amount: 200 },
+          ],
+        },
+        { group: 'financial', amount: -200, categories: [] },
+        { group: 'other', amount: 0, categories: [] },
+      ],
+      uncategorized: { income: 500, expense: 150 },
+      totals: {
+        grossRevenue: 10500,
+        deductions: 1000,
+        netRevenue: 9500,
+        costs: 4000,
+        grossProfit: 5500,
+        operatingExpenses: 6150,
+        operatingResult: -650,
+        financialResult: -200,
+        otherResult: 0,
+        netResult: -850,
+      },
+    };
+
+    const { el, component, fixture, api } = await setupDashboard(FULL_DASHBOARD, {
+      dreResponse: dreData,
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const dreSection = el.querySelector('[data-section="dre"]')!;
+    expect(dreSection).not.toBeNull();
+    expect(component.dreHasData()).toBeTrue();
+
+    const rows = component.dreRows();
+    const rowIds = rows.map((r) => r['id']);
+    expect(rowIds).toContain('subtotal:net_revenue');
+    expect(rowIds).toContain('subtotal:gross_profit');
+    expect(rowIds).toContain('subtotal:operating_result');
+    expect(rowIds).toContain('subtotal:financial_result');
+    expect(rowIds).toContain('subtotal:net_result');
+    expect(rowIds).toContain('uncategorized:income');
+    expect(rowIds).toContain('uncategorized:expense');
+
+    // Negative values styled with theme error token class
+    expect(dreSection.querySelectorAll('.dre-negative').length).toBeGreaterThan(0);
+
+    // Top 5 expenses bar chart
+    expect(component.dreTopExpenses().length).toBe(5);
+    expect(component.dreTopExpenses()[0].key).toBe('c2');
+
+    // Uncategorized items render as plain text without links (no uncategorized filter in API)
+    const links = Array.from(dreSection.querySelectorAll('a')).map((a) => a.getAttribute('href') ?? '');
+    expect(links.some((h) => h.includes('/financial/receivables'))).toBeFalse();
+    const uncatItems = Array.from(dreSection.querySelectorAll('.dre-uncategorized-item')).map((n) =>
+      n.textContent?.trim() ?? '',
+    );
+    expect(uncatItems.length).toBe(2);
+
+    // Expand group reveals category rows without translating category business data
+    component.toggleDreGroup('revenue');
+    fixture.detectChanges();
+    const catRow = component.dreRows().find((r) => r['id'] === 'cat:revenue:c1');
+    expect(catRow).toBeDefined();
+    const labelColumn = component.dreTable.columns.find((c) => c.id === 'label')!;
+    const translateSpy = jasmine.createSpy('translate').and.callFake((k: string) => `t:${k}`);
+    expect(labelColumn.value!(catRow!, translateSpy, {})).toBe('1.1 — Vendas');
+    expect(translateSpy).not.toHaveBeenCalled();
+    const groupRow = component.dreRows().find((r) => r['id'] === 'group:revenue')!;
+    expect(labelColumn.value!(groupRow, translateSpy, {})).toBe('t:financial.dashboard.dre.group.revenue');
+    expect(translateSpy).toHaveBeenCalledWith('financial.dashboard.dre.group.revenue');
+
+    // Toggle regime to accrual reloads with regime=accrual
+    component.setDreRegime('accrual');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(
+      api.get.calls
+        .allArgs()
+        .some(([u]) => String(u).startsWith('financial/dashboard/dre') && String(u).includes('regime=accrual')),
+    ).toBeTrue();
+  });
+
+  it('renders DRE empty state with link to Categories when no DRE data exists', async () => {
+    const { el, component } = await setupDashboard(FULL_DASHBOARD, { dreResponse: null });
+    expect(component.dreHasData()).toBeFalse();
+    const dreSection = el.querySelector('[data-section="dre"]')!;
+    const link = dreSection.querySelector('a[href="/financial/categories"]');
+    expect(link).not.toBeNull();
   });
 });

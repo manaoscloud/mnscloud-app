@@ -918,6 +918,13 @@ export const NAV_ITEMS: NavItem[] = [
         category: 'settings',
         route: '/financial/payment-methods',
       },
+      {
+        id: 'financial/categories',
+        label: 'nav.financial.categories',
+        icon: 'category',
+        category: 'settings',
+        route: '/financial/categories',
+      },
     ],
   },
   {
