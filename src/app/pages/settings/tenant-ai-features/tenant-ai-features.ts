@@ -4,9 +4,11 @@ import {
   ConfigurableCrudPageBase,
   ConfigurableCrudFilters,
   ConfigurableCrudListParams,
+  ConfigurableCrudOption,
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
+import { aiModelOptions } from '../ai-providers/ai-providers';
 
 import {
   OPENAI_VOICE_OPTIONS,
@@ -15,6 +17,7 @@ import {
 } from '../ai-features/ai-features';
 import {
   KEY_SOURCE_OPTIONS,
+  AiModel,
   TenantAiService,
   keySourceChipClass,
   normalizeTenantAiFeature,
@@ -33,7 +36,10 @@ export function capabilityChipClass(value: unknown): string {
   return 'chip-info';
 }
 
-export function tenantBindingForm(row: ConfigurableCrudRecord) {
+export function tenantBindingForm(
+  row: ConfigurableCrudRecord,
+  transcriptionModelOptions: readonly ConfigurableCrudOption[] = [],
+) {
   const binding = (row['binding'] || {}) as ConfigurableCrudRecord;
   const uuid = String(binding['uuid'] || '');
   const speech = row['capability'] === 'speech';
@@ -93,6 +99,8 @@ export function tenantBindingForm(row: ConfigurableCrudRecord) {
       {
         key: 'model',
         label: 'Model',
+        ...(transcription ? { type: 'search-select' as const } : {}),
+        ...(transcription ? { options: transcriptionModelOptions } : {}),
         required: openaiOnly,
         span: 1,
         help: transcription ? 'tenantAi.transcriptionModelHelp' : 'tenantAi.modelHelp',
@@ -274,8 +282,35 @@ const config = defineCrud({
 })
 export class TenantAiFeaturesPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   private readonly tenantAi = inject(TenantAiService);
+
   constructor() {
     super(config);
+  }
+
+  override async runRowAction(
+    action: Parameters<ConfigurableCrudPageBase<ConfigurableCrudRecord>['runRowAction']>[0],
+    row: ConfigurableCrudRecord,
+  ): Promise<void> {
+    if (action.key !== 'bind' || row['capability'] !== 'transcription') {
+      await super.runRowAction(action, row);
+      return;
+    }
+    const binding = (row['binding'] || {}) as ConfigurableCrudRecord;
+    let models: AiModel[] = [];
+    try {
+      models = await this.tenantAi.models(
+        String(binding['providerUUID'] ?? ''),
+        undefined,
+        undefined,
+        undefined,
+        'transcription',
+      );
+    } catch {
+      // The API still validates the selected model; an unavailable catalog leaves only the stored value.
+    }
+    await this.openFormOnlyDialog(
+      tenantBindingForm(row, aiModelOptions(models, binding['model'])),
+    );
   }
 
   protected override async fetchItems(

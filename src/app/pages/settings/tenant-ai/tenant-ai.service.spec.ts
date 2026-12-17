@@ -75,6 +75,15 @@ describe('TenantAiService', () => {
     expect(api.get).toHaveBeenCalledWith('ai/providers/provider%2Fuuid/models');
     expect(api.post).not.toHaveBeenCalled();
   });
+  it('filters tenant provider models by transcription capability', async () => {
+    api.get.and.resolveTo({ data: { items: [{ id: 'whisper-1', label: 'Whisper 1' }] } });
+    expect(
+      await service.models('provider-uuid', undefined, undefined, undefined, 'transcription'),
+    ).toEqual([{ id: 'whisper-1', label: 'Whisper 1' }]);
+    expect(api.get).toHaveBeenCalledWith(
+      'ai/providers/provider-uuid/models?capability=transcription',
+    );
+  });
   it('preserves entitlement and resolution data in the feature list', async () => {
     const feature = {
       code: 'support.triage',
