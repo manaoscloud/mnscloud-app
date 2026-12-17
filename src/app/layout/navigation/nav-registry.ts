@@ -1845,6 +1845,14 @@ export const NAV_ITEMS: NavItem[] = [
             route: '/voip/pabx/accounts',
           },
           {
+            id: 'voip/pabx/plans',
+            label: 'nav.voip.pabx.plans',
+            icon: 'sell',
+            category: 'registry',
+            route: '/voip/pabx/plans',
+            permissions: ['tenant.voip.pabx.plans.read'],
+          },
+          {
             id: 'voip/pabx/domains',
             label: 'nav.voip.pabx.domains',
             icon: 'language',

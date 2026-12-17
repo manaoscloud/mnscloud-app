@@ -58,19 +58,70 @@ export const WEBSITE_ORDER_REFUND_OPTIONS: ConfigurableCrudOption[] = [
 const LINKABLE = new Set(['paid', 'provisioning']);
 const RETRYABLE_STEPS = new Set(['blocked', 'failed_resource']);
 
+type LinkResourceKind = 'vps' | 'webhost' | 'pabx';
+
+const LINK_CONFIG_BY_KIND: Record<
+  LinkResourceKind,
+  {
+    title: string;
+    fieldLabel: string;
+    resourceType: string;
+    remoteLookup: {
+      endpoint: string;
+      uuidField: string;
+      labelField: string;
+      descriptionField: string;
+    };
+  }
+> = {
+  vps: {
+    title: 'website.linkServer',
+    fieldLabel: 'website.linkServerField',
+    resourceType: 'HostingVpsInstance',
+    remoteLookup: {
+      endpoint: 'hosting/vps/instances',
+      uuidField: 'HviUUID',
+      labelField: 'HviName',
+      descriptionField: 'CustomerName',
+    },
+  },
+  webhost: {
+    title: 'website.linkHosting',
+    fieldLabel: 'website.linkHostingField',
+    resourceType: 'HostingWebhostHost',
+    remoteLookup: {
+      endpoint: 'hosting/webhost/hosts',
+      uuidField: 'HwhUUID',
+      labelField: 'HwhName',
+      descriptionField: 'CustomerName',
+    },
+  },
+  pabx: {
+    title: 'website.linkPabx',
+    fieldLabel: 'website.linkPabxField',
+    resourceType: 'VoipPabxAccount',
+    remoteLookup: {
+      endpoint: 'voip/pabx/accounts',
+      uuidField: 'VpaUUID',
+      labelField: 'VpaName',
+      descriptionField: 'CustomerName',
+    },
+  },
+};
+
 /** Link form: a resource of the order's kind (the API checks it belongs to the order customer). */
-function linkForm(row: ConfigurableCrudRecord, kind: 'vps' | 'webhost'): ConfigurableCrudConfig {
-  const vps = kind === 'vps';
+export function linkForm(row: ConfigurableCrudRecord, kind: LinkResourceKind): ConfigurableCrudConfig {
+  const target = LINK_CONFIG_BY_KIND[kind];
   return defineCrud({
     endpoint: `${WEBSITE_ORDERS_ENDPOINT}/${encodeURIComponent(String(row['orderUUID'] ?? ''))}/link`,
     uuidField: 'orderUUID',
-    pageTitle: vps ? 'website.linkServer' : 'website.linkHosting',
+    pageTitle: target.title,
     pageDescription: 'website.linkResourceDescription',
-    createTitle: vps ? 'website.linkServer' : 'website.linkHosting',
+    createTitle: target.title,
     savedMessage: 'website.orderActivated',
     statusFilter: false,
     initialValues: {
-      resourceType: vps ? 'HostingVpsInstance' : 'HostingWebhostHost',
+      resourceType: target.resourceType,
       resourceUUID: '',
     },
     columns: [],
@@ -78,27 +129,15 @@ function linkForm(row: ConfigurableCrudRecord, kind: 'vps' | 'webhost'): Configu
       { key: 'resourceType', label: 'website.resourceType', hidden: true },
       {
         key: 'resourceUUID',
-        label: vps ? 'website.linkServerField' : 'website.linkHostingField',
+        label: target.fieldLabel,
         type: 'search-select',
         required: true,
         help: 'website.linkResourceHelp',
         span: 1,
         quickCreate: false,
         quickCreateExemptReason:
-          'Servers and hostings are created in Hosting; this action only links one.',
-        remoteLookup: vps
-          ? {
-              endpoint: 'hosting/vps/instances',
-              uuidField: 'HviUUID',
-              labelField: 'HviName',
-              descriptionField: 'CustomerName',
-            }
-          : {
-              endpoint: 'hosting/webhost/hosts',
-              uuidField: 'HwhUUID',
-              labelField: 'HwhName',
-              descriptionField: 'CustomerName',
-            },
+          'Servers, hostings and PABX accounts are created in their own modules; this action only links one.',
+        remoteLookup: target.remoteLookup,
       },
     ],
   });
@@ -359,6 +398,18 @@ const LINK_HOSTING_ACTION: ConfigurableCrudRowAction = {
   tooltip: 'website.linkResourceTooltip',
   form: (row) => linkForm(row, 'webhost'),
 };
+const LINK_PABX_ACTION: ConfigurableCrudRowAction = {
+  key: 'link-pabx',
+  label: 'website.linkPabx',
+  icon: 'link',
+  tooltip: 'website.linkResourceTooltip',
+  form: (row) => linkForm(row, 'pabx'),
+};
+const LINK_ACTION_BY_KIND: Record<string, ConfigurableCrudRowAction> = {
+  vps: LINK_SERVER_ACTION,
+  webhost: LINK_HOSTING_ACTION,
+  pabx: LINK_PABX_ACTION,
+};
 const REFUND_ACTION: ConfigurableCrudRowAction = {
   key: 'mark-refunded',
   label: 'website.markRefunded',
@@ -418,7 +469,7 @@ export class WebsiteOrdersPage extends ConfigurableCrudPageBase<ConfigurableCrud
       ...(status === 'awaiting_approval' ? [APPROVE_ACTION] : []),
       ...(status === 'awaiting_approval' || status === 'awaiting_payment' ? [CANCEL_ACTION] : []),
       ...(LINKABLE.has(status)
-        ? [row['kind'] === 'webhost' ? LINK_HOSTING_ACTION : LINK_SERVER_ACTION]
+        ? [LINK_ACTION_BY_KIND[String(row['kind'] ?? 'vps')] ?? LINK_SERVER_ACTION]
         : []),
       ...(status === 'provisioning' && RETRYABLE_STEPS.has(step) ? [RETRY_ACTION] : []),
       ...(row['refundStatus'] === 'pending' ? [REFUND_ACTION] : []),

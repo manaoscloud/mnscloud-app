@@ -20,6 +20,7 @@ export const WEBSITE_OFFER_STATUS_OPTIONS: ConfigurableCrudOption[] = [
 export const WEBSITE_OFFER_KIND_OPTIONS: ConfigurableCrudOption[] = [
   { value: 'vps', label: 'website.offerKind.vps' },
   { value: 'webhost', label: 'website.offerKind.webhost' },
+  { value: 'pabx', label: 'website.offerKind.pabx' },
 ];
 export const WEBSITE_OFFER_CYCLE_OPTIONS: ConfigurableCrudOption[] = [
   { value: 'monthly', label: 'website.offerCycle.monthly' },
@@ -47,6 +48,21 @@ const OFFER_LOCALES = [
 ] as const;
 
 type OfferTexts = Record<string, { name?: string; summary?: string; features?: string[] }>;
+
+/** Plan summary shown in the offer's plan remote select (includes PABX extensions limit). */
+export function websiteOfferPlanDescription(
+  row: ConfigurableCrudRecord,
+  translate: (key: string) => string,
+): string {
+  const limit = row['extensionsLimit'] ?? row['ExtensionsLimit'];
+  const server = String(row['serverName'] ?? row['ServerName'] ?? '').trim();
+  const parts: string[] = [];
+  if (server) parts.push(server);
+  if (limit !== null && limit !== undefined && String(limit).trim() !== '') {
+    parts.push(`${limit} ${translate('website.offerExtensionsIncluded')}`);
+  }
+  return parts.join(' · ');
+}
 
 /** API offer → form values (texts flattened per locale, features one per line). */
 export function websiteOfferRow(item: ConfigurableCrudRecord): ConfigurableCrudRecord {
@@ -220,10 +236,11 @@ function websiteOffersConfig(): ConfigurableCrudConfig {
           labelField: 'name',
           selectedLabelField: 'planName',
           parameters: { kind: 'kind' },
+          description: (row, translate) => websiteOfferPlanDescription(row, translate),
         },
         quickCreate: false,
         quickCreateExemptReason:
-          'Platform VPS and hosting plans are created by the platform master.',
+          'Platform VPS and hosting plans are created by the platform master; PABX plans are managed in VoIP › PABX › Plans.',
         required: true,
         help: 'website.offerPlanHelp',
       },
@@ -314,7 +331,21 @@ function websiteOffersConfig(): ConfigurableCrudConfig {
           return option ? translate(option.label) : String(row['kind'] ?? '');
         },
       },
-      { id: 'planName', field: 'planName', label: 'website.offerPlan', kind: 'text' },
+      {
+        id: 'planName',
+        field: 'planName',
+        label: 'website.offerPlan',
+        kind: 'text',
+        value: (row, translate) => {
+          const name = String(row['planName'] ?? '').trim();
+          const limit = row['extensionsLimit'];
+          if (row['kind'] === 'pabx' && limit !== null && limit !== undefined) {
+            const summary = `${limit} ${translate('website.offerExtensionsIncluded')}`;
+            return name ? `${name} (${summary})` : summary;
+          }
+          return name;
+        },
+      },
       { id: 'price', field: 'price', label: 'website.offerPrice', kind: 'currency', width: 'sm' },
       {
         id: 'cycle',
@@ -443,9 +474,9 @@ export class WebsiteOffersPage extends ConfigurableCrudPageBase<ConfigurableCrud
     if (!plan) return;
     const term = (plan.costTerms ?? []).find((item) => Number(item.months) === months);
     const cost = term ? Number(term.totalAmount) : Number(plan.cost) * months;
-    if (price < cost) {
+    if (Number.isFinite(cost) && cost > 0 && price < cost) {
       this.snack.warning('website.offerBelowCost', 6000, {
-        cost: `${plan.currency} ${cost.toFixed(2)}`,
+        cost: `${plan.currency ?? ''} ${cost.toFixed(2)}`.trim(),
       });
     }
   }

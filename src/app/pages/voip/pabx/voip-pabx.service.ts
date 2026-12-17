@@ -34,6 +34,11 @@ export type VoipPabxAccount = {
   CustomerName?: string | null;
   DialPlanName?: string | null;
   BlacklistName?: string | null;
+  VoipPabxPlanVpkUUID?: string | null;
+  PlanUUID?: string | null;
+  PlanName?: string | null;
+  VpaExtensionsLimit?: number | null;
+  ExtensionsLimit?: number | null;
   VpaIsActive: number;
 };
 
@@ -67,6 +72,7 @@ export class VoipPabxService {
     mediaStorageBucketUUID?: string;
     mediaDeliveryMode?: 'default' | 'online' | 'offline';
     timezone?: string;
+    extensionsLimit?: number | null;
     isActive?: boolean;
   }) {
     return this.api.post<any>(this.basePath(), payload);
@@ -87,6 +93,7 @@ export class VoipPabxService {
       mediaStorageBucketUUID?: string;
       mediaDeliveryMode?: 'default' | 'online' | 'offline';
       timezone?: string;
+      extensionsLimit?: number | null;
       isActive?: boolean;
     },
   ) {
