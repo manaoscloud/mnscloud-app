@@ -100,10 +100,12 @@ export const AGENTIC_AI_FEATURES: readonly string[] = [
   'isp.conversations.agent',
   'isp.portal.assistant',
 ];
-export type AiFeatureNeed = 'speech' | 'tools' | 'json_schema';
+export type AiFeatureNeed = 'speech' | 'transcription' | 'tools' | 'json_schema';
 /** What a feature needs from a provider, as the API judges a binding. */
 export function aiFeatureNeed(feature: ConfigurableCrudRecord): AiFeatureNeed {
-  if (String(feature['capability'] ?? feature['Capability'] ?? '') === 'speech') return 'speech';
+  const capability = String(feature['capability'] ?? feature['Capability'] ?? '');
+  if (capability === 'speech') return 'speech';
+  if (capability === 'transcription') return 'transcription';
   const flag = feature['agentic'] ?? feature['Agentic'];
   const agentic =
     flag !== undefined && flag !== null
@@ -112,10 +114,10 @@ export function aiFeatureNeed(feature: ConfigurableCrudRecord): AiFeatureNeed {
   return agentic ? 'tools' : 'json_schema';
 }
 /**
- * Same capability rules as the API (400 `AI provider cannot serve this feature`): speech only on
- * kind `openai`; `azure_openai` serves every text feature; `openai_compatible` needs an active
- * catalog endpoint with `SupportsTools` (agentic) or `SupportsJsonSchema` (other text); the other
- * official kinds serve text and agentic features.
+ * Same capability rules as the API (400 `AI provider cannot serve this feature`): speech and
+ * transcription only on kind `openai`; `azure_openai` serves every text feature;
+ * `openai_compatible` needs an active catalog endpoint with `SupportsTools` (agentic) or
+ * `SupportsJsonSchema` (other text); the other official kinds serve text and agentic features.
  */
 export function providerServesFeature(
   provider: ConfigurableCrudRecord,
@@ -124,7 +126,7 @@ export function providerServesFeature(
 ): boolean {
   const kind = String(provider['Kind'] ?? provider['kind'] ?? '');
   const need = aiFeatureNeed(feature);
-  if (need === 'speech') return kind === 'openai';
+  if (need === 'speech' || need === 'transcription') return kind === 'openai';
   if (kind === 'azure_openai') return true;
   if (kind === 'openai_compatible') {
     const code = String(
@@ -166,15 +168,17 @@ export class TenantAiService {
     kind?: string,
     apiKey?: string,
     compatibleEndpointCode?: string,
+    capability?: 'text' | 'speech' | 'transcription',
   ): Promise<AiModel[]> {
+    const query = capability ? `?capability=${encodeURIComponent(capability)}` : '';
     const response = apiKey
-      ? await this.api.post<{ data: { items: AiModel[] } }>('ai/providers/models', {
+      ? await this.api.post<{ data: { items: AiModel[] } }>(`ai/providers/models${query}`, {
           kind,
           apiKey,
           ...(compatibleEndpointCode ? { compatibleEndpointCode } : {}),
         })
       : await this.api.get<{ data: { items: AiModel[] } }>(
-          `ai/providers/${encodeURIComponent(providerUUID)}/models`,
+          `ai/providers/${encodeURIComponent(providerUUID)}/models${query}`,
         );
     return response.data.items;
   }

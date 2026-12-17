@@ -97,6 +97,7 @@ import {
   resolveSelectedEnvironmentUUID,
   writeStoredEnvironmentUUID,
 } from '../../core/environment/environment-context';
+import { drawerResizeAction } from './drawer-resize';
 
 // =======================================================
 // Types
@@ -237,6 +238,26 @@ export class MainLayout {
   readonly menuSearch = signal('');
   readonly isSearching = computed(() => this.menuSearch().trim().length > 0);
   readonly isHandset = signal(this.checkHandset());
+  /** Phone width (600px and below): communication and activity also move into the More menu. */
+  readonly isPhoneTopbar = signal(this.checkPhoneTopbar());
+  /**
+   * Pending items behind the More menu (handset): the dot on its trigger, so a hidden badge or an
+   * incoming call never disappears with its button.
+   */
+  readonly moreMenuPending = computed(() => {
+    if (!this.isPhoneTopbar()) return 0;
+    const conversations = this.conversationsDock.available() ? this.conversationsDock.badge() : 0;
+    return conversations + this.asyncOperations.badgeCount();
+  });
+  readonly moreMenuLabel = computed(() => {
+    const count = this.moreMenuPending();
+    return count > 0
+      ? this.i18n.t('topbar.morePending', { count: String(count) })
+      : this.i18n.t('topbar.more');
+  });
+  readonly currentThemeOption = computed(
+    () => this.themeOptions.find((option) => option.value === this.theme()) ?? this.themeOptions[0],
+  );
   readonly currentYear = new Date().getFullYear();
   readonly expandedSections = signal<Set<string>>(new Set());
   readonly currentLanguage = this.i18n.language;
@@ -361,16 +382,19 @@ export class MainLayout {
         this.drawerCompact.set(true);
       }
 
+      let firstLayout = true;
       const resize = () => {
         const mobile = this.checkHandset();
-        const wasHandset = this.isHandset();
+        const action = drawerResizeAction(firstLayout, this.isHandset(), mobile);
+        firstLayout = false;
         this.isHandset.set(mobile);
+        this.isPhoneTopbar.set(this.checkPhoneTopbar());
 
-        if (mobile) {
+        if (action === 'close') {
           this.drawerOpened.set(false);
           this.drawerCompact.set(false);
           this.closeCompactFlyouts();
-        } else if (wasHandset) {
+        } else if (action === 'restore') {
           this.drawerOpened.set(true);
           const restoreCompact =
             localStorage.getItem(MainLayout.LAYOUT_COMPACT_STORAGE_KEY) === '1';
@@ -421,6 +445,10 @@ export class MainLayout {
   // =======================================================
   private checkHandset(): boolean {
     return typeof window !== 'undefined' && window.innerWidth <= 960;
+  }
+
+  private checkPhoneTopbar(): boolean {
+    return typeof window !== 'undefined' && window.innerWidth <= 600;
   }
 
   toggleDrawer() {

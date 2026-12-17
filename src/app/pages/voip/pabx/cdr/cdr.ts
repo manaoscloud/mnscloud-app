@@ -1,4 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 
 import {
   ConfigurableCrudColumn,
@@ -11,7 +13,9 @@ import {
 } from '../../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { openDataViewerDialog } from '../../../../shared/data-viewer-dialog/data-viewer-dialog';
 import { ApiService } from '../../../../services/api.service';
+import { NavAccessService } from '../../../../services/nav-access.service';
 import { VoipPabxCdrRecordingDialogComponent } from './recording-dialog/recording-dialog';
+import { VoipPabxCdrSummaryDialogComponent } from './summary-dialog/summary-dialog';
 
 const PABX_CDR_CONFIG: ConfigurableCrudConfig = {
   endpoint: 'voip/pabx/cdr',
@@ -81,6 +85,12 @@ const PABX_CDR_CONFIG: ConfigurableCrudConfig = {
       tooltip: 'Listen recording',
     },
     {
+      key: 'view-call-summary',
+      label: 'voipPabx.callSummaryAction',
+      icon: 'summarize',
+      tooltip: 'voipPabx.callSummaryAction',
+    },
+    {
       key: 'view-sip-summary',
       label: 'View SIP summary',
       icon: 'visibility',
@@ -115,9 +125,22 @@ const PABX_CDR_CONFIG: ConfigurableCrudConfig = {
 })
 export class VoipPabxCdrPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   private readonly rawApi = inject(ApiService);
+  private readonly navAccess = inject(NavAccessService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly summaryQueryParams = toSignal(this.route.queryParamMap);
+  private openedSummaryCdrUUID = '';
 
   constructor() {
     super(PABX_CDR_CONFIG);
+    effect(() => {
+      const cdrUUID = (this.summaryQueryParams()?.get('summary') ?? '').trim();
+      if (!cdrUUID || cdrUUID === this.openedSummaryCdrUUID) return;
+      if (!this.canAccessCallSummary()) return;
+      this.openedSummaryCdrUUID = cdrUUID;
+      queueMicrotask(() => {
+        this.openSummaryDialog({ cdrUUID });
+      });
+    });
   }
 
   override statusLabel(value: unknown): string {
@@ -145,6 +168,13 @@ export class VoipPabxCdrPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
     if (!row['cdrUUID']) return [];
     return (PABX_CDR_CONFIG.rowActions ?? []).filter((action) => {
       if (action.key === 'listen-recording') return this.hasRecording(row);
+      if (action.key === 'view-call-summary') {
+        return (
+          this.canAccessCallSummary() &&
+          String(row['engine'] ?? '').toLowerCase() === 'freeswitch' &&
+          this.hasRecording(row)
+        );
+      }
       if (action.key === 'view-diagnostics') return this.hasDiagnostics(row);
       return true;
     });
@@ -153,6 +183,16 @@ export class VoipPabxCdrPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
   override handleRowAction(action: ConfigurableCrudRowAction, row: ConfigurableCrudRecord): void {
     if (action.key === 'listen-recording') {
       void this.openRecording(row);
+      return;
+    }
+    if (action.key === 'view-call-summary') {
+      this.openSummaryDialog({
+        cdrUUID: this.display(row['cdrUUID']),
+        pabxName: row['pabxName'] ? String(row['pabxName']) : null,
+        callerNumber: row['callerNumber'] ? String(row['callerNumber']) : null,
+        destinationNumber: row['destinationNumber'] ? String(row['destinationNumber']) : null,
+        startedAt: row['startedAt'] ? String(row['startedAt']) : null,
+      });
       return;
     }
     if (action.key === 'view-diagnostics') {
@@ -167,6 +207,28 @@ export class VoipPabxCdrPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
       return `${Number(row[column.field ?? column.id] ?? 0)}s`;
     }
     return super.columnText(row, column);
+  }
+
+  private canAccessCallSummary(): boolean {
+    return this.navAccess.hasPermission('tenant.voip.pabx.cdr.recording.engine.read');
+  }
+
+  private openSummaryDialog(data: {
+    cdrUUID: string;
+    pabxName?: string | null;
+    callerNumber?: string | null;
+    destinationNumber?: string | null;
+    startedAt?: string | null;
+  }): void {
+    if (!data.cdrUUID || data.cdrUUID === '-') return;
+    this.dialog.open(VoipPabxCdrSummaryDialogComponent, {
+      width: 'min(680px, calc(100vw - 32px))',
+      maxWidth: '680px',
+      maxHeight: '92vh',
+      disableClose: false,
+      panelClass: 'voip-pabx-summary-dialog-panel',
+      data,
+    });
   }
 
   private async openRecording(row: ConfigurableCrudRecord): Promise<void> {
