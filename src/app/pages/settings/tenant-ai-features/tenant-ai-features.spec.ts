@@ -1,3 +1,4 @@
+import { aiModelOptions } from '../ai-providers/ai-providers';
 import { capableProviderUUIDs, tenantBindingForm } from './tenant-ai-features';
 import { normalizeTenantAiFeature } from '../tenant-ai/tenant-ai.service';
 
@@ -91,6 +92,37 @@ describe('tenant AI binding form', () => {
       .remoteLookup!.accept!;
     expect(accept({ Kind: 'openai', Status: 1 })).toBeTrue();
     expect(accept({ Kind: 'anthropic', Status: 1 })).toBeFalse();
+  });
+  it('requires OpenAI and model for transcription without voice fields', () => {
+    const modelName = ['GPT-4o', 'mini', 'transcribe'].join(' ');
+    const config = tenantBindingForm(
+      {
+        code: 'voip.pabx.call_transcription',
+        capability: 'transcription',
+      },
+      aiModelOptions([{ id: 'gpt-4o-mini-transcribe', label: modelName }], ''),
+    );
+    expect(config.fields.find((field) => field.key === 'model')?.required).toBeTrue();
+    expect(config.fields.find((field) => field.key === 'model')?.type).toBe('search-select');
+    expect(config.fields.find((field) => field.key === 'model')?.options).toEqual([
+      jasmine.objectContaining({ value: 'gpt-4o-mini-transcribe', label: modelName }),
+    ]);
+    expect(config.fields.find((field) => field.key === 'voice')).toBeUndefined();
+    expect(config.fields.find((field) => field.key === 'voiceInstructions')).toBeUndefined();
+    const accept = config.fields[0].remoteLookup!.accept!;
+    expect(accept({ Kind: 'openai', Status: 1 })).toBeTrue();
+    expect(accept({ Kind: 'anthropic', Status: 1 })).toBeFalse();
+    const payload = config.payload!(
+      {
+        AiTenantProviderAtpUUID: 'own-provider',
+        model: 'gpt-4o-mini-transcribe',
+        voice: 'coral',
+        voiceInstructions: 'ignored',
+      },
+      false,
+    );
+    expect(payload['voice']).toBeNull();
+    expect(payload['voiceInstructions']).toBeNull();
   });
 });
 

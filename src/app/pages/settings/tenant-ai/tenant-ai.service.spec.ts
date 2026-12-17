@@ -75,6 +75,15 @@ describe('TenantAiService', () => {
     expect(api.get).toHaveBeenCalledWith('ai/providers/provider%2Fuuid/models');
     expect(api.post).not.toHaveBeenCalled();
   });
+  it('filters tenant provider models by transcription capability', async () => {
+    api.get.and.resolveTo({ data: { items: [{ id: 'whisper-1', label: 'Whisper 1' }] } });
+    expect(
+      await service.models('provider-uuid', undefined, undefined, undefined, 'transcription'),
+    ).toEqual([{ id: 'whisper-1', label: 'Whisper 1' }]);
+    expect(api.get).toHaveBeenCalledWith(
+      'ai/providers/provider-uuid/models?capability=transcription',
+    );
+  });
   it('preserves entitlement and resolution data in the feature list', async () => {
     const feature = {
       code: 'support.triage',
@@ -117,23 +126,28 @@ describe('providerServesFeature', () => {
   const text = { code: 'support.triage', capability: 'text' };
   const agentic = { code: 'app.assistant.data', capability: 'text' };
   const speech = { code: 'speech.feature', capability: 'speech' };
+  const transcription = { code: 'voip.pabx.call_transcription', capability: 'transcription' };
   const compatible = (code: string) => ({
     Kind: 'openai_compatible',
     CompatibleEndpointCode: code,
   });
   it('derives the need from the capability, the agentic flag and the agentic list', () => {
     expect(aiFeatureNeed(speech)).toBe('speech');
+    expect(aiFeatureNeed(transcription)).toBe('transcription');
     expect(aiFeatureNeed(agentic)).toBe('tools');
     expect(aiFeatureNeed(text)).toBe('json_schema');
     expect(aiFeatureNeed({ ...text, Agentic: 1 })).toBe('tools');
     expect(aiFeatureNeed({ ...agentic, agentic: false })).toBe('json_schema');
   });
-  it('serves speech only with kind openai', () => {
+  it('serves speech and transcription only with kind openai', () => {
     expect(providerServesFeature({ Kind: 'openai' }, speech, endpoints)).toBeTrue();
+    expect(providerServesFeature({ Kind: 'openai' }, transcription, endpoints)).toBeTrue();
     for (const kind of ['anthropic', 'gemini', 'azure_openai']) {
       expect(providerServesFeature({ Kind: kind }, speech, endpoints)).toBeFalse();
+      expect(providerServesFeature({ Kind: kind }, transcription, endpoints)).toBeFalse();
     }
     expect(providerServesFeature(compatible('full'), speech, endpoints)).toBeFalse();
+    expect(providerServesFeature(compatible('full'), transcription, endpoints)).toBeFalse();
   });
   it('serves text and agentic features with official kinds and azure_openai', () => {
     for (const kind of ['openai', 'anthropic', 'gemini', 'azure_openai']) {

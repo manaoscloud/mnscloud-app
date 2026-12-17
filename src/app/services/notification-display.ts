@@ -65,6 +65,8 @@ export function notificationIcon(item: InboxNotification): string {
       return 'phone_disabled';
     case 'voip.pabx.anomaly':
       return 'warning';
+    case 'voip.pabx.call_summary':
+      return 'summarize';
     case 'dns.monitor.target':
       return item.params['state'] === 'down' ? 'cloud_off' : 'cloud_done';
     case 'monitoring.disk':
@@ -159,6 +161,8 @@ export function notificationTitle(item: InboxNotification, t: Translate): string
         calls: param('calls') || '0',
       });
     }
+    case 'voip.pabx.call_summary':
+      return t('notifications.pabxCallSummary');
     case 'dns.monitor.target':
       return t(
         param('state') === 'down'

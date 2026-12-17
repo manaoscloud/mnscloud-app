@@ -2,7 +2,9 @@ import {
   AI_FEATURE_OPTIONS,
   OPENAI_VOICE_OPTIONS,
   aiFeatureLabel,
+  featureCapability,
   isSpeechFeature,
+  isTranscriptionFeature,
 } from './ai-features';
 
 describe('AI feature catalog', () => {
@@ -20,15 +22,22 @@ describe('AI feature catalog', () => {
       'automation.handoff.summary',
       'automation.flow.draft',
       'automation.flow.review',
+      'voip.pabx.call_transcription',
     ]);
     expect(aiFeatureLabel('help.tutorial.narration')).toBe('Tutorial video narration');
+    expect(aiFeatureLabel('voip.pabx.call_transcription')).toBe('PABX call transcription');
   });
 
-  it('marks only narration as a speech feature', () => {
+  it('marks only narration as a speech feature and call transcription as transcription', () => {
     expect(isSpeechFeature('help.tutorial.narration')).toBeTrue();
     expect(isSpeechFeature('help.tutorial.script')).toBeFalse();
     expect(isSpeechFeature('support.triage')).toBeFalse();
     expect(isSpeechFeature(null)).toBeFalse();
+    expect(isTranscriptionFeature('voip.pabx.call_transcription')).toBeTrue();
+    expect(isTranscriptionFeature('support.triage')).toBeFalse();
+    expect(featureCapability('help.tutorial.narration')).toBe('speech');
+    expect(featureCapability('voip.pabx.call_transcription')).toBe('transcription');
+    expect(featureCapability('support.triage')).toBe('text');
   });
 
   it('offers the OpenAI voices with readable labels', () => {
