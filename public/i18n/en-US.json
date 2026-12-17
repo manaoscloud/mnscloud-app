@@ -18973,5 +18973,14 @@
   "monitoring.alertRules.severities.info": "Info",
   "monitoring.alertRules.severities.warning": "Warning",
   "monitoring.alertRules.severities.critical": "Critical",
-  "monitoring.alertRules.validation.durationRange": "Enter a duration between 60 and 86400 seconds."
+  "monitoring.alertRules.validation.durationRange": "Enter a duration between 60 and 86400 seconds.",
+  "monitoring.alertRules.units.seconds": "s",
+  "monitoring.alertRules.units.minutes": "min",
+  "monitoring.alertRules.units.hours": "h",
+  "monitoring.alertRules.defaults.disk.usage.warning": "Disk usage warning",
+  "monitoring.alertRules.defaults.disk.usage.critical": "Disk usage critical",
+  "monitoring.alertRules.defaults.cpu.sustained": "Sustained CPU",
+  "monitoring.alertRules.defaults.memory.high": "High memory",
+  "monitoring.alertRules.defaults.service.stopped": "Stopped service",
+  "monitoring.alertRules.defaults.agent.offline": "Agent offline"
 }

@@ -18973,5 +18973,14 @@
   "monitoring.alertRules.severities.info": "Informativo",
   "monitoring.alertRules.severities.warning": "Advertencia",
   "monitoring.alertRules.severities.critical": "Crítico",
-  "monitoring.alertRules.validation.durationRange": "Indique una duración entre 60 y 86400 segundos."
+  "monitoring.alertRules.validation.durationRange": "Indique una duración entre 60 y 86400 segundos.",
+  "monitoring.alertRules.units.seconds": "s",
+  "monitoring.alertRules.units.minutes": "min",
+  "monitoring.alertRules.units.hours": "h",
+  "monitoring.alertRules.defaults.disk.usage.warning": "Uso de disco — aviso",
+  "monitoring.alertRules.defaults.disk.usage.critical": "Uso de disco — crítico",
+  "monitoring.alertRules.defaults.cpu.sustained": "CPU sostenida",
+  "monitoring.alertRules.defaults.memory.high": "Memoria alta",
+  "monitoring.alertRules.defaults.service.stopped": "Servicio detenido",
+  "monitoring.alertRules.defaults.agent.offline": "Agente sin conexión"
 }
