@@ -137,6 +137,7 @@ function config(): ConfigurableCrudConfig {
         span: 1,
         help: 'voipPabx.plans.extensionsLimitHelp',
       },
+      // business-description: commercial plan summary shown to the tenant when building offers.
       {
         key: 'description',
         source: 'VpkDescription',
@@ -144,7 +145,6 @@ function config(): ConfigurableCrudConfig {
         label: 'Description',
         type: 'textarea',
         span: 4,
-        rows: 3,
       },
       { key: 'revision', source: 'VpkRevision', label: 'documents.revision', hidden: true },
     ],
