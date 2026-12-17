@@ -281,3 +281,28 @@ describe('tenant AI key-change security notifications', () => {
     );
   });
 });
+
+describe('voip.pabx.anomaly notification', () => {
+  it('renders warning icon and translated kind title', () => {
+    const translate = (key: string, params?: Record<string, string>) => {
+      if (key === 'voipPabx.anomalyKind.international') return 'Chamadas internacionais';
+      if (key === 'notifications.pabxTrafficAnomaly') {
+        return `PABX ${params?.['account']}: ${params?.['kind']} (${params?.['calls']} chamadas)`;
+      }
+      return key;
+    };
+    const notice = {
+      ...item('voip.pabx.anomaly', {
+        account: 'Matriz SP',
+        kind: 'international',
+        calls: '14',
+      }),
+      severity: 'warning' as const,
+      route: '/voip/pabx/accounts?anomalies=acc-1',
+    };
+    expect(notificationIcon(notice)).toBe('warning');
+    expect(notificationTitle(notice, translate)).toBe(
+      'PABX Matriz SP: Chamadas internacionais (14 chamadas)',
+    );
+  });
+});
