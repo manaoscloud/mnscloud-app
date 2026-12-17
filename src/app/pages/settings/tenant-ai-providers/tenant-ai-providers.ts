@@ -44,7 +44,7 @@ export const tenantProviderConfig = defineCrud({
   ...aiProviderConfig,
   endpoint: 'ai/providers',
   uuidField: 'AiTenantProviderUUID',
-  pageTitle: 'tenantAi.providers',
+  pageTitle: 'tenantAi.providersTitle',
   pageDescription: 'tenantAi.providerNotice',
   serverSidePagination: false,
   columns: [

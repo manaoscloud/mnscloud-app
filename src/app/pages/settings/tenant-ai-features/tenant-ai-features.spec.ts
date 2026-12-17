@@ -1,4 +1,5 @@
 import { capableProviderUUIDs, tenantBindingForm } from './tenant-ai-features';
+import { normalizeTenantAiFeature } from '../tenant-ai/tenant-ai.service';
 
 describe('tenant AI binding form', () => {
   it('creates a tenant binding and clears voice settings for text', () => {
@@ -90,5 +91,57 @@ describe('tenant AI binding form', () => {
       .remoteLookup!.accept!;
     expect(accept({ Kind: 'openai', Status: 1 })).toBeTrue();
     expect(accept({ Kind: 'anthropic', Status: 1 })).toBeFalse();
+  });
+});
+
+describe('tenant AI feature rows', () => {
+  // Shape returned by GET ai/features (ProcAiTenantFeatureList columns).
+  const apiRow = {
+    Code: 'support.remote.assist',
+    Name: 'Remote support assistant',
+    Capability: 'text',
+    tenantKeyAllowed: true,
+    entitled: true,
+    byokEntitled: true,
+    BindingUUID: 'binding-uuid',
+    ProviderUUID: 'own-provider',
+    Model: 'gpt-4.1-mini',
+    KeySource: 'tenant',
+    ResolveReason: 'tenant_binding',
+  };
+  it('reads the API columns and completes the binding from the bindings list', () => {
+    const row = normalizeTenantAiFeature(apiRow, [
+      {
+        AiTenantFeatureBindingUUID: 'binding-uuid',
+        Feature: 'support.remote.assist',
+        ProviderName: 'My OpenAI',
+        Revision: 3,
+        MaxCallsPerHour: 40,
+      },
+    ]);
+    expect(row['code']).toBe('support.remote.assist');
+    expect(row['name']).toBe('Remote support assistant');
+    expect(row['effectiveSource']).toBe('tenant');
+    expect(row['resolveReason']).toBe('tenant_binding');
+    const binding = row['binding'] as Record<string, unknown>;
+    expect(binding['uuid']).toBe('binding-uuid');
+    expect(binding['providerName']).toBe('My OpenAI');
+    expect(binding['revision']).toBe(3);
+    const config = tenantBindingForm(row);
+    expect(config.createMethod).toBe('put');
+    expect(config.initialValues?.['AiTenantProviderAtpUUID']).toBe('own-provider');
+    expect(config.initialValues?.['maxCallsPerHour']).toBe(40);
+  });
+  it('has no binding when the feature follows the policy', () => {
+    const row = normalizeTenantAiFeature({
+      ...apiRow,
+      BindingUUID: null,
+      ProviderUUID: null,
+      KeySource: 'platform',
+      ResolveReason: 'policy_platform',
+    });
+    expect(row['binding']).toBeNull();
+    expect(row['effectiveSource']).toBe('platform');
+    expect(tenantBindingForm(row).createMethod).toBe('post');
   });
 });

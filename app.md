@@ -107,6 +107,13 @@ Each tenant sees only its own data, the master included (workspace
   to a module page. Its provider CRUD is `AiTenantProviderAtpUUID` in `QUICK_CREATE_REGISTRY`;
   `AI_TENANT_*` errors are translated by `shared/ai/tenant-ai-error.ts`. The master sees the
   tenants that use own keys in `/settings/ai/tenant-keys`, and the key source in Features/Usage.
+- Own AI page identity: each menu entry is its own page on the shared templates, never sections of
+  a wrapper page (no card inside a card, one Refresh): Política is `mns-settings-page`
+  (`tenant-ai`), Provedores/Recursos/Uso are `ConfigurableCrudPageBase` lists; breadcrumb
+  `Configurações › IA › <entry>` (`breadcrumbTrail`). Recursos reads the API columns (`Code`,
+  `Name`, `KeySource`, `ResolveReason`, `BindingUUID`) through `normalizeTenantAiFeature`; Uso shows
+  `GET ai/usage/summary` (`bySource`, 30 days) as list summary chips. Key source chips: own key
+  `chip-success`, platform `chip-info` (`keySourceChipClass`).
 - Tenant provider kinds (`AI_TENANT_PROVIDER_KIND_OPTIONS`, tenant form only): the three platform
   kinds plus `azure_openai` (field "Azure resource host", `<resource>.openai.azure.com` with no
   scheme, port or path, and a typed "Deployment" sent as `defaultModel` in place of the model

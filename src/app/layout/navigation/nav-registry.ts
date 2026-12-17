@@ -32,7 +32,7 @@ export interface NavItem {
   anyOf?: NavAccessRule[];
 
   /** Server-confirmed navigation hint, never a global permission. */
-  resourceAccess?: 'voipCapacityRead' | 'cyberPlatform';
+  resourceAccess?: 'voipCapacityRead' | 'cyberPlatform' | 'logsPlatform';
 
   // ✅ Controle de visibilidade por TENANT (exige EnvironmentUUID selecionado)
   requiresEnvironment?: boolean;
@@ -3175,6 +3175,38 @@ export const NAV_ITEMS: NavItem[] = [
         route: '/logs/searches',
         entitlementCode: 'module.logs.account',
         permissions: ['tenant.logs.read'],
+      },
+      {
+        id: 'logs/platform',
+        label: 'nav.logs.platform',
+        icon: 'domain',
+        scope: 'public',
+        entitlementCode: '',
+        resourceAccess: 'logsPlatform',
+        requiresEnvironment: false,
+        children: [
+          {
+            id: 'logs/platform/accounts',
+            label: 'nav.logs.platform.accounts',
+            icon: 'account_balance',
+            route: '/logs/platform/accounts',
+            requiresEnvironment: false,
+          },
+          {
+            id: 'logs/platform/sources',
+            label: 'nav.logs.platform.sources',
+            icon: 'settings_input_antenna',
+            route: '/logs/platform/sources',
+            requiresEnvironment: false,
+          },
+          {
+            id: 'logs/platform/searches',
+            label: 'nav.logs.platform.searches',
+            icon: 'search',
+            route: '/logs/platform/searches',
+            requiresEnvironment: false,
+          },
+        ],
       },
       {
         id: 'logs/clusters',
