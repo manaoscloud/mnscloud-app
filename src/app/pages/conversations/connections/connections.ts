@@ -261,10 +261,11 @@ export function webchatOriginsMissing(record: ConfigurableCrudRecord): boolean {
   return storedOrigins(config).length === 0;
 }
 
-const WEBCHAT_ORIGINS_WARNING = 'No authorized website: accepts any website';
-const WEBCHAT_ORIGINS_WARNING_DETAIL = 'Edit the connection and add your website address.';
+const WEBCHAT_ORIGINS_WARNING = 'No authorized website: chat blocked';
+const WEBCHAT_ORIGINS_WARNING_DETAIL =
+  'Edit the connection and add your website address to enable the chat.';
 const WEBCHAT_ORIGINS_FORM_NOTICE =
-  'This connection accepts conversations from any website. Enter your website address and save to restrict it.';
+  'This connection blocks every website until you enter your website address and save.';
 
 function originLines(value: unknown): string[] {
   return String(value ?? '')
