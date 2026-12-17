@@ -22,9 +22,25 @@ describe('VoipPabxPlansPage', () => {
   it('configures voip/pabx/plans CRUD fields and columns', () => {
     const fixture = TestBed.createComponent(VoipPabxPlansPage);
     const component = fixture.componentInstance;
-    const cfg = (component as unknown as { config: { endpoint: string; uuidField: string; fields: { key: string }[] } }).config;
+    const cfg = (component as unknown as {
+      config: {
+        endpoint: string;
+        uuidField: string;
+        editRevisionField?: string;
+        fields: { key: string }[];
+        columns: { field?: string }[];
+      };
+    }).config;
     expect(cfg.endpoint).toBe('voip/pabx/plans');
     expect(cfg.uuidField).toBe('VpkUUID');
+    expect(cfg.editRevisionField).toBe('revision');
+    expect(cfg.columns.map((column) => column.field)).toEqual([
+      'VpkName',
+      'ServerName',
+      'DialPlanName',
+      'VpkExtensionsLimit',
+      'VpkIsActive',
+    ]);
     expect(cfg.fields.map((f) => f.key)).toEqual([
       'isActive',
       'name',
@@ -34,5 +50,32 @@ describe('VoipPabxPlansPage', () => {
       'description',
       'revision',
     ]);
+  });
+
+  it('maps the API form fields to the final plan payload', () => {
+    const component = TestBed.createComponent(VoipPabxPlansPage).componentInstance;
+    const augmentPayload = (component as unknown as {
+      augmentPayload(payload: Record<string, unknown>): Record<string, unknown>;
+    }).augmentPayload.bind(component);
+
+    expect(
+      augmentPayload({
+        isActive: 1,
+        name: ' Gold ',
+        description: ' Included ',
+        serverUUID: 'server-uuid',
+        dialPlanUUID: 'dial-plan-uuid',
+        extensionsLimit: '25',
+        revision: 7,
+      }),
+    ).toEqual({
+      isActive: true,
+      name: ' Gold ',
+      description: 'Included',
+      serverUUID: 'server-uuid',
+      dialPlanUUID: 'dial-plan-uuid',
+      extensionsLimit: 25,
+      revision: 7,
+    });
   });
 });

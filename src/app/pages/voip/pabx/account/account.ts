@@ -257,6 +257,7 @@ function config(): ConfigurableCrudConfig {
           return raw === null || raw === undefined || raw === '' ? null : Number(raw);
         },
         help: 'voipPabx.extensionsLimitHelp',
+        hiddenWhen: ({ editing }) => !editing,
         span: 1,
       },
       {
@@ -564,6 +565,7 @@ export class VoipPabxAccountPage extends ConfigurableCrudPageBase<ConfigurableCr
       rawLimit === null || rawLimit === undefined || String(rawLimit).trim() === ''
         ? null
         : Number(rawLimit);
+    if (!this.editingRecord()) delete outgoing['extensionsLimit'];
     if (!this.editingRecord() && outgoing['clusterUUID']) {
       delete outgoing['serverUUID'];
       outgoing['reservedCalls'] = Number(outgoing['reservedCalls']);
@@ -580,7 +582,7 @@ export class VoipPabxAccountPage extends ConfigurableCrudPageBase<ConfigurableCr
       allowExternalForward:
         payload['allowExternalForward'] === true || Number(payload['allowExternalForward']) === 1,
       customerUUID: payload['customerUUID'] || null,
-      extensionsLimit,
+      ...(this.editingRecord() ? { extensionsLimit } : {}),
       notes: payload['notes'] || null,
       blacklistUUID: payload['blacklistUUID'] || null,
       storageBucketUUID:

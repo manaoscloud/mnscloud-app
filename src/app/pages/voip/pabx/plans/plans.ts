@@ -42,6 +42,8 @@ function config(): ConfigurableCrudConfig {
     statusOptions: STATUS_OPTIONS,
     // crud-bulk-delete-exempt: PABX plans API exposes single-record delete only.
     bulkDelete: false,
+    editRevisionField: 'revision',
+    deletePayload: (row) => ({ revision: Number(row['VpkRevision']) }),
     quickCreateLabelField: 'VpkName',
     initialValues: {
       isActive: 1,
@@ -144,7 +146,7 @@ function config(): ConfigurableCrudConfig {
         span: 4,
         rows: 3,
       },
-      { key: 'revision', source: 'VpkRevision', label: 'documents.revision', hiddenWhen: () => true },
+      { key: 'revision', source: 'VpkRevision', label: 'documents.revision', hidden: true },
     ],
   });
 }
