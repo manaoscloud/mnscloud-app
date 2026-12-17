@@ -57,6 +57,17 @@ describe('WebsiteService', () => {
     ]);
   });
 
+  it('sets the resale customer, portal state and notes with the current revision', async () => {
+    await service.setCustomer('u-1', 4, 'c-1');
+    await service.setPortal('u-1', 5, true);
+    await service.setNotes('u-1', 6, 'internal');
+    expect(api.put.calls.allArgs()).toEqual([
+      ['website/sites/u-1/customer', { revision: 4, customerUUID: 'c-1' }],
+      ['website/sites/u-1/portal', { revision: 5, enabled: true }],
+      ['website/sites/u-1/notes', { revision: 6, notes: 'internal' }],
+    ]);
+  });
+
   it('reloads mutations that return no draft', async () => {
     api.post.and.resolveTo({ data: { ...item } });
     expect(await service.publish('u-1', 4)).toBeNull();

@@ -44,6 +44,7 @@ const RESOURCE_FIELD_BY_MODULE: Readonly<Record<string, string | null>> = {
   contracts: 'contractsAccountUUID',
   isp: 'ispSubscriptionUUID',
   voip: 'voipPabxAccountUUID',
+  website: 'websiteSiteUUID',
   // Managed support bills the contract's own customer: the API fills the resource.
   support_remote: null,
 };
@@ -273,6 +274,7 @@ const config = defineCrud({
         module: 'manual',
         ispResourceKind: 'subscription',
         voipResourceKind: 'pabx_account',
+        websiteSiteUUID: '',
         resourceUUID: '',
         productUUID: '',
         description: '',
@@ -311,6 +313,7 @@ const config = defineCrud({
             values['module'] === 'contracts' ||
             values['module'] === 'isp' ||
             values['module'] === 'voip' ||
+            values['module'] === 'website' ||
             // Managed support bills the contract's own customer: the API fills the resource.
             values['module'] === 'support_remote',
           source: 'BciSourceResourceUUID',
@@ -522,6 +525,28 @@ const config = defineCrud({
           quickCreate: false,
           quickCreateExemptReason:
             'DID numbers are contracted and assigned to customers in VoIP › DID › Numbers.',
+        },
+        {
+          key: 'websiteSiteUUID',
+          source: 'BciSourceResourceUUID',
+          label: 'website.sites',
+          help: 'website.customerHelp',
+          hiddenWhen: ({ values }) => values['module'] !== 'website',
+          requiredWhen: ({ values }) => values['module'] === 'website',
+          remoteLookup: {
+            get endpoint() {
+              const customer =
+                contractForm.customerUUID() || '00000000-0000-0000-0000-000000000000';
+              return `website/sites?customerUUID=${encodeURIComponent(customer)}&kind=customer`;
+            },
+            uuidField: 'siteUUID',
+            labelField: 'name',
+            descriptionField: 'customerName',
+            selectedLabelField: 'name',
+          },
+          quickCreate: false,
+          quickCreateExemptReason:
+            'Website customer sites are created in Website › Sites or Resale › Accounts.',
         },
         {
           key: 'productUUID',

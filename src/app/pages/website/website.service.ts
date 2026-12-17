@@ -24,6 +24,11 @@ export type WebsiteSite = {
   hasUnpublishedChanges?: boolean;
   /** Automatic domain DNS publication; `status` is null when the platform does not publish. */
   dns?: { status: string | null; error: string | null; canRetry: boolean } | null;
+  kind?: 'internal' | 'customer' | string;
+  customerUUID?: string | null;
+  customerName?: string | null;
+  portalEnabled?: number | boolean;
+  notes?: string | null;
   /** Webapps serving state of the published snapshot (detail only). */
   serving?: {
     state: 'none' | 'installing' | 'live' | 'failed' | 'removed' | string;
@@ -160,6 +165,18 @@ export class WebsiteService {
 
   async retryDns(uuid: string): Promise<void> {
     await this.api.post(`${this.path(uuid)}/dns/retry`, {});
+  }
+
+  async setCustomer(uuid: string, revision: number, customerUUID: string | null): Promise<void> {
+    await this.api.put(`${this.path(uuid)}/customer`, { revision, customerUUID });
+  }
+
+  async setPortal(uuid: string, revision: number, enabled: boolean): Promise<void> {
+    await this.api.put(`${this.path(uuid)}/portal`, { revision, enabled });
+  }
+
+  async setNotes(uuid: string, revision: number, notes: string): Promise<void> {
+    await this.api.put(`${this.path(uuid)}/notes`, { revision, notes });
   }
 
   private path(uuid: string): string {

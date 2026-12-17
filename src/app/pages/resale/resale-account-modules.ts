@@ -58,6 +58,7 @@ export const RESALE_ACCOUNT_MODULES: readonly ResaleAccountModule[] = [
     permissions: ['tenant.isp.accounts.read'],
   },
   { code: 'logs', label: 'nav.logs', entitlementCode: 'module.logs.*' },
+  { code: 'website', label: 'nav.website', entitlementCode: 'module.website.*' },
   {
     code: 'hr',
     label: 'nav.hr',
