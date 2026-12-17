@@ -38,12 +38,18 @@ describe('conversation connections form', () => {
   });
 
   it('flags only webchat connections whose stored origins are empty', () => {
-    expect(webchatOriginsMissing({ ChcKind: 'webchat', ChcConfig: { allowedOrigins: [] } })).toBeTrue();
-    expect(webchatOriginsMissing({ ChcKind: 'webchat', ChcConfig: '{"allowedOrigins":""}' })).toBeTrue();
+    expect(
+      webchatOriginsMissing({ ChcKind: 'webchat', ChcConfig: { allowedOrigins: [] } }),
+    ).toBeTrue();
+    expect(
+      webchatOriginsMissing({ ChcKind: 'webchat', ChcConfig: '{"allowedOrigins":""}' }),
+    ).toBeTrue();
     expect(webchatOriginsMissing({ ChcKind: 'webchat', ChcConfig: '{"origins":""}' })).toBeTrue();
     expect(webchatOriginsMissing({ ChcKind: 'webchat', ChcConfig: '{not-json' })).toBeTrue();
     expect(webchatOriginsMissing({ ChcKind: 'internal', ChcConfig: {} })).toBeFalse();
-    expect(webchatOriginsMissing({ ChcKind: 'webchat', ChcConfig: { origins: ['https://a.com'] } })).toBeFalse();
+    expect(
+      webchatOriginsMissing({ ChcKind: 'webchat', ChcConfig: { origins: ['https://a.com'] } }),
+    ).toBeFalse();
   });
 
   it('builds the website chat config from fields and keeps unknown keys', () => {
@@ -73,9 +79,9 @@ describe('conversation connections form', () => {
   });
 
   it('maps unsupported channel errors to the translated page message', () => {
-    expect(connectionErrorMessage({ status: 400, error: { code: 'CHANNEL_KIND_UNSUPPORTED' } })).toBe(
-      'conversations.channelKindUnsupported',
-    );
+    expect(
+      connectionErrorMessage({ status: 400, error: { code: 'CHANNEL_KIND_UNSUPPORTED' } }),
+    ).toBe('conversations.channelKindUnsupported');
     expect(connectionErrorMessage({ status: 400, error: { code: 'OTHER_ERROR' } })).toBeNull();
   });
 
