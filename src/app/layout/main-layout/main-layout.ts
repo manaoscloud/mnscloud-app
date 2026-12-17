@@ -97,6 +97,7 @@ import {
   resolveSelectedEnvironmentUUID,
   writeStoredEnvironmentUUID,
 } from '../../core/environment/environment-context';
+import { drawerResizeAction } from './drawer-resize';
 
 // =======================================================
 // Types
@@ -361,16 +362,18 @@ export class MainLayout {
         this.drawerCompact.set(true);
       }
 
+      let firstLayout = true;
       const resize = () => {
         const mobile = this.checkHandset();
-        const wasHandset = this.isHandset();
+        const action = drawerResizeAction(firstLayout, this.isHandset(), mobile);
+        firstLayout = false;
         this.isHandset.set(mobile);
 
-        if (mobile) {
+        if (action === 'close') {
           this.drawerOpened.set(false);
           this.drawerCompact.set(false);
           this.closeCompactFlyouts();
-        } else if (wasHandset) {
+        } else if (action === 'restore') {
           this.drawerOpened.set(true);
           const restoreCompact =
             localStorage.getItem(MainLayout.LAYOUT_COMPACT_STORAGE_KEY) === '1';
