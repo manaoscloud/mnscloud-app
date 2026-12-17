@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "655551249ff8",
+  "version": "c25cea225eef",
   "language": "pt-BR",
   "entries": [
     {
@@ -5987,6 +5987,10 @@
           "help": "IPv4 ou IPv6 exato de onde o equipamento envia os logs, como o nó de Logs o enxerga. É único no cluster, inclusive entre tenants."
         },
         {
+          "label": "Equipamento de rede",
+          "help": "Opcionalmente vincule esta fonte a um equipamento do inventário de rede. O IP de gerenciamento preenche o endereço quando ele estiver vazio."
+        },
+        {
           "label": "Retenção",
           "help": "Por quanto tempo as linhas desta fonte ficam armazenadas."
         },
@@ -6038,6 +6042,10 @@
         {
           "label": "Endereço de origem",
           "help": "IPv4 ou IPv6 exato de onde o equipamento envia os logs, como o nó de Logs o enxerga. É único no cluster, inclusive entre tenants."
+        },
+        {
+          "label": "Equipamento de rede",
+          "help": "Opcionalmente vincule esta fonte a um equipamento do inventário de rede. O IP de gerenciamento preenche o endereço quando ele estiver vazio."
         },
         {
           "label": "Retenção",
