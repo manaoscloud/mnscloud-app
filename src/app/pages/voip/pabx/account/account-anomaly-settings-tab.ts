@@ -17,6 +17,7 @@ import { FieldHelpComponent } from '../../../../shared/forms/field-help';
 export interface VoipPabxAnomalySettings {
   enabled: boolean;
   aiReview: boolean;
+  callSummary: boolean;
   businessStart: string;
   businessEnd: string;
   businessDays: number[];
@@ -31,6 +32,7 @@ export interface VoipPabxAnomalySettings {
 const DEFAULT_SETTINGS: VoipPabxAnomalySettings = {
   enabled: false,
   aiReview: false,
+  callSummary: false,
   businessStart: '08:00',
   businessEnd: '18:00',
   businessDays: [1, 2, 3, 4, 5],
@@ -92,6 +94,17 @@ const BUSINESS_DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
               {{ 'voipPabx.anomalyAiReview' | transloco }}
             </mat-slide-toggle>
             <p class="anomaly-help">{{ 'voipPabx.anomalyAiReviewHelp' | transloco }}</p>
+          </div>
+
+          <div class="anomaly-toggle-row">
+            <mat-slide-toggle
+              [checked]="form().callSummary"
+              (change)="patchForm({ callSummary: $event.checked })"
+              data-field-key="callSummary"
+            >
+              {{ 'voipPabx.callSummaryEnabled' | transloco }}
+            </mat-slide-toggle>
+            <p class="anomaly-help">{{ 'voipPabx.callSummaryEnabledHelp' | transloco }}</p>
           </div>
         </div>
 
@@ -418,6 +431,7 @@ export class VoipPabxAccountAnomalySettingsTab {
         {
           enabled: current.enabled,
           aiReview: current.aiReview,
+          callSummary: current.callSummary,
           businessStart: normalizeTime(current.businessStart, DEFAULT_SETTINGS.businessStart),
           businessEnd: normalizeTime(current.businessEnd, DEFAULT_SETTINGS.businessEnd),
           businessDays: current.businessDays,
@@ -472,6 +486,7 @@ function normalizeSettings(response: unknown): VoipPabxAnomalySettings {
   return {
     enabled: toBool(item['enabled'] ?? item['VasEnabled'], DEFAULT_SETTINGS.enabled),
     aiReview: toBool(item['aiReview'] ?? item['VasAiReview'], DEFAULT_SETTINGS.aiReview),
+    callSummary: toBool(item['callSummary'] ?? item['VasCallSummary'], DEFAULT_SETTINGS.callSummary),
     businessStart: normalizeTime(
       item['businessStart'] ?? item['VasBusinessStart'],
       DEFAULT_SETTINGS.businessStart,

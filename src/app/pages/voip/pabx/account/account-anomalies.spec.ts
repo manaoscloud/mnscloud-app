@@ -28,6 +28,7 @@ describe('VoipPabxAccountAnomalySettingsTab', () => {
         item: {
           enabled: true,
           aiReview: false,
+          callSummary: false,
           businessStart: '08:00:00',
           businessEnd: '18:30:00',
           businessDays: '1,2,3,4,5',
@@ -79,11 +80,12 @@ describe('VoipPabxAccountAnomalySettingsTab', () => {
 
     expect(get).toHaveBeenCalledWith('voip/pabx/accounts/acc-1/anomaly-settings');
     expect(component.form().enabled).toBeTrue();
+    expect(component.form().callSummary).toBeFalse();
     expect(component.form().businessStart).toBe('08:00');
     expect(component.form().businessEnd).toBe('18:30');
     expect(component.form().businessDays).toEqual([1, 2, 3, 4, 5]);
 
-    component.patchForm({ aiReview: true, internationalMax: 4 });
+    component.patchForm({ aiReview: true, callSummary: true, internationalMax: 4 });
     component.toggleDay(6, true);
     await component.save();
 
@@ -92,6 +94,7 @@ describe('VoipPabxAccountAnomalySettingsTab', () => {
       jasmine.objectContaining({
         enabled: true,
         aiReview: true,
+        callSummary: true,
         businessStart: '08:00',
         businessEnd: '18:30',
         businessDays: [1, 2, 3, 4, 5, 6],
@@ -106,6 +109,50 @@ describe('VoipPabxAccountAnomalySettingsTab', () => {
 
     expect(component.saveError()).toBe('AI feature unavailable for this tenant.');
     expect(snackError).toHaveBeenCalledWith('AI feature unavailable for this tenant.');
+  });
+
+  it('toggles callSummary via the Alertas slide-toggle', async () => {
+    const get = jasmine.createSpy('get').and.resolveTo({
+      data: { item: { enabled: true, aiReview: false, callSummary: true } },
+    });
+    const put = jasmine.createSpy('put').and.resolveTo({
+      data: { item: { enabled: true, aiReview: false, callSummary: false } },
+    });
+
+    TestBed.configureTestingModule({
+      imports: [
+        VoipPabxAccountAnomalySettingsTab,
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          preloadLangs: true,
+        }),
+      ],
+      providers: [
+        { provide: ApiService, useValue: { get, put } },
+        {
+          provide: SnackbarService,
+          useValue: { success: jasmine.createSpy('success'), error: jasmine.createSpy('error') },
+        },
+      ],
+    });
+
+    await TestBed.compileComponents();
+    const fixture = TestBed.createComponent(VoipPabxAccountAnomalySettingsTab);
+    fixture.componentRef.setInput('accountUUID', 'acc-1');
+    await settle(fixture);
+
+    expect(fixture.componentInstance.form().callSummary).toBeTrue();
+    const toggle = fixture.nativeElement.querySelector('[data-field-key="callSummary"]');
+    expect(toggle).not.toBeNull();
+    fixture.componentInstance.patchForm({ callSummary: false });
+    await fixture.componentInstance.save();
+
+    expect(put).toHaveBeenCalledWith(
+      'voip/pabx/accounts/acc-1/anomaly-settings',
+      jasmine.objectContaining({ callSummary: false }),
+      { handledErrors: true },
+    );
   });
 });
 

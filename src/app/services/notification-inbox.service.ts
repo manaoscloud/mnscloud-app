@@ -17,6 +17,7 @@ export type NotificationType =
   | 'logs.account.capped'
   | 'voip.pabx.extension.offline'
   | 'voip.pabx.anomaly'
+  | 'voip.pabx.call_summary'
   | 'dns.monitor.target'
   | 'monitoring.disk'
   | 'ops.approval'

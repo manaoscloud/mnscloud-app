@@ -1,0 +1,168 @@
+<div class="summary-dialog">
+  <header class="dialog-header">
+    <div>
+      <h2 mat-dialog-title>{{ 'voipPabx.callSummaryTitle' | transloco }}</h2>
+      <p>
+        @if (data.pabxName || data.startedAt) {
+          {{ (data.pabxName || '-') + ' · ' + formatDate(data.startedAt) }}
+        } @else {
+          {{ data.cdrUUID }}
+        }
+      </p>
+    </div>
+    <div class="summary-header-actions">
+      <mns-report-problem-button />
+      <button
+        mat-icon-button
+        type="button"
+        [attr.aria-label]="'Close' | transloco"
+        (click)="close()"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </header>
+
+  <mat-dialog-content class="dialog-content">
+    @if (data.callerNumber || data.destinationNumber) {
+      <div class="call-route">
+        <span>{{ data.callerNumber || '-' }}</span>
+        <mat-icon>arrow_forward</mat-icon>
+        <span>{{ data.destinationNumber || '-' }}</span>
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="summary-state" data-state="loading">
+        <mat-spinner diameter="28" />
+        <span>{{ 'voipPabx.callSummaryLoading' | transloco }}</span>
+      </div>
+    } @else {
+      @if (errorMessage()) {
+        <div class="summary-error" role="alert" data-state="error">
+          <mat-icon>error_outline</mat-icon>
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+
+      @if (summaryData().status === 'none') {
+        <div class="summary-empty" data-state="none">
+          <p>{{ 'voipPabx.callSummaryEmpty' | transloco }}</p>
+        </div>
+      } @else if (summaryData().status === 'pending' || summaryData().status === 'running') {
+        <div class="summary-state" data-state="processing">
+          <mat-spinner diameter="28" />
+          <div class="summary-progress-text">
+            <strong>{{ 'voipPabx.callSummaryProcessing' | transloco }}</strong>
+            @if (pollTimedOut()) {
+              <span>{{ 'voipPabx.callSummaryPollTimeout' | transloco }}</span>
+            } @else {
+              <span>{{ 'voipPabx.callSummaryProcessingHelp' | transloco }}</span>
+            }
+          </div>
+        </div>
+      } @else if (summaryData().status === 'failed' || summaryData().status === 'skipped') {
+        <div class="summary-error" role="alert" data-state="failed">
+          <mat-icon>warning_amber</mat-icon>
+          <span>{{ summaryErrorText(summaryData().errorCode) }}</span>
+        </div>
+      } @else if (summaryData().status === 'done') {
+        <div class="summary-result" data-state="done">
+          @if (summaryData().outcome) {
+            <section class="summary-section">
+              <h3>{{ 'voipPabx.callSummaryOutcome' | transloco }}</h3>
+              <p class="summary-outcome">{{ summaryData().outcome }}</p>
+            </section>
+          }
+
+          @if (summaryData().summary) {
+            <section class="summary-section">
+              <h3>{{ 'voipPabx.callSummarySection' | transloco }}</h3>
+              <p class="summary-body">{{ summaryData().summary }}</p>
+            </section>
+          }
+
+          @if (summaryData().followUps.length > 0) {
+            <section class="summary-section">
+              <h3>{{ 'voipPabx.callSummaryFollowUps' | transloco }}</h3>
+              <ul class="summary-followups">
+                @for (item of summaryData().followUps; track $index) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (summaryData().transcript) {
+            <section class="summary-section">
+              <button
+                mat-stroked-button
+                type="button"
+                class="transcript-toggle"
+                data-action="toggle-transcript"
+                (click)="toggleTranscript()"
+              >
+                <mat-icon>{{ transcriptExpanded() ? 'expand_less' : 'expand_more' }}</mat-icon>
+                {{
+                  (transcriptExpanded()
+                    ? 'voipPabx.callSummaryHideTranscript'
+                    : 'voipPabx.callSummaryShowTranscript'
+                  ) | transloco
+                }}
+              </button>
+              @if (transcriptExpanded()) {
+                <pre class="summary-transcript">{{ summaryData().transcript }}</pre>
+              }
+            </section>
+          }
+        </div>
+      }
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions class="form-actions">
+    <div class="secondary-actions">
+      <button mat-stroked-button type="button" (click)="close()">
+        {{ 'Close' | transloco }}
+      </button>
+      @if (
+        !loading() &&
+        (summaryData().status === 'done' ||
+          summaryData().status === 'failed' ||
+          summaryData().status === 'skipped')
+      ) {
+        <button
+          mat-stroked-button
+          color="warn"
+          type="button"
+          data-action="delete-summary"
+          [disabled]="deleting()"
+          (click)="remove()"
+        >
+          <mat-icon>delete</mat-icon>
+          {{ 'voipPabx.callSummaryDelete' | transloco }}
+        </button>
+      }
+    </div>
+    <div class="primary-actions">
+      @if (
+        !loading() &&
+        (summaryData().status === 'none' ||
+          summaryData().status === 'failed' ||
+          summaryData().status === 'skipped')
+      ) {
+        <button
+          mat-flat-button
+          color="primary"
+          type="button"
+          data-action="generate-summary"
+          [disabled]="requesting()"
+          (click)="generate()"
+        >
+          <mat-icon>summarize</mat-icon>
+          {{ 'voipPabx.callSummaryGenerate' | transloco }}
+        </button>
+      }
+    </div>
+  </mat-dialog-actions>
+</div>

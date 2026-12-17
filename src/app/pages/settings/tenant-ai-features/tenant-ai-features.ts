@@ -22,10 +22,23 @@ import {
 } from '../tenant-ai/tenant-ai.service';
 import { READ_ONLY_LOG_CRUD } from '../platform-provider-crud';
 
+export const AI_CAPABILITY_OPTIONS = [
+  { value: 'text', label: 'tenantAi.capability.text' },
+  { value: 'speech', label: 'tenantAi.capability.speech' },
+  { value: 'transcription', label: 'tenantAi.capability.transcription' },
+];
+
+export function capabilityChipClass(value: unknown): string {
+  if (value === 'speech' || value === 'transcription') return 'chip-accent';
+  return 'chip-info';
+}
+
 export function tenantBindingForm(row: ConfigurableCrudRecord) {
   const binding = (row['binding'] || {}) as ConfigurableCrudRecord;
   const uuid = String(binding['uuid'] || '');
   const speech = row['capability'] === 'speech';
+  const transcription = row['capability'] === 'transcription';
+  const openaiOnly = speech || transcription;
   // UUIDs of the active own providers that can serve this feature (undefined when not loaded).
   const capable = Array.isArray(row['capableProviderUUIDs'])
     ? (row['capableProviderUUIDs'] as string[])
@@ -69,15 +82,26 @@ export function tenantBindingForm(row: ConfigurableCrudRecord) {
             Number(provider['Status']) === 1 &&
             (capable
               ? capable.includes(String(provider['AiTenantProviderUUID'] ?? ''))
-              : !speech || provider['Kind'] === 'openai'),
+              : !openaiOnly || provider['Kind'] === 'openai'),
         },
-        help: speech ? 'tenantAi.speechHelp' : 'tenantAi.providerHelp',
+        help: speech
+          ? 'tenantAi.speechHelp'
+          : transcription
+            ? 'tenantAi.transcriptionHelp'
+            : 'tenantAi.providerHelp',
       },
-      { key: 'model', label: 'Model', required: speech, span: 1, help: 'tenantAi.modelHelp' },
+      {
+        key: 'model',
+        label: 'Model',
+        required: openaiOnly,
+        span: 1,
+        help: transcription ? 'tenantAi.transcriptionModelHelp' : 'tenantAi.modelHelp',
+      },
       {
         key: 'maxOutputTokens',
         label: 'Max output tokens',
         type: 'number',
+        hidden: openaiOnly,
         span: 1,
         help: 'tenantAi.tokenHelp',
       },
@@ -92,6 +116,7 @@ export function tenantBindingForm(row: ConfigurableCrudRecord) {
         key: 'promptCache',
         label: 'Prompt cache',
         type: 'search-select',
+        hidden: openaiOnly,
         options: PROMPT_CACHE_OPTIONS,
         translateOptions: true,
         span: 1,
@@ -101,6 +126,7 @@ export function tenantBindingForm(row: ConfigurableCrudRecord) {
         key: 'promptCacheTtl',
         label: 'Cache TTL',
         type: 'search-select',
+        hidden: openaiOnly,
         options: PROMPT_CACHE_TTL_OPTIONS,
         translateOptions: true,
         span: 1,
@@ -172,6 +198,15 @@ const config = defineCrud({
       label: 'Feature',
       kind: 'identity',
       detail: (row) => String(row['code']),
+    },
+    {
+      id: 'capability',
+      field: 'capability',
+      label: 'tenantAi.capability',
+      kind: 'status',
+      options: AI_CAPABILITY_OPTIONS,
+      translateValue: true,
+      chipClass: capabilityChipClass,
     },
     {
       id: 'source',

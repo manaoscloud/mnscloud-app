@@ -26,13 +26,27 @@ export const AI_FEATURE_OPTIONS = [
   { value: 'automation.handoff.summary', label: 'Automation handoff summary' },
   { value: 'automation.flow.draft', label: 'Automation flow draft' },
   { value: 'automation.flow.review', label: 'Automation flow review' },
+  { value: 'voip.pabx.call_transcription', label: 'PABX call transcription' },
 ];
 
 /** Features that turn text into audio (speech model + voice) instead of answering text. */
 export const SPEECH_AI_FEATURES: readonly string[] = ['help.tutorial.narration'];
 
+/** Features that transcribe audio into text (OpenAI transcription model, no voice). */
+export const TRANSCRIPTION_AI_FEATURES: readonly string[] = ['voip.pabx.call_transcription'];
+
 export function isSpeechFeature(feature: unknown): boolean {
   return SPEECH_AI_FEATURES.includes(String(feature ?? ''));
+}
+
+export function isTranscriptionFeature(feature: unknown): boolean {
+  return TRANSCRIPTION_AI_FEATURES.includes(String(feature ?? ''));
+}
+
+export function featureCapability(feature: unknown): 'speech' | 'transcription' | 'text' {
+  if (isSpeechFeature(feature)) return 'speech';
+  if (isTranscriptionFeature(feature)) return 'transcription';
+  return 'text';
 }
 
 /** OpenAI voices (`GET system/ai/features` → `voices.openai`); every voice speaks pt/en/es. */
@@ -201,7 +215,7 @@ const config = defineCrud({
       field: 'PromptCache',
       label: 'Prompt cache',
       value: (row, translate) =>
-        isSpeechFeature(row['Feature'])
+        isSpeechFeature(row['Feature']) || isTranscriptionFeature(row['Feature'])
           ? '-'
           : row['PromptCache'] === 'off'
             ? translate('Off')
@@ -257,11 +271,14 @@ const config = defineCrud({
       payloadKey: 'model',
       label: 'Model',
       type: 'search-select',
-      requiredWhen: ({ values }) => isSpeechFeature(values['feature']),
+      requiredWhen: ({ values }) =>
+        isSpeechFeature(values['feature']) || isTranscriptionFeature(values['feature']),
       helpWhen: ({ values }) =>
         isSpeechFeature(values['feature'])
           ? 'Speech models of the provider (OpenAI), e.g. gpt-4o-mini-tts, which follows the tone instructions.'
-          : 'Models listed by the selected provider. Leave empty to use its default model.',
+          : isTranscriptionFeature(values['feature'])
+            ? 'Transcription models of the provider (OpenAI), e.g. gpt-4o-mini-transcribe or whisper-1.'
+            : 'Models listed by the selected provider. Leave empty to use its default model.',
       span: 1,
     },
     {
@@ -293,7 +310,8 @@ const config = defineCrud({
       payloadKey: 'maxOutputTokens',
       label: 'Max output tokens',
       type: 'number',
-      hiddenWhen: ({ values }) => isSpeechFeature(values['feature']),
+      hiddenWhen: ({ values }) =>
+        isSpeechFeature(values['feature']) || isTranscriptionFeature(values['feature']),
       help: 'Leave empty to use the provider limit (256 to 32000).',
       span: 1,
     },
@@ -313,7 +331,8 @@ const config = defineCrud({
       payloadKey: 'promptCache',
       label: 'Prompt cache',
       type: 'search-select',
-      hiddenWhen: ({ values }) => isSpeechFeature(values['feature']),
+      hiddenWhen: ({ values }) =>
+        isSpeechFeature(values['feature']) || isTranscriptionFeature(values['feature']),
       options: PROMPT_CACHE_OPTIONS,
       translateOptions: true,
       required: true,
@@ -329,7 +348,9 @@ const config = defineCrud({
       options: PROMPT_CACHE_TTL_OPTIONS,
       translateOptions: true,
       hiddenWhen: ({ values }) =>
-        values['promptCache'] === 'off' || isSpeechFeature(values['feature']),
+        values['promptCache'] === 'off' ||
+        isSpeechFeature(values['feature']) ||
+        isTranscriptionFeature(values['feature']),
       help: 'Anthropic: 5 minutes for steady traffic; 1 hour for calls spread over the hour (the cache write costs more).',
       span: 1,
     },
@@ -489,9 +510,7 @@ export class AiFeatureBindingsPage extends ConfigurableCrudPageBase<Configurable
     this.modelsLoading.set(true);
     try {
       const response = await this.api.get<{ data?: { items?: AiModelOption[] } }>(
-        `system/ai/providers/${providerUUID}/models?capability=${
-          isSpeechFeature(feature) ? 'speech' : 'text'
-        }`,
+        `system/ai/providers/${providerUUID}/models?capability=${featureCapability(feature)}`,
         { silent: true },
       );
       if (request === this.modelsRequest) this.models.set(response.data?.items ?? []);

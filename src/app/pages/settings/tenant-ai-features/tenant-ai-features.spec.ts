@@ -92,6 +92,29 @@ describe('tenant AI binding form', () => {
     expect(accept({ Kind: 'openai', Status: 1 })).toBeTrue();
     expect(accept({ Kind: 'anthropic', Status: 1 })).toBeFalse();
   });
+  it('requires OpenAI and model for transcription without voice fields', () => {
+    const config = tenantBindingForm({
+      code: 'voip.pabx.call_transcription',
+      capability: 'transcription',
+    });
+    expect(config.fields.find((field) => field.key === 'model')?.required).toBeTrue();
+    expect(config.fields.find((field) => field.key === 'voice')).toBeUndefined();
+    expect(config.fields.find((field) => field.key === 'voiceInstructions')).toBeUndefined();
+    const accept = config.fields[0].remoteLookup!.accept!;
+    expect(accept({ Kind: 'openai', Status: 1 })).toBeTrue();
+    expect(accept({ Kind: 'anthropic', Status: 1 })).toBeFalse();
+    const payload = config.payload!(
+      {
+        AiTenantProviderAtpUUID: 'own-provider',
+        model: 'gpt-4o-mini-transcribe',
+        voice: 'coral',
+        voiceInstructions: 'ignored',
+      },
+      false,
+    );
+    expect(payload['voice']).toBeNull();
+    expect(payload['voiceInstructions']).toBeNull();
+  });
 });
 
 describe('tenant AI feature rows', () => {

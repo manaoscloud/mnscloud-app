@@ -306,3 +306,17 @@ describe('voip.pabx.anomaly notification', () => {
     );
   });
 });
+
+describe('voip.pabx.call_summary notification', () => {
+  it('renders summarize icon and translated title', () => {
+    const translate = (key: string) =>
+      key === 'notifications.pabxCallSummary' ? 'Resumo de chamada PABX pronto' : key;
+    const notice = {
+      ...item('voip.pabx.call_summary', { cdr: 'cdr-1' }),
+      severity: 'info' as const,
+      route: '/voip/pabx/cdr?summary=cdr-1',
+    };
+    expect(notificationIcon(notice)).toBe('summarize');
+    expect(notificationTitle(notice, translate)).toBe('Resumo de chamada PABX pronto');
+  });
+});
