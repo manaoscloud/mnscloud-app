@@ -3,7 +3,9 @@ import {
   accountRowActions,
   handleAccountRowAction,
 } from '../../shared/account-row-actions';
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 
 import { ApiService } from '../../../../services/api.service';
 import { AuthService } from '../../../../services/auth.service';
@@ -21,6 +23,7 @@ import {
 import { quickCreateFor } from '../../../../shared/crud/configurable-crud/quick-create';
 import { resaleAccountRowActions } from '../../../../shared/crud/configurable-crud/account-resale-actions';
 import { buildTimezoneOptions } from '../../../../shared/i18n/timezones';
+import { openAccountAnomaliesDialog } from './account-anomalies';
 import { portalAccessConfig } from './account-portal';
 
 const statuses: ConfigurableCrudOption[] = [
@@ -358,6 +361,25 @@ function config(): ConfigurableCrudConfig {
       },
       { key: 'revision', source: 'VpaRevision', label: 'documents.revision', hiddenWhen: () => true },
     ],
+    relatedCollections: [
+      {
+        key: 'anomalySettings',
+        label: 'voipPabx.alertsTab',
+        emptyLabel: 'voipPabx.anomaliesEmpty',
+        endpoint: (parentUUID) =>
+          `voip/pabx/accounts/${encodeURIComponent(parentUUID)}/anomaly-settings`,
+        deleteEndpoint: (parentUUID) =>
+          `voip/pabx/accounts/${encodeURIComponent(parentUUID)}/anomaly-settings`,
+        uuidField: 'VpaUUID',
+        initialValues: {},
+        fields: [],
+        columns: [],
+        component: () =>
+          import('./account-anomaly-settings-tab').then(
+            (m) => m.VoipPabxAccountAnomalySettingsTab,
+          ),
+      },
+    ],
   };
 }
 
@@ -415,10 +437,23 @@ export class VoipPabxAccountPage extends ConfigurableCrudPageBase<ConfigurableCr
         visible: (item) => canManage() && item['VpaKind'] === 'customer',
         collection: (item) => portalAccessConfig(item),
       },
+      {
+        key: 'anomalies',
+        label: 'voipPabx.anomaliesAction',
+        icon: 'warning',
+      },
     ];
   }
 
   override async handleRowAction(action: ConfigurableCrudRowAction, row: ConfigurableCrudRecord) {
+    if (action.key === 'anomalies') {
+      return openAccountAnomaliesDialog(
+        this.dialog,
+        this.api,
+        this.recordUUID(row),
+        String(row['VpaName'] ?? '').trim() || undefined,
+      );
+    }
     const track = (response: unknown) => this.trackOperation(response);
     return handleAccountRowAction(this, this.dialog, track, 'pabx', action, this.recordUUID(row));
   }
@@ -428,6 +463,9 @@ export class VoipPabxAccountPage extends ConfigurableCrudPageBase<ConfigurableCr
     super.startCreate();
   }
   private readonly rawApi = inject(ApiService);
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly queryParams = this.route ? toSignal(this.route.queryParamMap) : null;
+  private openedAnomalyAccountUUID: string | null = null;
   readonly serverOptions = signal<ConfigurableCrudOption[]>([]);
   readonly customerOptions = signal<ConfigurableCrudOption[]>([]);
   readonly dialPlanOptions = signal<ConfigurableCrudOption[]>([]);
@@ -438,6 +476,14 @@ export class VoipPabxAccountPage extends ConfigurableCrudPageBase<ConfigurableCr
   constructor() {
     super(config());
     void this.loadLookups();
+    effect(() => {
+      const accountUUID = (this.queryParams?.()?.get('anomalies') ?? '').trim();
+      if (!accountUUID || accountUUID === this.openedAnomalyAccountUUID) return;
+      this.openedAnomalyAccountUUID = accountUUID;
+      queueMicrotask(() => {
+        void openAccountAnomaliesDialog(this.dialog, this.api, accountUUID);
+      });
+    });
   }
 
   override fieldLoading(field: ConfigurableCrudField): boolean {

@@ -25,6 +25,14 @@ const AI_TENANT_KEY_ACTION_KEYS: Record<string, string> = {
   deleted: 'notifications.aiTenantKeyAction.deleted',
 };
 
+/** Kind label key of a PABX traffic anomaly notification. */
+const PABX_ANOMALY_KIND_KEYS: Record<string, string> = {
+  international: 'voipPabx.anomalyKind.international',
+  off_hours: 'voipPabx.anomalyKind.off_hours',
+  failure_spike: 'voipPabx.anomalyKind.failure_spike',
+  burst: 'voipPabx.anomalyKind.burst',
+};
+
 /** Description of the patch notice: the error of a failed run, else the CVEs and the counters. */
 function patchDetail(params: InboxNotification['params']): string {
   if (params['kind'] === 'run_failed') {
@@ -55,6 +63,8 @@ export function notificationIcon(item: InboxNotification): string {
       return 'receipt_long';
     case 'voip.pabx.extension.offline':
       return 'phone_disabled';
+    case 'voip.pabx.anomaly':
+      return 'warning';
     case 'dns.monitor.target':
       return item.params['state'] === 'down' ? 'cloud_off' : 'cloud_done';
     case 'monitoring.disk':
@@ -141,6 +151,14 @@ export function notificationTitle(item: InboxNotification, t: Translate): string
         count: param('count'),
         minutes: param('minutes'),
       });
+    case 'voip.pabx.anomaly': {
+      const kindKey = PABX_ANOMALY_KIND_KEYS[param('kind')];
+      return t('notifications.pabxTrafficAnomaly', {
+        account: param('account') || param('accountName') || param('name'),
+        kind: kindKey ? t(kindKey) : param('kind'),
+        calls: param('calls') || '0',
+      });
+    }
     case 'dns.monitor.target':
       return t(
         param('state') === 'down'

@@ -361,7 +361,7 @@ export class ApiService {
   private readonly pendingMutationKeys = new Map<string, string>();
 
   private async mutation<T>(
-    method: 'POST' | 'PUT' | 'DELETE',
+    method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     endpoint: string,
     body?: any,
     options?: MutationOptions,
@@ -526,6 +526,14 @@ export class ApiService {
     options?: MutationOptions,
   ): Promise<T> {
     return await this.mutation<T>('PUT', endpoint, body, options);
+  }
+
+  async patch<T>(
+    endpoint: string,
+    body: any,
+    options?: MutationOptions,
+  ): Promise<T> {
+    return await this.mutation<T>('PATCH', endpoint, body, options);
   }
 
   async delete<T>(endpoint: string, body?: any, options?: { idempotencyKey?: string }): Promise<T> {
