@@ -1,99 +1,68 @@
-<mns-detail-page
-  [title]="'tenantAi.title' | transloco"
-  [description]="'tenantAi.description' | transloco"
+<mns-settings-page
+  title="tenantAi.policyTitle"
+  description="tenantAi.policyDescription"
+  [loading]="loading()"
+  [saving]="saving()"
+  [dirty]="dirty()"
+  [valid]="policyForm().valid()"
+  [error]="error()"
   (refresh)="reload()"
+  (save)="save()"
+  (cancel)="cancel()"
 >
-  <div class="tenant-ai-content">
-      @if (selectedSection() === 'policy') {
-        <mns-settings-page
-          [title]="'tenantAi.policy' | transloco"
-          [description]="'tenantAi.policyHelp' | transloco"
-          [loading]="loading()"
-          [saving]="saving()"
-          [dirty]="dirty()"
-          [valid]="policyForm().valid()"
-          [error]="error()"
-          (refresh)="reload()"
-          (save)="save()"
-          (cancel)="cancel()"
-        >
-          @if (!loading() && !entitled()) {
-            <p role="status">{{ 'tenantAi.notContracted' | transloco }}</p>
-          }
-          <fieldset
-            class="settings-page-fields"
-            [disabled]="!entitled() || loading() || saving()"
-            [attr.inert]="!entitled() || loading() || saving() ? '' : null"
-          >
-            <div class="form-grid">
-              <mns-search-select-field
-                class="span-1"
-                [label]="'tenantAi.mode' | transloco"
-                [field]="policyForm.mode"
-                [options]="modeOptions"
-                [translateOptions]="true"
-                [help]="'tenantAi.policyHelp' | transloco"
-              />
-              <mns-search-select-field
-                class="span-1"
-                [label]="'Default provider' | transloco"
-                [field]="policyForm.defaultProviderUUID"
-                [options]="providers()"
-                [remoteSearch]="true"
-                (searchChange)="searchProviders($event)"
-                [canCreate]="true"
-                [createLabel]="'Create AI provider' | transloco"
-                (createRecord)="createProvider()"
-                [help]="'tenantAi.providerHelp' | transloco"
-              />
-              <mat-form-field appearance="outline" class="span-1">
-                <mat-label>{{ 'tenantAi.hourlyCap' | transloco }}</mat-label>
-                <input matInput type="number" [formField]="policyForm.maxCallsPerHour" />
-                @if (
-                  policyForm.maxCallsPerHour().invalid() && policyForm.maxCallsPerHour().touched()
-                ) {
-                  <mat-error>{{ 'tenantAi.invalidLimit' | transloco }}</mat-error>
-                }
-                <mns-field-help
-                  matIconSuffix
-                  [label]="'tenantAi.hourlyCap' | transloco"
-                  [text]="'tenantAi.capHelp' | transloco"
-                />
-              </mat-form-field>
-              <mat-slide-toggle [formField]="policyForm.fallbackOnError">
-                {{ 'tenantAi.fallback' | transloco }}
-              </mat-slide-toggle>
-            </div>
-          </fieldset>
-        </mns-settings-page>
-      }
-      @if (selectedSection() === 'providers') {
-        <app-tenant-ai-providers />
-      }
-      @if (selectedSection() === 'features') {
-        <app-tenant-ai-features />
-      }
-      @if (selectedSection() === 'usage') {
-        @if (summaryError()) {
-          <p role="alert">{{ 'tenantAi.loadFailed' | transloco }}</p>
+  @if (!loading() && !entitled()) {
+    <p class="tenant-ai-notice" role="status">
+      <span class="status-pill status-chip state-chip chip-warning">{{
+        'tenantAi.notContracted' | transloco
+      }}</span>
+      <span>{{ 'tenantAi.notContractedHelp' | transloco }}</span>
+    </p>
+  }
+  <fieldset
+    class="settings-page-fields"
+    [disabled]="!entitled() || loading() || saving()"
+    [attr.inert]="!entitled() || loading() || saving() ? '' : null"
+  >
+    <div class="form-grid">
+      <mns-search-select-field
+        class="span-1"
+        data-field-key="mode"
+        [label]="'tenantAi.mode' | transloco"
+        [field]="policyForm.mode"
+        [options]="modeOptions"
+        [translateOptions]="true"
+        [help]="'tenantAi.policyHelp' | transloco"
+      />
+      <mns-search-select-field
+        class="span-1"
+        data-field-key="defaultProviderUUID"
+        [label]="'Default provider' | transloco"
+        [field]="policyForm.defaultProviderUUID"
+        [options]="providers()"
+        [remoteSearch]="true"
+        (searchChange)="searchProviders($event)"
+        [canCreate]="true"
+        [createLabel]="'Create AI provider' | transloco"
+        (createRecord)="createProvider()"
+        [help]="'tenantAi.providerHelp' | transloco"
+      />
+      <mat-form-field appearance="outline" class="span-1" data-field-key="maxCallsPerHour">
+        <mat-label>{{ 'tenantAi.hourlyCap' | transloco }}</mat-label>
+        <input matInput type="number" [formField]="policyForm.maxCallsPerHour" />
+        @if (policyForm.maxCallsPerHour().invalid() && policyForm.maxCallsPerHour().touched()) {
+          <mat-error>{{ 'tenantAi.invalidLimit' | transloco }}</mat-error>
         }
-        <div class="dashboard-grid">
-          @for (item of summary(); track item.source) {
-            <article class="dashboard-metric">
-              <span class="dashboard-metric-label">
-                {{ (item.source === 'tenant' ? 'tenantAi.own' : 'Platform') | transloco }}
-              </span>
-              <strong class="dashboard-metric-value">{{ item.calls }}</strong>
-              <span>{{ 'tenantAi.calls30' | transloco }}</span>
-              <p>
-                {{ 'tenantAi.failures' | transloco }}: {{ item.errors }} ·
-                {{ 'Tokens' | transloco }}: {{ item.tokens }} ·
-                {{ 'Estimated cost' | transloco }} (USD): {{ item.cost }}
-              </p>
-            </article>
-          }
-        </div>
-        <app-tenant-ai-usage />
-      }
-  </div>
-</mns-detail-page>
+        <mns-field-help
+          matIconSuffix
+          [label]="'tenantAi.hourlyCap' | transloco"
+          [text]="'tenantAi.capHelp' | transloco"
+        />
+      </mat-form-field>
+      <div class="span-1 tenant-ai-toggle" data-field-key="fallbackOnError">
+        <mat-slide-toggle [formField]="policyForm.fallbackOnError">
+          {{ 'tenantAi.fallback' | transloco }}
+        </mat-slide-toggle>
+      </div>
+    </div>
+  </fieldset>
+</mns-settings-page>

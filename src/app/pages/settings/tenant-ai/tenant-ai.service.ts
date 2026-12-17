@@ -16,7 +16,6 @@ export type TenantAiPolicy = {
   defaultProviderUUID: string | null;
   maxCallsPerHour: number | null;
 };
-export type TenantAiSection = 'policy' | 'providers' | 'features' | 'usage';
 export const PLATFORM_POLICY: TenantAiPolicy = {
   mode: 'platform',
   fallbackOnError: false,
@@ -27,6 +26,62 @@ export const KEY_SOURCE_OPTIONS = [
   { value: 'platform', label: 'Platform' },
   { value: 'tenant', label: 'tenantAi.own' },
 ];
+/** Chip of a key source: own key in the success palette, platform in the info palette. */
+export function keySourceChipClass(value: unknown): string {
+  return value === 'tenant' ? 'chip-success' : value === 'platform' ? 'chip-info' : '';
+}
+function pick(row: ConfigurableCrudRecord, ...keys: string[]): unknown {
+  for (const key of keys) if (row[key] !== undefined && row[key] !== null) return row[key];
+  return undefined;
+}
+/**
+ * One `GET ai/features` row in the shape the Features page reads. The API returns the procedure
+ * columns (`Code`, `Name`, `Capability`, `KeySource`, `ResolveReason`, `BindingUUID`, ...); the
+ * matching `GET ai/feature-bindings` row (by feature code) completes the binding for the form.
+ */
+export function normalizeTenantAiFeature(
+  row: ConfigurableCrudRecord,
+  bindings: readonly ConfigurableCrudRecord[] = [],
+): ConfigurableCrudRecord {
+  const code = String(pick(row, 'code', 'Code') ?? '');
+  const summary = (row['binding'] as ConfigurableCrudRecord | null | undefined) ?? null;
+  const bindingUUID = String(pick(row, 'BindingUUID') ?? summary?.['uuid'] ?? '');
+  const stored =
+    bindings.find((item) => bindingUUID && item['AiTenantFeatureBindingUUID'] === bindingUUID) ??
+    bindings.find((item) => String(item['Feature'] ?? '') === code);
+  const uuid = bindingUUID || String(stored?.['AiTenantFeatureBindingUUID'] ?? '');
+  return {
+    ...row,
+    code,
+    name: String(pick(row, 'name', 'Name') ?? code),
+    capability: String(pick(row, 'capability', 'Capability') ?? 'text'),
+    effectiveSource: String(pick(row, 'effectiveSource', 'KeySource') ?? 'platform'),
+    resolveReason: String(pick(row, 'resolveReason', 'ResolveReason') ?? 'policy_platform'),
+    binding: uuid
+      ? {
+          ...summary,
+          uuid,
+          providerUUID:
+            pick(row, 'ProviderUUID') ??
+            summary?.['providerUUID'] ??
+            stored?.['AiTenantProviderAtpUUID'],
+          providerName: stored?.['ProviderName'] ?? summary?.['providerName'] ?? null,
+          model: pick(row, 'Model') ?? summary?.['model'] ?? stored?.['Model'] ?? null,
+          ...(stored
+            ? {
+                revision: stored['Revision'],
+                maxOutputTokens: stored['MaxOutputTokens'],
+                maxCallsPerHour: stored['MaxCallsPerHour'],
+                promptCache: stored['PromptCache'],
+                promptCacheTtl: stored['PromptCacheTtl'],
+                voice: stored['Voice'],
+                voiceInstructions: stored['VoiceInstructions'],
+              }
+            : {}),
+        }
+      : null,
+  };
+}
 export const POLICY_MODE_OPTIONS = [
   { value: 'platform', label: 'tenantAi.platformOnly' },
   { value: 'own_with_fallback', label: 'tenantAi.withFallback' },

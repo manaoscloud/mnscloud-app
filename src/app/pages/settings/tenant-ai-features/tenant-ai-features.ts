@@ -16,6 +16,8 @@ import {
 import {
   KEY_SOURCE_OPTIONS,
   TenantAiService,
+  keySourceChipClass,
+  normalizeTenantAiFeature,
   providerServesFeature,
 } from '../tenant-ai/tenant-ai.service';
 import { READ_ONLY_LOG_CRUD } from '../platform-provider-crud';
@@ -157,8 +159,10 @@ export function capableProviderUUIDs(
 const config = defineCrud({
   endpoint: 'ai/features',
   uuidField: 'code',
-  pageTitle: 'tenantAi.features',
+  pageTitle: 'tenantAi.featuresTitle',
   pageDescription: 'tenantAi.featureHelp',
+  searchPlaceholder: 'tenantAi.featureSearch',
+  emptyLabel: 'tenantAi.noFeatures',
   ...READ_ONLY_LOG_CRUD,
   serverSidePagination: false,
   columns: [
@@ -176,6 +180,16 @@ const config = defineCrud({
       kind: 'status',
       options: KEY_SOURCE_OPTIONS,
       translateValue: true,
+      chipClass: keySourceChipClass,
+    },
+    {
+      id: 'provider',
+      field: 'binding',
+      label: 'tenantAi.ownProvider',
+      kind: 'related',
+      value: (row) =>
+        String((row['binding'] as ConfigurableCrudRecord | null)?.['providerName'] ?? '') || '-',
+      detail: (row) => String((row['binding'] as ConfigurableCrudRecord | null)?.['model'] ?? ''),
     },
     {
       id: 'reason',
@@ -183,7 +197,7 @@ const config = defineCrud({
       label: 'tenantAi.reason',
       value: (row, t) => t('tenantAi.reason.' + String(row['resolveReason'] || 'policy_platform')),
     },
-    { id: 'allowed', field: 'tenantKeyAllowed', label: 'tenantAi.allowed', kind: 'boolean' },
+    { id: 'allowed', field: 'tenantKeyAllowed', label: 'tenantAi.ownKeyAllowed', kind: 'boolean' },
     { id: 'entitled', field: 'entitled', label: 'tenantAi.entitled', kind: 'boolean' },
   ],
   fields: [],
@@ -241,28 +255,11 @@ export class TenantAiFeaturesPage extends ConfigurableCrudPageBase<ConfigurableC
         () => null,
       ),
     ]);
-    return features.map((row) => {
-      const feature = candidates
+    return features.map((raw) => {
+      const row = normalizeTenantAiFeature(raw, bindings.data.items);
+      return candidates
         ? { ...row, capableProviderUUIDs: capableProviderUUIDs(row, ...candidates) }
         : row;
-      const summary = feature['binding'] as ConfigurableCrudRecord | null;
-      const binding = bindings.data.items.find(
-        (row) => row['AiTenantFeatureBindingUUID'] === summary?.['uuid'],
-      );
-      if (!binding) return feature;
-      return {
-        ...feature,
-        binding: {
-          ...summary,
-          revision: binding['Revision'],
-          maxOutputTokens: binding['MaxOutputTokens'],
-          maxCallsPerHour: binding['MaxCallsPerHour'],
-          promptCache: binding['PromptCache'],
-          promptCacheTtl: binding['PromptCacheTtl'],
-          voice: binding['Voice'],
-          voiceInstructions: binding['VoiceInstructions'],
-        },
-      };
     });
   }
 }
