@@ -775,7 +775,10 @@ export const routes: Routes = [
                     (m) => m.MonitoringAlertRulesPage,
                   ),
                 title: 'Monitoring • Alert rules | mnscloud',
-                data: { permission: 'tenant.monitoring.alert-rules.read' },
+                data: {
+                  permission: 'tenant.monitoring.alert-rules.read',
+                  breadcrumb: 'nav.monitoring.alert-rules',
+                },
               },
               {
                 path: 'billing',

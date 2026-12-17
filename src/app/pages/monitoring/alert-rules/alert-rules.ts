@@ -62,6 +62,33 @@ function cleanOptionalText(value: unknown): string | null {
   return normalized ? normalized : null;
 }
 
+const SEEDED_DEFAULT_NAMES: Readonly<Record<string, string>> = {
+  'disk.usage.warning': 'Disk usage warning',
+  'disk.usage.critical': 'Disk usage critical',
+  'cpu.sustained': 'Sustained CPU',
+  'memory.high': 'High memory',
+  'service.stopped': 'Stopped service',
+  'agent.offline': 'Agent offline',
+};
+
+function formatAlertDuration(rawSeconds: unknown, translate: (key: string) => string): string {
+  const total = Math.max(0, Math.round(Number(rawSeconds ?? 0)));
+  const sUnit = translate('monitoring.alertRules.units.seconds');
+  const minUnit = translate('monitoring.alertRules.units.minutes');
+  const hUnit = translate('monitoring.alertRules.units.hours');
+  if (total < 60) {
+    return `${total} ${sUnit}`;
+  }
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  const parts: string[] = [];
+  if (hours > 0) parts.push(`${hours} ${hUnit}`);
+  if (minutes > 0) parts.push(`${minutes} ${minUnit}`);
+  if (seconds > 0) parts.push(`${seconds} ${sUnit}`);
+  return parts.join(' ');
+}
+
 function alertRulesConfig(canUpdate: boolean): ConfigurableCrudConfig {
   return defineCrud({
     endpoint: 'monitoring/alert-rules',
@@ -163,7 +190,21 @@ function alertRulesConfig(canUpdate: boolean): ConfigurableCrudConfig {
       },
     ],
     columns: [
-      { id: 'name', label: 'Name', kind: 'identity', field: 'name', uuidField: 'uuid' },
+      {
+        id: 'name',
+        label: 'Name',
+        kind: 'identity',
+        field: 'name',
+        uuidField: 'uuid',
+        value: (row, translate) => {
+          const name = String(row['name'] ?? '');
+          const defaultKey = String(row['defaultKey'] ?? '').trim();
+          if (defaultKey && SEEDED_DEFAULT_NAMES[defaultKey] === name) {
+            return translate(`monitoring.alertRules.defaults.${defaultKey}`);
+          }
+          return name;
+        },
+      },
       {
         id: 'kind',
         label: 'monitoring.alertRules.columns.kind',
@@ -200,7 +241,7 @@ function alertRulesConfig(canUpdate: boolean): ConfigurableCrudConfig {
         label: 'monitoring.alertRules.columns.duration',
         kind: 'text',
         field: 'durationSeconds',
-        value: (row) => `${Number(row['durationSeconds'] ?? 0)}s`,
+        value: (row, translate) => formatAlertDuration(row['durationSeconds'], translate),
       },
       {
         id: 'severity',
@@ -227,8 +268,10 @@ function alertRulesConfig(canUpdate: boolean): ConfigurableCrudConfig {
       {
         id: 'firingCount',
         label: 'monitoring.alertRules.columns.firing',
-        kind: 'number',
+        kind: 'status',
         field: 'firingCount',
+        value: (row) => String(Number(row['firingCount'] ?? 0)),
+        chipClass: (value) => (Number(value ?? 0) > 0 ? 'chip-warning' : 'chip-skipped'),
       },
       {
         id: 'origin',
