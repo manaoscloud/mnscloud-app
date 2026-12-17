@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "7486c53bb2e8",
+  "version": "655551249ff8",
   "language": "pt-BR",
   "entries": [
     {
@@ -16522,6 +16522,14 @@
         {
           "label": "Domínio próprio",
           "help": "Domínio de tema opcional deste ambiente (Configurações › Temas) que também atende o site. Deixe vazio para usar só o endereço automático."
+        },
+        {
+          "label": "Cliente",
+          "help": "Cliente ativo deste ambiente que receberá o site."
+        },
+        {
+          "label": "Observações internas",
+          "help": ""
         }
       ]
     },
