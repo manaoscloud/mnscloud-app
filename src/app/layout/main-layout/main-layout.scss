@@ -705,3 +705,22 @@ html.dark {
     min-width: 0;
   }
 }
+
+/* ============ MORE (handset overflow) ============ */
+
+.more-button {
+  position: relative;
+}
+
+// Something behind the More menu is pending (conversations, activity): a dot, the count is inside.
+.more-dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mat-sys-color-error);
+  box-shadow: 0 0 0 2px var(--mat-sys-color-surface-container-low);
+  pointer-events: none;
+}
