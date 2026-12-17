@@ -1,4 +1,4 @@
-import { KEY_SOURCE_OPTIONS } from '../tenant-ai/tenant-ai.service';
+import { KEY_SOURCE_OPTIONS, keySourceChipClass } from '../tenant-ai/tenant-ai.service';
 import { Component } from '@angular/core';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
@@ -49,6 +49,7 @@ export const aiUsageConfig = defineCrud({
       kind: 'status',
       options: KEY_SOURCE_OPTIONS,
       translateValue: true,
+      chipClass: keySourceChipClass,
     },
     { id: 'date', field: 'DateCreated', label: 'Date', kind: 'datetime' },
     {

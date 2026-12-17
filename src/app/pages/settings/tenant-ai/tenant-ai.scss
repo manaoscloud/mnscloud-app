@@ -2,6 +2,16 @@
   display: block;
 }
 
-.tenant-ai-content {
-  min-width: 0;
+.tenant-ai-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+}
+
+.tenant-ai-toggle {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
 }

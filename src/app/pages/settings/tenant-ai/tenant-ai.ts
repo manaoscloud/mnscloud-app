@@ -1,5 +1,4 @@
 import { FieldHelpComponent } from '../../../shared/forms/field-help';
-import { ActivatedRoute } from '@angular/router';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form, min, validate } from '@angular/forms/signals';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -8,7 +7,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { SettingsPageComponent } from '../../../shared/pages/settings-page';
-import { DetailPageComponent } from '../../../shared/pages/detail-page';
 import {
   MnsSearchSelectFieldComponent,
   MnsSearchSelectFieldOption,
@@ -18,18 +16,15 @@ import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-cre
 import { openQuickCreate } from '../../../shared/crud/configurable-crud/configurable-crud-quick-create-host';
 import { ApiService } from '../../../services/api.service';
 import { AppI18nService } from '../../../services/app-i18n.service';
-import { TenantAiProvidersPage } from '../tenant-ai-providers/tenant-ai-providers';
-import { TenantAiFeaturesPage } from '../tenant-ai-features/tenant-ai-features';
-import { TenantAiUsagePage } from '../tenant-ai-usage/tenant-ai-usage';
 import {
   TenantAiService,
   TenantAiPolicy,
-  TenantAiSection,
   PLATFORM_POLICY,
   POLICY_MODE_OPTIONS,
   tenantAiError,
 } from './tenant-ai.service';
 
+/** Configurações › IA › Política: where the tenant's AI calls run (platform or own keys). */
 @Component({
   selector: 'app-tenant-ai',
   standalone: true,
@@ -41,18 +36,13 @@ import {
     MatInputModule,
     TranslocoPipe,
     SettingsPageComponent,
-    DetailPageComponent,
     MnsSearchSelectFieldComponent,
-    TenantAiProvidersPage,
-    TenantAiFeaturesPage,
-    TenantAiUsagePage,
   ],
   templateUrl: './tenant-ai.html',
   styleUrls: ['./tenant-ai.scss'],
 })
 export class TenantAiPage {
   private readonly api = inject(ApiService);
-  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly service = inject(TenantAiService);
   private readonly i18n = inject(AppI18nService);
   private readonly dialog = inject(MatDialog);
@@ -74,13 +64,6 @@ export class TenantAiPage {
   readonly entitled = signal(false);
   readonly error = signal<string | null>(null);
   readonly providers = signal<MnsSearchSelectFieldOption[]>([]);
-  readonly summary = signal<
-    { source: string; calls: number; errors: number; tokens: number; cost: number }[]
-  >([]);
-  readonly summaryError = signal(false);
-  readonly selectedSection = signal<TenantAiSection>(
-    (this.route?.snapshot.data['tenantAiSection'] as TenantAiSection | undefined) ?? 'policy',
-  );
   private providerRequest = 0;
   constructor() {
     void this.reload();
@@ -100,7 +83,6 @@ export class TenantAiPage {
       this.entitled.set(entitled);
       this.apply(entitled ? policy : { ...PLATFORM_POLICY });
       await this.searchProviders('');
-      if (this.selectedSection() === 'usage') void this.loadSummary();
     } catch (error) {
       this.handleError(error);
     } finally {
@@ -152,36 +134,6 @@ export class TenantAiPage {
       this.handleError(error);
     } finally {
       this.saving.set(false);
-    }
-  }
-  async loadSummary(): Promise<void> {
-    this.summaryError.set(false);
-    try {
-      const response = await this.api.get<{
-        data: {
-          items: {
-            KeySource: string;
-            Calls: number;
-            Errors: number;
-            Tokens: number;
-            EstimatedCostUsd: number;
-          }[];
-        };
-      }>('ai/usage/summary?days=30');
-      this.summary.set(
-        ['platform', 'tenant'].map((source) => {
-          const rows = response.data.items.filter((row) => row.KeySource === source);
-          return {
-            source,
-            calls: rows.reduce((n, r) => n + Number(r.Calls), 0),
-            errors: rows.reduce((n, r) => n + Number(r.Errors), 0),
-            tokens: rows.reduce((n, r) => n + Number(r.Tokens), 0),
-            cost: rows.reduce((n, r) => n + Number(r.EstimatedCostUsd || 0), 0),
-          };
-        }),
-      );
-    } catch {
-      this.summaryError.set(true);
     }
   }
   private apply(policy: TenantAiPolicy): void {
