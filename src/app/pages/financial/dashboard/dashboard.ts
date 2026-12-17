@@ -37,6 +37,14 @@ import {
 export type FinancialAgingBucketKey = '1-15' | '16-30' | '31-60' | '61-90' | '90+';
 export type FinancialPeriodKey = 'current' | 'previous' | '3m' | '6m' | '12m';
 export type FinancialProjectionHorizon = 30 | 60 | 90;
+export type FinancialDreRegime = 'cash' | 'accrual';
+export type FinancialDreGroupKey =
+  | 'revenue'
+  | 'deduction'
+  | 'cost'
+  | 'operating_expense'
+  | 'financial'
+  | 'other';
 
 export interface FinancialPeriodOption {
   key: FinancialPeriodKey;
@@ -232,6 +240,40 @@ export interface FinancialRecurringResponse {
   isp: FinancialRecurringIspBlock | null;
 }
 
+export interface FinancialDreCategoryItem {
+  categoryUUID: string;
+  code: string;
+  name: string;
+  amount: number;
+}
+
+export interface FinancialDreGroup {
+  group: FinancialDreGroupKey;
+  amount: number;
+  categories: FinancialDreCategoryItem[];
+}
+
+export interface FinancialDreTotals {
+  grossRevenue: number;
+  deductions: number;
+  netRevenue: number;
+  costs: number;
+  grossProfit: number;
+  operatingExpenses: number;
+  operatingResult: number;
+  financialResult: number;
+  otherResult: number;
+  netResult: number;
+}
+
+export interface FinancialDre {
+  regime: FinancialDreRegime;
+  period: { from: string; to: string };
+  groups: FinancialDreGroup[];
+  uncategorized: { income: number; expense: number };
+  totals: FinancialDreTotals;
+}
+
 export interface DeltaView {
   formatted: string;
   direction: 'up' | 'down' | 'flat';
@@ -279,6 +321,30 @@ const COLLECTION_METHOD_LABEL_KEY: Record<FinancialCollectionMethodKey, string> 
   PIX: 'financial.dashboard.collection.method_pix',
   BOLETO: 'financial.dashboard.collection.method_boleto',
   CREDIT_CARD: 'financial.dashboard.collection.method_credit_card',
+};
+
+const DRE_GROUP_ORDER: readonly FinancialDreGroupKey[] = [
+  'revenue',
+  'deduction',
+  'cost',
+  'operating_expense',
+  'financial',
+  'other',
+];
+
+const DRE_EXPENSE_GROUPS = new Set<FinancialDreGroupKey>([
+  'deduction',
+  'cost',
+  'operating_expense',
+]);
+
+const DRE_GROUP_LABEL_KEY: Record<FinancialDreGroupKey, string> = {
+  revenue: 'financial.dashboard.dre.group.revenue',
+  deduction: 'financial.dashboard.dre.group.deduction',
+  cost: 'financial.dashboard.dre.group.cost',
+  operating_expense: 'financial.dashboard.dre.group.operating_expense',
+  financial: 'financial.dashboard.dre.group.financial',
+  other: 'financial.dashboard.dre.group.other',
 };
 
 function formatLocalIso(date: Date): string {
@@ -364,6 +430,8 @@ export class FinancialDashboardPage {
     parsePeriodParam(this.route.snapshot.queryParamMap.get('period')),
   );
   readonly projectionDays = signal<FinancialProjectionHorizon>(30);
+  readonly dreRegime = signal<FinancialDreRegime>('cash');
+  readonly expandedDreGroups = signal<ReadonlySet<FinancialDreGroupKey>>(new Set());
 
   readonly periodRange = computed(() => resolvePeriodRange(this.period()));
 
@@ -470,6 +538,90 @@ export class FinancialDashboardPage {
     },
   });
 
+  readonly dre = dashboardResource({
+    params: () => ({ ...this.periodRange(), regime: this.dreRegime() }),
+    defaultValue: null as FinancialDre | null,
+    loader: async ({ params }) => {
+      const query = new URLSearchParams({
+        from: params.from,
+        to: params.to,
+        regime: params.regime,
+      }).toString();
+      try {
+        const response = await this.api.get<{ data: FinancialDre }>(
+          `financial/dashboard/dre?${query}`,
+          { timeout: 30000, silent: true },
+        );
+        return response.data ?? null;
+      } catch {
+        return null;
+      }
+    },
+  });
+
+  readonly dreTable = defineGlobalTable({
+    key: 'financial/dashboard/dre',
+    uuidField: 'id',
+    emptyLabel: 'financial.dashboard.dre.empty',
+    pagination: false,
+    // crud-page-size-exempt: DRE statement must display all groups, subtotals, and expanded categories together without pagination
+    initialPageSize: 100,
+    columns: [
+      {
+        id: 'label',
+        label: 'financial.dashboard.dre.line',
+        field: 'label',
+        value: (row, translate) =>
+          row['rowKind'] === 'category'
+            ? String(row['label'] ?? '')
+            : translate(String(row['label'] ?? '')),
+        sortable: false,
+        rowAction: 'toggle',
+        cellClass: (row) => {
+          const kind = String(row['rowKind'] ?? '');
+          if (kind === 'subtotal') return 'dre-row-subtotal';
+          if (kind === 'category') return 'dre-row-category';
+          if (kind === 'group') return 'dre-row-group';
+          return '';
+        },
+      },
+      {
+        id: 'amount',
+        label: 'Amount',
+        field: 'amountDisplay',
+        sortable: false,
+        className: 'dre-amount-col',
+        cellClass: (row) => {
+          const classes: string[] = [];
+          if (row['rowKind'] === 'subtotal') classes.push('dre-row-subtotal');
+          if (row['isNegative']) classes.push('dre-negative');
+          return classes.join(' ');
+        },
+      },
+    ],
+    rowActions: [
+      {
+        key: 'toggle',
+        label: 'financial.dashboard.dre.expand',
+        icon: 'expand_more',
+        inline: true,
+        visible: (row) => Boolean(row['hasChildren']),
+        run: (row) => this.toggleDreGroup(row['group'] as FinancialDreGroupKey),
+      },
+      {
+        key: 'view',
+        label: 'financial.dashboard.dre.view_titles',
+        icon: 'open_in_new',
+        inline: true,
+        visible: (row) => Boolean(row['route']),
+        run: (row) =>
+          void this.router.navigate([String(row['route'])], {
+            queryParams: (row['queryParams'] as Record<string, string>) ?? {},
+          }),
+      },
+    ],
+  });
+
   readonly collectionMethodsTable = defineGlobalTable({
     key: 'financial/dashboard/collection-methods',
     uuidField: 'method',
@@ -526,6 +678,139 @@ export class FinancialDashboardPage {
   readonly recurringBilling = computed(() => this.recurring.value()?.customerBilling ?? null);
   readonly recurringIsp = computed(() => this.recurring.value()?.isp ?? null);
   readonly hasRecurring = computed(() => Boolean(this.recurringBilling() || this.recurringIsp()));
+
+  readonly dreData = computed(() => this.dre.value());
+  readonly dreHasData = computed(() => {
+    const dre = this.dreData();
+    if (!dre || !Array.isArray(dre.groups) || !dre.totals) return false;
+    const hasGroups = dre.groups.some(
+      (g) => Number(g.amount) !== 0 || (g.categories?.length ?? 0) > 0,
+    );
+    const hasUncategorized =
+      Number(dre.uncategorized?.income ?? 0) !== 0 ||
+      Number(dre.uncategorized?.expense ?? 0) !== 0;
+    return hasGroups || hasUncategorized;
+  });
+
+  readonly dreRows = computed<ConfigurableCrudRecord[]>(() => {
+    const dre = this.dreData();
+    if (!dre || !this.dreHasData()) return [];
+    const currency = this.currency();
+    const expanded = this.expandedDreGroups();
+    const groupMap = new Map(dre.groups.map((g) => [g.group, g]));
+    const rows: ConfigurableCrudRecord[] = [];
+
+    const pushSubtotal = (id: string, label: string, amount: number) => {
+      rows.push({
+        id,
+        rowKind: 'subtotal',
+        label,
+        rawAmount: amount,
+        amountDisplay: this.formatCurrency(amount, currency),
+        isNegative: amount < 0,
+        hasChildren: false,
+      });
+    };
+
+    for (const groupKey of DRE_GROUP_ORDER) {
+      const group = groupMap.get(groupKey);
+      const amount = Number(group?.amount ?? 0);
+      const categories = group?.categories ?? [];
+      const hasChildren = categories.length > 0;
+      const isExpanded = hasChildren && expanded.has(groupKey);
+
+      rows.push({
+        id: `group:${groupKey}`,
+        group: groupKey,
+        rowKind: 'group',
+        label: DRE_GROUP_LABEL_KEY[groupKey],
+        rawAmount: amount,
+        amountDisplay: this.formatCurrency(amount, currency),
+        isNegative: amount < 0,
+        hasChildren,
+        isExpanded,
+      });
+
+      if (isExpanded) {
+        for (const cat of categories) {
+          const catAmount = Number(cat.amount ?? 0);
+          rows.push({
+            id: `cat:${groupKey}:${cat.categoryUUID}`,
+            group: groupKey,
+            rowKind: 'category',
+            label: cat.code ? `${cat.code} — ${cat.name}` : cat.name,
+            rawAmount: catAmount,
+            amountDisplay: this.formatCurrency(catAmount, currency),
+            isNegative: catAmount < 0,
+            hasChildren: false,
+          });
+        }
+      }
+
+      if (groupKey === 'deduction') {
+        pushSubtotal('subtotal:net_revenue', 'financial.dashboard.dre.subtotal.net_revenue', Number(dre.totals.netRevenue ?? 0));
+      } else if (groupKey === 'cost') {
+        pushSubtotal('subtotal:gross_profit', 'financial.dashboard.dre.subtotal.gross_profit', Number(dre.totals.grossProfit ?? 0));
+      } else if (groupKey === 'operating_expense') {
+        pushSubtotal('subtotal:operating_result', 'financial.dashboard.dre.subtotal.operating_result', Number(dre.totals.operatingResult ?? 0));
+      } else if (groupKey === 'financial') {
+        pushSubtotal('subtotal:financial_result', 'financial.dashboard.dre.subtotal.financial_result', Number(dre.totals.financialResult ?? 0));
+      }
+    }
+
+    const uncatIncome = Number(dre.uncategorized?.income ?? 0);
+    if (uncatIncome !== 0) {
+      rows.push({
+        id: 'uncategorized:income',
+        rowKind: 'uncategorized',
+        label: 'financial.dashboard.dre.uncategorized_income',
+        rawAmount: uncatIncome,
+        amountDisplay: this.formatCurrency(uncatIncome, currency),
+        isNegative: uncatIncome < 0,
+        hasChildren: false,
+      });
+    }
+
+    const uncatExpense = Number(dre.uncategorized?.expense ?? 0);
+    if (uncatExpense !== 0) {
+      rows.push({
+        id: 'uncategorized:expense',
+        rowKind: 'uncategorized',
+        label: 'financial.dashboard.dre.uncategorized_expense',
+        rawAmount: uncatExpense,
+        amountDisplay: this.formatCurrency(uncatExpense, currency),
+        isNegative: uncatExpense < 0,
+        hasChildren: false,
+      });
+    }
+
+    pushSubtotal('subtotal:net_result', 'financial.dashboard.dre.subtotal.net_result', Number(dre.totals.netResult ?? 0));
+    return rows;
+  });
+
+  readonly dreTopExpenses = computed<HorizontalBarItem[]>(() => {
+    const dre = this.dreData();
+    if (!dre || !Array.isArray(dre.groups)) return [];
+    const currency = this.currency();
+    return dre.groups
+      .filter((g) => DRE_EXPENSE_GROUPS.has(g.group))
+      .flatMap((g) => g.categories ?? [])
+      .filter((c) => Number(c.amount) > 0)
+      .sort((a, b) => Number(b.amount) - Number(a.amount))
+      .slice(0, 5)
+      .map((c) => ({
+        key: c.categoryUUID,
+        label: c.code ? `${c.code} — ${c.name}` : c.name,
+        translateLabel: false,
+        value: Number(c.amount),
+        formattedValue: this.formatCurrency(Number(c.amount), currency),
+        count: 0,
+        formattedCount: '',
+        route: '/financial/payables',
+        queryParams: { categoryUUID: c.categoryUUID },
+        tone: 'chart-2' as HorizontalBarTone,
+      }));
+  });
 
   readonly collectionMethodBars = computed<HorizontalBarItem[]>(() => {
     const methods = this.collectionBlock()?.methods ?? [];
@@ -698,12 +983,31 @@ export class FinancialDashboardPage {
     }
   }
 
+  setDreRegime(regime: FinancialDreRegime) {
+    if ((regime === 'cash' || regime === 'accrual') && regime !== this.dreRegime()) {
+      this.dreRegime.set(regime);
+    }
+  }
+
+  toggleDreGroup(group: FinancialDreGroupKey) {
+    this.expandedDreGroups.update((current) => {
+      const next = new Set(current);
+      if (next.has(group)) {
+        next.delete(group);
+      } else {
+        next.add(group);
+      }
+      return next;
+    });
+  }
+
   reloadAll() {
     this.dashboard.reload();
     this.cashFlow.reload();
     this.projection.reload();
     this.collection.reload();
     this.recurring.reload();
+    this.dre.reload();
   }
 
   readonly formatAxisCurrency = (value: number): string => {

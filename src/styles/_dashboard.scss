@@ -910,3 +910,25 @@ mns-dashboard-page {
     color: var(--mat-sys-color-on-surface-variant);
   }
 }
+
+.dre-amount-col {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.dre-row-group {
+  font-weight: 600;
+}
+
+.dre-row-category {
+  padding-inline-start: 1.5rem !important;
+  color: var(--mat-sys-color-on-surface-variant);
+}
+
+.dre-row-subtotal {
+  font-weight: 700;
+}
+
+.dre-negative {
+  color: var(--mat-sys-color-error);
+}

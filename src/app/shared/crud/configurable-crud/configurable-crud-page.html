@@ -566,7 +566,7 @@
               <td
                 mat-cell
                 *matCellDef="let row"
-                [class]="column.className ?? ''"
+                [class]="(column.className ?? '') + (column.cellClass ? ' ' + column.cellClass(row) : '')"
                 [class.status-col]="column.kind === 'status'"
               >
                 @if (!column.visibleWhen || column.visibleWhen(row)) {
@@ -956,9 +956,12 @@
         }}</span>
       </span>
     } @else {
-      <span class="crud-cell-text" [class]="columnWidthClass(column)" mnsOverflowTooltip>{{
-        columnText(row, column)
-      }}</span>
+      <span
+        class="crud-cell-text"
+        [class]="columnWidthClass(column) + (column.cellClass ? ' ' + column.cellClass(row) : '')"
+        mnsOverflowTooltip
+        >{{ columnText(row, column) }}</span
+      >
     }
   }
 </ng-template>

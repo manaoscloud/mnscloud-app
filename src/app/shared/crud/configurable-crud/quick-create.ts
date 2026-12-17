@@ -426,6 +426,13 @@ export const QUICK_CREATE_REGISTRY = {
         (m) => m.FinancialPaymentGatewayPage,
       ),
   },
+  FinCategoryFcaUUID: {
+    label: 'Create category',
+    loadComponent: () =>
+      import('../../../pages/financial/categories/categories').then(
+        (m) => m.FinancialCategoriesPage,
+      ),
+  },
   FinPayMethodFpmUUID: {
     label: 'Create payment method',
     loadComponent: () =>

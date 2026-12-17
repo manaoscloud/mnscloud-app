@@ -493,6 +493,7 @@ export type ConfigurableCrudColumn = {
     | 'phone';
   lookupKey?: string;
   className?: string;
+  cellClass?: (row: ConfigurableCrudRecord) => string;
   options?: readonly ConfigurableCrudOption[];
   chipClass?: (value: unknown, row: ConfigurableCrudRecord) => string;
   currencyField?: string;

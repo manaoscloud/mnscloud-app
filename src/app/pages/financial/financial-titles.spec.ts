@@ -11,7 +11,10 @@ import {
   RECEIVABLE_TITLE,
   financialTitleColumns,
   financialTitleFields,
+  financialTitleListFilters,
+  financialTitlePayload,
 } from './financial-titles';
+import { settlementsCollection } from './settlements';
 import { FinancialPayablesPage } from './payables/payables';
 import { FinancialReceivablesPage } from './receivables/receivables';
 
@@ -193,5 +196,66 @@ describe('Financial titles status, filters and deep links', () => {
         'supplierUUID=supp-456',
       ],
     });
+  });
+
+  it('filters category options by kind (income for receivables, expense for payables)', () => {
+    const recCat = financialTitleFields(RECEIVABLE_TITLE).find((f) => f.key === 'categoryUUID');
+    const payCat = financialTitleFields(PAYABLE_TITLE).find((f) => f.key === 'categoryUUID');
+    expect(recCat?.remoteLookup?.endpoint).toContain('kind=income');
+    expect(payCat?.remoteLookup?.endpoint).toContain('kind=expense');
+
+    const recFields = financialTitleFields(RECEIVABLE_TITLE).map((f) => f.key);
+    expect(recFields).toContain('costCenterUUID');
+    expect(recFields).toContain('companyUUID');
+    expect(recFields).toContain('competenceDate');
+
+    const cols = financialTitleColumns(RECEIVABLE_TITLE).map((c) => c.id);
+    expect(cols).toContain('category');
+    expect(cols).toContain('competenceDate');
+
+    const filters = financialTitleListFilters(PAYABLE_TITLE).map((f) => f.key);
+    expect(filters).toContain('categoryUUID');
+    expect(filters).toContain('costCenterUUID');
+    expect(filters).toContain('companyUUID');
+
+    const payload = financialTitlePayload({
+      amount: '150.5',
+      categoryUUID: 'cat-1',
+      costCenterUUID: '',
+      companyUUID: 'comp-1',
+      competenceDate: '2026-12-01',
+    });
+    expect(payload['categoryUUID']).toBe('cat-1');
+    expect(payload['costCenterUUID']).toBeNull();
+    expect(payload['companyUUID']).toBe('comp-1');
+    expect(payload['competenceDate']).toBe('2026-12-01');
+  });
+
+  it('includes interest, fine and discount extras in settlement dialog and payload', () => {
+    const config = settlementsCollection('receivable', 'FinReceivableUUID')({
+      FinReceivableUUID: 'rec-1',
+      OpenAmount: 100,
+    });
+    const fieldKeys = config.fields.map((f) => f.key);
+    expect(fieldKeys).toContain('interestAmount');
+    expect(fieldKeys).toContain('fineAmount');
+    expect(fieldKeys).toContain('discountAmount');
+
+    const body = config.payload?.(
+      {
+        amount: 100,
+        interestAmount: 5,
+        fineAmount: 2,
+        discountAmount: 1,
+        paidAt: '',
+        payMethodUUID: '',
+        externalReference: '',
+        notes: '',
+      },
+      false,
+    );
+    expect(body?.['interestAmount']).toBe(5);
+    expect(body?.['fineAmount']).toBe(2);
+    expect(body?.['discountAmount']).toBe(1);
   });
 });

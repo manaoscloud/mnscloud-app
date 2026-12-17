@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "241d635fd28d",
+  "version": "a9844a78df0d",
   "language": "pt-BR",
   "entries": [
     {
@@ -2580,6 +2580,47 @@
       ]
     },
     {
+      "route": "/financial/categories",
+      "menuPath": "Financeiro › Categorias",
+      "scope": "tenant",
+      "title": "Categorias Financeiras",
+      "description": "Plano de categorias para contas a receber, contas a pagar e DRE gerencial.",
+      "fields": [
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Código",
+          "help": ""
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Tipo",
+          "help": ""
+        },
+        {
+          "label": "Grupo DRE",
+          "help": ""
+        },
+        {
+          "label": "Categoria pai",
+          "help": ""
+        },
+        {
+          "label": "Ordem",
+          "help": ""
+        },
+        {
+          "label": "Sistema",
+          "help": ""
+        }
+      ]
+    },
+    {
       "route": "/financial/dashboard",
       "menuPath": "Financeiro › Painel",
       "scope": "tenant",
@@ -2652,7 +2693,23 @@
           "help": ""
         },
         {
+          "label": "Competência",
+          "help": ""
+        },
+        {
           "label": "Valor",
+          "help": ""
+        },
+        {
+          "label": "Categoria",
+          "help": ""
+        },
+        {
+          "label": "Centro de custo",
+          "help": ""
+        },
+        {
+          "label": "Empresa",
           "help": ""
         },
         {
@@ -2763,7 +2820,23 @@
           "help": ""
         },
         {
+          "label": "Competência",
+          "help": ""
+        },
+        {
           "label": "Valor",
+          "help": ""
+        },
+        {
+          "label": "Categoria",
+          "help": ""
+        },
+        {
+          "label": "Centro de custo",
+          "help": ""
+        },
+        {
+          "label": "Empresa",
           "help": ""
         },
         {
