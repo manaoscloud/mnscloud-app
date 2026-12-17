@@ -18997,5 +18997,14 @@
   "monitoring.alertRules.defaults.cpu.sustained": "CPU sustentada",
   "monitoring.alertRules.defaults.memory.high": "Memória alta",
   "monitoring.alertRules.defaults.service.stopped": "Serviço parado",
-  "monitoring.alertRules.defaults.agent.offline": "Agent offline"
+  "monitoring.alertRules.defaults.agent.offline": "Agent offline",
+  "windows.eventlog.read": "windows.eventlog.read",
+  "monitoring.eventLog.title": "Log de Eventos",
+  "monitoring.eventLog.empty": "Nenhum registro de evento encontrado.",
+  "monitoring.eventLog.date": "Data",
+  "monitoring.eventLog.severity": "Severidade",
+  "monitoring.eventLog.channel": "Canal",
+  "monitoring.eventLog.eventId": "ID do evento",
+  "monitoring.eventLog.provider": "Provedor",
+  "monitoring.eventLog.message": "Mensagem"
 }

@@ -20,8 +20,34 @@ import {
   GlobalTableComponent,
   defineGlobalTable,
 } from '../../../shared/crud/configurable-crud/global-table';
-import type { ConfigurableCrudRecord } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
+import {
+  ConfigurableCrudOption,
+  ConfigurableCrudRecord,
+} from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { TranslocoPipe } from '@jsverse/transloco';
+
+function eventLogSeverityChipClass(value: unknown): string {
+  switch (String(value || '').toLowerCase()) {
+    case 'critical':
+    case 'high':
+      return 'badge-critical';
+    case 'warning':
+    case 'medium':
+      return 'badge-warning';
+    case 'low':
+      return 'badge-info';
+    default:
+      return 'badge-neutral';
+  }
+}
+
+const EVENT_LOG_SEVERITY_OPTIONS: readonly ConfigurableCrudOption[] = [
+  { value: 'critical', label: 'Critical' },
+  { value: 'high', label: 'High' },
+  { value: 'warning', label: 'Warning' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'low', label: 'Low' },
+];
 
 type Resource = { uuid: string; kind: string; name: string; observedAt: string | null };
 type Envelope<T> = { data: { items: T[] } };
@@ -94,6 +120,8 @@ type Snapshot = {
           <mns-global-table [config]="servicesTable" [rows]="serviceRows(host)" />
           <h3>{{ 'monitoring.hostSnapshot.processes' | transloco }}</h3>
           <mns-global-table [config]="processesTable" [rows]="processRows(host)" />
+          <h3>{{ 'monitoring.eventLog.title' | transloco }}</h3>
+          <mns-global-table [config]="eventLogTable()" [remote]="true" />
         </section>
       }
     </mns-metrics-monitor>
@@ -119,6 +147,7 @@ export class AgentTelemetryPage {
       : 1,
   );
   readonly selectedUUID = signal(this.route.snapshot.queryParamMap.get('resource') ?? '');
+  private readonly eventLogGeneration = signal(0);
   readonly snapshot = resource<Snapshot, { uuid: string; selected: string; hours: number }>({
     defaultValue: { resources: [], points: [], selected: undefined, hostSnapshot: null },
     params: () => ({ uuid: this.uuid, selected: this.selectedUUID(), hours: this.hours() }),
@@ -228,6 +257,37 @@ export class AgentTelemetryPage {
         field: 'memoryBytes',
       },
     ],
+  });
+
+  readonly eventLogTable = computed(() => {
+    this.eventLogGeneration();
+    return defineGlobalTable({
+      key: 'monitoring/agent-event-log',
+      endpoint: `monitoring/agents/${this.uuid}/eventlog`,
+      uuidField: 'uuid',
+      serverSidePagination: true,
+      emptyLabel: 'monitoring.eventLog.empty',
+      columns: [
+        {
+          id: 'observedAt',
+          label: 'monitoring.eventLog.date',
+          field: 'observedAt',
+          kind: 'datetime',
+        },
+        {
+          id: 'severity',
+          label: 'monitoring.eventLog.severity',
+          field: 'severity',
+          kind: 'status',
+          options: EVENT_LOG_SEVERITY_OPTIONS,
+          chipClass: (value) => eventLogSeverityChipClass(value),
+        },
+        { id: 'channel', label: 'monitoring.eventLog.channel', field: 'channel' },
+        { id: 'eventId', label: 'monitoring.eventLog.eventId', field: 'eventId', kind: 'number' },
+        { id: 'provider', label: 'monitoring.eventLog.provider', field: 'provider' },
+        { id: 'message', label: 'monitoring.eventLog.message', field: 'message' },
+      ],
+    });
   });
 
   serviceRows(host: HostSnapshot): ConfigurableCrudRecord[] {
@@ -355,6 +415,7 @@ export class AgentTelemetryPage {
 
   refresh() {
     this.snapshot.reload();
+    this.eventLogGeneration.update((n) => n + 1);
   }
 
   fullPage() {

@@ -135,6 +135,7 @@ const TYPE_OPTIONS: readonly ConfigurableCrudOption[] = [
   { value: 'voip.freeswitch.manage', label: 'voip.freeswitch.manage' },
   { value: 'realtime.turn.manage', label: 'realtime.turn.manage' },
   { value: 'docker.manage', label: 'docker.manage' },
+  { value: 'windows.eventlog.read', label: 'windows.eventlog.read' },
 ];
 
 const ALARM_OPTIONS: readonly ConfigurableCrudOption[] = [
