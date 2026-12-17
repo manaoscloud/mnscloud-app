@@ -20,8 +20,8 @@ export interface OfxPreviewLine {
   fitId: string;
   postedDate: string;
   amount: number;
-  memo: string;
-  type: string;
+  memo: string | null;
+  type: string | null;
 }
 
 export interface OfxPreviewResponse {
@@ -59,8 +59,19 @@ const previewTableConfig = defineGlobalTable({
   initialPageSize: 10,
   columns: [
     { id: 'postedDate', label: 'Date', field: 'postedDate', kind: 'date' },
-    { id: 'type', label: 'Type', field: 'type' },
-    { id: 'memo', label: 'Description', field: 'memo', kind: 'identity' },
+    {
+      id: 'type',
+      label: 'Type',
+      field: 'type',
+      value: (row) => String(row['type'] ?? '—'),
+    },
+    {
+      id: 'memo',
+      label: 'Description',
+      field: 'memo',
+      kind: 'identity',
+      value: (row) => String(row['memo'] ?? '—'),
+    },
     {
       id: 'amount',
       label: 'Amount',
