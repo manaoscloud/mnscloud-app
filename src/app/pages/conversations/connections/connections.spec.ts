@@ -3,6 +3,7 @@ import {
   whatsappPayload,
   metaPayload,
   CREATABLE_CHANNEL_KINDS,
+  connectionErrorMessage,
   storedOrigins,
   webchatOriginsMissing,
   webchatConfig,
@@ -69,6 +70,13 @@ describe('conversation connections form', () => {
       'telegram',
       'email',
     ]);
+  });
+
+  it('maps unsupported channel errors to the translated page message', () => {
+    expect(connectionErrorMessage({ status: 400, error: { code: 'CHANNEL_KIND_UNSUPPORTED' } })).toBe(
+      'conversations.channelKindUnsupported',
+    );
+    expect(connectionErrorMessage({ status: 400, error: { code: 'OTHER_ERROR' } })).toBeNull();
   });
 
   it('stores only the filled e-mail settings, ports as numbers', () => {

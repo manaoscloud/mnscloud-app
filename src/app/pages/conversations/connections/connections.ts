@@ -36,6 +36,17 @@ export const CREATABLE_CHANNEL_KINDS = CHANNEL_KINDS.filter((kind) =>
   ),
 );
 
+/** Translation key for stable connection API errors owned by this page. */
+const CONNECTION_ERROR_KEYS: Readonly<Record<string, string>> = {
+  CHANNEL_KIND_UNSUPPORTED: 'conversations.channelKindUnsupported',
+};
+
+export function connectionErrorMessage(error: unknown): string | null {
+  const body = (error as { error?: { code?: unknown } } | null)?.error;
+  const code = typeof body?.code === 'string' ? body.code : '';
+  return CONNECTION_ERROR_KEYS[code] ?? null;
+}
+
 /** Provider routing key (`ChcExternalId`) label per channel type. */
 const EXTERNAL_ID_LABELS: Record<string, string> = {
   'whatsapp-cloud': 'Phone number ID',
@@ -1131,6 +1142,10 @@ export class ConversationConnectionsPage extends ConfigurableCrudPageBase<Config
     if (!super.validatePayload(payload)) return false;
     const error = webchatFieldError(payload);
     return error ? this.rejectField(error.key, error.message, error.params) : true;
+  }
+
+  protected override errorMessage(error: unknown): string {
+    return connectionErrorMessage(error) ?? super.errorMessage(error);
   }
 
   override statusChipTooltip(row: ConfigurableCrudRecord, column: ConfigurableCrudColumn): string {
