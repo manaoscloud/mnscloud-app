@@ -7,12 +7,14 @@ export interface CashFlowPoint {
   inAmount: number;
   outAmount: number;
   netAmount: number;
+  balance?: number | null;
 }
 
 export interface CashFlowSeriesLabels {
   in: string;
   out: string;
   net: string;
+  balance?: string;
 }
 
 const SVG_WIDTH = 640;
@@ -93,6 +95,12 @@ const PLOT_HEIGHT = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
             <i class="mns-cashflow-line-swatch" aria-hidden="true"></i>
             {{ seriesLabels().net | transloco }}
           </span>
+          @if (hasBalance()) {
+            <span class="mns-trend-legend-item">
+              <i class="mns-cashflow-balance-swatch" aria-hidden="true"></i>
+              {{ (seriesLabels().balance ?? 'Balance') | transloco }}
+            </span>
+          }
         </div>
 
         @if (viewMode() === 'chart') {
@@ -153,6 +161,10 @@ const PLOT_HEIGHT = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
                 <polyline class="mns-cashflow-net-line" [attr.points]="netLinePoints()" />
               }
 
+              @if (hasBalance() && balanceLinePoints()) {
+                <polyline class="mns-cashflow-balance-line" [attr.points]="balanceLinePoints()" />
+              }
+
               @for (bar of buckets(); track bar.bucket; let idx = $index) {
                 @if (showDots() || activeIndex() === idx) {
                   <circle
@@ -161,6 +173,14 @@ const PLOT_HEIGHT = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
                     [attr.cy]="bar.netY"
                     [attr.r]="activeIndex() === idx ? 4.5 : 3"
                   />
+                  @if (bar.balanceY !== null) {
+                    <circle
+                      class="mns-cashflow-balance-dot"
+                      [attr.cx]="bar.centerX"
+                      [attr.cy]="bar.balanceY"
+                      [attr.r]="activeIndex() === idx ? 4.5 : 3"
+                    />
+                  }
                 }
                 <rect
                   class="mns-cashflow-hit"
@@ -205,6 +225,12 @@ const PLOT_HEIGHT = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
                   <i class="mns-cashflow-line-swatch"></i>
                   {{ seriesLabels().net | transloco }}: {{ tip.netFormatted }}
                 </span>
+                @if (tip.balanceFormatted !== null) {
+                  <span>
+                    <i class="mns-cashflow-balance-swatch"></i>
+                    {{ (seriesLabels().balance ?? 'Balance') | transloco }}: {{ tip.balanceFormatted }}
+                  </span>
+                }
               </div>
             }
           </div>
@@ -216,18 +242,24 @@ const PLOT_HEIGHT = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
           </ul>
         } @else {
           <div class="mns-cashflow-table" role="table" [attr.aria-label]="title() | transloco">
-            <div class="mns-cashflow-table-row is-head" role="row">
+            <div class="mns-cashflow-table-row is-head" [class.has-balance]="hasBalance()" role="row">
               <span role="columnheader">{{ tablePeriodLabel() | transloco }}</span>
               <span role="columnheader">{{ seriesLabels().in | transloco }}</span>
               <span role="columnheader">{{ seriesLabels().out | transloco }}</span>
               <span role="columnheader">{{ seriesLabels().net | transloco }}</span>
+              @if (hasBalance()) {
+                <span role="columnheader">{{ (seriesLabels().balance ?? 'Balance') | transloco }}</span>
+              }
             </div>
             @for (bar of buckets(); track bar.bucket) {
-              <div class="mns-cashflow-table-row" role="row">
+              <div class="mns-cashflow-table-row" [class.has-balance]="hasBalance()" role="row">
                 <span role="cell">{{ bar.label }}</span>
                 <span role="cell">{{ bar.inFormatted }}</span>
                 <span role="cell">{{ bar.outFormatted }}</span>
                 <span role="cell">{{ bar.netFormatted }}</span>
+                @if (hasBalance()) {
+                  <span role="cell">{{ bar.balanceFormatted ?? '—' }}</span>
+                }
               </div>
             }
           </div>
@@ -289,6 +321,10 @@ export class CashFlowChartComponent {
     return Number.isNaN(date.getTime()) ? bucket : this.dateFormat().format(date);
   }
 
+  readonly hasBalance = computed(() =>
+    this.points().some((p) => p.balance !== undefined && p.balance !== null),
+  );
+
   readonly bounds = computed(() => {
     const pts = this.points();
     let maxVal = 0;
@@ -296,6 +332,10 @@ export class CashFlowChartComponent {
     for (const p of pts) {
       maxVal = Math.max(maxVal, p.inAmount, p.outAmount, p.netAmount);
       minVal = Math.min(minVal, p.netAmount, p.inAmount, p.outAmount);
+      if (p.balance !== undefined && p.balance !== null) {
+        maxVal = Math.max(maxVal, p.balance);
+        minVal = Math.min(minVal, p.balance);
+      }
     }
     if (maxVal === 0 && minVal === 0) {
       return { yMin: 0, yMax: 1 };
@@ -348,10 +388,13 @@ export class CashFlowChartComponent {
       const inTopY = this.valueToY(Math.max(0, point.inAmount));
       const outTopY = this.valueToY(Math.max(0, point.outAmount));
       const netY = this.valueToY(point.netAmount);
+      const hasBal = point.balance !== undefined && point.balance !== null;
+      const balanceY = hasBal ? this.valueToY(Number(point.balance)) : null;
       const label = this.formatBucket(point.bucket);
       const inFormatted = fmt(point.inAmount);
       const outFormatted = fmt(point.outAmount);
       const netFormatted = fmt(point.netAmount);
+      const balanceFormatted = hasBal ? fmt(Number(point.balance)) : null;
 
       return {
         bucket: point.bucket,
@@ -367,10 +410,14 @@ export class CashFlowChartComponent {
         outY: outTopY,
         outHeight: Math.max(0, zeroY - outTopY),
         netY,
+        balanceY,
         inFormatted,
         outFormatted,
         netFormatted,
-        ariaLabel: `${label}: ${inFormatted} / ${outFormatted} / ${netFormatted}`,
+        balanceFormatted,
+        ariaLabel: balanceFormatted
+          ? `${label}: ${inFormatted} / ${outFormatted} / ${netFormatted} / ${balanceFormatted}`
+          : `${label}: ${inFormatted} / ${outFormatted} / ${netFormatted}`,
       };
     });
   });
@@ -378,6 +425,13 @@ export class CashFlowChartComponent {
   readonly netLinePoints = computed(() =>
     this.buckets()
       .map((bar) => `${bar.centerX.toFixed(1)},${bar.netY.toFixed(1)}`)
+      .join(' '),
+  );
+
+  readonly balanceLinePoints = computed(() =>
+    this.buckets()
+      .filter((bar) => bar.balanceY !== null)
+      .map((bar) => `${bar.centerX.toFixed(1)},${Number(bar.balanceY).toFixed(1)}`)
       .join(' '),
   );
 

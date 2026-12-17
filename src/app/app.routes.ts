@@ -1748,6 +1748,42 @@ export const routes: Routes = [
                 title: 'Financial • Categories | mnscloud',
                 data: { scope: 'tenant', context: 'financial' },
               },
+              {
+                path: 'financial/accounts',
+                loadComponent: () =>
+                  import('./pages/financial/accounts/accounts').then(
+                    (m) => m.FinancialAccountsPage,
+                  ),
+                title: 'Financial • Accounts | mnscloud',
+                data: { scope: 'tenant', context: 'financial' },
+              },
+              {
+                path: 'financial/account-transfers',
+                loadComponent: () =>
+                  import('./pages/financial/account-transfers/account-transfers').then(
+                    (m) => m.FinancialAccountTransfersPage,
+                  ),
+                title: 'Financial • Transfers | mnscloud',
+                data: { scope: 'tenant', context: 'financial' },
+              },
+              {
+                path: 'financial/reconciliation',
+                loadComponent: () =>
+                  import('./pages/financial/reconciliation/reconciliation').then(
+                    (m) => m.FinancialReconciliationPage,
+                  ),
+                title: 'Financial • Reconciliation | mnscloud',
+                data: { scope: 'tenant', context: 'financial' },
+              },
+              {
+                path: 'financial/forecast-entries',
+                loadComponent: () =>
+                  import('./pages/financial/forecast-entries/forecast-entries').then(
+                    (m) => m.FinancialForecastEntriesPage,
+                  ),
+                title: 'Financial • Forecast entries | mnscloud',
+                data: { scope: 'tenant', context: 'financial' },
+              },
 
               // Estoque
 

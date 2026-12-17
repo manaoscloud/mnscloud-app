@@ -1,0 +1,87 @@
+<mns-page-shell
+  [title]="'financial.reconciliation.title'"
+  [description]="'financial.reconciliation.description'"
+  [loading]="loading() || uploading()"
+  [refreshDisabled]="!selectedAccountUUID()"
+  (refresh)="reload()"
+>
+  @if (!accounts().length) {
+    <div class="reconciliation-empty-accounts">
+      <p>{{ 'financial.reconciliation.no_accounts' | transloco }}</p>
+      <a mat-stroked-button routerLink="/financial/accounts">
+        {{ 'financial.dashboard.accounts.create_first' | transloco }}
+      </a>
+    </div>
+  } @else {
+    <div class="reconciliation-toolbar">
+      <mat-form-field appearance="outline" class="reconciliation-field-account">
+        <mat-label>{{ 'financial.accounts.singular' | transloco }}</mat-label>
+        <mat-select
+          [ngModel]="selectedAccountUUID()"
+          (ngModelChange)="onAccountChange($event)"
+        >
+          @for (acc of accounts(); track acc['FacUUID']) {
+            <mat-option [value]="acc['FacUUID']">{{ acc['FacName'] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="reconciliation-field-status">
+        <mat-label>{{ 'Status' | transloco }}</mat-label>
+        <mat-select [ngModel]="statusFilter()" (ngModelChange)="onStatusChange($event)">
+          @for (opt of statusOptions; track opt.value) {
+            <mat-option [value]="opt.value">{{ opt.label | transloco }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="reconciliation-field-date">
+        <mat-label>{{ 'financial.account_transfers.filter.from' | transloco }}</mat-label>
+        <input
+          matInput
+          type="date"
+          [ngModel]="fromDate()"
+          (ngModelChange)="onFromChange($event)"
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="reconciliation-field-date">
+        <mat-label>{{ 'financial.account_transfers.filter.to' | transloco }}</mat-label>
+        <input
+          matInput
+          type="date"
+          [ngModel]="toDate()"
+          (ngModelChange)="onToChange($event)"
+        />
+      </mat-form-field>
+
+      <div class="reconciliation-import-actions">
+        <input
+          #ofxInput
+          type="file"
+          hidden
+          accept=".ofx,.qfx,.xml,.sgml"
+          (change)="onOfxSelected($event)"
+        />
+        <button
+          mat-flat-button
+          color="primary"
+          type="button"
+          [disabled]="!selectedAccountUUID() || uploading()"
+          (click)="ofxInput.click()"
+        >
+          <mat-icon>upload_file</mat-icon>
+          <span>{{ 'financial.reconciliation.import_ofx' | transloco }}</span>
+        </button>
+      </div>
+    </div>
+
+    @if (selectedAccountUUID()) {
+      <mns-global-table
+        [config]="linesTableConfig"
+        [rows]="lines()"
+        [loading]="loading()"
+      />
+    }
+  }
+</mns-page-shell>

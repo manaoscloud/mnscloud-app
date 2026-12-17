@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiService } from '../../../services/api.service';
 import { AppI18nService } from '../../../services/app-i18n.service';
@@ -130,10 +131,26 @@ export interface FinancialChargesBlock {
   canceledPeriodCount: number;
 }
 
+export interface FinancialAccountBalanceItem {
+  accountUUID: string;
+  name: string;
+  kind: 'bank' | 'cash' | 'pay';
+  balance: number;
+  isDefault: boolean | number;
+}
+
+export interface FinancialAccountsBlock {
+  balance: number;
+  count: number;
+  items: FinancialAccountBalanceItem[];
+}
+
 export interface FinancialAttentionItem {
   code: string;
   count: number;
   amount?: number | null;
+  date?: string | null;
+  params?: Record<string, string | number | null>;
 }
 
 export interface FinancialDashboard {
@@ -144,6 +161,7 @@ export interface FinancialDashboard {
   payable: FinancialPayableBlock | null;
   cash: FinancialCashBlock | null;
   charges: FinancialChargesBlock | null;
+  accounts?: FinancialAccountsBlock | null;
   attention: FinancialAttentionItem[];
 }
 
@@ -166,12 +184,20 @@ export interface FinancialProjectionDay {
   expectedIn: number;
   expectedOut: number;
   net: number;
+  forecastIn?: number;
+  forecastOut?: number;
+  balance?: number | null;
 }
 
 export interface FinancialProjection {
   horizonDays: number;
   overdueReceivable: number;
   overduePayable: number;
+  openingBalance?: number;
+  hasAccounts?: boolean;
+  includeForecast?: boolean;
+  minBalance?: number | null;
+  minBalanceDate?: string | null;
   days: FinancialProjectionDay[];
 }
 
@@ -413,6 +439,7 @@ export function parsePeriodParam(raw: string | null): FinancialPeriodKey {
     HorizontalBarChartComponent,
     MatButtonToggleModule,
     MatIconModule,
+    MatSlideToggleModule,
     RouterLink,
     TranslocoPipe,
   ],
@@ -430,6 +457,7 @@ export class FinancialDashboardPage {
     parsePeriodParam(this.route.snapshot.queryParamMap.get('period')),
   );
   readonly projectionDays = signal<FinancialProjectionHorizon>(30);
+  readonly includeForecast = signal<boolean>(false);
   readonly dreRegime = signal<FinancialDreRegime>('cash');
   readonly expandedDreGroups = signal<ReadonlySet<FinancialDreGroupKey>>(new Set());
 
@@ -491,12 +519,12 @@ export class FinancialDashboardPage {
   });
 
   readonly projection = dashboardResource({
-    params: () => this.projectionDays(),
+    params: () => ({ days: this.projectionDays(), includeForecast: this.includeForecast() }),
     defaultValue: EMPTY_PROJECTION,
     loader: async ({ params }) => {
       try {
         const response = await this.api.get<{ data: FinancialProjection }>(
-          `financial/dashboard/projection?days=${params}`,
+          `financial/dashboard/projection?days=${params.days}&includeForecast=${params.includeForecast}`,
           { timeout: 30000 },
         );
         return response.data ?? EMPTY_PROJECTION;
@@ -851,6 +879,7 @@ export class FinancialDashboardPage {
       inAmount: Number(d.expectedIn) || 0,
       outAmount: Number(d.expectedOut) || 0,
       netAmount: Number(d.net) || 0,
+      balance: d.balance !== undefined && d.balance !== null ? Number(d.balance) : null,
     })),
   );
 
@@ -954,13 +983,19 @@ export class FinancialDashboardPage {
     const currency = this.currency();
     return (this.data().attention ?? []).map((item) => {
       const target = this.attentionTarget(item.code, today);
+      const rawAmount = item.amount ?? item.params?.['amount'];
+      const rawDate = item.date ?? (item.params?.['date'] ? String(item.params['date']) : null);
       return {
         ...item,
         ...target,
         key: `home.attention.${item.code}`,
         params: {
           count: this.formatNumber(item.count),
-          amount: item.amount != null ? this.formatCurrency(item.amount, currency) : '',
+          amount:
+            rawAmount !== null && rawAmount !== undefined
+              ? this.formatCurrency(Number(rawAmount), currency)
+              : '',
+          date: rawDate ? this.formatDate(rawDate) : '',
         },
       };
     });
@@ -981,6 +1016,10 @@ export class FinancialDashboardPage {
     if (days === 30 || days === 60 || days === 90) {
       this.projectionDays.set(days);
     }
+  }
+
+  setIncludeForecast(include: boolean) {
+    this.includeForecast.set(Boolean(include));
   }
 
   setDreRegime(regime: FinancialDreRegime) {
@@ -1096,8 +1135,21 @@ export class FinancialDashboardPage {
   private attentionTarget(
     code: string,
     today: string,
-  ): { route: string; queryParams: Record<string, string> | null; severity: 'error' | 'warning' } {
+  ): {
+    route: string;
+    queryParams: Record<string, string> | null;
+    fragment?: string;
+    severity: 'error' | 'warning';
+  } {
     switch (code) {
+      case 'projected_negative_balance':
+      case 'financial.projected_negative_balance':
+        return {
+          route: '/financial/dashboard',
+          queryParams: null,
+          fragment: 'projection',
+          severity: 'warning',
+        };
       case 'financial.receivables_due_today':
         return {
           route: '/financial/receivables',

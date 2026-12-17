@@ -419,6 +419,13 @@ export const QUICK_CREATE_REGISTRY = {
         (m) => m.RegCustomerComplexPage,
       ),
   },
+  FinAccountFacUUID: {
+    label: 'Create account',
+    loadComponent: () =>
+      import('../../../pages/financial/accounts/accounts').then(
+        (m) => m.FinancialAccountsPage,
+      ),
+  },
   FinGatewayAccountFgaUUID: {
     label: 'Create gateway account',
     loadComponent: () =>

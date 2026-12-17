@@ -581,4 +581,53 @@ describe('FinancialDashboardPage', () => {
     const link = dreSection.querySelector('a[href="/financial/categories"]');
     expect(link).not.toBeNull();
   });
+
+  it('renders accounts balance tile, empty state, forecast toggle, and projected_negative_balance attention', async () => {
+    const dashboardWithAccounts: FinancialDashboard = {
+      ...FULL_DASHBOARD,
+      accounts: {
+        balance: 3500,
+        count: 2,
+        items: [
+          { accountUUID: 'acc-1', name: 'Banco Principal', kind: 'bank', balance: 3000, isDefault: 1 },
+          { accountUUID: 'acc-2', name: 'Caixa', kind: 'cash', balance: 500, isDefault: 0 },
+        ],
+      },
+      attention: [
+        ...FULL_DASHBOARD.attention,
+        { code: 'projected_negative_balance', count: 1, amount: -250, date: '2026-12-28' },
+      ],
+    };
+
+    const { el, api, component, fixture } = await setupDashboard(dashboardWithAccounts);
+    const accountsSection = el.querySelector('[data-section="accounts"]')!;
+    expect(accountsSection.textContent).toContain('Banco Principal');
+    expect(accountsSection.textContent).toContain('Caixa');
+    expect(accountsSection.querySelector('a[href="/financial/accounts"]')).not.toBeNull();
+
+    const negAlert = component.attentionItems().find((i) => i.code === 'projected_negative_balance');
+    expect(negAlert).toBeDefined();
+    expect(negAlert?.fragment).toBe('projection');
+    expect(negAlert?.severity).toBe('warning');
+
+    component.setIncludeForecast(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(
+      api.get.calls
+        .allArgs()
+        .some(([u]) => String(u).includes('financial/dashboard/projection') && String(u).includes('includeForecast=true')),
+    ).toBeTrue();
+  });
+
+  it('renders accounts empty state with link to create first account when accounts list is empty', async () => {
+    const emptyAccountsDashboard: FinancialDashboard = {
+      ...FULL_DASHBOARD,
+      accounts: { balance: 0, count: 0, items: [] },
+    };
+    const { el } = await setupDashboard(emptyAccountsDashboard);
+    const accountsSection = el.querySelector('[data-section="accounts"]')!;
+    const createLink = accountsSection.querySelector('a[href="/financial/accounts"]');
+    expect(createLink).not.toBeNull();
+  });
 });

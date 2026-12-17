@@ -187,7 +187,8 @@
 }
 
 .status-col {
-  width: 150px;
+  width: 120px;
+  min-width: 120px;
 }
 
 .actions-cell {
@@ -478,6 +479,7 @@
   .mat-mdc-header-cell,
   .mat-mdc-cell {
     padding-block: 0.4rem;
+    padding-inline: 0.75rem;
     white-space: nowrap;
   }
 
