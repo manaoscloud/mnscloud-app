@@ -9331,6 +9331,7 @@
   "Days from the issue of a charge to its due date, for contracts without a due-day rule.": "Days from the issue of a charge to its due date, for contracts without a due-day rule.",
   "nav.logs": "Logs",
   "nav.logs.platform": "Platform",
+  "nav.logs.accounts": "Accounts",
   "nav.logs.platform.accounts": "Accounts",
   "nav.logs.platform.sources": "Sources",
   "nav.logs.platform.searches": "Searches",
