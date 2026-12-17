@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "a9844a78df0d",
+  "version": "7486c53bb2e8",
   "language": "pt-BR",
   "entries": [
     {
@@ -6107,6 +6107,67 @@
         {
           "label": "Capacidades",
           "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/monitoring/alert-rules",
+      "menuPath": "Monitoramento › Regras de alerta",
+      "scope": "tenant",
+      "title": "Regras de alerta",
+      "description": "Configure regras de alerta por cliente para métricas, agentes offline e serviços parados.",
+      "fields": [
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Tipo",
+          "help": ""
+        },
+        {
+          "label": "Severidade",
+          "help": ""
+        },
+        {
+          "label": "Duração (segundos)",
+          "help": "A condição deve permanecer contínua por este número de segundos (60 a 86400)."
+        },
+        {
+          "label": "Métrica",
+          "help": ""
+        },
+        {
+          "label": "Operador",
+          "help": ""
+        },
+        {
+          "label": "Limite",
+          "help": ""
+        },
+        {
+          "label": "Nome do serviço",
+          "help": "Nome exato do serviço, ou deixe vazio para qualquer serviço automático parado."
+        },
+        {
+          "label": "Agente",
+          "help": ""
+        },
+        {
+          "label": "Sistema operacional",
+          "help": ""
+        },
+        {
+          "label": "Tag do recurso",
+          "help": "Tag opcional para restringir os recursos avaliados."
+        },
+        {
+          "label": "Depende da regra",
+          "help": "Suprime esta regra enquanto a regra pai estiver disparando no mesmo agente."
         }
       ]
     },

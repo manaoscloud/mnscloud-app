@@ -3437,6 +3437,15 @@ export const NAV_ITEMS: NavItem[] = [
         requiresEnvironment: true,
       },
       {
+        id: 'monitoring/alert-rules',
+        label: 'nav.monitoring.alert-rules',
+        icon: 'crisis_alert',
+        category: 'settings',
+        route: '/monitoring/alert-rules',
+        permissions: ['tenant.monitoring.alert-rules.read'],
+        requiresEnvironment: true,
+      },
+      {
         id: 'monitoring/notification-rules',
         label: 'nav.monitoring.notification-rules',
         icon: 'notifications_active',
