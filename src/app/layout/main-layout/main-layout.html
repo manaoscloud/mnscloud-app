@@ -332,11 +332,15 @@
           </div>
         }
 
-        @if (conversationsDock.available()) {
+        <!-- Phone width: Conversations, Phone and Activity move into the More menu (a call keeps Phone) -->
+        @if (conversationsDock.available() && !isPhoneTopbar()) {
           <mns-conversations-dock-button />
         }
 
-        @if (phoneDock.available()) {
+        @if (
+          phoneDock.available() &&
+          (!isPhoneTopbar() || phoneDock.ringing() || phoneDock.callActive())
+        ) {
           <mns-phone-dock-button />
         }
 
@@ -354,23 +358,25 @@
           </button>
         }
 
-        <button
-          mat-icon-button
-          type="button"
-          class="activity-button"
-          [matMenuTriggerFor]="activityMenu"
-          [matTooltip]="'operations.activityTitle' | transloco"
-          [attr.aria-label]="'operations.activityTitle' | transloco"
-        >
-          <mat-icon
-            [matBadge]="asyncOperations.badgeCount() || null"
-            matBadgeSize="small"
-            matBadgeColor="warn"
-            [matBadgeHidden]="!asyncOperations.badgeCount()"
+        @if (!isPhoneTopbar()) {
+          <button
+            mat-icon-button
+            type="button"
+            class="activity-button"
+            [matMenuTriggerFor]="activityMenu"
+            [matTooltip]="'operations.activityTitle' | transloco"
+            [attr.aria-label]="'operations.activityTitle' | transloco"
           >
-            pending_actions
-          </mat-icon>
-        </button>
+            <mat-icon
+              [matBadge]="asyncOperations.badgeCount() || null"
+              matBadgeSize="small"
+              matBadgeColor="warn"
+              [matBadgeHidden]="!asyncOperations.badgeCount()"
+            >
+              pending_actions
+            </mat-icon>
+          </button>
+        }
         <mat-menu
           #activityMenu="matMenu"
           class="mns-menu activity-menu"
@@ -488,16 +494,18 @@
           </ng-template>
         </mat-menu>
 
-        <!-- Language -->
-        <button
-          mat-icon-button
-          type="button"
-          [matMenuTriggerFor]="languageMenu"
-          [attr.aria-label]="languageTriggerLabel()"
-          [matTooltip]="languageTriggerLabel()"
-        >
-          <mat-icon>translate</mat-icon>
-        </button>
+        <!-- Language (handset: More menu) -->
+        @if (!isHandset()) {
+          <button
+            mat-icon-button
+            type="button"
+            [matMenuTriggerFor]="languageMenu"
+            [attr.aria-label]="languageTriggerLabel()"
+            [matTooltip]="languageTriggerLabel()"
+          >
+            <mat-icon>translate</mat-icon>
+          </button>
+        }
         <mat-menu
           #languageMenu="matMenu"
           class="mns-menu"
@@ -633,39 +641,45 @@
           }
         </mat-menu>
 
-        <!-- Tutorial video of the open page (only when one exists) -->
-        <mns-help-video-button />
+        <!-- Tutorial video of the open page (only when one exists; handset: More menu) -->
+        @if (!isHandset()) {
+          <mns-help-video-button />
+        }
 
-        <!-- Bug Report / Feedback -->
-        <button
-          mat-icon-button
-          type="button"
-          (click)="openSupportReport()"
-          [attr.aria-label]="'topbar.reportBug' | transloco"
-          [matTooltip]="'topbar.reportBug' | transloco"
-        >
-          <mat-icon>bug_report</mat-icon>
-        </button>
+        <!-- Bug Report / Feedback (handset: More menu) -->
+        @if (!isHandset()) {
+          <button
+            mat-icon-button
+            type="button"
+            (click)="openSupportReport()"
+            [attr.aria-label]="'topbar.reportBug' | transloco"
+            [matTooltip]="'topbar.reportBug' | transloco"
+          >
+            <mat-icon>bug_report</mat-icon>
+          </button>
+        }
 
-        <!-- Theme -->
-        <button
-          mat-icon-button
-          [matMenuTriggerFor]="themeMenu"
-          [attr.aria-label]="'topbar.theme' | transloco"
-          [matTooltip]="'topbar.theme' | transloco"
-        >
-          <mat-icon>
-            {{
-              theme() === 'light'
-                ? 'light_mode'
-                : theme() === 'dark'
-                  ? 'dark_mode'
-                  : theme() === 'midnight'
-                    ? 'nights_stay'
-                    : 'settings_suggest'
-            }}
-          </mat-icon>
-        </button>
+        <!-- Theme (handset: More menu) -->
+        @if (!isHandset()) {
+          <button
+            mat-icon-button
+            [matMenuTriggerFor]="themeMenu"
+            [attr.aria-label]="'topbar.theme' | transloco"
+            [matTooltip]="'topbar.theme' | transloco"
+          >
+            <mat-icon>
+              {{
+                theme() === 'light'
+                  ? 'light_mode'
+                  : theme() === 'dark'
+                    ? 'dark_mode'
+                    : theme() === 'midnight'
+                      ? 'nights_stay'
+                      : 'settings_suggest'
+              }}
+            </mat-icon>
+          </button>
+        }
 
         <mat-menu
           #themeMenu="matMenu"
@@ -686,6 +700,88 @@
               <mns-menu-label>{{ option.label | transloco }}</mns-menu-label>
             </button>
           }
+        </mat-menu>
+
+        <!-- More: actions that do not fit the handset bar (app.md → Topbar menus) -->
+        @if (isHandset()) {
+          <button
+            mat-icon-button
+            type="button"
+            class="more-button"
+            [matMenuTriggerFor]="moreMenu"
+            [attr.aria-label]="moreMenuLabel()"
+            [matTooltip]="moreMenuLabel()"
+          >
+            <mat-icon>more_vert</mat-icon>
+            @if (moreMenuPending() > 0) {
+              <span class="more-dot" aria-hidden="true"></span>
+            }
+          </button>
+        }
+        <mat-menu
+          #moreMenu="matMenu"
+          class="mns-menu"
+          xPosition="before"
+          [aria-label]="'topbar.more' | transloco"
+        >
+          <mns-menu-title>{{ 'topbar.more' | transloco }}</mns-menu-title>
+          @if (isPhoneTopbar()) {
+            @if (conversationsDock.available()) {
+              <button mat-menu-item mnsMenuItem (click)="conversationsDock.toggle()">
+                <mat-icon>forum</mat-icon>
+                <mns-menu-label
+                  [description]="
+                    conversationsDock.badge() > 0
+                      ? ('conversationsDock.unread'
+                        | transloco: { count: conversationsDock.badge() })
+                      : ''
+                  "
+                  >{{ 'conversationsDock.title' | transloco }}</mns-menu-label
+                >
+              </button>
+            }
+            @if (phoneDock.available() && !phoneDock.ringing() && !phoneDock.callActive()) {
+              <button mat-menu-item mnsMenuItem (click)="phoneDock.toggle()">
+                <mat-icon>phone</mat-icon>
+                <mns-menu-label>{{ 'phoneDock.title' | transloco }}</mns-menu-label>
+              </button>
+            }
+            <button mat-menu-item mnsMenuItem [matMenuTriggerFor]="activityMenu">
+              <mat-icon>pending_actions</mat-icon>
+              <mns-menu-label
+                [description]="
+                  asyncOperations.badgeCount()
+                    ? ('topbar.moreActivityPending'
+                      | transloco: { count: asyncOperations.badgeCount() })
+                    : ''
+                "
+                >{{ 'operations.activityTitle' | transloco }}</mns-menu-label
+              >
+            </button>
+          }
+          @if (helpVideos.current()) {
+            <button mat-menu-item mnsMenuItem (click)="openHelpVideo()">
+              <mat-icon>smart_display</mat-icon>
+              <mns-menu-label>{{ 'Tutorial video' | transloco }}</mns-menu-label>
+            </button>
+          }
+          <button mat-menu-item mnsMenuItem (click)="openSupportReport()">
+            <mat-icon>bug_report</mat-icon>
+            <mns-menu-label>{{ 'topbar.reportBug' | transloco }}</mns-menu-label>
+          </button>
+          <mns-menu-title>{{ 'topbar.preferences' | transloco }}</mns-menu-title>
+          <button mat-menu-item mnsMenuItem [matMenuTriggerFor]="languageMenu">
+            <mat-icon>translate</mat-icon>
+            <mns-menu-label [description]="currentLanguageLabel() | transloco">{{
+              'topbar.language' | transloco
+            }}</mns-menu-label>
+          </button>
+          <button mat-menu-item mnsMenuItem [matMenuTriggerFor]="themeMenu">
+            <mat-icon>{{ currentThemeOption().icon }}</mat-icon>
+            <mns-menu-label [description]="currentThemeOption().label | transloco">{{
+              'topbar.theme' | transloco
+            }}</mns-menu-label>
+          </button>
         </mat-menu>
 
         <!-- Avatar -->

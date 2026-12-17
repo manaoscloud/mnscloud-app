@@ -373,6 +373,14 @@ save, and any new one) uses one global design, based on the topbar Activity Cent
   tonal error-container background, so the platform scope never looks like a tenant. One menu holds
   the master's context radios (`Tenant` keeps the panel open to show the list) and the tenant list;
   non-master users see only the tenant list. Below 768px it collapses to the icon.
+- Handset bar (960px and below, the drawer's handset layout): Language, Report problem, the
+  tutorial video and Theme leave the bar for a `More` (`more_vert`) trigger right before the
+  Avatar; at 600px and below Conversations, Phone and Activity move there too (Phone stays in the
+  bar while a call rings or is active). The `More` panel (`mns-menu`) lists the moved actions with
+  their counts as descriptions, then a `Preferências` section whose Language and Theme rows show
+  the current value and open the existing radio menus as submenus. A dot on the trigger and its
+  accessible name (`Mais ações: N pendências`) carry the pending counts it hides. Desktop is
+  unchanged; never scroll the toolbar horizontally.
 - Each tenant row shows the name and, below it, the tax ID and tenant code on one line
   (`tenantIdentityParts()`); the panel (`mns-menu-fit`) widens instead of breaking them. When the
   viewport is narrower, the line wraps only between the parts and the separator is hidden. The
