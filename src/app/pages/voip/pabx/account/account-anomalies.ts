@@ -68,6 +68,7 @@ export function accountAnomaliesConfig(
     canCreate: false,
     canEdit: false,
     canDelete: false,
+    // crud-bulk-delete-exempt: anomalies are an alert history that is never deleted, only acknowledged or dismissed.
     bulkDelete: false,
     searchEnabled: false,
     statusMode: 'string',
