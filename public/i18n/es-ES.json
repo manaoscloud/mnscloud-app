@@ -9331,6 +9331,7 @@
   "Days from the issue of a charge to its due date, for contracts without a due-day rule.": "Días entre la emisión del cobro y su vencimiento, para contratos sin regla de vencimiento.",
   "nav.logs": "Logs",
   "nav.logs.platform": "Plataforma",
+  "nav.logs.accounts": "Cuentas",
   "nav.logs.platform.accounts": "Cuentas",
   "nav.logs.platform.sources": "Fuentes",
   "nav.logs.platform.searches": "Consultas",
