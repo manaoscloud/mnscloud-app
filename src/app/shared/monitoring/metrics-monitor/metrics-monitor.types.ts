@@ -46,6 +46,8 @@ export const METRICS_MONITOR_PERIODS: MetricsMonitorPeriodOption[] = [
   { value: 1, label: 'Last hour' },
   { value: 24, label: 'Last 24 hours' },
   { value: 168, label: 'Last 7 days' },
+  { value: 720, label: 'Last 30 days' },
+  { value: 8760, label: 'Last year' },
 ];
 
 export function buildMetricsMonitorSeries(
@@ -67,18 +69,14 @@ export function buildMetricsMonitorSeries(
   return [...groups].map(([key, metrics]) => {
     const seriesPoints = [...metrics.values()].flat().sort((a, b) => a.bucketEpoch - b.bucketEpoch);
     const last = seriesPoints.at(-1)!;
-    const max = Math.max(
-      ...seriesPoints.map((p) => p.maximum),
-      last.unit === 'percent' ? 100 : 1,
-    );
+    const max = Math.max(...seriesPoints.map((p) => p.maximum), last.unit === 'percent' ? 100 : 1);
     const lines = [...metrics].map(([metricKey, samples], index) => {
       let previous = -Infinity;
       const path = samples
         .map((point) => {
           const x = 8 + (584 * (point.bucketEpoch - start)) / (end - start);
           const y = 152 - (136 * point.average) / max;
-          const command =
-            point.bucketEpoch - previous > Math.max(180, hours * 90) ? 'M' : 'L';
+          const command = point.bucketEpoch - previous > Math.max(180, hours * 90) ? 'M' : 'L';
           previous = point.bucketEpoch;
           return `${command}${Math.max(8, x)},${y}`;
         })

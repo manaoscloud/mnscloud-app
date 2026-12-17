@@ -114,7 +114,7 @@ export class AgentTelemetryPage {
   private readonly dateTime = inject(DateTimeFormatService);
   private readonly translate = inject(TranslocoService);
   readonly hours = signal(
-    [1, 24, 168].includes(Number(this.route.snapshot.queryParamMap.get('hours')))
+    [1, 24, 168, 720, 8760].includes(Number(this.route.snapshot.queryParamMap.get('hours')))
       ? Number(this.route.snapshot.queryParamMap.get('hours'))
       : 1,
   );

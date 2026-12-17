@@ -768,6 +768,16 @@ export const routes: Routes = [
                 title: 'Monitoring • Agents | mnscloud',
               },
               {
+                path: 'monitoring/alert-rules',
+                canActivate: [permissionGuard],
+                loadComponent: () =>
+                  import('./pages/monitoring/alert-rules/alert-rules').then(
+                    (m) => m.MonitoringAlertRulesPage,
+                  ),
+                title: 'Monitoring • Alert rules | mnscloud',
+                data: { permission: 'tenant.monitoring.alert-rules.read' },
+              },
+              {
                 path: 'billing',
                 loadComponent: () =>
                   import('./pages/billing/tenant/dashboard/dashboard').then(
