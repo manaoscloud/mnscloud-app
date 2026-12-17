@@ -468,6 +468,7 @@ export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAge
       await openAgentTelemetry(this.dialog, {
         uuid: row.uuid,
         name: row.name ?? row.hostname ?? row.uuid,
+        osFamily: row.osFamily ?? null,
       });
       return;
     }

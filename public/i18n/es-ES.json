@@ -19005,5 +19005,8 @@
   "monitoring.eventLog.channel": "Canal",
   "monitoring.eventLog.eventId": "ID de evento",
   "monitoring.eventLog.provider": "Proveedor",
-  "monitoring.eventLog.message": "Mensaje"
+  "monitoring.eventLog.message": "Mensaje",
+  "monitoring.eventLog.severities.info": "Informativo",
+  "monitoring.eventLog.severities.warning": "Advertencia",
+  "monitoring.eventLog.severities.critical": "Crítico"
 }

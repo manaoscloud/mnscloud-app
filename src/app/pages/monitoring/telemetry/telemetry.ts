@@ -29,12 +29,10 @@ import { TranslocoPipe } from '@jsverse/transloco';
 function eventLogSeverityChipClass(value: unknown): string {
   switch (String(value || '').toLowerCase()) {
     case 'critical':
-    case 'high':
       return 'badge-critical';
     case 'warning':
-    case 'medium':
       return 'badge-warning';
-    case 'low':
+    case 'info':
       return 'badge-info';
     default:
       return 'badge-neutral';
@@ -42,12 +40,12 @@ function eventLogSeverityChipClass(value: unknown): string {
 }
 
 const EVENT_LOG_SEVERITY_OPTIONS: readonly ConfigurableCrudOption[] = [
-  { value: 'critical', label: 'Critical' },
-  { value: 'high', label: 'High' },
-  { value: 'warning', label: 'Warning' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'low', label: 'Low' },
+  { value: 'info', label: 'monitoring.eventLog.severities.info' },
+  { value: 'warning', label: 'monitoring.eventLog.severities.warning' },
+  { value: 'critical', label: 'monitoring.eventLog.severities.critical' },
 ];
+
+type AgentOsFamily = 'linux' | 'windows' | 'macos' | 'other' | null;
 
 type Resource = { uuid: string; kind: string; name: string; observedAt: string | null };
 type Envelope<T> = { data: { items: T[] } };
@@ -70,6 +68,7 @@ type Snapshot = {
   points: MetricsMonitorPoint[];
   selected: Resource | undefined;
   hostSnapshot: HostSnapshot | null;
+  osFamily: AgentOsFamily;
 };
 
 @Component({
@@ -120,8 +119,10 @@ type Snapshot = {
           <mns-global-table [config]="servicesTable" [rows]="serviceRows(host)" />
           <h3>{{ 'monitoring.hostSnapshot.processes' | transloco }}</h3>
           <mns-global-table [config]="processesTable" [rows]="processRows(host)" />
-          <h3>{{ 'monitoring.eventLog.title' | transloco }}</h3>
-          <mns-global-table [config]="eventLogTable()" [remote]="true" />
+          @if (isWindows()) {
+            <h3>{{ 'monitoring.eventLog.title' | transloco }}</h3>
+            <mns-global-table [config]="eventLogTable()" [remote]="true" />
+          }
         </section>
       }
     </mns-metrics-monitor>
@@ -133,7 +134,9 @@ export class AgentTelemetryPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   readonly dialog = inject(MatDialogRef<AgentTelemetryPage>, { optional: true });
-  readonly data = inject<{ uuid: string; name: string }>(MAT_DIALOG_DATA, { optional: true });
+  readonly data = inject<{ uuid: string; name: string; osFamily?: AgentOsFamily }>(MAT_DIALOG_DATA, {
+    optional: true,
+  });
   readonly uuid = this.data?.uuid ?? this.route.snapshot.paramMap.get('uuid') ?? '';
   readonly name = computed(
     () => this.data?.name || this.view().resources.find((r) => r.kind === 'host')?.name || '',
@@ -149,12 +152,30 @@ export class AgentTelemetryPage {
   readonly selectedUUID = signal(this.route.snapshot.queryParamMap.get('resource') ?? '');
   private readonly eventLogGeneration = signal(0);
   readonly snapshot = resource<Snapshot, { uuid: string; selected: string; hours: number }>({
-    defaultValue: { resources: [], points: [], selected: undefined, hostSnapshot: null },
+    defaultValue: {
+      resources: [],
+      points: [],
+      selected: undefined,
+      hostSnapshot: null,
+      osFamily: this.data?.osFamily ?? null,
+    },
     params: () => ({ uuid: this.uuid, selected: this.selectedUUID(), hours: this.hours() }),
     loader: async ({ params }) => {
       const response = await this.api.get<Envelope<Resource>>(
         `monitoring/agents/${params.uuid}/resources`,
       );
+      let osFamily: AgentOsFamily = this.data?.osFamily ?? null;
+      if (this.data?.osFamily === undefined) {
+        try {
+          const agentResponse = await this.api.get<{ data?: { osFamily?: AgentOsFamily } }>(
+            `monitoring/agents/${params.uuid}`,
+            { silent: true },
+          );
+          osFamily = agentResponse.data?.osFamily ?? null;
+        } catch {
+          osFamily = null;
+        }
+      }
       let hostSnapshot: HostSnapshot | null = null;
       try {
         const snapshotResponse = await this.api.get<{ data: HostSnapshot | null }>(
@@ -184,14 +205,21 @@ export class AgentTelemetryPage {
         maximum: Number(p.maximum),
         samples: Number(p.samples),
       }));
-      return { resources, selected, points, hostSnapshot };
+      return { resources, selected, points, hostSnapshot, osFamily };
     },
   });
   readonly view = computed<Snapshot>(() =>
     this.snapshot.hasValue()
       ? this.snapshot.value()
-      : { resources: [], points: [], selected: undefined, hostSnapshot: null },
+      : {
+          resources: [],
+          points: [],
+          selected: undefined,
+          hostSnapshot: null,
+          osFamily: this.data?.osFamily ?? null,
+        },
   );
+  readonly isWindows = computed(() => this.view().osFamily === 'windows');
   readonly options = computed<MetricsMonitorResourceOption[]>(() =>
     [...this.view().resources]
       .sort((a, b) => this.resourceGroup(a.kind).localeCompare(this.resourceGroup(b.kind)))
@@ -263,7 +291,7 @@ export class AgentTelemetryPage {
     this.eventLogGeneration();
     return defineGlobalTable({
       key: 'monitoring/agent-event-log',
-      endpoint: `monitoring/agents/${this.uuid}/eventlog`,
+      ...(this.isWindows() ? { endpoint: `monitoring/agents/${this.uuid}/eventlog` } : {}),
       uuidField: 'uuid',
       serverSidePagination: true,
       emptyLabel: 'monitoring.eventLog.empty',
@@ -428,7 +456,10 @@ export class AgentTelemetryPage {
 }
 
 /** Read-only charts use the generic operation-dialog viewport, surface and cleanup. */
-export async function openAgentTelemetry(dialog: MatDialog, data: { uuid: string; name?: string }) {
+export async function openAgentTelemetry(
+  dialog: MatDialog,
+  data: { uuid: string; name?: string; osFamily?: AgentOsFamily },
+) {
   const binding = openCrudComponentDialog(dialog, AgentTelemetryPage, 'crud-form-dialog', { data });
   try {
     await firstValueFrom(binding.ref.afterClosed());
