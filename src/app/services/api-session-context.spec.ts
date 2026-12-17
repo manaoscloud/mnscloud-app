@@ -88,6 +88,33 @@ describe('ApiService auth and tenant context', () => {
     await pending;
   });
 
+  it('adds platform scope to Logs endpoints only on delegated platform routes', async () => {
+    const scope = TestBed.inject(RouteScopeService);
+    spyOn(scope, 'apiScope').and.returnValue('platform');
+
+    const platform = api.get('logs/accounts');
+    const platformRequest = http.expectOne(
+      'https://api.example.com/api/v1/logs/accounts?scope=platform',
+    );
+    expect(platformRequest.request.headers.has('X-Environment-UUID')).toBeFalse();
+    platformRequest.flush({ status: 'success', data: [] });
+    await platform;
+
+    const scopedApi = api as unknown as {
+      requiresEnvironment(endpoint: string): boolean;
+      sendsEnvironment(endpoint: string): boolean;
+    };
+    expect(scopedApi.requiresEnvironment('logs/accounts?scope=platform')).toBeFalse();
+    expect(scopedApi.sendsEnvironment('logs/accounts?scope=platform')).toBeFalse();
+
+    const systemLogs = api.get('system/logs/servers');
+    const systemRequest = http.expectOne(
+      'https://api.example.com/api/v1/system/logs/servers',
+    );
+    systemRequest.flush({ status: 'success', data: [] });
+    await systemLogs;
+  });
+
   it('never attaches the selected tenant on /system routes, whatever the endpoint', async () => {
     const scope = TestBed.inject(RouteScopeService);
     spyOn(scope, 'isSystemTree').and.returnValue(true);

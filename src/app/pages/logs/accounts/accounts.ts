@@ -1,3 +1,4 @@
+import { ActivatedRoute } from '@angular/router';
 import { Component, inject } from '@angular/core';
 import { AuthService } from '../../../services/auth.service';
 import { hasEffectivePermission } from '../../../core/guards/permission.guard';
@@ -135,6 +136,17 @@ const config = defineCrud({
   ),
 });
 
+const platformConfig = {
+  ...config,
+  payload: (values: ConfigurableCrudRecord, editing: boolean) => {
+    const payload = logsPayload(values, editing);
+    delete payload['customerUUID'];
+    return payload;
+  },
+  fields: config.fields.filter((field) => field.key !== 'customerUUID'),
+  columns: config.columns.filter((column) => column.id !== 'publication'),
+};
+
 @Component({
   selector: 'app-logs-accounts',
   standalone: true,
@@ -144,12 +156,16 @@ const config = defineCrud({
 })
 export class LogsAccountPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   constructor() {
+    const platform = inject(ActivatedRoute).snapshot.data['logsPlatform'] === true;
     const auth = inject(AuthService);
     // Operators restricted to assigned accounts are refused by the API (tenant-wide scope only).
     const canManage = () =>
-      hasEffectivePermission(auth.user()?.permissions ?? [], 'tenant.logs.write');
+      hasEffectivePermission(
+        auth.user()?.permissions ?? [],
+        platform ? 'platform.logs.manage' : 'tenant.logs.write',
+      );
     super({
-      ...config,
+      ...(platform ? platformConfig : config),
       rowActions: resaleAccountRowActions({
         module: 'logs',
         uuidField: 'LgaUUID',
@@ -168,6 +184,7 @@ export class LogsAccountPage extends ConfigurableCrudPageBase<ConfigurableCrudRe
         operatorsTitle: 'logs.operators',
         operatorsDescription: 'logs.operatorsDescription',
         canManage,
+        publication: !platform,
       }),
     });
   }

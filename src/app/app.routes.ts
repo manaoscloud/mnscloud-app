@@ -12,6 +12,7 @@ import { MainLayout } from './layout/main-layout/main-layout';
 import { redirectIfLoggedGuard } from './core/guards/redirectIfLogged.guard';
 import {
   cyberPlatformGuard,
+  logsPlatformGuard,
   permissionGuard,
   voipCapacityReadGuard,
 } from './core/guards/permission.guard';
@@ -896,6 +897,58 @@ export const routes: Routes = [
               ...cyberSecuritySectionRoutes('tenant'),
               // Delegated platform scope (platform.cyber-security.read/.manage, not a master).
               ...cyberSecurityDelegatedRoutes(cyberPlatformGuard),
+
+              {
+                path: 'logs/platform/accounts',
+                loadComponent: () =>
+                  import('./pages/logs/accounts/accounts').then((m) => m.LogsAccountPage),
+                canActivate: [logsPlatformGuard],
+                title: 'Logs • Platform • Accounts | mnscloud',
+                data: {
+                  scope: 'master',
+                  apiScope: 'platform',
+                  logsPlatform: true,
+                  breadcrumbTrail: [
+                    { label: 'Logs', url: '/logs/platform/accounts' },
+                    { label: 'Platform', url: '/logs/platform/accounts' },
+                    { label: 'Accounts' },
+                  ],
+                },
+              },
+              {
+                path: 'logs/platform/sources',
+                loadComponent: () =>
+                  import('./pages/logs/sources/sources').then((m) => m.LogsSourcePage),
+                canActivate: [logsPlatformGuard],
+                title: 'Logs • Platform • Sources | mnscloud',
+                data: {
+                  scope: 'master',
+                  apiScope: 'platform',
+                  logsPlatform: true,
+                  breadcrumbTrail: [
+                    { label: 'Logs', url: '/logs/platform/accounts' },
+                    { label: 'Platform', url: '/logs/platform/sources' },
+                    { label: 'Sources' },
+                  ],
+                },
+              },
+              {
+                path: 'logs/platform/searches',
+                loadComponent: () =>
+                  import('./pages/logs/search/search').then((m) => m.LogsSearchPage),
+                canActivate: [logsPlatformGuard],
+                title: 'Logs • Platform • Searches | mnscloud',
+                data: {
+                  scope: 'master',
+                  apiScope: 'platform',
+                  logsPlatform: true,
+                  breadcrumbTrail: [
+                    { label: 'Logs', url: '/logs/platform/accounts' },
+                    { label: 'Platform', url: '/logs/platform/searches' },
+                    { label: 'Searches' },
+                  ],
+                },
+              },
 
               {
                 path: 'authentication/dashboard',
