@@ -134,9 +134,12 @@ export class AgentTelemetryPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   readonly dialog = inject(MatDialogRef<AgentTelemetryPage>, { optional: true });
-  readonly data = inject<{ uuid: string; name: string; osFamily?: AgentOsFamily }>(MAT_DIALOG_DATA, {
-    optional: true,
-  });
+  readonly data = inject<{ uuid: string; name: string; osFamily?: AgentOsFamily }>(
+    MAT_DIALOG_DATA,
+    {
+      optional: true,
+    },
+  );
   readonly uuid = this.data?.uuid ?? this.route.snapshot.paramMap.get('uuid') ?? '';
   readonly name = computed(
     () => this.data?.name || this.view().resources.find((r) => r.kind === 'host')?.name || '',
