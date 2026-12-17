@@ -69,3 +69,17 @@ export const cyberPlatformGuard: CanActivateFn = async () => {
     ? true
     : router.parseUrl('/dashboard');
 };
+
+/** Delegated Logs platform pages: the API hint (or a master); the API reauthorizes. */
+export const logsPlatformGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const api = inject(ApiService);
+  const router = inject(Router);
+  const loaded = await auth.loadMeFromApi(api);
+  const user = auth.user();
+  return loaded &&
+    (user?.resourceAccess?.logsPlatform === true ||
+      (user?.permissions ?? []).includes('platform.master.access'))
+    ? true
+    : router.parseUrl('/dashboard');
+};

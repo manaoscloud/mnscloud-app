@@ -170,6 +170,7 @@ export class ApiService {
 
   private getHeaders(endpoint: string, isFormData = false): HttpHeaders {
     const environmentUUID = this.currentEnvironmentUUID();
+    const scopedEndpoint = this.withApiScope(endpoint);
 
     const headers: Record<string, string> = {
       Accept: 'application/json',
@@ -218,7 +219,7 @@ export class ApiService {
     }
 
     // 🔹 Environment atual (multi-tenant)
-    if (environmentUUID && this.sendsEnvironment(endpoint)) {
+    if (environmentUUID && this.sendsEnvironment(scopedEndpoint)) {
       headers['X-Environment-UUID'] = environmentUUID;
     }
 
@@ -231,9 +232,10 @@ export class ApiService {
     return resolveApiUrl(this.withApiScope(endpoint));
   }
 
-  /** Delegated Cyber Security platform pages ask the platform scope on the Cyber Security API. */
+  /** Delegated Cyber Security and Logs platform pages ask their APIs for platform scope. */
   private withApiScope(endpoint: string): string {
-    if (!/^\/?(system\/)?cyber-security(\/|\?|$)/.test(endpoint)) return endpoint;
+    if (!/^\/?(system\/)?cyber-security(\/|\?|$)/.test(endpoint) &&
+      !/^\/?logs(\/|\?|$)/.test(endpoint)) return endpoint;
     let scope: string | null = null;
     try {
       scope = this.injector.get(RouteScopeService).apiScope();
@@ -242,6 +244,13 @@ export class ApiService {
     }
     if (scope !== 'platform' || /[?&]scope=/.test(endpoint)) return endpoint;
     return `${endpoint}${endpoint.includes('?') ? '&' : '?'}scope=platform`;
+  }
+
+  /** Logs delegated platform calls are authorized by the platform scope, not a tenant header. */
+  private logsPlatformEndpoint(endpoint: string): boolean {
+    if (!/^\/?logs\//.test(endpoint)) return false;
+    const query = endpoint.split('?')[1] ?? '';
+    return new URLSearchParams(query).get('scope') === 'platform';
   }
 
   /**
@@ -267,6 +276,7 @@ export class ApiService {
 
   private requiresEnvironment(endpoint: string): boolean {
     if (!this.auth.isLoggedIn() || this.platformRoute()) return false;
+    if (this.logsPlatformEndpoint(endpoint)) return false;
 
     const normalized = endpoint.replace(/^\//, '');
     if (this.tenantUserEndpoint(endpoint)) return true;
@@ -296,13 +306,14 @@ export class ApiService {
 
   private sendsEnvironment(endpoint: string): boolean {
     if (this.platformRoute()) return false;
+    if (this.logsPlatformEndpoint(endpoint)) return false;
     if (!this.sessionEndpoint(endpoint)) return true;
     const path = endpoint.replace(/^\//, '').split('?')[0];
     return path === 'user/me' || this.requiresEnvironment(endpoint);
   }
 
   private assertEnvironment(endpoint: string) {
-    if (!this.requiresEnvironment(endpoint)) return;
+    if (!this.requiresEnvironment(this.withApiScope(endpoint))) return;
 
     const environmentUUID = this.currentEnvironmentUUID();
 

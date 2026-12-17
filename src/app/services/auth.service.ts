@@ -55,7 +55,11 @@ export interface AuthUser {
   avatarVersion?: number | null;
   EnvironmentUUID?: string | null;
   permissions?: string[];
-  resourceAccess?: { voipCapacityRead: boolean; cyberPlatform?: boolean };
+  resourceAccess?: {
+    voipCapacityRead: boolean;
+    cyberPlatform?: boolean;
+    logsPlatform?: boolean;
+  };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -237,6 +241,7 @@ export class AuthService {
         resourceAccess: {
           voipCapacityRead: raw?.resourceAccess?.voipCapacityRead === true,
           cyberPlatform: raw?.resourceAccess?.cyberPlatform === true,
+          logsPlatform: raw?.resourceAccess?.logsPlatform === true,
         },
         permissions: Array.isArray(raw?.permissions)
           ? raw.permissions
