@@ -4,7 +4,12 @@
   [loading]="loading()"
   (refresh)="reload()"
 >
-  @if (explainReady()) {
+  @if (explainBillingBlockedReason(); as blockedKey) {
+    <div class="dashboard-alert alert-warning" role="status">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>{{ blockedKey | transloco }}</span>
+    </div>
+  } @else if (explainReady()) {
     <div class="dashboard-toolbar">
       <button
         mat-stroked-button

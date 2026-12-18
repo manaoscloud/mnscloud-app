@@ -113,18 +113,21 @@
             <textarea
               matInput
               id="financial-ai-ask-input"
+              data-field-key="question"
               rows="3"
+              [mnsInvalid]="askSubmitAttempted() && askForm.question().invalid()"
               [formField]="askForm.question"
               [attr.aria-label]="'financial.ai.ask.label' | transloco"
               [placeholder]="'financial.ai.ask.placeholder' | transloco"
             ></textarea>
+            <mat-error>{{ askForm.question().errors() | mnsFieldErrorKey | transloco }}</mat-error>
           </mat-form-field>
           <div>
             <button
               mat-flat-button
               color="primary"
               type="button"
-              [disabled]="askLoading() || askForm().invalid()"
+              [disabled]="askLoading()"
               (click)="submitAsk()"
             >
               @if (askLoading()) {

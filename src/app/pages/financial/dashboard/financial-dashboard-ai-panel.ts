@@ -10,6 +10,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiService } from '../../../services/api.service';
 import { AppI18nService } from '../../../services/app-i18n.service';
 import { DateTimeFormatService } from '../../../services/date-time-format.service';
+import { FieldErrorKeyPipe } from '../../../shared/forms/field-error-key.pipe';
+import { FieldInvalidDirective } from '../../../shared/forms/field-invalid.directive';
 import {
   financialAiErrorKey,
   type FinancialAiAskResponse,
@@ -33,6 +35,8 @@ import {
     MatIconModule,
     MatInputModule,
     MatProgressSpinnerModule,
+    FieldErrorKeyPipe,
+    FieldInvalidDirective,
     TranslocoPipe,
   ],
   templateUrl: './financial-dashboard-ai-panel.html',
@@ -65,6 +69,7 @@ export class FinancialDashboardAiPanelComponent {
     minLength(schema.question, 3);
     maxLength(schema.question, 500);
   });
+  readonly askSubmitAttempted = signal(false);
   readonly askLoading = signal(false);
   readonly askError = signal<string | null>(null);
   readonly askResult = signal<FinancialAiAskResponse | null>(null);
@@ -110,7 +115,10 @@ export class FinancialDashboardAiPanelComponent {
           formatted = formatFinancialCurrency(Number(fact.value), lang, this.currency() || 'BRL');
           break;
         case 'percent':
-          formatted = formatFinancialPercent(Number(fact.value), lang);
+          formatted = formatFinancialPercent(
+            /ratio/i.test(factKey) ? Number(fact.value) * 100 : Number(fact.value),
+            lang,
+          );
           break;
         case 'days':
           formatted = this.i18n.t('financial.dashboard.kpi.days_value', {
@@ -129,10 +137,21 @@ export class FinancialDashboardAiPanelComponent {
           formatted = String(fact.value);
       }
     }
-    return { label: fact.label, value: formatted };
+    return { label: this.factLabel(factKey), value: formatted };
+  }
+
+  private factLabel(factKey: string): string {
+    const translationKey = `financial.ai.fact.${factKey.replaceAll('.', '_')}`;
+    const translated = this.i18n.t(translationKey);
+    if (translated !== translationKey) return translated;
+    const segment = factKey.split('.').pop() ?? factKey;
+    return segment
+      .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+      .replace(/^./, (value) => value.toUpperCase());
   }
 
   async submitAsk(): Promise<void> {
+    this.askSubmitAttempted.set(true);
     const question = this.askModel().question.trim();
     if (
       this.askLoading() ||

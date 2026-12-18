@@ -115,6 +115,15 @@ export class FinancialDelinquencyRiskPage {
   });
 
   readonly explainReady = computed(() => Boolean(this.aiStatus.value().delinquencyRisk?.ready));
+  readonly explainBilling = computed(
+    () => this.aiStatus.value().delinquencyRisk?.billing ?? 'unavailable',
+  );
+  readonly explainBillingBlockedReason = computed(() => {
+    const billing = this.explainBilling();
+    return billing === 'no_credit' || billing === 'not_entitled'
+      ? `financial.ai.risk.billing.${billing}`
+      : null;
+  });
   readonly loading = computed(() => this.riskResource.isLoading());
   readonly rows = computed<readonly ConfigurableCrudRecord[]>(() => {
     const items = this.riskResource.value().items ?? [];
@@ -137,8 +146,6 @@ export class FinancialDelinquencyRiskPage {
     key: 'financial/delinquency-risk',
     uuidField: 'CustomerUUID',
     emptyLabel: 'financial.ai.risk.empty',
-    initialPageSize: 20,
-    pageSizeOptions: [10, 20, 50, 100],
     columns: [
       {
         id: 'customer',

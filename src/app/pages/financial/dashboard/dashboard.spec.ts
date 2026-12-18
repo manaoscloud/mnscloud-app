@@ -18,7 +18,7 @@ import {
   type FinancialRecurringResponse,
   type FinancialSeriesResponse,
 } from './dashboard';
-import type { FinancialAiStatusResponse } from '../shared/financial-ai';
+import { financialAiErrorKey, type FinancialAiStatusResponse } from '../shared/financial-ai';
 import { FinancialDashboardAiPanelComponent } from './financial-dashboard-ai-panel';
 
 const FULL_DASHBOARD: FinancialDashboard = {
@@ -788,5 +788,38 @@ describe('FinancialDashboardPage', () => {
     expect(noCredit.el.querySelector('[data-section="ai-ask"]')?.textContent).toContain(
       'financial.ai.ask.billing.no_credit',
     );
+  });
+
+  it('keeps ask enabled for invalid input and marks the question field on submit', async () => {
+    const { el, fixture } = await setupDashboard(FULL_DASHBOARD, {
+      aiStatus: {
+        dashboardSummary: { ready: false, billing: 'unavailable' },
+        ask: { ready: true, billing: 'billable' },
+        delinquencyRisk: { ready: false, billing: 'unavailable' },
+      },
+    });
+    const panel = fixture.debugElement.query(
+      By.directive(FinancialDashboardAiPanelComponent),
+    ).componentInstance as FinancialDashboardAiPanelComponent;
+    const send = el.querySelector('[data-section="ai-ask"] button') as HTMLButtonElement;
+    expect(send.disabled).toBeFalse();
+    await panel.submitAsk();
+    fixture.detectChanges();
+    expect(send.disabled).toBeFalse();
+    expect(panel.askSubmitAttempted()).toBeTrue();
+    expect(el.querySelector('[data-field-key="question"]')).not.toBeNull();
+    expect(el.querySelector('mat-error')).not.toBeNull();
+  });
+
+  it('maps AI error bodies and status fallbacks to translated keys', () => {
+    expect(financialAiErrorKey({ error: { error: 'AI_INPUT_TOO_LARGE' } })).toBe(
+      'financial.ai.error.AI_INPUT_TOO_LARGE',
+    );
+    expect(financialAiErrorKey({ error: { error: 'QUESTION_INVALID' } })).toBe(
+      'financial.ai.error.QUESTION_INVALID',
+    );
+    expect(financialAiErrorKey({ status: 400 })).toBe('financial.ai.error.QUESTION_INVALID');
+    expect(financialAiErrorKey({ status: 413 })).toBe('financial.ai.error.AI_INPUT_TOO_LARGE');
+    expect(financialAiErrorKey({ status: 429 })).toBe('financial.ai.error.AI_RATE_LIMIT');
   });
 });

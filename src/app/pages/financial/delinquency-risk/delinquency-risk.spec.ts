@@ -123,7 +123,6 @@ describe('FinancialDelinquencyRiskPage', () => {
   it('renders global table with paging and hides Explain with AI when not ready', async () => {
     const { el, component } = await setupRiskPage();
     expect(el.querySelector('mns-global-table')).not.toBeNull();
-    expect(component.riskTable.initialPageSize).toBe(20);
     expect(component.rows().length).toBe(2);
     expect(el.textContent).not.toContain('financial.ai.risk.explain');
     expect(riskBandChipClass('high')).toBe('chip-danger');
@@ -189,5 +188,16 @@ describe('FinancialDelinquencyRiskPage', () => {
 
     expect(el.textContent).toContain('financial.ai.error.AI_NO_CREDIT');
     expect(component.rows().length).toBe(2);
+  });
+
+  it('shows the translated billing reason and hides Explain with AI when not entitled', async () => {
+    const { el } = await setupRiskPage({
+      dashboardSummary: { ready: false, billing: 'unavailable' },
+      ask: { ready: false, billing: 'unavailable' },
+      delinquencyRisk: { ready: true, billing: 'not_entitled' },
+    });
+
+    expect(el.textContent).toContain('financial.ai.risk.billing.not_entitled');
+    expect(el.textContent).not.toContain('financial.ai.risk.explain');
   });
 });

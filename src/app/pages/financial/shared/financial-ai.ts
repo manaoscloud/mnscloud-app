@@ -125,6 +125,11 @@ const KNOWN_ERROR_KEYS: Readonly<Record<string, string>> = {
   FIN_AI_INVALID_OUTPUT: 'financial.ai.error.FIN_AI_INVALID_OUTPUT',
   AI_NO_CREDIT: 'financial.ai.error.AI_NO_CREDIT',
   AI_NOT_ENTITLED: 'financial.ai.error.AI_NOT_ENTITLED',
+  AI_BILLING_UNAVAILABLE: 'financial.ai.error.AI_BILLING_UNAVAILABLE',
+  AI_TENANT_NOT_CONFIGURED: 'financial.ai.error.AI_TENANT_NOT_CONFIGURED',
+  AI_TENANT_KEY_INVALID: 'financial.ai.error.AI_TENANT_KEY_INVALID',
+  AI_INPUT_TOO_LARGE: 'financial.ai.error.AI_INPUT_TOO_LARGE',
+  QUESTION_INVALID: 'financial.ai.error.QUESTION_INVALID',
   AI_QUOTA_EXCEEDED: 'financial.ai.error.AI_RATE_LIMIT',
   AI_RATE_LIMIT: 'financial.ai.error.AI_RATE_LIMIT',
   AI_TENANT_QUOTA: 'financial.ai.error.AI_RATE_LIMIT',
@@ -146,10 +151,16 @@ export function financialAiErrorKey(error: unknown): string {
     return KNOWN_ERROR_KEYS[rawCode];
   }
   switch (errObj?.status) {
+    case 400:
+      return KNOWN_ERROR_KEYS['QUESTION_INVALID'];
     case 402:
       return KNOWN_ERROR_KEYS['AI_NO_CREDIT'];
     case 409:
       return KNOWN_ERROR_KEYS['FIN_AI_DISABLED'];
+    case 413:
+      return KNOWN_ERROR_KEYS['AI_INPUT_TOO_LARGE'];
+    case 429:
+      return KNOWN_ERROR_KEYS['AI_RATE_LIMIT'];
     case 502:
       return KNOWN_ERROR_KEYS['FIN_AI_INVALID_OUTPUT'];
     case 503:
