@@ -29,7 +29,6 @@ import {
   SupportTicketRecord,
   TICKET_STATUS_FILTER_OPTIONS,
   TICKET_STATUS_OPTIONS,
-  agentTimelineCollection,
   attachmentsCollection,
   isCustomerPortalTicket,
   supportBase,
@@ -39,6 +38,7 @@ import {
   ticketSubscriptionLink,
 } from '../shared/support-desk';
 import { refinementForm } from '../shared/feature-requests';
+import { TicketConversationDialogComponent } from './ticket-conversation-dialog';
 
 const SUPPORT_QUEUE_OPTIONS = [
   { value: '', label: 'All' },
@@ -223,7 +223,9 @@ function config(
         key: 'conversation',
         label: 'Conversation',
         icon: 'forum',
-        collection: (row) => agentTimelineCollection(desk, row, dialog),
+        run: (row) => {
+          dialog().open(TicketConversationDialogComponent, { data: { desk, ticket: row } });
+        },
       },
       {
         key: 'attachments',

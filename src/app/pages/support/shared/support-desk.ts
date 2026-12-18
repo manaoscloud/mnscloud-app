@@ -260,6 +260,56 @@ export function agentTimelineCollection(
   });
 }
 
+/** Conversation messages linked to a ticket; the API keeps the cursor for a future load-more. */
+export function conversationMessagesCollection(
+  desk: SupportDesk,
+  ticket: ConfigurableCrudRecord,
+): ConfigurableCrudConfig {
+  const uuid = String(ticket['SupportTicketUUID'] ?? '');
+  return defineCrud({
+    endpoint: `${supportBase(desk)}/tickets/${uuid}/conversation-messages`,
+    uuidField: 'MessageUUID',
+    pageTitle: 'conversations.ticketHistory.title',
+    pageDescription: `#${String(ticket['SupportTicketID'] ?? '')} · ${String(ticket['Subject'] ?? '')}`,
+    emptyLabel: 'conversations.ticketHistory.empty',
+    canCreate: false,
+    canEdit: false,
+    canDelete: false,
+    statusFilter: false,
+    serverSidePagination: false,
+    initialValues: {},
+    fields: [],
+    columns: [
+      { id: 'date', field: 'CreatedAt', label: 'Date', kind: 'datetime' },
+      { id: 'conversation', field: 'ConversationUUID', label: 'Conversation' },
+      {
+        id: 'author',
+        field: 'AuthorName',
+        label: 'Author',
+        value: (row) => String(row['AuthorName'] ?? row['AuthorKind'] ?? ''),
+      },
+      {
+        id: 'message',
+        field: 'Body',
+        label: 'Message',
+        width: 'lg',
+        value: (row) => String(row['Body'] ?? row['Media'] ?? row['AttachmentReference'] ?? ''),
+      },
+      {
+        id: 'internal',
+        field: 'IsInternal',
+        label: 'Internal note',
+        kind: 'status',
+        options: [
+          { value: 0, label: 'Public reply' },
+          { value: 1, label: 'Internal note' },
+        ],
+        chipClass: (value) => (Number(value) ? 'chip-warning' : 'chip-success'),
+      },
+    ],
+  });
+}
+
 /** Requester conversation in the help center: public messages only. */
 export function helpConversationCollection(
   ticket: ConfigurableCrudRecord,
