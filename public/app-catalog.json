@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "1cf4cc664cd0",
+  "version": "9f69c704bc46",
   "language": "pt-BR",
   "entries": [
     {
@@ -11710,18 +11710,6 @@
         {
           "label": "Porta syslog TLS",
           "help": "Porta do syslog sobre TLS (padrão 6514). Os equipamentos devem confiar na CA informada por este nó."
-        },
-        {
-          "label": "Impressão digital da CA (SHA-256)",
-          "help": ""
-        },
-        {
-          "label": "Certificado válido até",
-          "help": ""
-        },
-        {
-          "label": "Último relatório",
-          "help": "Último momento em que este nó informou sua CA TLS e seu certificado de servidor."
         },
         {
           "label": "Endereço IPv6 de recebimento",

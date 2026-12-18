@@ -1,5 +1,8 @@
 import { Component } from '@angular/core';
-import { CONFIGURABLE_CRUD_IMPORTS } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
+import {
+  CONFIGURABLE_CRUD_IMPORTS,
+  type ConfigurableCrudField,
+} from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import {
   RuntimeServerCrudPage,
@@ -8,6 +11,26 @@ import {
   runtimeServerRowActions,
 } from '../../../shared/runtime-server/runtime-server-crud';
 import { logsPayload } from '../logs-input';
+
+/** Read-only TLS metadata the node reports; shown on an installed server only. */
+function tlsInfoField(
+  key: string,
+  source: string,
+  label: string,
+  help?: string,
+): ConfigurableCrudField {
+  return {
+    key,
+    source,
+    label,
+    type: 'text',
+    tab: 'network',
+    placeholder: 'logs.tlsAwaitingNode',
+    hiddenWhen: ({ editing }) => !editing,
+    disabledWhen: () => true,
+    ...(help ? { help } : {}),
+  };
+}
 
 const config = defineCrud({
   endpoint: 'system/logs/servers',
@@ -78,37 +101,9 @@ const config = defineCrud({
       tab: 'network',
       help: 'logs.syslogTlsPortHelp',
     },
-    {
-      key: 'tlsCaFingerprintSHA256',
-      source: 'TlsCaFingerprintSHA256',
-      label: 'logs.tlsCaFingerprint',
-      type: 'text',
-      tab: 'network',
-      placeholder: 'logs.tlsAwaitingNode',
-      hiddenWhen: ({ editing }) => !editing,
-      disabledWhen: () => true,
-    },
-    {
-      key: 'tlsCertNotAfter',
-      source: 'TlsCertNotAfter',
-      label: 'logs.tlsCertNotAfter',
-      type: 'text',
-      tab: 'network',
-      placeholder: 'logs.tlsAwaitingNode',
-      hiddenWhen: ({ editing }) => !editing,
-      disabledWhen: () => true,
-    },
-    {
-      key: 'tlsReportedAt',
-      source: 'TlsReportedAt',
-      label: 'logs.tlsReportedAt',
-      type: 'text',
-      tab: 'network',
-      placeholder: 'logs.tlsAwaitingNode',
-      hiddenWhen: ({ editing }) => !editing,
-      disabledWhen: () => true,
-      help: 'logs.tlsReportedAtHelp',
-    },
+    tlsInfoField('tlsCaFingerprintSHA256', 'TlsCaFingerprintSHA256', 'logs.tlsCaFingerprint'),
+    tlsInfoField('tlsCertNotAfter', 'TlsCertNotAfter', 'logs.tlsCertNotAfter'),
+    tlsInfoField('tlsReportedAt', 'TlsReportedAt', 'logs.tlsReportedAt', 'logs.tlsReportedAtHelp'),
     {
       // An installed server only: the address must be one the host Agent reports.
       hiddenWhen: ({ editing }) => !editing,
