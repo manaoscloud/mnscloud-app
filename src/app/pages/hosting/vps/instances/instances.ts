@@ -20,6 +20,7 @@ import {
   ChangePlanDialogData,
   ChangePlanDialogResult,
 } from './change-plan-dialog';
+import { isPlanChangeInProgress } from './change-plan-availability';
 import { openDataViewerDialog } from '../../../../shared/data-viewer-dialog/data-viewer-dialog';
 import { openVpsInstanceMonitor } from './instance-monitor';
 import { openVpsInstanceConsole } from './instance-console';
@@ -1411,7 +1412,6 @@ export class HostingVpsInstancesPage extends ConfigurableCrudPageBase<Configurab
   private canUpgrade(row: ConfigurableCrudRecord) {
     const plan = this.planById(String(row['HostingVpsPlanHvpUUID'] ?? ''));
     const config = parseConfig<HostingVpsInstanceConfig>(row['HviConfig']);
-    const resizeStatus = config?.resize?.status ?? '';
     const grouping = planSizeGrouping(plan);
     const provider = plan?.HvpProvider ?? this.providerOf(row);
     return (
@@ -1419,8 +1419,7 @@ export class HostingVpsInstancesPage extends ConfigurableCrudPageBase<Configurab
       !!row['HviExternalId'] &&
       (provider === 'digitalocean' || provider === 'lightsail' || provider === 'proxmox') &&
       !isGpuSizeGrouping(grouping) &&
-      !['resize_queued', 'resizing', 'powering_on'].includes(String(row['HviStatus'] ?? '')) &&
-      !['queued', 'resizing', 'powering_on'].includes(resizeStatus)
+      !isPlanChangeInProgress(row['HviStatus'], config?.resize)
     );
   }
 

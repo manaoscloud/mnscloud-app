@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
+  type ConfigurableCrudField,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
   ConfigurableCrudRowAction,
@@ -17,10 +18,7 @@ import {
 
 export function isLogsDeviceIpLiteral(value: string): boolean {
   const ipv4 = value.split('.');
-  if (
-    ipv4.length === 4 &&
-    ipv4.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255)
-  )
+  if (ipv4.length === 4 && ipv4.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255))
     return true;
   if (!value.includes(':') || !/^[0-9a-f:]+$/i.test(value) || value.includes(':::')) return false;
   const compressed = value.includes('::');
@@ -38,6 +36,34 @@ export function logsSourceDeviceFollowUp(
   return {
     endpoint: `logs/sources/${encodeURIComponent(uuid)}/device`,
     body: { revision, networkDeviceUUID },
+  };
+}
+
+export function logsSourceDeviceConfigErrorKey(error: unknown): string | null {
+  const raw = (error as { error?: { code?: unknown } } | null)?.error?.code;
+  const code = typeof raw === 'string' ? raw : '';
+  if (code === 'LOGS_TLS_NOT_READY') return 'logs.deviceConfigTlsNotReady';
+  if (code === 'LOGS_TLS_UNSUPPORTED_DEVICE') return 'logs.deviceConfigTlsUnsupportedDevice';
+  return null;
+}
+
+/** One syslog transport switch (UDP, TCP or TLS) of the source. */
+function transportField(
+  key: string,
+  source: string,
+  label: string,
+  help: string,
+): ConfigurableCrudField {
+  return {
+    key,
+    source,
+    label,
+    span: 1,
+    type: 'select',
+    translateOptions: true,
+    options: LOGS_BOOLEAN_OPTIONS,
+    tab: 'network',
+    help,
   };
 }
 
@@ -59,6 +85,7 @@ const config = defineCrud({
     tier: '30d',
     syslogUdp: 1,
     syslogTcp: 1,
+    syslogTls: 0,
     networkDeviceUUID: '',
   },
   payload: (values, editing) => logsPayload(values, editing),
@@ -116,28 +143,9 @@ const config = defineCrud({
       tab: 'network',
       help: 'logs.tierHelp',
     },
-    {
-      key: 'syslogUdp',
-      source: 'LsrSyslogUdp',
-      label: 'logs.syslogUdp',
-      span: 1,
-      type: 'select',
-      translateOptions: true,
-      options: LOGS_BOOLEAN_OPTIONS,
-      tab: 'network',
-      help: 'logs.transportHelp',
-    },
-    {
-      key: 'syslogTcp',
-      source: 'LsrSyslogTcp',
-      label: 'logs.syslogTcp',
-      span: 1,
-      type: 'select',
-      translateOptions: true,
-      options: LOGS_BOOLEAN_OPTIONS,
-      tab: 'network',
-      help: 'logs.transportHelp',
-    },
+    transportField('syslogUdp', 'LsrSyslogUdp', 'logs.syslogUdp', 'logs.transportHelp'),
+    transportField('syslogTcp', 'LsrSyslogTcp', 'logs.syslogTcp', 'logs.transportHelp'),
+    transportField('syslogTls', 'LsrSyslogTls', 'logs.transportTls', 'logs.transportTlsHelp'),
     {
       key: 'notes',
       source: 'LsrNotes',
@@ -239,11 +247,14 @@ export class LogsSourcePage extends ConfigurableCrudPageBase<ConfigurableCrudRec
               format?: string;
               target?: { address?: string; port?: number; protocol?: string };
               snippet?: string;
+              caFingerprintSHA256?: string;
+              tls?: { caFingerprintSHA256?: string; caCertificatePEM?: string };
               notes?: string[];
             };
           }>(`logs/sources/${encodeURIComponent(uuid)}/device-config`);
           const data = response.data;
           if (!data) return null;
+          const caFingerprint = data.caFingerprintSHA256 ?? data.tls?.caFingerprintSHA256 ?? '';
           return {
             title: 'logs.networkDeviceConfig',
             description: 'logs.networkDeviceConfigHelp',
@@ -263,6 +274,15 @@ export class LogsSourcePage extends ConfigurableCrudPageBase<ConfigurableCrudRec
                 value: data.target?.protocol ?? '-',
                 monospace: true,
               },
+              ...(caFingerprint
+                ? [
+                    {
+                      label: 'logs.tlsCaFingerprint',
+                      value: caFingerprint,
+                      monospace: true,
+                    },
+                  ]
+                : []),
             ],
             sections: [
               {
@@ -282,21 +302,16 @@ export class LogsSourcePage extends ConfigurableCrudPageBase<ConfigurableCrudRec
         },
       );
     } catch (error) {
-      this.snack.error(this.t(this.errorMessage(error)));
+      this.snack.error(this.t(logsSourceDeviceConfigErrorKey(error) ?? this.errorMessage(error)));
     }
   }
 
   override setFieldValue(key: string, value: unknown): void {
     super.setFieldValue(key, value);
-    if (
-      key !== 'networkDeviceUUID' ||
-      !value ||
-      String(this.formValues()['address'] ?? '').trim()
-    )
+    if (key !== 'networkDeviceUUID' || !value || String(this.formValues()['address'] ?? '').trim())
       return;
     const item = (this.remoteLookups.value()['networkDeviceUUID']?.items ?? []).find(
-      (candidate: ConfigurableCrudRecord) =>
-        String(candidate['NwdUUID'] ?? '') === String(value),
+      (candidate: ConfigurableCrudRecord) => String(candidate['NwdUUID'] ?? '') === String(value),
     );
     const host = String(item?.['NwdManagementHost'] ?? '').trim();
     if (isLogsDeviceIpLiteral(host)) super.setFieldValue('address', host);

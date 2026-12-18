@@ -57,6 +57,28 @@ describe('WebsiteService', () => {
     ]);
   });
 
+  it('checks and changes the automatic address label through the tenant routes', async () => {
+    api.get.and.resolveTo({
+      data: { label: 'shop', domain: 'shop.example.test', available: true, reason: null },
+    });
+    expect(await service.checkAddressLabel(' Shop ')).toEqual({
+      label: 'shop',
+      domain: 'shop.example.test',
+      available: true,
+      reason: null,
+    });
+    expect(api.get).toHaveBeenCalledWith(
+      'website/sites/address-label/availability?label=shop',
+    );
+
+    api.put.and.resolveTo({ data: { ...item, autoLabel: 'new-shop', draftContent: null } });
+    await service.changeAddressLabel('u-1', 4, ' New-Shop ');
+    expect(api.put).toHaveBeenCalledWith('website/sites/u-1/address-label', {
+      revision: 4,
+      autoLabel: 'new-shop',
+    });
+  });
+
   it('sets the resale customer, portal state and notes with the current revision', async () => {
     await service.setCustomer('u-1', 4, 'c-1');
     await service.setPortal('u-1', 5, true);

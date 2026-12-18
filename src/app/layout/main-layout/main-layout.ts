@@ -48,6 +48,7 @@ import {
   notificationAriaLabel,
   notificationDescription,
   notificationIcon,
+  notificationRoute,
   notificationTitle,
 } from '../../services/notification-display';
 
@@ -972,7 +973,7 @@ export class MainLayout {
 
   openNotification(item: InboxNotification) {
     void this.inbox.markRead(item);
-    const route = item.route || '/';
+    const route = notificationRoute(item);
     // Navigation auto-expands the menu path; the leaf is highlighted for a few seconds.
     void this.router.navigateByUrl(route).then(() => this.highlightNavFor(route));
   }

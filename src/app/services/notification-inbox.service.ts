@@ -42,7 +42,10 @@ export type NotificationType =
   | 'hr.time_clock_kiosk.rejected'
   | 'platform.signup.capacity'
   | 'platform.signup.reopened'
-  | 'ai.tenant.key_changed';
+  | 'ai.tenant.key_changed'
+  | 'financial.receivable.overdue'
+  | 'financial.delinquency.threshold'
+  | 'financial.projected_balance.negative';
 
 /** One notification of the signed-in user in the active tenant (API `/user/notifications`). */
 export interface InboxNotification {

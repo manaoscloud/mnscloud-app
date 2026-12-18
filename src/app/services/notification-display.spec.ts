@@ -1,6 +1,7 @@
 import {
   notificationDescription,
   notificationIcon,
+  notificationRoute,
   notificationTitle,
 } from './notification-display';
 import type { InboxNotification } from './notification-inbox.service';
@@ -318,5 +319,49 @@ describe('voip.pabx.call_summary notification', () => {
     };
     expect(notificationIcon(notice)).toBe('summarize');
     expect(notificationTitle(notice, translate)).toBe('Resumo de chamada PABX pronto');
+  });
+});
+
+describe('financial alerts notifications', () => {
+  const translate = (key: string, params?: Record<string, string>) =>
+    params ? `${key}:${JSON.stringify(params)}` : key;
+
+  it('displays overdue receivable notification with fallback route', () => {
+    const notice = item('financial.receivable.overdue', {
+      customer: 'ACME Ltda',
+      description: 'Mensalidade Dezembro',
+      dueDate: '2026-12-10',
+    });
+    expect(notificationIcon(notice)).toBe('alarm');
+    expect(notificationTitle(notice, translate)).toBe(
+      'notifications.financialReceivableOverdueCustomer:{"customer":"ACME Ltda"}',
+    );
+    expect(notificationDescription(notice, 'pt-BR')).toBe('Mensalidade Dezembro · 2026-12-10');
+    expect(notificationRoute(notice)).toBe('/financial/receivables?status=overdue');
+  });
+
+  it('displays delinquency threshold notification with dashboard route', () => {
+    const notice = item('financial.delinquency.threshold', {
+      rate: '18.5',
+      threshold: '10',
+    });
+    expect(notificationIcon(notice)).toBe('trending_down');
+    expect(notificationTitle(notice, translate)).toBe(
+      'notifications.financialDelinquencyThreshold:{"rate":"18.5","threshold":"10"}',
+    );
+    expect(notificationRoute(notice)).toBe('/financial/dashboard');
+  });
+
+  it('displays negative projected balance notification with dashboard route', () => {
+    const notice = item('financial.projected_balance.negative', {
+      date: '2026-12-28',
+      amount: '-R$ 250,00',
+    });
+    expect(notificationIcon(notice)).toBe('account_balance_wallet');
+    expect(notificationTitle(notice, translate)).toBe(
+      'notifications.financialNegativeBalance:{"date":"2026-12-28","amount":"-R$ 250,00"}',
+    );
+    expect(notificationDescription(notice, 'pt-BR')).toBe('-R$ 250,00');
+    expect(notificationRoute(notice)).toBe('/financial/dashboard');
   });
 });

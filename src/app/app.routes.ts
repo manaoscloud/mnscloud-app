@@ -1764,7 +1764,11 @@ export const routes: Routes = [
                     (m) => m.FinancialAccountTransfersPage,
                   ),
                 title: 'Financial • Transfers | mnscloud',
-                data: { scope: 'tenant', context: 'financial' },
+                data: {
+                  scope: 'tenant',
+                  context: 'financial',
+                  breadcrumb: 'nav.financial.account-transfers',
+                },
               },
               {
                 path: 'financial/reconciliation',
@@ -1782,7 +1786,24 @@ export const routes: Routes = [
                     (m) => m.FinancialForecastEntriesPage,
                   ),
                 title: 'Financial • Forecast entries | mnscloud',
-                data: { scope: 'tenant', context: 'financial' },
+                data: {
+                  scope: 'tenant',
+                  context: 'financial',
+                  breadcrumb: 'nav.financial.forecast-entries',
+                },
+              },
+              {
+                path: 'financial/alert-settings',
+                loadComponent: () =>
+                  import('./pages/financial/alert-settings/alert-settings').then(
+                    (m) => m.FinancialAlertSettingsPage,
+                  ),
+                title: 'Financial • Alerts and reminders | mnscloud',
+                data: {
+                  scope: 'tenant',
+                  context: 'financial',
+                  breadcrumb: 'nav.financial.alert-settings',
+                },
               },
 
               // Estoque
@@ -3255,6 +3276,13 @@ export const routes: Routes = [
                 loadComponent: () =>
                   import('./pages/voip/pabx/account/account').then((m) => m.VoipPabxAccountPage),
                 title: 'VoIP • PABX | mnscloud',
+              },
+              {
+                path: 'voip/pabx/plans',
+                loadComponent: () =>
+                  import('./pages/voip/pabx/plans/plans').then((m) => m.VoipPabxPlansPage),
+                title: 'VoIP • PABX • Plans | mnscloud',
+                data: { permission: 'tenant.voip.pabx.plans.read' },
               },
               {
                 path: 'voip/pabx/domains',

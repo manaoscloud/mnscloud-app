@@ -7,6 +7,8 @@ import type {
   ConfigurableCrudRowAction,
 } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { quickCreateFor } from '../../shared/crud/configurable-crud/quick-create';
+import { defineCrud } from '../../shared/crud/configurable-crud/define-crud';
+import { formatReminderOffsetDays } from './alert-settings/reminder-steps';
 import { settlementsCollection } from './settlements';
 
 /** Building blocks of the Financial title pages: receivables and payables differ only by party. */
@@ -343,6 +345,82 @@ export const PAYABLE_TITLE: FinancialTitleSpec = {
   settlementsLabel: 'Payments',
 };
 
+export const REMINDER_LOG_STATUSES = [
+  { value: 'pending', label: 'financial.receivables.reminders.status.pending' },
+  { value: 'sent', label: 'financial.receivables.reminders.status.sent' },
+  { value: 'skipped', label: 'financial.receivables.reminders.status.skipped' },
+  { value: 'failed', label: 'financial.receivables.reminders.status.failed' },
+];
+
+/** Read-only reminder dispatch history for a single receivable. */
+export function receivableRemindersConfig(parentUUID: string) {
+  return defineCrud({
+    endpoint: `financial/receivables/${parentUUID}/reminders`,
+    uuidField: 'FrlUUID',
+    pageTitle: 'financial.receivables.reminders.tab',
+    pageDescription: 'financial.receivables.reminders.description',
+    emptyLabel: 'financial.receivables.reminders.empty',
+    readOnly: true,
+    serverSidePagination: false,
+    pagination: false,
+    searchEnabled: false,
+    statusFilter: false,
+    statusMode: 'string',
+    activeValue: 'sent',
+    inactiveValue: 'failed',
+    statusOptions: REMINDER_LOG_STATUSES,
+    fields: [],
+    columns: [
+      {
+        id: 'step',
+        label: 'financial.receivables.reminders.step',
+        field: 'FrsOffsetDays',
+        uuidField: 'FrlUUID',
+        kind: 'identity',
+        value: (row, translate) => formatReminderOffsetDays(row['FrsOffsetDays'], translate),
+      },
+      {
+        id: 'episode',
+        label: 'financial.receivables.reminders.episode',
+        field: 'FrlEpisodeDate',
+        kind: 'date',
+      },
+      {
+        id: 'charge',
+        label: 'financial.receivables.reminders.charge',
+        field: 'FinPayChargeFpcUUID',
+        value: (row) =>
+          String(row['FinPayChargeFpcUUID'] ?? row['FpcUUID'] ?? '').trim() || '—',
+      },
+      {
+        id: 'status',
+        label: 'Status',
+        field: 'FrlStatus',
+        kind: 'status',
+        options: REMINDER_LOG_STATUSES,
+      },
+      {
+        id: 'attempts',
+        label: 'financial.receivables.reminders.attempts',
+        field: 'FrlAttempts',
+        kind: 'number',
+      },
+      {
+        id: 'error',
+        label: 'financial.receivables.reminders.error',
+        field: 'FrlError',
+        value: (row) => String(row['FrlError'] ?? '').trim() || '—',
+      },
+      {
+        id: 'sentAt',
+        label: 'financial.receivables.reminders.sent_at',
+        field: 'FrlSentAt',
+        kind: 'datetime',
+      },
+    ],
+  });
+}
+
 /** A title page configuration except its endpoint, identity, texts and fields. */
 export function financialTitleCrud(spec: FinancialTitleSpec) {
   return {
@@ -350,5 +428,23 @@ export function financialTitleCrud(spec: FinancialTitleSpec) {
     columns: financialTitleColumns(spec),
     listFilters: financialTitleListFilters(spec),
     rowActions: financialTitleRowActions(spec),
+    ...(spec.direction === 'receivable'
+      ? {
+          relatedCollections: [
+            {
+              key: 'reminders',
+              label: 'financial.receivables.reminders.tab',
+              emptyLabel: 'financial.receivables.reminders.empty',
+              endpoint: (parentUUID: string) => `financial/receivables/${parentUUID}/reminders`,
+              deleteEndpoint: () => '',
+              uuidField: 'FrlUUID',
+              initialValues: {},
+              fields: [],
+              columns: [],
+              config: (parentUUID: string) => receivableRemindersConfig(parentUUID),
+            },
+          ],
+        }
+      : {}),
   };
 }

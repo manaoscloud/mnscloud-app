@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "cfb3ed29e25e",
+  "version": "606694544fc5",
   "language": "pt-BR",
   "entries": [
     {
@@ -1016,6 +1016,14 @@
           "help": "Conta de revenda vinculada a este canal, ou deixe vazio para a conta interna."
         },
         {
+          "label": "Modo de protocolo",
+          "help": "Deixe em Herdar da conta para usar a configuração da conta."
+        },
+        {
+          "label": "Equipe padrão do protocolo",
+          "help": ""
+        },
+        {
           "label": "Configurações",
           "help": ""
         },
@@ -1110,6 +1118,38 @@
         {
           "label": "Permitir subdomínios",
           "help": "Abre o chat também em subdomínios de cada site permitido: com https://exemplo.com permitido, loja.exemplo.com também funciona. Subdomínios não são verificados como instalados."
+        },
+        {
+          "label": "Servidor IMAP",
+          "help": "Servidor que recebe os e-mails. Vazio preenche a partir do endereço (ex.: imap.example.com)."
+        },
+        {
+          "label": "Porta IMAP",
+          "help": "Vazio usa 993 (SSL)."
+        },
+        {
+          "label": "Segurança IMAP",
+          "help": "Vazio segue a porta."
+        },
+        {
+          "label": "Servidor SMTP",
+          "help": "Servidor que envia as respostas. Vazio preenche a partir do endereço (ex.: smtp.example.com)."
+        },
+        {
+          "label": "Porta SMTP",
+          "help": "Vazio usa 587 (STARTTLS)."
+        },
+        {
+          "label": "Segurança SMTP",
+          "help": "Vazio segue a porta."
+        },
+        {
+          "label": "Usuário de login",
+          "help": "Só quando o login não é o próprio endereço de e-mail."
+        },
+        {
+          "label": "Nome do remetente",
+          "help": "Nome que o cliente vê nas respostas, ex.: Suporte Exemplo. Vazio mostra só o endereço."
         }
       ]
     },
@@ -2658,6 +2698,35 @@
         {
           "label": "Em uso",
           "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/financial/alert-settings",
+      "menuPath": "Financeiro › Alertas e lembretes",
+      "scope": "tenant",
+      "title": "Alertas e lembretes",
+      "description": "Configure alertas financeiros de inadimplência e saldo projetado, além da régua de lembretes de cobrança.",
+      "fields": [
+        {
+          "label": "Limite de inadimplência (%)",
+          "help": "Percentual de inadimplência (0 a 100%) acima do qual um alerta diário é emitido."
+        },
+        {
+          "label": "Alerta de saldo projetado negativo",
+          "help": "Emite um alerta diário quando o saldo projetado de 30 dias ficar negativo."
+        },
+        {
+          "label": "Alertas e eventos de vencimento",
+          "help": "Emite eventos de vencimento nos estágios de 1, 15, 30, 60 e 90 dias."
+        },
+        {
+          "label": "Lembretes de cobrança",
+          "help": "Envia e-mails automáticos aos clientes conforme os passos ativos da régua de lembretes."
+        },
+        {
+          "label": "Responder para (e-mail)",
+          "help": "Endereço opcional usado como Reply-To nos e-mails de lembrete de cobrança."
         }
       ]
     },
@@ -4739,7 +4808,7 @@
         },
         {
           "label": "Empresa",
-          "help": ""
+          "help": "Vazio: todos os colaboradores da conta."
         },
         {
           "label": "Pedir ciência",
@@ -4860,6 +4929,18 @@
           "help": "Último dia para se candidatar. Depois dele a vaga sai do site sozinha."
         },
         {
+          "label": "Descrição",
+          "help": "Atividades do cargo, publicadas como você escrever (até 8000 caracteres)."
+        },
+        {
+          "label": "Requisitos",
+          "help": "O que o candidato precisa ter, um item por linha (até 4000 caracteres)."
+        },
+        {
+          "label": "Benefícios",
+          "help": "O que a empresa oferece, um item por linha (até 4000 caracteres)."
+        },
+        {
           "label": "Anotações",
           "help": ""
         },
@@ -4956,7 +5037,7 @@
         },
         {
           "label": "Empresa",
-          "help": ""
+          "help": "Vazio: todos os colaboradores da conta podem bater o ponto neste relógio."
         },
         {
           "label": "Foto na marcação",
@@ -6142,6 +6223,10 @@
           "help": "Transportes aceitos para esta fonte. Pelo menos um deve estar habilitado."
         },
         {
+          "label": "TLS (6514, recomendado)",
+          "help": "Habilita syslog sobre TLS. No RouterOS, use TLS ou UDP; nunca use TCP."
+        },
+        {
           "label": "Anotações",
           "help": ""
         }
@@ -6197,6 +6282,10 @@
         {
           "label": "Syslog TCP",
           "help": "Transportes aceitos para esta fonte. Pelo menos um deve estar habilitado."
+        },
+        {
+          "label": "TLS (6514, recomendado)",
+          "help": "Habilita syslog sobre TLS. No RouterOS, use TLS ou UDP; nunca use TCP."
         },
         {
           "label": "Anotações",
@@ -11671,6 +11760,22 @@
           "help": "Porta em que os equipamentos enviam syslog para este nó (padrão 514). O nó escuta só no endereço privado e aceita apenas fontes cadastradas."
         },
         {
+          "label": "Porta syslog TLS",
+          "help": "Porta do syslog sobre TLS (padrão 6514). Os equipamentos devem confiar na CA informada por este nó."
+        },
+        {
+          "label": "Impressão digital da CA (SHA-256)",
+          "help": ""
+        },
+        {
+          "label": "Certificado válido até",
+          "help": ""
+        },
+        {
+          "label": "Último relatório",
+          "help": ""
+        },
+        {
           "label": "Endereço IPv6 de recebimento",
           "help": "Opcional. Um dos endereços IPv6 globais fixos que o Agent deste servidor informa. Preenchido, os equipamentos podem enviar syslog pela internet por IPv6 (apenas fontes cadastradas são aceitas). Use somente com o firewall IPv6 do servidor ativo. Em branco = apenas IPv4 privado."
         },
@@ -14181,83 +14286,83 @@
           "help": "Cada cliente recebe a própria zona EVPN e o próprio gateway. Ao ligar, os campos vazios são preenchidos com os valores recomendados deste ambiente; revise antes de salvar."
         },
         {
+          "label": "ID do controlador EVPN",
+          "help": ""
+        },
+        {
+          "label": "Início da faixa de VNI de VRF dos clientes",
+          "help": ""
+        },
+        {
+          "label": "Fim da faixa de VNI de VRF dos clientes",
+          "help": ""
+        },
+        {
+          "label": "Início da faixa de VNI das redes dos clientes",
+          "help": ""
+        },
+        {
+          "label": "Fim da faixa de VNI das redes dos clientes",
+          "help": ""
+        },
+        {
+          "label": "VMID do template do gateway dos clientes",
+          "help": ""
+        },
+        {
+          "label": "Nó dos gateways dos clientes",
+          "help": ""
+        },
+        {
+          "label": "Posicionamento dos gateways dos clientes",
+          "help": "Distribuir: cada gateway novo vai para o nó com menos gateways, assim a falha de um nó afeta menos clientes. Gateways existentes só mudam de nó em Gateways dos clientes."
+        },
+        {
+          "label": "Motor do gateway dos clientes",
+          "help": "Motor do template do gateway. Gateways novos dos clientes usam este motor; os existentes mudam em Roteadores dos clientes > Migrar para motor 2."
+        },
+        {
+          "label": "Bridge de trânsito",
+          "help": ""
+        },
+        {
+          "label": "VLAN de trânsito",
+          "help": ""
+        },
+        {
+          "label": "CIDR da rede de trânsito",
+          "help": ""
+        },
+        {
+          "label": "Faixa de trânsito deste provedor (CIDR)",
+          "help": ""
+        },
+        {
+          "label": "DNS dos clientes (separados por vírgula)",
+          "help": ""
+        },
+        {
+          "label": "MTU da rede dos clientes",
+          "help": ""
+        },
+        {
+          "label": "CIDR padrão da rede do cliente",
+          "help": ""
+        },
+        {
           "label": "Rede da plataforma",
           "help": "Rede dos servidores da plataforma (DNS, API, banco de dados...) criados pelo master. Os clientes nunca a veem. Escolha Não para removê-la."
         },
         {
-          "label": "ID do token",
+          "label": "Tag de VLAN",
           "help": ""
         },
         {
-          "label": "Segredo do token",
+          "label": "CIDR da rede",
           "help": ""
         },
         {
-          "label": "URL do vCenter",
-          "help": ""
-        },
-        {
-          "label": "Datacenter",
-          "help": ""
-        },
-        {
-          "label": "Cluster",
-          "help": ""
-        },
-        {
-          "label": "Pool de recursos",
-          "help": ""
-        },
-        {
-          "label": "Pasta",
-          "help": ""
-        },
-        {
-          "label": "Datastore",
-          "help": ""
-        },
-        {
-          "label": "Rede",
-          "help": ""
-        },
-        {
-          "label": "VM de template",
-          "help": ""
-        },
-        {
-          "label": "ID da VM de template",
-          "help": ""
-        },
-        {
-          "label": "Especificação de personalização",
-          "help": ""
-        },
-        {
-          "label": "Versão da API",
-          "help": ""
-        },
-        {
-          "label": "Caminho de autenticação",
-          "help": ""
-        },
-        {
-          "label": "Caminho de validação",
-          "help": ""
-        },
-        {
-          "label": "Região da API",
-          "help": ""
-        },
-        {
-          "label": "ID do pool de recursos",
-          "help": ""
-        },
-        {
-          "label": "ID do cluster",
-          "help": ""
-        },
-        {
-          "label": "ID da rede",
+          "label": "Gateway",
           "help": ""
         }
       ]
@@ -14639,6 +14744,14 @@
           "help": ""
         },
         {
+          "label": "Plano",
+          "help": ""
+        },
+        {
+          "label": "Limite de ramais",
+          "help": "Quantidade máxima de ramais ativos permitida nesta conta. Deixe em branco para ilimitado."
+        },
+        {
           "label": "Plano de discagem",
           "help": ""
         },
@@ -14974,7 +15087,72 @@
       "scope": "tenant",
       "title": "Ramais PABX",
       "description": "Gerencie ramais vinculados às contas PABX deste ambiente.",
-      "fields": []
+      "fields": [
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "PABX",
+          "help": ""
+        },
+        {
+          "label": "Modo de criação",
+          "help": ""
+        },
+        {
+          "label": "Ramal",
+          "help": ""
+        },
+        {
+          "label": "Faixa de ramais",
+          "help": ""
+        },
+        {
+          "label": "Senha",
+          "help": ""
+        },
+        {
+          "label": "Nome do identificador de chamada",
+          "help": ""
+        },
+        {
+          "label": "Número do identificador de chamada",
+          "help": ""
+        },
+        {
+          "label": "Contexto",
+          "help": ""
+        },
+        {
+          "label": "Identificador de chamada de saída",
+          "help": ""
+        },
+        {
+          "label": "Prefixo técnico",
+          "help": "Prefixo técnico (tech prefix) enviado à operadora antes do número discado na saída. Tem prioridade sobre o tronco e a conta PABX; vazio herda deles."
+        },
+        {
+          "label": "Plano de discagem",
+          "help": "Opcional. Vazio usa o plano de discagem da conta PABX."
+        },
+        {
+          "label": "Caixa postal habilitada",
+          "help": ""
+        },
+        {
+          "label": "Senha da caixa postal",
+          "help": ""
+        },
+        {
+          "label": "Gravação de chamadas",
+          "help": ""
+        },
+        {
+          "label": "Codecs",
+          "help": ""
+        }
+      ]
     },
     {
       "route": "/voip/pabx/group",
@@ -15178,6 +15356,43 @@
         {
           "label": "Carência de registros órfãos (dias)",
           "help": "Aplica-se a CDRs e gravações cujo PABX foi excluído ou não existe mais. Contado a partir da data de exclusão do PABX (ou da data do registro quando nenhum PABX é conhecido). Vazio usa 30 dias; 0 nunca expurga registros órfãos."
+        }
+      ]
+    },
+    {
+      "route": "/voip/pabx/plans",
+      "menuPath": "VoIP › PABX › Planos",
+      "scope": "tenant",
+      "title": "Planos de PABX",
+      "description": "Defina planos comerciais de PABX com servidor, plano de discagem e limite de ramais.",
+      "fields": [
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Servidor",
+          "help": ""
+        },
+        {
+          "label": "Plano de discagem",
+          "help": ""
+        },
+        {
+          "label": "Limite de ramais",
+          "help": "Quantidade de ramais incluída no plano (1 a 1000)."
+        },
+        {
+          "label": "Descrição",
+          "help": ""
+        },
+        {
+          "label": "Revisão",
+          "help": ""
         }
       ]
     },
@@ -16586,7 +16801,7 @@
         },
         {
           "label": "Tipo",
-          "help": "O que o cliente contrata: uma VPS ou uma hospedagem."
+          "help": "O que o cliente contrata: uma VPS, uma hospedagem ou um PABX."
         },
         {
           "label": "Plano",
@@ -16626,16 +16841,12 @@
       "route": "/website/orders",
       "menuPath": "Website › Pedidos",
       "scope": "tenant",
-      "title": "Vincular servidor",
+      "title": "Pedidos",
       "description": "O pedido pago fica ativo com o recurso escolhido e a recorrência dos próximos ciclos é criada.",
       "fields": [
         {
           "label": "Tipo de recurso",
           "help": ""
-        },
-        {
-          "label": "Servidor",
-          "help": "Escolha um recurso do mesmo cliente do pedido que não atenda outro pedido."
         }
       ]
     },
@@ -16653,6 +16864,10 @@
         {
           "label": "Nome",
           "help": "Nome interno do site, único neste ambiente. Os visitantes veem o título SEO."
+        },
+        {
+          "label": "Endereço",
+          "help": "Opcional. Informe apenas o identificador; deixe vazio para gerar automaticamente."
         },
         {
           "label": "Idioma padrão",
