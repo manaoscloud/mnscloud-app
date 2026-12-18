@@ -48,6 +48,14 @@ const EVENT_LOG_SEVERITY_OPTIONS: readonly ConfigurableCrudOption[] = [
 type AgentOsFamily = 'linux' | 'windows' | 'macos' | 'other' | null;
 
 type Resource = { uuid: string; kind: string; name: string; observedAt: string | null };
+type RoleRow = Resource & {
+  rowKey: string;
+  metricKey: string;
+  metricLabel: string;
+  value: number | null;
+  unit: string;
+  sampleObservedAt: string | null;
+};
 type Envelope<T> = { data: { items: T[] } };
 type HostService = {
   name: string;
@@ -68,8 +76,21 @@ type Snapshot = {
   points: MetricsMonitorPoint[];
   selected: Resource | undefined;
   hostSnapshot: HostSnapshot | null;
+  roleRows: RoleRow[];
   osFamily: AgentOsFamily;
 };
+
+const WINDOWS_ROLE_KINDS = new Set([
+  'host.iis_site',
+  'host.iis_app_pool',
+  'host.sql_instance',
+  'host.sql_database',
+  'host.dhcp_scope',
+  'host.hyperv_vm',
+  'host.certificate',
+  'host.scheduled_task',
+  'host.ad_ds',
+]);
 
 @Component({
   selector: 'mns-agent-telemetry',
@@ -120,6 +141,10 @@ type Snapshot = {
           <h3>{{ 'monitoring.hostSnapshot.processes' | transloco }}</h3>
           <mns-global-table [config]="processesTable" [rows]="processRows(host)" />
           @if (isWindows()) {
+            <h3>{{ 'monitoring.roles.title' | transloco }}</h3>
+            <mns-global-table [config]="rolesTable" [rows]="view().roleRows" />
+          }
+          @if (isWindows()) {
             <h3>{{ 'monitoring.eventLog.title' | transloco }}</h3>
             <mns-global-table [config]="eventLogTable()" [remote]="true" />
           }
@@ -160,6 +185,7 @@ export class AgentTelemetryPage {
       points: [],
       selected: undefined,
       hostSnapshot: null,
+      roleRows: [],
       osFamily: this.data?.osFamily ?? null,
     },
     params: () => ({ uuid: this.uuid, selected: this.selectedUUID(), hours: this.hours() }),
@@ -194,11 +220,14 @@ export class AgentTelemetryPage {
         resources.find((r) => r.uuid === params.selected) ??
         resources.find((r) => r.kind === 'host') ??
         resources[0];
-      const history = selected
-        ? await this.api.get<Envelope<MetricsMonitorPoint>>(
-            `monitoring/agents/${params.uuid}/resources?resource=${selected.uuid}&hours=${params.hours}`,
-          )
-        : undefined;
+      const history = selected ? await this.loadHistory(params.uuid, selected.uuid, params.hours) : undefined;
+      const roleResources = osFamily === 'windows' ? resources.filter((r) => WINDOWS_ROLE_KINDS.has(r.kind)) : [];
+      const roleHistories = await Promise.all(
+        roleResources.map(async (resource) => ({
+          resource,
+          history: await this.loadHistory(params.uuid, resource.uuid, 1).catch(() => undefined),
+        })),
+      );
       const points = (history?.data.items ?? []).map((p) => ({
         ...p,
         label: this.metricLabel(p.metricKey, p.label),
@@ -208,7 +237,38 @@ export class AgentTelemetryPage {
         maximum: Number(p.maximum),
         samples: Number(p.samples),
       }));
-      return { resources, selected, points, hostSnapshot, osFamily };
+      const roleRows = roleHistories.flatMap(({ resource, history: roleHistory }): RoleRow[] => {
+        const latestByMetric = new Map<string, MetricsMonitorPoint>();
+        for (const point of roleHistory?.data.items ?? []) {
+          const current = latestByMetric.get(point.metricKey);
+          if (!current || Number(point.bucketEpoch) > Number(current.bucketEpoch)) {
+            latestByMetric.set(point.metricKey, point);
+          }
+        }
+        if (latestByMetric.size === 0) {
+          return [
+            {
+              ...resource,
+              rowKey: `${resource.uuid}:no-sample`,
+              metricKey: '',
+              metricLabel: 'monitoring.roles.noSample',
+              value: null,
+              unit: '',
+              sampleObservedAt: resource.observedAt,
+            },
+          ];
+        }
+        return [...latestByMetric.values()].map((latest) => ({
+          ...resource,
+          rowKey: `${resource.uuid}:${latest.metricKey}`,
+          metricKey: latest.metricKey,
+          metricLabel: this.metricLabel(latest.metricKey, latest.label),
+          value: Number(latest.average),
+          unit: latest.unit,
+          sampleObservedAt: latest.observedAt ?? resource.observedAt,
+        }));
+      });
+      return { resources, selected, points, hostSnapshot, roleRows, osFamily };
     },
   });
   readonly view = computed<Snapshot>(() =>
@@ -219,6 +279,7 @@ export class AgentTelemetryPage {
           points: [],
           selected: undefined,
           hostSnapshot: null,
+          roleRows: [],
           osFamily: this.data?.osFamily ?? null,
         },
   );
@@ -286,6 +347,41 @@ export class AgentTelemetryPage {
         id: 'memoryBytes',
         label: 'monitoring.hostSnapshot.memory',
         field: 'memoryBytes',
+      },
+    ],
+  });
+
+  readonly rolesTable = defineGlobalTable({
+    key: 'monitoring/agent-windows-roles',
+    uuidField: 'rowKey',
+    emptyLabel: 'monitoring.roles.empty',
+    columns: [
+      {
+        id: 'kind',
+        label: 'monitoring.roles.kind',
+        field: 'kind',
+        value: (row, translate) => translate(this.kindLabel(String(row['kind'] ?? ''))),
+      },
+      { id: 'name', label: 'monitoring.roles.name', field: 'name' },
+      {
+        id: 'metricLabel',
+        label: 'monitoring.roles.metric',
+        field: 'metricLabel',
+        translateValue: true,
+      },
+      {
+        id: 'value',
+        label: 'monitoring.roles.value',
+        field: 'value',
+        kind: 'number',
+        maximumFractionDigits: 2,
+      },
+      { id: 'unit', label: 'monitoring.roles.unit', field: 'unit' },
+      {
+        id: 'sampleObservedAt',
+        label: 'monitoring.roles.lastSample',
+        field: 'sampleObservedAt',
+        kind: 'datetime',
       },
     ],
   });
@@ -392,7 +488,26 @@ export class AgentTelemetryPage {
   }
 
   kindLabel(kind: string) {
-    return kind === 'network'
+    kind = kind.replace(/^host\./, '');
+    return kind === 'iis_site'
+      ? 'monitoring.resourceKind.iisSite'
+      : kind === 'iis_app_pool'
+        ? 'monitoring.resourceKind.iisAppPool'
+        : kind === 'sql_instance'
+          ? 'monitoring.resourceKind.sqlInstance'
+          : kind === 'sql_database'
+            ? 'monitoring.resourceKind.sqlDatabase'
+            : kind === 'dhcp_scope'
+              ? 'monitoring.resourceKind.dhcpScope'
+              : kind === 'hyperv_vm'
+                ? 'monitoring.resourceKind.hypervVm'
+                : kind === 'certificate'
+                  ? 'monitoring.resourceKind.certificate'
+                  : kind === 'scheduled_task'
+                    ? 'monitoring.resourceKind.scheduledTask'
+                    : kind === 'ad_ds'
+                      ? 'monitoring.resourceKind.adDs'
+                      : kind === 'network'
       ? 'monitoring.resourceKind.network'
       : kind === 'filesystem' || kind === 'volume'
         ? 'monitoring.resourceKind.filesystem'
@@ -408,6 +523,33 @@ export class AgentTelemetryPage {
   }
 
   metricLabel(metricKey: string, fallback: string): string {
+    const roleMetric = metricKey.split('.').at(-1);
+    if (roleMetric) {
+      switch (roleMetric) {
+        case 'up':
+          return 'monitoring.metric.up';
+        case 'online':
+          return 'monitoring.metric.online';
+        case 'running':
+          return 'monitoring.metric.running';
+        case 'requests_per_sec':
+          return 'monitoring.metric.requestsPerSecond';
+        case 'connections':
+          return 'monitoring.metric.connections';
+        case 'user_connections':
+          return 'monitoring.metric.userConnections';
+        case 'lock_waits_per_sec':
+          return 'monitoring.metric.lockWaitsPerSecond';
+        case 'usage_percent':
+          return 'monitoring.metric.usagePercent';
+        case 'days_to_expiry':
+          return 'monitoring.metric.daysToExpiry';
+        case 'last_run_failed':
+          return 'monitoring.metric.lastRunFailed';
+        case 'replication_failures':
+          return 'monitoring.metric.replicationFailures';
+      }
+    }
     if (metricKey.startsWith('host.cpu.') && metricKey.endsWith('usage_percent')) {
       return 'monitoring.metric.cpuUsage';
     }
@@ -442,6 +584,12 @@ export class AgentTelemetryPage {
     if (metricKey.includes('read_latency_ms')) return 'monitoring.metric.readLatency';
     if (metricKey.includes('write_latency_ms')) return 'monitoring.metric.writeLatency';
     return fallback;
+  }
+
+  private loadHistory(uuid: string, resource: string, hours: number) {
+    return this.api.get<Envelope<MetricsMonitorPoint>>(
+      `monitoring/agents/${uuid}/resources?resource=${resource}&hours=${hours}`,
+    );
   }
 
   refresh() {
