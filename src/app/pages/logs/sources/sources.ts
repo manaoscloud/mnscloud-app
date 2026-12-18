@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
+  type ConfigurableCrudField,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
   ConfigurableCrudRowAction,
@@ -44,6 +45,26 @@ export function logsSourceDeviceConfigErrorKey(error: unknown): string | null {
   if (code === 'LOGS_TLS_NOT_READY') return 'logs.deviceConfigTlsNotReady';
   if (code === 'LOGS_TLS_UNSUPPORTED_DEVICE') return 'logs.deviceConfigTlsUnsupportedDevice';
   return null;
+}
+
+/** One syslog transport switch (UDP, TCP or TLS) of the source. */
+function transportField(
+  key: string,
+  source: string,
+  label: string,
+  help: string,
+): ConfigurableCrudField {
+  return {
+    key,
+    source,
+    label,
+    span: 1,
+    type: 'select',
+    translateOptions: true,
+    options: LOGS_BOOLEAN_OPTIONS,
+    tab: 'network',
+    help,
+  };
 }
 
 const config = defineCrud({
@@ -122,39 +143,9 @@ const config = defineCrud({
       tab: 'network',
       help: 'logs.tierHelp',
     },
-    {
-      key: 'syslogUdp',
-      source: 'LsrSyslogUdp',
-      label: 'logs.syslogUdp',
-      span: 1,
-      type: 'select',
-      translateOptions: true,
-      options: LOGS_BOOLEAN_OPTIONS,
-      tab: 'network',
-      help: 'logs.transportHelp',
-    },
-    {
-      key: 'syslogTcp',
-      source: 'LsrSyslogTcp',
-      label: 'logs.syslogTcp',
-      span: 1,
-      type: 'select',
-      translateOptions: true,
-      options: LOGS_BOOLEAN_OPTIONS,
-      tab: 'network',
-      help: 'logs.transportHelp',
-    },
-    {
-      key: 'syslogTls',
-      source: 'LsrSyslogTls',
-      label: 'logs.transportTls',
-      span: 1,
-      type: 'select',
-      translateOptions: true,
-      options: LOGS_BOOLEAN_OPTIONS,
-      tab: 'network',
-      help: 'logs.transportTlsHelp',
-    },
+    transportField('syslogUdp', 'LsrSyslogUdp', 'logs.syslogUdp', 'logs.transportHelp'),
+    transportField('syslogTcp', 'LsrSyslogTcp', 'logs.syslogTcp', 'logs.transportHelp'),
+    transportField('syslogTls', 'LsrSyslogTls', 'logs.transportTls', 'logs.transportTlsHelp'),
     {
       key: 'notes',
       source: 'LsrNotes',

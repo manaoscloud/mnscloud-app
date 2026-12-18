@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "9f69c704bc46",
+  "version": "bc44236e8931",
   "language": "pt-BR",
   "entries": [
     {
@@ -6163,18 +6163,6 @@
           "help": "Por quanto tempo as linhas desta fonte ficam armazenadas."
         },
         {
-          "label": "Syslog UDP",
-          "help": "Transportes aceitos para esta fonte. Pelo menos um deve estar habilitado."
-        },
-        {
-          "label": "Syslog TCP",
-          "help": "Transportes aceitos para esta fonte. Pelo menos um deve estar habilitado."
-        },
-        {
-          "label": "TLS (6514, recomendado)",
-          "help": "Habilita syslog sobre TLS. No RouterOS, use TLS ou UDP; nunca use TCP."
-        },
-        {
           "label": "Anotações",
           "help": ""
         }
@@ -6222,18 +6210,6 @@
         {
           "label": "Retenção",
           "help": "Por quanto tempo as linhas desta fonte ficam armazenadas."
-        },
-        {
-          "label": "Syslog UDP",
-          "help": "Transportes aceitos para esta fonte. Pelo menos um deve estar habilitado."
-        },
-        {
-          "label": "Syslog TCP",
-          "help": "Transportes aceitos para esta fonte. Pelo menos um deve estar habilitado."
-        },
-        {
-          "label": "TLS (6514, recomendado)",
-          "help": "Habilita syslog sobre TLS. No RouterOS, use TLS ou UDP; nunca use TCP."
         },
         {
           "label": "Anotações",
