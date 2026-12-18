@@ -185,6 +185,14 @@
     </div>
   }
 
+  @if (aiStatus.value().dashboardSummary.ready || aiStatus.value().ask.ready) {
+    <app-financial-dashboard-ai-panel
+      [status]="aiStatus.value()"
+      [periodRange]="periodRange()"
+      [currency]="currency()"
+    />
+  }
+
   @if (data().cash; as cash) {
     <section class="dashboard-panel">
       <div class="dashboard-strip">

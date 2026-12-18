@@ -23,9 +23,19 @@ describe('AI feature catalog', () => {
       'automation.flow.draft',
       'automation.flow.review',
       'voip.pabx.call_transcription',
+      'financial.dashboard_summary',
+      'financial.ask',
+      'financial.delinquency_risk',
     ]);
     expect(aiFeatureLabel('help.tutorial.narration')).toBe('Tutorial video narration');
     expect(aiFeatureLabel('voip.pabx.call_transcription')).toBe('PABX call transcription');
+    expect(aiFeatureLabel('financial.dashboard_summary')).toBe(
+      'financial.ai.feature.dashboardSummary',
+    );
+    expect(aiFeatureLabel('financial.ask')).toBe('financial.ai.feature.ask');
+    expect(aiFeatureLabel('financial.delinquency_risk')).toBe(
+      'financial.ai.feature.delinquencyRisk',
+    );
   });
 
   it('marks only narration as a speech feature and call transcription as transcription', () => {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "dbcc868c4b66",
+  "version": "792d60b71a7c",
   "language": "pt-BR",
   "entries": [
     {
@@ -2777,6 +2777,14 @@
       "scope": "tenant",
       "title": "Painel",
       "description": "",
+      "fields": []
+    },
+    {
+      "route": "/financial/delinquency-risk",
+      "menuPath": "Financeiro › Risco de inadimplência",
+      "scope": "tenant",
+      "title": "Risco de inadimplência",
+      "description": "Pontuação de risco de clientes com recebíveis em aberto, histórico de pagamento e ações sugeridas.",
       "fields": []
     },
     {

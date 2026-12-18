@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ApiService } from '../../../services/api.service';
@@ -17,6 +18,8 @@ import {
   type FinancialRecurringResponse,
   type FinancialSeriesResponse,
 } from './dashboard';
+import type { FinancialAiStatusResponse } from '../shared/financial-ai';
+import { FinancialDashboardAiPanelComponent } from './financial-dashboard-ai-panel';
 
 const FULL_DASHBOARD: FinancialDashboard = {
   generatedAt: '2026-12-15T10:00:00Z',
@@ -249,12 +252,22 @@ interface SetupOptions {
   collectionResponse?: FinancialCollectionResponse | Error;
   recurringResponse?: FinancialRecurringResponse | Error;
   dreResponse?: FinancialDre | null | Error;
+  aiStatus?: FinancialAiStatusResponse;
 }
 
 async function setupDashboard(payload: FinancialDashboard, options: SetupOptions | string = {}) {
   const opts: SetupOptions = typeof options === 'string' ? { initialPeriod: options } : options;
-  const api = jasmine.createSpyObj<ApiService>('ApiService', ['get']);
+  const api = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'post']);
   api.get.and.callFake((async (url: string) => {
+    if (url.startsWith('financial/ai/status')) {
+      return {
+        data: opts.aiStatus ?? {
+          dashboardSummary: { ready: false, billing: 'unavailable' },
+          ask: { ready: false, billing: 'unavailable' },
+          delinquencyRisk: { ready: false, billing: 'unavailable' },
+        },
+      };
+    }
     if (url.startsWith('financial/dashboard/series')) {
       const metric = new URLSearchParams(url.split('?')[1] ?? '').get('metric') ?? 'received';
       return { data: SERIES_BY_METRIC[metric] ?? SERIES_BY_METRIC['received'] };
@@ -302,7 +315,14 @@ async function setupDashboard(payload: FinancialDashboard, options: SetupOptions
         },
       },
       { provide: TenantService, useValue: { selectedTenant: signal({ EnvironmentUUID: 'env-1' }) } },
-      { provide: AppI18nService, useValue: { language: signal('en-US') } },
+      {
+        provide: AppI18nService,
+        useValue: {
+          language: signal('en-US'),
+          t: (key: string, params?: Record<string, unknown>) =>
+            params?.['value'] !== undefined ? `${key}:${params['value']}` : key,
+        },
+      },
       {
         provide: DateTimeFormatService,
         useValue: { formatDate: (v: string) => v.slice(0, 10) },
@@ -629,5 +649,144 @@ describe('FinancialDashboardPage', () => {
     const accountsSection = el.querySelector('[data-section="accounts"]')!;
     const createLink = accountsSection.querySelector('a[href="/financial/accounts"]');
     expect(createLink).not.toBeNull();
+  });
+
+  it('hides AI summary and ask panels when features are not ready and never auto-generates', async () => {
+    const { el, api } = await setupDashboard(FULL_DASHBOARD);
+    expect(el.querySelector('[data-section="ai-summary"]')).toBeNull();
+    expect(el.querySelector('[data-section="ai-ask"]')).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('generates and renders AI summary with formatted facts and footer on click', async () => {
+    const { el, api, fixture } = await setupDashboard(FULL_DASHBOARD, {
+      aiStatus: {
+        dashboardSummary: { ready: true, billing: 'included' },
+        ask: { ready: false, billing: 'unavailable' },
+        delinquencyRisk: { ready: false, billing: 'unavailable' },
+      },
+    });
+    expect(el.querySelector('[data-section="ai-summary"]')).not.toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+
+    api.post.and.resolveTo({
+      data: {
+        period: { from: '2026-12-01', to: '2026-12-15' },
+        generatedAt: '2026-12-15T10:05:00Z',
+        facts: {
+          overdueAmount: { label: 'Overdue', value: 3500, unit: 'brl' },
+          delinquencyRate: { label: 'Delinquency', value: 12.5, unit: 'percent' },
+          dso: { label: 'DSO', value: 28.4, unit: 'days' },
+          overdueCount: { label: 'Titles', value: 3, unit: 'count' },
+          minBalanceDate: { label: 'Min date', value: '2026-12-20', unit: 'date' },
+        },
+        summary: {
+          headline: 'Receivables need attention',
+          highlights: [{ text: 'Open titles remain healthy', factKeys: ['overdueCount'] }],
+          risks: [{ text: 'Overdue share is elevated', factKeys: ['overdueAmount', 'delinquencyRate', 'dso', 'minBalanceDate'] }],
+          actions: [{ text: 'Follow up overdue customers' }],
+        },
+      },
+    });
+
+    await (
+      fixture.debugElement.query(By.directive(FinancialDashboardAiPanelComponent))
+        .componentInstance as FinancialDashboardAiPanelComponent
+    ).generateSummary();
+    fixture.detectChanges();
+
+    expect(api.post).toHaveBeenCalledWith(
+      'financial/ai/dashboard-summary',
+      jasmine.objectContaining({ from: jasmine.any(String), to: jasmine.any(String) }),
+      jasmine.any(Object),
+    );
+    const summaryEl = el.querySelector('[data-section="ai-summary"]')!;
+    expect(summaryEl.textContent).toContain('Receivables need attention');
+    expect(summaryEl.textContent).toContain('3,500.00');
+    expect(summaryEl.textContent).toContain('12.5%');
+    expect(summaryEl.textContent).toContain('2026-12-20');
+    expect(summaryEl.textContent).toContain('financial.ai.summary.footer');
+  });
+
+  it('shows non-blocking error inside AI summary card without breaking the dashboard', async () => {
+    const { el, api, fixture } = await setupDashboard(FULL_DASHBOARD, {
+      aiStatus: {
+        dashboardSummary: { ready: true, billing: 'included' },
+        ask: { ready: false, billing: 'unavailable' },
+        delinquencyRisk: { ready: false, billing: 'unavailable' },
+      },
+    });
+    api.post.and.rejectWith({ status: 503, error: { code: 'FIN_AI_UNAVAILABLE' } });
+
+    await (
+      fixture.debugElement.query(By.directive(FinancialDashboardAiPanelComponent))
+        .componentInstance as FinancialDashboardAiPanelComponent
+    ).generateSummary();
+    fixture.detectChanges();
+
+    const summaryEl = el.querySelector('[data-section="ai-summary"]')!;
+    expect(summaryEl.textContent).toContain('financial.ai.error.FIN_AI_UNAVAILABLE');
+    expect(el.querySelector('[data-section="dre"]')).not.toBeNull();
+  });
+
+  it('validates ask input, submits question, and handles billing blocked states', async () => {
+    const { el, api, fixture } = await setupDashboard(FULL_DASHBOARD, {
+      aiStatus: {
+        dashboardSummary: { ready: false, billing: 'unavailable' },
+        ask: { ready: true, billing: 'billable' },
+        delinquencyRisk: { ready: false, billing: 'unavailable' },
+      },
+    });
+
+    const aiPanel = fixture.debugElement.query(
+      By.directive(FinancialDashboardAiPanelComponent),
+    ).componentInstance as FinancialDashboardAiPanelComponent;
+
+    expect(el.querySelector('#financial-ai-ask-input')).not.toBeNull();
+    expect(aiPanel.askForm().invalid()).toBeTrue();
+
+    aiPanel.askModel.set({ question: 'ab' });
+    fixture.detectChanges();
+    expect(aiPanel.askForm().invalid()).toBeTrue();
+
+    aiPanel.askModel.set({ question: 'x'.repeat(501) });
+    fixture.detectChanges();
+    expect(aiPanel.askForm().invalid()).toBeTrue();
+
+    aiPanel.askModel.set({ question: 'Which receivables are overdue?' });
+    fixture.detectChanges();
+    expect(aiPanel.askForm().invalid()).toBeFalse();
+
+    api.post.and.resolveTo({
+      data: {
+        answer: 'Three receivables are overdue.',
+        sources: ['financial_receivables_list'],
+      },
+    });
+    await aiPanel.submitAsk();
+    fixture.detectChanges();
+
+    expect(api.post).toHaveBeenCalledWith(
+      'financial/ai/ask',
+      { question: 'Which receivables are overdue?' },
+      jasmine.any(Object),
+    );
+    const askEl = el.querySelector('[data-section="ai-ask"]')!;
+    expect(askEl.textContent).toContain('Three receivables are overdue.');
+    expect(askEl.textContent).toContain('financial_receivables_list');
+  });
+
+  it('shows billing reason instead of input when ask billing is no_credit or not_entitled', async () => {
+    const noCredit = await setupDashboard(FULL_DASHBOARD, {
+      aiStatus: {
+        dashboardSummary: { ready: false, billing: 'unavailable' },
+        ask: { ready: true, billing: 'no_credit' },
+        delinquencyRisk: { ready: false, billing: 'unavailable' },
+      },
+    });
+    expect(noCredit.el.querySelector('#financial-ai-ask-input')).toBeNull();
+    expect(noCredit.el.querySelector('[data-section="ai-ask"]')?.textContent).toContain(
+      'financial.ai.ask.billing.no_credit',
+    );
   });
 });
