@@ -73,4 +73,20 @@ describe('TrendChartComponent', () => {
     expect(first.style.left).not.toBe('');
     expect(first.style.right).toBe('');
   });
+
+  it('uses an optional point label for axis ticks and tooltips', () => {
+    fixture.componentRef.setInput('title', 'Events');
+    fixture.componentRef.setInput('kind', 'bars');
+    fixture.componentRef.setInput('series', [{ key: 'events', label: 'Events' }]);
+    fixture.componentRef.setInput('points', [
+      { day: '2026-10-17', label: '14:30', values: { events: 4 } },
+    ]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.xLabels()).toEqual(['14:30', '14:30', '14:30']);
+    fixture.componentInstance.hovered.set(0);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.mns-trend-tooltip').textContent).toContain(
+      '14:30',
+    );
+  });
 });

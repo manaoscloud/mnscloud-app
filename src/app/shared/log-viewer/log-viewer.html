@@ -94,34 +94,23 @@
     <p role="alert">{{ error() | transloco }}</p>
   }
   <p>{{ 'logs.search.summary' | transloco: { total: total() } }}</p>
-  <svg
-    class="log-histogram"
-    viewBox="0 0 600 100"
-    role="img"
-    [attr.aria-label]="t('logs.search.histogram')"
-  >
-    @for (bucket of buckets(); track bucket.time; let index = $index) {
-      <rect
-        [attr.x]="index * 10"
-        [attr.y]="100 - (bucket.count / maximum()) * 100"
-        width="8"
-        [attr.height]="(bucket.count / maximum()) * 100"
-      >
-        <title>{{ bucket.time }}: {{ bucket.count }}</title>
-      </rect>
-    }
-  </svg>
+  @if (total() > 0) {
+    <section class="dashboard-panel">
+      <mns-trend-chart
+        [title]="'logs.search.histogram'"
+        [kind]="'bars'"
+        [series]="[{ key: 'events', label: 'logs.search.histogramSeries' }]"
+        [points]="histogramPoints()"
+        [language]="appI18n.language()"
+      />
+    </section>
+  }
   <div data-report-mask>
     <mns-global-table [config]="table" [rows]="rows()" [loading]="loading()" />
   </div>
-  <div class="header-actions">
-    <button mat-button (click)="page(false)" [disabled]="loading() || live() || !previous().length">
-      {{ 'logs.search.previous' | transloco }}
-    </button>
-    <button mat-button (click)="page(true)" [disabled]="loading() || live() || !nextCursor()">
-      {{ 'logs.search.next' | transloco }}
-    </button>
-  </div>
+  @if (total() > rows().length) {
+    <p>{{ 'logs.search.capped' | transloco: { loaded: rows().length, total: total() } }}</p>
+  }
   <div class="filter-grid">
     <mns-search-select-field
       fieldClass="span-1"
@@ -155,8 +144,8 @@
         [matTooltip]="'logs.search.saveView' | transloco"
         [attr.aria-label]="'logs.search.saveView' | transloco"
         (click)="saveView()"
-      >{{ 'logs.search.saveViewShort' | transloco }}</button
-      ><button
+      >
+        {{ 'logs.search.saveViewShort' | transloco }}</button><button
         mat-button
         [matTooltip]="'logs.search.deleteView' | transloco"
         [attr.aria-label]="'logs.search.deleteView' | transloco"

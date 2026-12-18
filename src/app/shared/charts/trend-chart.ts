@@ -11,6 +11,8 @@ export interface TrendSeries {
 export interface TrendPoint {
   day: string;
   values: Record<string, number>;
+  /** Optional caller-provided label for axis ticks and tooltips. */
+  label?: string;
 }
 
 export type TrendKind = 'bars' | 'stacked' | 'line';
@@ -149,6 +151,10 @@ export class TrendChartComponent {
     return Number.isNaN(date.getTime()) ? day : this.dayFormat().format(date);
   }
 
+  private pointLabel(point: TrendPoint) {
+    return point.label ?? this.dayLabel(point.day);
+  }
+
   readonly yMax = computed(() => {
     const points = this.points();
     const keys = this.series().map((item) => item.key);
@@ -175,7 +181,7 @@ export class TrendChartComponent {
       const ordered = this.kind() === 'stacked' ? [...values].reverse() : values;
       return {
         day: point.day,
-        label: this.dayLabel(point.day),
+        label: this.pointLabel(point),
         values,
         segments: ordered.map((value) => ({
           key: value.key,
@@ -205,7 +211,7 @@ export class TrendChartComponent {
     const points = this.points();
     if (!points.length) return [];
     const middle = points[Math.floor((points.length - 1) / 2)];
-    return [points[0], middle, points[points.length - 1]].map((point) => this.dayLabel(point.day));
+    return [points[0], middle, points[points.length - 1]].map((point) => this.pointLabel(point));
   });
 
   readonly tooltip = computed(() => {
