@@ -100,7 +100,7 @@ export const CONVERSATIONS_ACCOUNTS_CONFIG = defineCrud({
       label: 'conversations.ticketGreeting.label',
       type: 'textarea',
       help: 'conversations.ticketGreeting.help',
-      placeholder: 'Seu protocolo de atendimento é {protocol}.',
+      placeholder: 'conversations.ticketGreeting.placeholder',
       span: 4,
     },
     {

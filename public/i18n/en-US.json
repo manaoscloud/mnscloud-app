@@ -19286,6 +19286,7 @@
   "conversations.ticketMode.connectionHelp": "Choose Inherit from account to use the account setting.",
   "conversations.ticketGreeting.label": "Ticket greeting",
   "conversations.ticketGreeting.help": "Automatic message sent when a ticket is opened or joined. Use {protocol} to insert the ticket number.",
+  "conversations.ticketGreeting.placeholder": "Your service protocol is {protocol}.",
   "conversations.ticketDefaultTeam": "Default ticket team",
   "conversations.ticketProtocol": "Ticket protocol",
   "conversations.copyProtocol": "Copy ticket protocol",
@@ -19298,5 +19299,13 @@
   "conversations.ticketHistory.title": "Conversation",
   "conversations.ticketHistory.empty": "No messages are linked to this ticket.",
   "conversations.ticketHistory.internal": "Internal note",
-  "conversations.ticketHistory.loadMore": "Load more"
+  "conversations.ticketHistory.loadMore": "Load more",
+  "conversations.ticketHistory.close": "Close",
+  "support.ticketConversation.date": "Date",
+  "support.ticketConversation.conversation": "Conversation",
+  "support.ticketConversation.author": "Author",
+  "support.ticketConversation.message": "Message",
+  "support.ticketConversation.visibility": "Visibility",
+  "support.ticketConversation.publicReply": "Public reply",
+  "support.ticketConversation.internalNote": "Internal note"
 }

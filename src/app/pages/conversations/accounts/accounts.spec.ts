@@ -40,6 +40,12 @@ describe('ConversationsAccountsConfig', () => {
     expect(keys).toContain('revision');
     expect(keys).toContain('ticketMode');
     expect(keys).toContain('ticketGreetingTemplate');
+    expect(
+      CONVERSATIONS_ACCOUNTS_CONFIG.fields.find((field) => field.key === 'ticketGreetingTemplate')
+        ?.placeholder,
+    ).toBe(
+      'conversations.ticketGreeting.placeholder',
+    );
   });
 
   it('uses always mode and preserves the protocol placeholder in the account payload', () => {

@@ -27,6 +27,14 @@ describe('Support tickets page configuration', () => {
       Subject: 'Question',
     });
     expect(collection.endpoint).toBe('support/tickets/ticket-uuid/conversation-messages');
+    expect(collection.serverSidePagination).toBeUndefined();
+    expect(collection.columns.map((column) => column.label)).toEqual([
+      'support.ticketConversation.date',
+      'support.ticketConversation.conversation',
+      'support.ticketConversation.author',
+      'support.ticketConversation.message',
+      'support.ticketConversation.visibility',
+    ]);
     expect(collection.columns.find((column) => column.id === 'internal')?.chipClass?.(1, {})).toBe(
       'chip-warning',
     );

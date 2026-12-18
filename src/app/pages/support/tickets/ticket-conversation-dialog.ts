@@ -43,7 +43,7 @@ export type TicketConversationMessage = ConfigurableCrudRecord & {
         mat-icon-button
         type="button"
         (click)="close()"
-        [attr.aria-label]="'Close' | transloco"
+        [attr.aria-label]="'conversations.ticketHistory.close' | transloco"
       >
         <mat-icon>close</mat-icon>
       </button>

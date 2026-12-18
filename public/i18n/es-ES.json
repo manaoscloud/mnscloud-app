@@ -19286,6 +19286,7 @@
   "conversations.ticketMode.connectionHelp": "Deja Heredar de la cuenta para usar la configuración de la cuenta.",
   "conversations.ticketGreeting.label": "Saludo del ticket",
   "conversations.ticketGreeting.help": "Mensaje automático al abrir o unirse a un ticket. Usa {protocol} para insertar el número.",
+  "conversations.ticketGreeting.placeholder": "Su protocolo de atención es {protocol}.",
   "conversations.ticketDefaultTeam": "Equipo predeterminado del ticket",
   "conversations.ticketProtocol": "Protocolo del ticket",
   "conversations.copyProtocol": "Copiar protocolo del ticket",
@@ -19298,5 +19299,13 @@
   "conversations.ticketHistory.title": "Conversación",
   "conversations.ticketHistory.empty": "No hay mensajes vinculados a este ticket.",
   "conversations.ticketHistory.internal": "Nota interna",
-  "conversations.ticketHistory.loadMore": "Cargar más"
+  "conversations.ticketHistory.loadMore": "Cargar más",
+  "conversations.ticketHistory.close": "Cerrar",
+  "support.ticketConversation.date": "Fecha",
+  "support.ticketConversation.conversation": "Conversación",
+  "support.ticketConversation.author": "Autor",
+  "support.ticketConversation.message": "Mensaje",
+  "support.ticketConversation.visibility": "Visibilidad",
+  "support.ticketConversation.publicReply": "Respuesta pública",
+  "support.ticketConversation.internalNote": "Nota interna"
 }
