@@ -1,5 +1,6 @@
 import { ConfigurableCrudRecord } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../shared/crud/configurable-crud/define-crud';
+import { quickCreateFor } from '../../shared/crud/configurable-crud/quick-create';
 
 const ORIGINS = [
   { value: 'manual', label: 'Manual' },
@@ -38,6 +39,7 @@ export function settlementsCollection(direction: 'receivable' | 'payable', uuidF
         discountAmount: 0,
         paidAt: '',
         payMethodUUID: '',
+        accountUUID: '',
         externalReference: '',
         notes: '',
       },
@@ -67,6 +69,7 @@ export function settlementsCollection(direction: 'receivable' | 'payable', uuidF
           visibleWhen: (row) => Number(row['FstDiscountAmount'] ?? 0) !== 0,
         },
         { id: 'method', label: 'Payment method', field: 'PayMethodName' },
+        { id: 'account', label: 'financial.accounts.singular', field: 'AccountName' },
         { id: 'origin', label: 'Origin', field: 'FstOrigin', options: ORIGINS },
         { id: 'reference', label: 'Reference', field: 'FstExternalReference' },
       ],
@@ -110,6 +113,21 @@ export function settlementsCollection(direction: 'receivable' | 'payable', uuidF
           },
         },
         {
+          key: 'accountUUID',
+          source: 'FinAccountFacUUID',
+          label: 'financial.accounts.singular',
+          type: 'search-select',
+          autoSelectWhen: (item) => Number(item['FacIsDefault'] ?? 0) === 1,
+          quickCreate: quickCreateFor('FinAccountFacUUID'),
+          remoteLookup: {
+            endpoint: 'financial/accounts?status=1',
+            uuidField: 'FacUUID',
+            labelField: 'FacName',
+            selectedLabelField: 'AccountName',
+            searchParam: 'q',
+          },
+        },
+        {
           key: 'externalReference',
           label: 'Reference',
           help: 'Bank, terminal or receipt reference; the same reference is never settled twice.',
@@ -146,6 +164,7 @@ export function settlementsCollection(direction: 'receivable' | 'payable', uuidF
         discountAmount: Number(values['discountAmount'] ?? 0) || 0,
         paidAt: values['paidAt'] || null,
         payMethodUUID: values['payMethodUUID'] || null,
+        accountUUID: values['accountUUID'] || null,
         origin: 'manual',
         externalReference: String(values['externalReference'] ?? '').trim() || null,
         notes: String(values['notes'] ?? '').trim() || null,

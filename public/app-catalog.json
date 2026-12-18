@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "c25cea225eef",
+  "version": "e7fcd05ca76b",
   "language": "pt-BR",
   "entries": [
     {
@@ -2580,6 +2580,88 @@
       ]
     },
     {
+      "route": "/financial/account-transfers",
+      "menuPath": "Financeiro › Transferências",
+      "scope": "tenant",
+      "title": "Transferências entre Contas",
+      "description": "Transferências internas entre contas bancárias, caixa e gateway.",
+      "fields": [
+        {
+          "label": "Conta de origem",
+          "help": ""
+        },
+        {
+          "label": "Conta de destino",
+          "help": ""
+        },
+        {
+          "label": "Valor",
+          "help": ""
+        },
+        {
+          "label": "Data",
+          "help": ""
+        },
+        {
+          "label": "Anotações",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/financial/accounts",
+      "menuPath": "Financeiro › Contas",
+      "scope": "tenant",
+      "title": "Contas Financeiras",
+      "description": "Contas bancárias, caixa e contas Pay com saldo inicial e saldo atual.",
+      "fields": [
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Tipo",
+          "help": ""
+        },
+        {
+          "label": "Padrão",
+          "help": ""
+        },
+        {
+          "label": "Banco",
+          "help": ""
+        },
+        {
+          "label": "Agência",
+          "help": ""
+        },
+        {
+          "label": "Número da conta",
+          "help": ""
+        },
+        {
+          "label": "Conta do gateway",
+          "help": ""
+        },
+        {
+          "label": "Saldo inicial",
+          "help": ""
+        },
+        {
+          "label": "Data inicial",
+          "help": ""
+        },
+        {
+          "label": "Em uso",
+          "help": ""
+        }
+      ]
+    },
+    {
       "route": "/financial/categories",
       "menuPath": "Financeiro › Categorias",
       "scope": "tenant",
@@ -2627,6 +2709,51 @@
       "title": "Painel",
       "description": "",
       "fields": []
+    },
+    {
+      "route": "/financial/forecast-entries",
+      "menuPath": "Financeiro › Previsões",
+      "scope": "tenant",
+      "title": "Lançamentos Previstos",
+      "description": "Entradas e saídas planejadas para inclusão opcional na projeção de fluxo de caixa.",
+      "fields": [
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Descrição",
+          "help": ""
+        },
+        {
+          "label": "Direção",
+          "help": ""
+        },
+        {
+          "label": "Valor",
+          "help": ""
+        },
+        {
+          "label": "Data",
+          "help": ""
+        },
+        {
+          "label": "Recorrência",
+          "help": ""
+        },
+        {
+          "label": "Até",
+          "help": ""
+        },
+        {
+          "label": "Categoria",
+          "help": ""
+        },
+        {
+          "label": "Conta",
+          "help": ""
+        }
+      ]
     },
     {
       "route": "/financial/gateway-accounts",
@@ -2844,6 +2971,14 @@
           "help": ""
         }
       ]
+    },
+    {
+      "route": "/financial/reconciliation",
+      "menuPath": "Financeiro › Conciliação",
+      "scope": "tenant",
+      "title": "Conciliação",
+      "description": "",
+      "fields": []
     },
     {
       "route": "/fiscal/certificates",

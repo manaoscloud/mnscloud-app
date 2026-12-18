@@ -410,6 +410,11 @@ export type ConfigurableCrudField = {
    */
   autoSelectSingle?: boolean;
   /**
+   * Single remote relation only: when creating and the first unfiltered page has a matching
+   * option, select it. The operator still sees and can change it; nothing is selected on edit.
+   */
+  autoSelectWhen?: (item: ConfigurableCrudRecord) => boolean;
+  /**
    * Multiple remote relation only: when creating, select every option of the first unfiltered
    * window (up to 200) so the operator unticks exceptions instead of picking each one.
    */
@@ -1507,12 +1512,24 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       const lookups = this.remoteLookups.value();
       if (this.editingRecord()) return;
       for (const field of this.config.fields) {
-        if (!field.autoSelectSingle || !field.remoteLookup || field.multiple) continue;
+        if (
+          (!field.autoSelectSingle && !field.autoSelectWhen) ||
+          !field.remoteLookup ||
+          field.multiple
+        ) {
+          continue;
+        }
         const query = this.remoteQueries()[field.key];
         const items = lookups[field.key]?.items ?? [];
-        if (query?.search || query?.offset || items.length !== 1) continue;
+        if (query?.search || query?.offset) continue;
         if (String(this.formValues()[field.key] ?? '')) continue;
-        const value = String(items[0][field.remoteLookup.uuidField] ?? '');
+        const match = field.autoSelectWhen
+          ? items.find(field.autoSelectWhen)
+          : items.length === 1
+            ? items[0]
+            : undefined;
+        if (!match) continue;
+        const value = String(match[field.remoteLookup.uuidField] ?? '');
         if (value) untracked(() => this.setFieldValue(field.key, value));
       }
     });
@@ -3238,7 +3255,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
    * A 400 whose body lists `fields` (API `VALIDATION_FAILED` contract) marks those fields;
    * the API message itself was already shown as a toast.
    */
-  private markServerRejectedFields(error: unknown): void {
+  protected markServerRejectedFields(error: unknown): void {
     const names = apiErrorFields(error);
     if (!names.length) return;
     const errors = new Map<string, FieldError>();

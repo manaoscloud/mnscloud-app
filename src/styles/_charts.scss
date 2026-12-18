@@ -464,6 +464,26 @@ mns-cash-flow-chart {
   stroke-linejoin: round;
 }
 
+.mns-cashflow-balance-line {
+  fill: none;
+  stroke: var(--mat-sys-color-primary);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mns-cashflow-balance-dot {
+  fill: var(--mat-sys-color-primary);
+}
+
+.mns-cashflow-balance-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed var(--mat-sys-color-primary);
+}
+
 .mns-cashflow-net-dot {
   fill: var(--mns-chart-3);
 }
@@ -496,6 +516,10 @@ mns-cash-flow-chart {
   gap: 0.5rem;
   padding: 0.45rem 0.75rem;
   font-size: 0.8rem;
+
+  &.has-balance {
+    grid-template-columns: minmax(5.5rem, 1fr) repeat(4, minmax(0, 1fr));
+  }
   border-bottom: 1px solid var(--mat-sys-color-outline-variant);
 
   &:last-child {

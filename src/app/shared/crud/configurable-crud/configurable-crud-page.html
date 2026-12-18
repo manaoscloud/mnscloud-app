@@ -560,6 +560,7 @@
                 mat-sort-header
                 [disabled]="column.sortable === false"
                 [class]="column.className ?? ''"
+                [class.status-col]="column.kind === 'status'"
               >
                 {{ column.label | transloco }}
               </th>

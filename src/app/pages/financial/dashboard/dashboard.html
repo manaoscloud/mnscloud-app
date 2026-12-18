@@ -252,8 +252,59 @@
     </section>
   }
 
+  @if (data().accounts; as accounts) {
+    <section class="dashboard-panel" data-section="accounts">
+      <div class="panel-header">
+        <div>
+          <h2>{{ 'financial.dashboard.accounts.title' | transloco }}</h2>
+          <p>{{ 'financial.dashboard.accounts.subtitle' | transloco }}</p>
+        </div>
+        <a class="dashboard-panel-link" routerLink="/financial/accounts">
+          {{ 'financial.dashboard.accounts.manage' | transloco }}
+        </a>
+      </div>
+
+      @if (accounts.items.length) {
+        <div class="dashboard-strip">
+          <div class="dashboard-strip-item">
+            <span>{{ 'financial.dashboard.accounts.total_balance' | transloco }}</span>
+            <strong>{{ formatCurrency(accounts.balance) }}</strong>
+          </div>
+          @for (acc of accounts.items; track acc.accountUUID) {
+            <div class="dashboard-strip-item">
+              <span>
+                {{ acc.name }}
+                @if (acc.isDefault) {
+                  ({{ 'financial.accounts.default_badge' | transloco }})
+                }
+              </span>
+              <strong>{{ formatCurrency(acc.balance) }}</strong>
+              <small>{{ ('financial.accounts.kind.' + acc.kind) | transloco }}</small>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="empty-state">
+          {{ 'financial.dashboard.accounts.empty' | transloco }}
+          <a routerLink="/financial/accounts">{{
+            'financial.dashboard.accounts.create_first' | transloco
+          }}</a>
+        </p>
+      }
+    </section>
+  }
+
   @if (data().receivable !== null || data().payable !== null) {
-    <section class="dashboard-panel">
+    <section class="dashboard-panel" id="projection" data-section="projection">
+      <div class="panel-header">
+        <div></div>
+        <mat-slide-toggle
+          [checked]="includeForecast()"
+          (change)="setIncludeForecast($event.checked)"
+        >
+          {{ 'financial.dashboard.projection.include_forecast' | transloco }}
+        </mat-slide-toggle>
+      </div>
       <mns-cash-flow-chart
         [title]="'financial.dashboard.projection.title'"
         [subtitle]="'financial.dashboard.projection.subtitle'"
@@ -263,6 +314,7 @@
           in: 'financial.dashboard.projection.expected_in',
           out: 'financial.dashboard.projection.expected_out',
           net: 'financial.dashboard.projection.net',
+          balance: 'financial.dashboard.projection.balance',
         }"
         [format]="formatAxisCurrency"
         [language]="language()"
@@ -652,6 +704,7 @@
             [class.alert-warning]="item.severity === 'warning'"
             [routerLink]="item.route"
             [queryParams]="item.queryParams"
+            [fragment]="item.fragment"
           >
             <mat-icon>{{ item.severity === 'error' ? 'error' : 'warning' }}</mat-icon>
             <span>{{ item.key | transloco: item.params }}</span>
