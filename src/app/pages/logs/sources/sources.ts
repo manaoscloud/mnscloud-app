@@ -41,6 +41,13 @@ export function logsSourceDeviceFollowUp(
   };
 }
 
+export function logsSourceDeviceConfigErrorKey(error: unknown): string | null {
+  const code = String((error as { error?: { code?: unknown } } | null)?.error?.code ?? '');
+  if (code === 'LOGS_TLS_NOT_READY') return 'logs.deviceConfigTlsNotReady';
+  if (code === 'LOGS_TLS_UNSUPPORTED_DEVICE') return 'logs.deviceConfigTlsUnsupportedDevice';
+  return null;
+}
+
 const config = defineCrud({
   endpoint: 'logs/sources',
   uuidField: 'LsrUUID',
@@ -59,6 +66,7 @@ const config = defineCrud({
     tier: '30d',
     syslogUdp: 1,
     syslogTcp: 1,
+    syslogTls: 0,
     networkDeviceUUID: '',
   },
   payload: (values, editing) => logsPayload(values, editing),
@@ -137,6 +145,17 @@ const config = defineCrud({
       options: LOGS_BOOLEAN_OPTIONS,
       tab: 'network',
       help: 'logs.transportHelp',
+    },
+    {
+      key: 'syslogTls',
+      source: 'LsrSyslogTls',
+      label: 'logs.transportTls',
+      span: 1,
+      type: 'select',
+      translateOptions: true,
+      options: LOGS_BOOLEAN_OPTIONS,
+      tab: 'network',
+      help: 'logs.transportTlsHelp',
     },
     {
       key: 'notes',
@@ -239,11 +258,15 @@ export class LogsSourcePage extends ConfigurableCrudPageBase<ConfigurableCrudRec
               format?: string;
               target?: { address?: string; port?: number; protocol?: string };
               snippet?: string;
+              caFingerprintSHA256?: string;
+              tls?: { caFingerprintSHA256?: string; caCertificatePEM?: string };
               notes?: string[];
             };
           }>(`logs/sources/${encodeURIComponent(uuid)}/device-config`);
           const data = response.data;
           if (!data) return null;
+          const caFingerprint =
+            data.caFingerprintSHA256 ?? data.tls?.caFingerprintSHA256 ?? '';
           return {
             title: 'logs.networkDeviceConfig',
             description: 'logs.networkDeviceConfigHelp',
@@ -263,6 +286,15 @@ export class LogsSourcePage extends ConfigurableCrudPageBase<ConfigurableCrudRec
                 value: data.target?.protocol ?? '-',
                 monospace: true,
               },
+              ...(caFingerprint
+                ? [
+                    {
+                      label: 'logs.tlsCaFingerprint',
+                      value: caFingerprint,
+                      monospace: true,
+                    },
+                  ]
+                : []),
             ],
             sections: [
               {
@@ -282,7 +314,9 @@ export class LogsSourcePage extends ConfigurableCrudPageBase<ConfigurableCrudRec
         },
       );
     } catch (error) {
-      this.snack.error(this.t(this.errorMessage(error)));
+      this.snack.error(
+        this.t(logsSourceDeviceConfigErrorKey(error) ?? this.errorMessage(error)),
+      );
     }
   }
 

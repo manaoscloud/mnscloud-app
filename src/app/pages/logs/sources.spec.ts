@@ -1,5 +1,6 @@
 import {
   isLogsDeviceIpLiteral,
+  logsSourceDeviceConfigErrorKey,
   logsSourceDeviceFollowUp,
 } from './sources/sources';
 
@@ -20,5 +21,15 @@ describe('Logs source network device integration', () => {
     expect(isLogsDeviceIpLiteral('2001:db8::10')).toBeTrue();
     expect(isLogsDeviceIpLiteral('router.example')).toBeFalse();
     expect(isLogsDeviceIpLiteral('999.0.2.10')).toBeFalse();
+  });
+
+  it('maps TLS device-config errors to translated messages', () => {
+    expect(logsSourceDeviceConfigErrorKey({ error: { code: 'LOGS_TLS_NOT_READY' } })).toBe(
+      'logs.deviceConfigTlsNotReady',
+    );
+    expect(
+      logsSourceDeviceConfigErrorKey({ error: { code: 'LOGS_TLS_UNSUPPORTED_DEVICE' } }),
+    ).toBe('logs.deviceConfigTlsUnsupportedDevice');
+    expect(logsSourceDeviceConfigErrorKey({ error: { code: 'OTHER' } })).toBeNull();
   });
 });
