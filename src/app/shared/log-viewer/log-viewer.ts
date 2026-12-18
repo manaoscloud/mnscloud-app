@@ -149,8 +149,6 @@ export class LogViewerComponent {
     uuidField: 'key',
     emptyLabel: 'logs.search.empty',
     pagination: true,
-    pageSizeOptions: [25, 50, 100],
-    initialPageSize: 50,
     columns: [
       { id: 'ReceivedAt', field: 'ReceivedAt', label: 'logs.search.received', kind: 'datetime' },
       { id: 'Severity', field: 'Severity', label: 'logs.search.level', kind: 'number' },
