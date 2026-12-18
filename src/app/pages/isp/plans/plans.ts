@@ -137,6 +137,7 @@ const config = defineCrud({
     installationFee: 0,
     fidelityMonths: 0,
     fidelityPenalty: 0,
+    portalSellable: 0,
     notes: '',
   },
   columns: [
@@ -150,6 +151,13 @@ const config = defineCrud({
     { id: 'fidelity', label: 'Fidelity (months)', field: 'IpnFidelityMonths', kind: 'number' },
     { id: 'addons', label: 'Add-ons', field: 'IpnAddonCount', kind: 'number', optional: true },
     { id: 'subscriptions', label: 'Subscriptions', field: 'IpnSubscriptionCount', kind: 'number' },
+    {
+      id: 'portalSellable',
+      label: 'isp.planPortalSellable',
+      field: 'IpnPortalSellable',
+      kind: 'boolean',
+      optional: true,
+    },
     { id: 'status', label: 'Status', field: 'IpnStatus', kind: 'status' },
   ],
   fields: [
@@ -220,6 +228,20 @@ const config = defineCrud({
     },
     money('fidelityPenalty', 'IpnFidelityPenalty', 'Fidelity penalty', 'isp.fidelityPenaltyHelp'),
     {
+      key: 'portalSellable',
+      source: 'IpnPortalSellable',
+      label: 'isp.planPortalSellable',
+      help: 'isp.planPortalSellableHelp',
+      type: 'select',
+      translateOptions: true,
+      options: [
+        { value: 0, label: 'No' },
+        { value: 1, label: 'Yes' },
+      ],
+      fromRecord: (value) => (Number(value ?? 0) === 1 ? 1 : 0),
+      span: 1,
+    },
+    {
       key: 'notes',
       source: 'IpnNotes',
       label: 'Notes',
@@ -242,6 +264,7 @@ const config = defineCrud({
     installationFee: Number(values['installationFee'] ?? 0),
     fidelityMonths: Number(values['fidelityMonths'] || 0),
     fidelityPenalty: Number(values['fidelityPenalty'] ?? 0),
+    portalSellable: Number(values['portalSellable'] ?? 0) === 1 ? 1 : 0,
     notes: values['notes'] || null,
     status: Number(values['status']),
   }),

@@ -64,6 +64,22 @@ describe('ISP account brand fields', () => {
     expect(payload['brandPrimaryColor']).toBe('#A1B2C3');
   });
 
+  it('maps the portal contract template field and normalizes empty values to null', () => {
+    const field = ISP_ACCOUNTS_CONFIG.fields.find((item) => item.key === 'contractTemplateUUID');
+    expect(field?.source).toBe('ContractTemplateCttUUID');
+    expect(field?.type).toBe('search-select');
+    const emptyPayload = ISP_ACCOUNTS_CONFIG.payload!(
+      { name: 'Provider', contractTemplateUUID: '  ' },
+      false,
+    ) as Record<string, unknown>;
+    expect(emptyPayload['contractTemplateUUID']).toBeNull();
+    const withTemplate = ISP_ACCOUNTS_CONFIG.payload!(
+      { name: 'Provider', contractTemplateUUID: '11111111-1111-4111-8111-111111111111' },
+      false,
+    ) as Record<string, unknown>;
+    expect(withTemplate['contractTemplateUUID']).toBe('11111111-1111-4111-8111-111111111111');
+  });
+
   it('accepts empty optional brand values and valid values', () => {
     expect(ispAccountBrandValidationError({})).toBeNull();
     expect(

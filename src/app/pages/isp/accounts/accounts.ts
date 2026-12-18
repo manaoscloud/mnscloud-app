@@ -13,6 +13,7 @@ import {
   conventionalResaleAccountRowActions,
 } from '../../../shared/crud/configurable-crud/account-resale-actions';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
+import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
 import { ApiService } from '../../../services/api.service';
 import { ispAccountIdentityAction } from './identity-action';
 
@@ -89,6 +90,7 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
     brandName: '',
     brandLogoUrl: '',
     brandPrimaryColor: '',
+    contractTemplateUUID: null,
   },
   payload: (values, editing) => {
     const payload: Record<string, unknown> = {
@@ -103,6 +105,7 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
         String(values['brandPrimaryColor'] ?? '')
           .trim()
           .toUpperCase() || null,
+      contractTemplateUUID: String(values['contractTemplateUUID'] ?? '').trim() || null,
     };
     if (editing) payload['revision'] = String(values['revision'] ?? '');
     else payload['workspaceUUID'] = values['workspaceUUID'];
@@ -166,6 +169,20 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
       source: 'IanBrandPrimaryColor',
       label: 'ispAccount.brandPrimaryColor',
       help: 'ispAccount.brandPrimaryColorHelp',
+    },
+    {
+      key: 'contractTemplateUUID',
+      source: 'ContractTemplateCttUUID',
+      label: 'ispAccount.portalContractTemplate',
+      help: 'ispAccount.portalContractTemplateHelp',
+      type: 'search-select',
+      remoteLookup: {
+        endpoint: 'contracts/templates?status=1',
+        uuidField: 'CttUUID',
+        labelField: 'CttName',
+        selectedLabelField: 'ContractTemplateName',
+      },
+      quickCreate: quickCreateFor('ContractTemplateCttUUID'),
     },
     { ...accountFields.find((field) => field.key === 'revision')!, label: 'documents.revision' },
   ],
