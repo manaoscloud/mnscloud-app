@@ -17,10 +17,49 @@ import { ConfigurableCrudRecord } from '../crud/configurable-crud/configurable-c
 import { MnsSearchSelectFieldComponent } from '../forms/mns-search-select-field/mns-search-select-field';
 import { openDataViewerDialog } from '../data-viewer-dialog/data-viewer-dialog';
 import { ReportProblemButtonComponent } from '../support-report-dialog/report-problem-button';
+import { TrendChartComponent, type TrendPoint } from '../charts/trend-chart';
+import { AppI18nService } from '../../services/app-i18n.service';
 
 type Row = Record<string, any>;
 type Envelope<T> = { data: T };
 type Bucket = { time: string; count: number };
+type SearchPage = Row & {
+  items: Row[];
+  total: number;
+  histogram: Bucket[];
+  nextCursor: string | null;
+};
+export const LOG_ROW_CAP = 1000;
+
+export function histogramToTrendPoints(buckets: Bucket[], from: string, to: string): TrendPoint[] {
+  const spansMoreThanOneDay = new Date(to).getTime() - new Date(from).getTime() > 86400000;
+  return buckets.map((bucket) => {
+    const date = new Date(bucket.time);
+    const valid = !Number.isNaN(date.getTime());
+    const time = valid
+      ? `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+      : bucket.time;
+    const dateLabel = valid
+      ? `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`
+      : '';
+    return {
+      day: valid ? date.toISOString().slice(0, 10) : bucket.time,
+      label: spansMoreThanOneDay && dateLabel ? `${dateLabel} ${time}` : time,
+      values: { events: bucket.count },
+    };
+  });
+}
+
+export function appendSearchPage(
+  rows: Row[],
+  page: Pick<SearchPage, 'items' | 'nextCursor'>,
+  cap = LOG_ROW_CAP,
+) {
+  return {
+    rows: [...rows, ...page.items].slice(0, cap),
+    nextCursor: rows.length + page.items.length >= cap ? null : page.nextCursor,
+  };
+}
 const localTime = (time: number) => {
   const date = new Date(time);
   return new Date(time - date.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
@@ -39,6 +78,7 @@ const localTime = (time: number) => {
     TranslocoPipe,
     PageShellComponent,
     GlobalTableComponent,
+    TrendChartComponent,
     MnsSearchSelectFieldComponent,
     ReportProblemButtonComponent,
   ],
@@ -51,6 +91,7 @@ export class LogViewerComponent {
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(SnackbarService);
   private readonly i18n = inject(TranslocoService);
+  readonly appI18n = inject(AppI18nService);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly loading = signal(false);
   readonly error = signal('');
@@ -75,11 +116,12 @@ export class LogViewerComponent {
   readonly sources = signal<Row[]>([]);
   readonly rows = signal<ConfigurableCrudRecord[]>([]);
   readonly buckets = signal<Bucket[]>([]);
+  readonly histogramPoints = computed(() =>
+    histogramToTrendPoints(this.buckets(), this.from(), this.to()),
+  );
   readonly total = signal(0);
   readonly live = signal(false);
-  readonly nextCursor = signal<string | null>(null);
-  readonly previous = signal<string[]>([]);
-  private currentCursor = '0';
+  private nextCursor: string | null = null;
   private searchUUID = '';
   private generation = 0;
   private scopeGeneration = 0;
@@ -102,12 +144,13 @@ export class LogViewerComponent {
     value: String(value),
     label: `logs.search.level${value}`,
   }));
-  readonly maximum = computed(() => Math.max(1, ...this.buckets().map((bucket) => bucket.count)));
   readonly table = defineGlobalTable({
     key: 'logs-search',
     uuidField: 'key',
     emptyLabel: 'logs.search.empty',
-    pagination: false,
+    pagination: true,
+    pageSizeOptions: [25, 50, 100],
+    initialPageSize: 50,
     columns: [
       { id: 'ReceivedAt', field: 'ReceivedAt', label: 'logs.search.received', kind: 'datetime' },
       { id: 'Severity', field: 'Severity', label: 'logs.search.level', kind: 'number' },
@@ -173,8 +216,7 @@ export class LogViewerComponent {
     this.buckets.set([]);
     this.total.set(0);
     this.searchUUID = '';
-    this.nextCursor.set(null);
-    this.previous.set([]);
+    this.nextCursor = null;
     this.error.set('');
     this.invalid.set([]);
   }
@@ -281,7 +323,11 @@ export class LogViewerComponent {
     clearTimeout(this.timer);
     this.loading.set(true);
     this.error.set('');
-    this.previous.set([]);
+    if (!tail) {
+      this.rows.set([]);
+      this.buckets.set([]);
+      this.total.set(0);
+    }
     try {
       const result = await this.api.post<Envelope<Row>>('logs/searches', this.payload());
       if (generation !== this.generation || this.destroyed) return;
@@ -302,7 +348,10 @@ export class LogViewerComponent {
   }
   private async waitPage(generation: number, attempt = 0): Promise<void> {
     if (generation !== this.generation || this.destroyed) return;
-    if (await this.loadPage('0', generation)) return;
+    if (await this.loadPage('0', generation)) {
+      await this.loadRemainingPages(generation);
+      return;
+    }
     if (attempt >= 59) throw new Error('Search did not complete within 60 seconds.');
     await new Promise((resolve) => setTimeout(resolve, 1000));
     await this.waitPage(generation, attempt + 1);
@@ -312,33 +361,32 @@ export class LogViewerComponent {
       `logs/searches/${encodeURIComponent(this.searchUUID)}?cursor=${cursor}`,
     );
     if (generation !== this.generation || this.destroyed) return true;
-    const page = response.data;
+    const page = response.data as SearchPage;
     if (page['state'] === 'failed' || page['state'] === 'expired')
       throw new Error('Search failed or expired.');
     if (page['state'] !== 'complete') return false;
-    this.rows.set(page['items']);
-    this.total.set(page['total']);
-    this.buckets.set(page['histogram']);
-    this.nextCursor.set(page['nextCursor']);
-    this.currentCursor = cursor;
+    this.rows.set(page.items.slice(0, LOG_ROW_CAP) as ConfigurableCrudRecord[]);
+    this.total.set(page.total);
+    this.buckets.set(page.histogram ?? []);
+    this.nextCursor = page.nextCursor;
     return true;
   }
-  async page(next: boolean) {
-    if (this.loading() || this.live()) return;
-    const generation = this.generation;
-    const history = [...this.previous()];
-    const cursor = next ? this.nextCursor() : history.pop();
-    if (cursor == null) return;
-    if (next) history.push(this.currentCursor);
-    this.loading.set(true);
-    try {
-      await this.loadPage(cursor, generation);
+  private async loadRemainingPages(generation: number) {
+    while (
+      this.nextCursor &&
+      this.rows().length < LOG_ROW_CAP &&
+      this.rows().length < this.total()
+    ) {
+      const response = await this.api.get<Envelope<SearchPage>>(
+        `logs/searches/${encodeURIComponent(this.searchUUID)}?cursor=${encodeURIComponent(this.nextCursor)}`,
+      );
       if (generation !== this.generation || this.destroyed) return;
-      this.previous.set(history);
-    } catch {
-      if (generation === this.generation) this.error.set('logs.search.unavailable');
-    } finally {
-      if (generation === this.generation) this.loading.set(false);
+      const page = response.data;
+      if (page['state'] === 'failed' || page['state'] === 'expired')
+        throw new Error('Search failed or expired.');
+      const appended = appendSearchPage(this.rows(), page);
+      this.rows.set(appended.rows as ConfigurableCrudRecord[]);
+      this.nextCursor = appended.nextCursor;
     }
   }
   toggleLive() {
