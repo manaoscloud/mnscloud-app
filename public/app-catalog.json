@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "322c2fd54f73",
+  "version": "1cf4cc664cd0",
   "language": "pt-BR",
   "entries": [
     {
@@ -6171,6 +6171,10 @@
           "help": "Transportes aceitos para esta fonte. Pelo menos um deve estar habilitado."
         },
         {
+          "label": "TLS (6514, recomendado)",
+          "help": "Habilita syslog sobre TLS. No RouterOS, use TLS ou UDP; nunca use TCP."
+        },
+        {
           "label": "Anotações",
           "help": ""
         }
@@ -6226,6 +6230,10 @@
         {
           "label": "Syslog TCP",
           "help": "Transportes aceitos para esta fonte. Pelo menos um deve estar habilitado."
+        },
+        {
+          "label": "TLS (6514, recomendado)",
+          "help": "Habilita syslog sobre TLS. No RouterOS, use TLS ou UDP; nunca use TCP."
         },
         {
           "label": "Anotações",
@@ -11698,6 +11706,22 @@
         {
           "label": "Porta syslog TCP",
           "help": "Porta em que os equipamentos enviam syslog para este nó (padrão 514). O nó escuta só no endereço privado e aceita apenas fontes cadastradas."
+        },
+        {
+          "label": "Porta syslog TLS",
+          "help": "Porta do syslog sobre TLS (padrão 6514). Os equipamentos devem confiar na CA informada por este nó."
+        },
+        {
+          "label": "Impressão digital da CA (SHA-256)",
+          "help": ""
+        },
+        {
+          "label": "Certificado válido até",
+          "help": ""
+        },
+        {
+          "label": "Último relatório",
+          "help": "Último momento em que este nó informou sua CA TLS e seu certificado de servidor."
         },
         {
           "label": "Endereço IPv6 de recebimento",
