@@ -124,8 +124,10 @@ export function supportTicketsConfig(
   api: () => ApiService,
   dialog: () => MatDialog,
   canLaunch: () => boolean = () => false,
-  navigate: (commands: string[], extras?: { queryParams?: Record<string, string> }) => unknown = () =>
-    undefined,
+  navigate: (
+    commands: string[],
+    extras?: { queryParams?: Record<string, string> },
+  ) => unknown = () => undefined,
 ): ConfigurableCrudConfig {
   return config(desk, api, dialog, canLaunch, navigate);
 }
@@ -135,8 +137,10 @@ function config(
   api: () => ApiService,
   dialog: () => MatDialog,
   canLaunch: () => boolean = () => false,
-  navigate: (commands: string[], extras?: { queryParams?: Record<string, string> }) => unknown = () =>
-    undefined,
+  navigate: (
+    commands: string[],
+    extras?: { queryParams?: Record<string, string> },
+  ) => unknown = () => undefined,
 ): ConfigurableCrudConfig {
   const base = supportBase(desk);
   const platform = desk === 'platform';

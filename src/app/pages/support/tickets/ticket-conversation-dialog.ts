@@ -35,9 +35,18 @@ export type TicketConversationMessage = ConfigurableCrudRecord & {
   ],
   template: `
     <header class="app-dialog-header">
-      <div><h2>{{ 'conversations.ticketHistory.title' | transloco }}</h2>
-        <p>{{ data.ticket['SupportTicketID'] }} · {{ data.ticket['Subject'] }}</p></div>
-      <button mat-icon-button type="button" (click)="close()" [attr.aria-label]="'Close' | transloco"><mat-icon>close</mat-icon></button>
+      <div>
+        <h2>{{ 'conversations.ticketHistory.title' | transloco }}</h2>
+        <p>{{ data.ticket['SupportTicketID'] }} · {{ data.ticket['Subject'] }}</p>
+      </div>
+      <button
+        mat-icon-button
+        type="button"
+        (click)="close()"
+        [attr.aria-label]="'Close' | transloco"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
       <mns-report-problem-button />
     </header>
     <section class="ticket-history" [attr.aria-busy]="loading()">
@@ -48,17 +57,65 @@ export type TicketConversationMessage = ConfigurableCrudRecord & {
             <time>{{ item['CreatedAt'] | date: 'short' }}</time>
           </div>
           <p>{{ item['Body'] || item['Media'] || item['AttachmentReference'] }}</p>
-          @if (item['IsInternal']) { <span class="ticket-history-note">{{ 'conversations.ticketHistory.internal' | transloco }}</span> }
+          @if (item['IsInternal']) {
+            <span class="ticket-history-note">{{
+              'conversations.ticketHistory.internal' | transloco
+            }}</span>
+          }
         </article>
-      } @empty { @if (!loading()) { <p>{{ 'conversations.ticketHistory.empty' | transloco }}</p> } }
-      @if (loading()) { <mat-spinner diameter="28" /> }
+      } @empty {
+        @if (!loading()) {
+          <p>{{ 'conversations.ticketHistory.empty' | transloco }}</p>
+        }
+      }
+      @if (loading()) {
+        <mat-spinner diameter="28" />
+      }
     </section>
     <footer class="app-dialog-actions">
-      @if (nextBefore()) { <button mat-stroked-button type="button" (click)="loadMore()" [disabled]="loading()">{{ 'conversations.ticketHistory.loadMore' | transloco }}</button> }
+      @if (nextBefore()) {
+        <button mat-stroked-button type="button" (click)="loadMore()" [disabled]="loading()">
+          {{ 'conversations.ticketHistory.loadMore' | transloco }}
+        </button>
+      }
     </footer>
   `,
   styles: [
-    `.ticket-history{display:grid;gap:12px;max-height:60vh;overflow:auto;padding:16px}.ticket-history-item{padding:12px;border-radius:10px;background:var(--mns-surface-variant)}.ticket-history-item.is-internal{border-inline-start:4px solid var(--mns-color-warning);background:var(--mns-color-warning-container)}.ticket-history-meta{display:flex;justify-content:space-between;gap:16px;font-weight:600}.ticket-history-item p{white-space:pre-wrap}.ticket-history-note{font-size:.75rem}.app-dialog-actions{display:flex;justify-content:flex-end;padding:12px}`,
+    `
+      .ticket-history {
+        display: grid;
+        gap: 12px;
+        max-height: 60vh;
+        overflow: auto;
+        padding: 16px;
+      }
+      .ticket-history-item {
+        padding: 12px;
+        border-radius: 10px;
+        background: var(--mns-surface-variant);
+      }
+      .ticket-history-item.is-internal {
+        border-inline-start: 4px solid var(--mns-color-warning);
+        background: var(--mns-color-warning-container);
+      }
+      .ticket-history-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        font-weight: 600;
+      }
+      .ticket-history-item p {
+        white-space: pre-wrap;
+      }
+      .ticket-history-note {
+        font-size: 0.75rem;
+      }
+      .app-dialog-actions {
+        display: flex;
+        justify-content: flex-end;
+        padding: 12px;
+      }
+    `,
   ],
 })
 export class TicketConversationDialogComponent {
@@ -84,9 +141,9 @@ export class TicketConversationDialogComponent {
       const uuid = encodeURIComponent(String(this.data.ticket['SupportTicketUUID'] ?? ''));
       const before = initial || this.nextBefore() === 'initial' ? null : this.nextBefore();
       const query = before ? `?limit=50&before=${encodeURIComponent(before)}` : '?limit=50';
-      const response = await this.api.get<{ data: { items: TicketConversationMessage[]; nextBefore: string | null } }>(
-        `${supportBase(this.data.desk)}/tickets/${uuid}/conversation-messages${query}`,
-      );
+      const response = await this.api.get<{
+        data: { items: TicketConversationMessage[]; nextBefore: string | null };
+      }>(`${supportBase(this.data.desk)}/tickets/${uuid}/conversation-messages${query}`);
       this.items.update((current) => [...current, ...(response.data?.items ?? [])]);
       this.nextBefore.set(response.data?.nextBefore ?? null);
     } finally {

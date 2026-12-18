@@ -300,7 +300,10 @@
                     contactLabel(conv)
                   }}</span>
                   @if (conv.SupportTicketProtocol; as protocol) {
-                    <span class="inbox-ticket" [matTooltip]="'conversations.ticketProtocol' | transloco">
+                    <span
+                      class="inbox-ticket"
+                      [matTooltip]="'conversations.ticketProtocol' | transloco"
+                    >
                       <mat-icon>confirmation_number</mat-icon>
                       <span>{{ protocol }}</span>
                       <button
@@ -308,11 +311,13 @@
                         mat-icon-button
                         (click)="copyText(protocol)"
                         [attr.aria-label]="'conversations.copyProtocol' | transloco"
-                      ><mat-icon>content_copy</mat-icon></button>
+                      >
+                        <mat-icon>content_copy</mat-icon>
+                      </button>
                     </span>
                     @if (conv.SupportTicketStatus) {
                       <span class="inbox-ticket-status">{{
-                        ('conversations.ticketStatus.' + conv.SupportTicketStatus) | transloco
+                        'conversations.ticketStatus.' + conv.SupportTicketStatus | transloco
                       }}</span>
                     }
                   }

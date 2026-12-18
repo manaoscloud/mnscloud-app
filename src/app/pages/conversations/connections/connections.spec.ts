@@ -82,13 +82,18 @@ describe('conversation connections form', () => {
   it('exposes account-inherited ticket mode and sends the override fields', () => {
     const mode = (config as any).fields.find((field: any) => field.key === 'ticketMode');
     expect(mode.options[0].value).toBe('');
-    expect((config as any).payload({
-      name: 'Web chat',
-      status: 1,
-      kind: 'webchat',
-      ticketMode: 'manual',
-      defaultTeamUUID: null,
-    }, false)).toEqual(jasmine.objectContaining({ ChcTicketMode: 'manual' }));
+    expect(
+      (config as any).payload(
+        {
+          name: 'Web chat',
+          status: 1,
+          kind: 'webchat',
+          ticketMode: 'manual',
+          defaultTeamUUID: null,
+        },
+        false,
+      ),
+    ).toEqual(jasmine.objectContaining({ ChcTicketMode: 'manual' }));
   });
 
   it('maps unsupported channel errors to the translated page message', () => {
