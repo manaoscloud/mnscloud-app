@@ -49,6 +49,13 @@ export type WebsiteSiteDetail = {
   hasUnpublishedChanges: boolean;
 };
 
+export type WebsiteAddressLabelAvailability = {
+  label: string;
+  domain: string | null;
+  available: boolean;
+  reason: 'invalid' | 'reserved' | 'taken' | null;
+};
+
 type Envelope<T> = { status?: string; message?: string; data?: T };
 
 export const WEBSITE_SITES_ENDPOINT = 'website/sites';
@@ -167,6 +174,32 @@ export class WebsiteService {
 
   async retryDns(uuid: string): Promise<void> {
     await this.api.post(`${this.path(uuid)}/dns/retry`, {});
+  }
+
+  async checkAddressLabel(
+    label: string,
+    siteUUID?: string,
+  ): Promise<WebsiteAddressLabelAvailability> {
+    const query = new URLSearchParams({ label: label.trim().toLowerCase() });
+    if (siteUUID) query.set('siteUUID', siteUUID);
+    const response = await this.api.get<Envelope<WebsiteAddressLabelAvailability>>(
+      `${WEBSITE_SITES_ENDPOINT}/address-label/availability?${query.toString()}`,
+    );
+    if (!response?.data) throw new Error('Website address label availability unavailable.');
+    return response.data;
+  }
+
+  async changeAddressLabel(
+    uuid: string,
+    revision: number,
+    label: string,
+  ): Promise<WebsiteSiteDetail | null> {
+    return this.detail(
+      await this.api.put<Envelope<WebsiteSite>>(`${this.path(uuid)}/address-label`, {
+        revision,
+        autoLabel: label.trim().toLowerCase(),
+      }),
+    );
   }
 
   async setCustomer(uuid: string, revision: number, customerUUID: string | null): Promise<void> {
