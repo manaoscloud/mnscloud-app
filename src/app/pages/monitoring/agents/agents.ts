@@ -988,7 +988,9 @@ export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAge
       ensureGit,
       'sudo install -d -m 0755 /opt/mnscloud',
       'cd /opt/mnscloud',
-      '[ -d mnscloud-agent/.git ] && sudo git -C mnscloud-agent pull || sudo git clone https://github.com/manaoscloud/mnscloud-agent.git',
+      // An existing checkout may be detached at a release tag (update-agent.sh), where `git pull`
+      // fails; fetch and detach at origin/main instead. `cd` keeps it working with git < 1.8.5.
+      'if [ -d mnscloud-agent/.git ]; then ( cd mnscloud-agent && sudo git fetch --tags --prune origin && sudo git checkout -q -f --detach origin/main ); else sudo git clone https://github.com/manaoscloud/mnscloud-agent.git; fi',
       `if [ "$(uname -s)" = Darwin ]; then sudo bash ${scripts}/install-agent-macos.sh ${options}; ` +
         `else sudo bash ${scripts}/install-agent.sh ${options} && sudo systemctl status mnscloud-agent --no-pager -l; fi`,
     ].join(' && ');
