@@ -19,7 +19,7 @@ export const financialAccountTransfersConfig = defineCrud({
   savedMessage: 'financial.account_transfers.saved',
   canEdit: false,
   canDelete: true,
-  bulkDelete: false,
+  bulkDelete: 'per-row',
   statusFilter: false,
   initialValues: {
     fromAccountUUID: '',

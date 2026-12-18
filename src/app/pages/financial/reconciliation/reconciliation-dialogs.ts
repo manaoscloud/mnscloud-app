@@ -56,7 +56,6 @@ const previewTableConfig = defineGlobalTable({
   key: 'financial/reconciliation/preview',
   uuidField: 'fitId',
   emptyLabel: 'financial.reconciliation.preview_empty',
-  initialPageSize: 10,
   columns: [
     { id: 'postedDate', label: 'Date', field: 'postedDate', kind: 'date' },
     {
