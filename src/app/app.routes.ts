@@ -1784,6 +1784,15 @@ export const routes: Routes = [
                 title: 'Financial • Forecast entries | mnscloud',
                 data: { scope: 'tenant', context: 'financial' },
               },
+              {
+                path: 'financial/alert-settings',
+                loadComponent: () =>
+                  import('./pages/financial/alert-settings/alert-settings').then(
+                    (m) => m.FinancialAlertSettingsPage,
+                  ),
+                title: 'Financial • Alerts and reminders | mnscloud',
+                data: { scope: 'tenant', context: 'financial' },
+              },
 
               // Estoque
 

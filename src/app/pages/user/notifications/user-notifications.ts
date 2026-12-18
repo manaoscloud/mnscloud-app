@@ -18,6 +18,7 @@ import {
   notificationAriaLabel,
   notificationDescription,
   notificationIcon,
+  notificationRoute,
   notificationTitle,
 } from '../../../services/notification-display';
 
@@ -117,7 +118,7 @@ export class UserNotificationsPage {
 
   async open(item: InboxNotification) {
     if (!item.readAt) await this.markRead(item);
-    void this.router.navigateByUrl(item.route || '/');
+    void this.router.navigateByUrl(notificationRoute(item));
   }
 
   async markRead(item: InboxNotification) {

@@ -1,0 +1,94 @@
+<mns-settings-page
+  [title]="'financial.alert_settings.title' | transloco"
+  [description]="'financial.alert_settings.description' | transloco"
+  [loading]="loading()"
+  [saving]="saving()"
+  [dirty]="dirty()"
+  [valid]="valid()"
+  [error]="apiError()"
+  (refresh)="reload()"
+  (save)="save()"
+  (cancel)="cancel()"
+>
+  <mat-tab-group class="form-tabs">
+    <mat-tab [label]="'financial.alert_settings.tab.alerts' | transloco">
+      <div class="tab-content form-grid">
+        <mat-form-field appearance="outline" class="span-1">
+          <mat-label>{{ 'financial.alert_settings.field.threshold' | transloco }}</mat-label>
+          <input
+            matInput
+            type="number"
+            min="0"
+            max="100"
+            step="0.01"
+            id="financial-alert-threshold"
+            [attr.aria-label]="'financial.alert_settings.field.threshold' | transloco"
+            [formField]="settingsForm.delinquencyThresholdPercent"
+          />
+          <mns-field-help
+            matIconSuffix
+            [label]="'financial.alert_settings.field.threshold' | transloco"
+            [text]="'financial.alert_settings.help.threshold' | transloco"
+          />
+        </mat-form-field>
+
+        <mns-search-select-field
+          class="span-1"
+          [label]="'financial.alert_settings.field.negative_balance' | transloco"
+          [field]="settingsForm.negativeBalanceAlertEnabled"
+          [options]="onOffOptions"
+          [translateOptions]="true"
+          [placeholder]="'Search' | transloco"
+          [emptyLabel]="'No records found.' | transloco"
+          [help]="'financial.alert_settings.help.negative_balance' | transloco"
+        />
+
+        <mns-search-select-field
+          class="span-1"
+          [label]="'financial.alert_settings.field.overdue' | transloco"
+          [field]="settingsForm.overdueAlertEnabled"
+          [options]="onOffOptions"
+          [translateOptions]="true"
+          [placeholder]="'Search' | transloco"
+          [emptyLabel]="'No records found.' | transloco"
+          [help]="'financial.alert_settings.help.overdue' | transloco"
+        />
+
+        <mns-search-select-field
+          class="span-1"
+          [label]="'financial.alert_settings.field.reminders' | transloco"
+          [field]="settingsForm.remindersEnabled"
+          [options]="onOffOptions"
+          [translateOptions]="true"
+          [placeholder]="'Search' | transloco"
+          [emptyLabel]="'No records found.' | transloco"
+          [help]="'financial.alert_settings.help.reminders' | transloco"
+        />
+
+        <mat-form-field appearance="outline" class="span-1">
+          <mat-label>{{ 'financial.alert_settings.field.reply_to' | transloco }}</mat-label>
+          <input
+            matInput
+            type="email"
+            maxlength="254"
+            id="financial-alert-reply-to"
+            [attr.aria-label]="'financial.alert_settings.field.reply_to' | transloco"
+            [placeholder]="'financial@example.com'"
+            [formField]="settingsForm.senderReplyTo"
+          />
+          <mns-field-help
+            matIconSuffix
+            [label]="'financial.alert_settings.field.reply_to' | transloco"
+            [text]="'financial.alert_settings.help.reply_to' | transloco"
+          />
+        </mat-form-field>
+      </div>
+    </mat-tab>
+
+    <mat-tab [label]="'financial.alert_settings.tab.steps' | transloco">
+      <div class="tab-content">
+        <app-financial-reminder-steps />
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+</mns-settings-page>
