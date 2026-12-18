@@ -240,7 +240,7 @@ export class SettlementMatchDialogComponent {
   query = '';
 
   readonly tableConfig = defineGlobalTable({
-    key: 'financial/reconciliation/settlements',
+    key: 'financial/reconciliation/settlements', // gitleaks:allow (table storage key, not a credential)
     uuidField: 'FstUUID',
     emptyLabel: 'financial.reconciliation.no_settlements',
     columns: [
