@@ -1764,7 +1764,11 @@ export const routes: Routes = [
                     (m) => m.FinancialAccountTransfersPage,
                   ),
                 title: 'Financial • Transfers | mnscloud',
-                data: { scope: 'tenant', context: 'financial' },
+                data: {
+                  scope: 'tenant',
+                  context: 'financial',
+                  breadcrumb: 'nav.financial.account-transfers',
+                },
               },
               {
                 path: 'financial/reconciliation',
@@ -1782,7 +1786,11 @@ export const routes: Routes = [
                     (m) => m.FinancialForecastEntriesPage,
                   ),
                 title: 'Financial • Forecast entries | mnscloud',
-                data: { scope: 'tenant', context: 'financial' },
+                data: {
+                  scope: 'tenant',
+                  context: 'financial',
+                  breadcrumb: 'nav.financial.forecast-entries',
+                },
               },
               {
                 path: 'financial/alert-settings',
@@ -1791,7 +1799,11 @@ export const routes: Routes = [
                     (m) => m.FinancialAlertSettingsPage,
                   ),
                 title: 'Financial • Alerts and reminders | mnscloud',
-                data: { scope: 'tenant', context: 'financial' },
+                data: {
+                  scope: 'tenant',
+                  context: 'financial',
+                  breadcrumb: 'nav.financial.alert-settings',
+                },
               },
 
               // Estoque
