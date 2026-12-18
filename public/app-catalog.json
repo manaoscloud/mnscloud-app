@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "a3ba4c74a40a",
+  "version": "322c2fd54f73",
   "language": "pt-BR",
   "entries": [
     {
@@ -16723,6 +16723,10 @@
         {
           "label": "Nome",
           "help": "Nome interno do site, único neste ambiente. Os visitantes veem o título SEO."
+        },
+        {
+          "label": "Endereço",
+          "help": "Opcional. Informe apenas o identificador; deixe vazio para gerar automaticamente."
         },
         {
           "label": "Idioma padrão",

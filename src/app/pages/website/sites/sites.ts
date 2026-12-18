@@ -1,10 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { plainText } from '../shared/website-inbox';
 
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudConfig,
+  ConfigurableCrudField,
   ConfigurableCrudFilters,
   ConfigurableCrudOption,
   ConfigurableCrudPageBase,
@@ -81,6 +82,9 @@ export function websiteSitePayload(
       : {}),
     ...(!editing && plainText(values['notes']) ? { notes: plainText(values['notes']) } : {}),
     ...(editing ? { revision: Number(values['revision']) } : {}),
+    ...(!editing && plainText(values['autoLabel'])
+      ? { autoLabel: plainText(values['autoLabel']).trim().toLowerCase() }
+      : {}),
   };
 }
 
@@ -119,6 +123,7 @@ export function websiteSitesConfig(resale = false): ConfigurableCrudConfig {
       themeDomainUUID: '',
       customerUUID: '',
       notes: '',
+      autoLabel: '',
       revision: 1,
     },
     payload: websiteSitePayload,
@@ -130,6 +135,13 @@ export function websiteSitesConfig(resale = false): ConfigurableCrudConfig {
         label: 'Name',
         required: true,
         help: 'website.nameHelp',
+      },
+      {
+        key: 'autoLabel',
+        source: 'autoLabel',
+        label: 'website.addressLabel',
+        hiddenWhen: ({ editing }) => editing,
+        help: 'website.addressLabelHelp',
       },
       {
         key: 'defaultLocale',
@@ -332,6 +344,33 @@ const RETRY_DNS_ACTION: ConfigurableCrudRowAction = {
   tooltip: 'website.retryDnsTooltip',
 };
 
+function addressLabelAction(row: ConfigurableCrudRecord): ConfigurableCrudRowAction {
+  const uuid = String(row['siteUUID'] ?? '');
+  const revision = Number(row['revision'] ?? 0);
+  return {
+    key: 'addressLabel',
+    label: 'website.changeAddressLabel',
+    icon: 'language',
+    tooltip: 'website.changeAddressLabelTooltip',
+    form: () =>
+      siteActionForm(
+        `website/sites/${uuid}/address-label`,
+        'website.changeAddressLabel',
+        'website.changeAddressLabelDescription',
+        { autoLabel: row['autoLabel'] ?? '', revision },
+        [
+          {
+            key: 'autoLabel',
+            label: 'website.addressLabel',
+            help: 'website.addressLabelChangeHelp',
+            helpParams: () => ({ domain: String(row['autoDomain'] ?? '') }),
+          },
+          { key: 'revision', label: 'documents.revision', hiddenWhen: () => true },
+        ],
+      ),
+  };
+}
+
 function siteActionForm(
   endpoint: string,
   title: string,
@@ -455,6 +494,13 @@ export function websiteSiteResaleActions(row: ConfigurableCrudRecord): Configura
 export class WebsiteSitesPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   private readonly router = inject(Router);
   private readonly website = inject(WebsiteService);
+  private readonly addressAvailability = signal<{
+    domain: string | null;
+    available: boolean;
+    reason: string | null;
+  } | null>(null);
+  private addressCheckTimer: ReturnType<typeof setTimeout> | null = null;
+  private addressCheckSequence = 0;
 
   constructor() {
     super(websiteSitesConfig());
@@ -471,8 +517,42 @@ export class WebsiteSitesPage extends ConfigurableCrudPageBase<ConfigurableCrudR
       ...(status !== 'suspended' ? [PUBLISH_ACTION] : []),
       ...(status === 'published' ? [UNPUBLISH_ACTION] : []),
       ...(row['dnsCanRetry'] === true ? [RETRY_DNS_ACTION] : []),
+      ...(row['status'] !== 'suspended' ? [addressLabelAction(row)] : []),
       ...websiteSiteResaleActions(row),
     ];
+  }
+
+  override setFieldValue(key: string, value: unknown): void {
+    const next = key === 'autoLabel' ? String(value ?? '').trim().toLowerCase() : value;
+    super.setFieldValue(key, next);
+    if (key !== 'autoLabel') return;
+    if (this.addressCheckTimer) clearTimeout(this.addressCheckTimer);
+    const label = String(next ?? '');
+    this.addressAvailability.set(null);
+    if (!label) return;
+    const sequence = ++this.addressCheckSequence;
+    const siteUUID = this.editingRecord()?.['siteUUID'] as string | undefined;
+    this.addressCheckTimer = setTimeout(() => {
+      void this.website
+        .checkAddressLabel(label, siteUUID)
+        .then((result) => {
+          if (sequence === this.addressCheckSequence) this.addressAvailability.set(result);
+        })
+        .catch(() => undefined);
+    }, 350);
+  }
+
+  override fieldHelp(field: ConfigurableCrudField): string {
+    if (field.key === 'autoLabel') {
+      const result = this.addressAvailability();
+      if (result?.domain && result.available) {
+        return this.t('website.addressLabelAvailable', { domain: result.domain });
+      }
+      if (result?.reason === 'invalid') return this.t('website.addressLabelInvalid');
+      if (result?.reason === 'reserved') return this.t('website.addressLabelReserved');
+      if (result?.reason === 'taken') return this.t('website.addressLabelTaken');
+    }
+    return super.fieldHelp(field);
   }
 
   override async handleRowAction(action: ConfigurableCrudRowAction, row: ConfigurableCrudRecord) {
@@ -543,6 +623,6 @@ export class WebsiteResaleSitesPage extends ConfigurableCrudPageBase<Configurabl
   }
 
   override rowActions(row: ConfigurableCrudRecord): readonly ConfigurableCrudRowAction[] {
-    return websiteSiteResaleActions(row);
+    return [addressLabelAction(row), ...websiteSiteResaleActions(row)];
   }
 }
