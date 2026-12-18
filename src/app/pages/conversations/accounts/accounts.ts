@@ -1,3 +1,4 @@
+import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
 import { revisionDeletePayloads } from '../../../shared/crud/configurable-crud/revision-delete';
 import { Component, inject } from '@angular/core';
 import { AuthService } from '../../../services/auth.service';
@@ -106,6 +107,7 @@ export const CONVERSATIONS_ACCOUNTS_CONFIG = defineCrud({
     {
       key: 'defaultTeamUUID',
       source: 'CvaDefaultTeamStmUUID',
+      quickCreate: quickCreateFor('SupportTeamStmUUID'),
       label: 'conversations.ticketDefaultTeam',
       type: 'search-select',
       remoteLookup: {

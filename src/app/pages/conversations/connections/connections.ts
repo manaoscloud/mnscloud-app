@@ -1,3 +1,4 @@
+import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
 import { CONVERSATION_ACCOUNT_LOOKUP } from '../accounts/accounts';
 import { Component, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
@@ -553,6 +554,7 @@ export const config = defineCrud({
     {
       key: 'defaultTeamUUID',
       source: 'ChcDefaultTeamStmUUID',
+      quickCreate: quickCreateFor('SupportTeamStmUUID'),
       label: 'conversations.ticketDefaultTeam',
       type: 'search-select',
       remoteLookup: {
