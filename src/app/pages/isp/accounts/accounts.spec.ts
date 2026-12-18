@@ -80,6 +80,50 @@ describe('ISP account brand fields', () => {
     expect(withTemplate['contractTemplateUUID']).toBe('11111111-1111-4111-8111-111111111111');
   });
 
+  it('maps the subscriber notice channel field, filters active messaging channels, and normalizes empty values to null', () => {
+    const field = ISP_ACCOUNTS_CONFIG.fields.find(
+      (item) => item.key === 'noticeChannelConnectionUUID',
+    );
+    expect(field?.source).toBe('IanNoticeChannelConnectionChcUUID');
+    expect(field?.type).toBe('search-select');
+    expect(field?.placeholder).toBe('ispAccount.noticeChannelEmpty');
+    expect(field?.remoteLookup?.endpoint).toBe('conversations/connections?status=1');
+    expect(field?.remoteLookup?.uuidField).toBe('ChcUUID');
+    expect(field?.remoteLookup?.labelField).toBe('ChcName');
+    expect(field?.remoteLookup?.descriptionField).toBe('ChcKind');
+
+    const accept = field?.remoteLookup?.accept;
+    expect(accept?.({ ChcStatus: 1, ChcKind: 'webchat' })).toBe(true);
+    expect(accept?.({ ChcStatus: 1, ChcKind: 'whatsapp-cloud' })).toBe(true);
+    expect(accept?.({ ChcStatus: 1, ChcKind: 'telegram' })).toBe(true);
+    expect(accept?.({ ChcStatus: 0, ChcKind: 'webchat' })).toBe(false);
+    expect(accept?.({ ChcStatus: 1, ChcKind: 'email' })).toBe(false);
+    expect(accept?.({ ChcStatus: 1, ChcKind: 'internal' })).toBe(false);
+
+    expect(
+      field?.fromRecord?.(undefined, {
+        noticeChannelConnectionUUID: '22222222-2222-4222-8222-222222222222',
+      }),
+    ).toBe('22222222-2222-4222-8222-222222222222');
+    expect(
+      field?.remoteLookup?.selectedLabel?.({
+        NoticeChannelConnectionName: 'Atendimento',
+        NoticeChannelConnectionKind: 'whatsapp-cloud',
+      }),
+    ).toBe('Atendimento (whatsapp-cloud)');
+
+    const emptyPayload = ISP_ACCOUNTS_CONFIG.payload!(
+      { name: 'Provider', noticeChannelConnectionUUID: '  ' },
+      false,
+    ) as Record<string, unknown>;
+    expect(emptyPayload['noticeChannelConnectionUUID']).toBeNull();
+    const withChannel = ISP_ACCOUNTS_CONFIG.payload!(
+      { name: 'Provider', noticeChannelConnectionUUID: '22222222-2222-4222-8222-222222222222' },
+      true,
+    ) as Record<string, unknown>;
+    expect(withChannel['noticeChannelConnectionUUID']).toBe('22222222-2222-4222-8222-222222222222');
+  });
+
   it('accepts empty optional brand values and valid values', () => {
     expect(ispAccountBrandValidationError({})).toBeNull();
     expect(

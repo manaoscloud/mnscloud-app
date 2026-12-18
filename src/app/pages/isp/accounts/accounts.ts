@@ -19,6 +19,7 @@ import { ispAccountIdentityAction } from './identity-action';
 
 const ISP_BRAND_LOGO_URL = /^https:\/\/\S+$/i;
 const ISP_BRAND_PRIMARY_COLOR = /^#[0-9a-f]{6}$/i;
+const NON_NOTICE_CHANNEL_KINDS = new Set(['email', 'internal']);
 
 export type IspAccountBrandField = 'brandName' | 'brandLogoUrl' | 'brandPrimaryColor';
 
@@ -91,6 +92,7 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
     brandLogoUrl: '',
     brandPrimaryColor: '',
     contractTemplateUUID: null,
+    noticeChannelConnectionUUID: null,
   },
   payload: (values, editing) => {
     const payload: Record<string, unknown> = {
@@ -106,6 +108,8 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
           .trim()
           .toUpperCase() || null,
       contractTemplateUUID: String(values['contractTemplateUUID'] ?? '').trim() || null,
+      noticeChannelConnectionUUID:
+        String(values['noticeChannelConnectionUUID'] ?? '').trim() || null,
     };
     if (editing) payload['revision'] = String(values['revision'] ?? '');
     else payload['workspaceUUID'] = values['workspaceUUID'];
@@ -183,6 +187,46 @@ export const ISP_ACCOUNTS_CONFIG = defineCrud({
         selectedLabelField: 'ContractTemplateName',
       },
       quickCreate: quickCreateFor('ContractTemplateCttUUID'),
+    },
+    {
+      key: 'noticeChannelConnectionUUID',
+      source: 'IanNoticeChannelConnectionChcUUID',
+      fromRecord: (value, row) => value ?? row['noticeChannelConnectionUUID'] ?? null,
+      label: 'ispAccount.noticeChannel',
+      help: 'ispAccount.noticeChannelHelp',
+      placeholder: 'ispAccount.noticeChannelEmpty',
+      type: 'search-select',
+      remoteLookup: {
+        endpoint: 'conversations/connections?status=1',
+        uuidField: 'ChcUUID',
+        labelField: 'ChcName',
+        descriptionField: 'ChcKind',
+        selectedLabel: (row) => {
+          const name = String(
+            row['NoticeChannelConnectionName'] ?? row['noticeChannelConnectionName'] ?? '',
+          ).trim();
+          const kind = String(
+            row['NoticeChannelConnectionKind'] ?? row['noticeChannelConnectionKind'] ?? '',
+          ).trim();
+          if (name && kind) return `${name} (${kind})`;
+          return (
+            name ||
+            String(
+              row['IanNoticeChannelConnectionChcUUID'] ??
+                row['noticeChannelConnectionUUID'] ??
+                '',
+            )
+          );
+        },
+        accept: (item) =>
+          Number(item['ChcStatus'] ?? 1) === 1 &&
+          !NON_NOTICE_CHANNEL_KINDS.has(
+            String(item['ChcKind'] ?? '')
+              .trim()
+              .toLowerCase(),
+          ),
+      },
+      quickCreate: quickCreateFor('ChannelConnectionChcUUID'),
     },
     { ...accountFields.find((field) => field.key === 'revision')!, label: 'documents.revision' },
   ],
