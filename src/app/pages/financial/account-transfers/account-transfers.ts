@@ -129,7 +129,7 @@ export const financialAccountTransfersConfig = defineCrud({
       key: 'notes',
       source: 'FatNotes',
       label: 'Notes',
-      span: 2,
+      span: 1,
     },
   ],
   payload: (values) => ({

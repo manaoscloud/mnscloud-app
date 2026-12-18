@@ -128,7 +128,7 @@ export const financialForecastEntriesConfig = defineCrud({
       source: 'FfeDescription',
       label: 'Description',
       required: true,
-      span: 2,
+      span: 1,
     },
     {
       key: 'direction',

@@ -192,7 +192,7 @@ export const financialAccountsConfig = defineCrud({
       source: 'FinGatewayAccountFgaUUID',
       label: 'financial.accounts.field.gateway_account',
       type: 'search-select',
-      span: 2,
+      span: 1,
       hiddenWhen: ({ values }) => String(values['kind'] ?? '') !== 'pay',
       requiredWhen: ({ values }) => String(values['kind'] ?? '') === 'pay',
       remoteLookup: {

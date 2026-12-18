@@ -58,6 +58,8 @@
       <div class="reconciliation-import-actions">
         <input
           #ofxInput
+          id="reconciliation-ofx-file"
+          [attr.aria-label]="'financial.reconciliation.import_ofx' | transloco"
           type="file"
           hidden
           accept=".ofx,.qfx,.xml,.sgml"

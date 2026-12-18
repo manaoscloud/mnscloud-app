@@ -244,7 +244,6 @@ export class SettlementMatchDialogComponent {
     key: 'financial/reconciliation/settlements',
     uuidField: 'FstUUID',
     emptyLabel: 'financial.reconciliation.no_settlements',
-    initialPageSize: 10,
     columns: [
       { id: 'paidAt', label: 'Paid at', field: 'FstPaidAt', kind: 'datetime' },
       {
