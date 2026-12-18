@@ -45,6 +45,8 @@ function property(objectNode, name) {
     if (ts.isPropertyAssignment(prop) && prop.name.getText().replace(/['"]/g, '') === name) {
       return prop.initializer;
     }
+    // `{ label, help }` in a field helper: the shorthand name resolves like an identifier value.
+    if (ts.isShorthandPropertyAssignment(prop) && prop.name.text === name) return prop.name;
   }
   return undefined;
 }

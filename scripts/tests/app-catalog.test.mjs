@@ -135,3 +135,12 @@ test('shared route arrays preserve both tenant and platform catalog destinations
     /Cyclic route array/,
   );
 });
+
+test('page reader resolves shorthand label and help of field helpers (Logs sources)', () => {
+  const sources = readPage(process.cwd(), 'src/app/pages/logs/sources/sources.ts', false);
+  const byLabel = new Map(sources.fields.map((field) => [field.label, field.help]));
+  for (const label of ['logs.syslogUdp', 'logs.syslogTcp', 'logs.transportTls']) {
+    assert.ok(byLabel.has(label), label);
+    assert.ok(byLabel.get(label).length > 0, `${label} help`);
+  }
+});
