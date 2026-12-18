@@ -519,6 +519,8 @@ export class AgentTelemetryPage {
           return 'monitoring.metric.userConnections';
         case 'lock_waits_per_sec':
           return 'monitoring.metric.lockWaitsPerSecond';
+        case 'usage_percent':
+          return 'monitoring.metric.usagePercent';
         case 'days_to_expiry':
           return 'monitoring.metric.daysToExpiry';
         case 'last_run_failed':
