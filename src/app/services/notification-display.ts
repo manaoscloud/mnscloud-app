@@ -33,6 +33,19 @@ const PABX_ANOMALY_KIND_KEYS: Record<string, string> = {
   burst: 'voipPabx.anomalyKind.burst',
 };
 
+const FINANCIAL_DEFAULT_ROUTES: Record<string, string> = {
+  'financial.receivable.overdue': '/financial/receivables?status=overdue',
+  'financial.delinquency.threshold': '/financial/dashboard',
+  'financial.alert.delinquency_threshold': '/financial/dashboard',
+  'financial.projected_balance.negative': '/financial/dashboard',
+  'financial.alert.negative_balance': '/financial/dashboard',
+};
+
+/** Target route of an inbox notification (uses API route when present, else financial fallback). */
+export function notificationRoute(item: InboxNotification): string {
+  return item.route || FINANCIAL_DEFAULT_ROUTES[item.type] || '/';
+}
+
 /** Description of the patch notice: the error of a failed run, else the CVEs and the counters. */
 function patchDetail(params: InboxNotification['params']): string {
   if (params['kind'] === 'run_failed') {
@@ -119,6 +132,14 @@ export function notificationIcon(item: InboxNotification): string {
       return 'how_to_reg';
     case 'ai.tenant.key_changed':
       return 'key';
+    case 'financial.receivable.overdue':
+      return 'alarm';
+    case 'financial.delinquency.threshold':
+    case 'financial.alert.delinquency_threshold':
+      return 'trending_down';
+    case 'financial.projected_balance.negative':
+    case 'financial.alert.negative_balance':
+      return 'account_balance_wallet';
     default:
       return 'notifications';
   }
@@ -298,6 +319,24 @@ export function notificationTitle(item: InboxNotification, t: Translate): string
         actor: param('actor'),
       });
     }
+    case 'financial.receivable.overdue': {
+      const customer = param('customer');
+      return customer
+        ? t('notifications.financialReceivableOverdueCustomer', { customer })
+        : t('notifications.financialReceivableOverdue', { count: param('count') || '1' });
+    }
+    case 'financial.delinquency.threshold':
+    case 'financial.alert.delinquency_threshold':
+      return t('notifications.financialDelinquencyThreshold', {
+        rate: param('rate') || param('percent') || '0',
+        threshold: param('threshold') || '0',
+      });
+    case 'financial.projected_balance.negative':
+    case 'financial.alert.negative_balance':
+      return t('notifications.financialNegativeBalance', {
+        date: param('date'),
+        amount: param('amount'),
+      });
     default:
       return t('notifications.generic');
   }
@@ -358,7 +397,20 @@ export function notificationDescription(item: InboxNotification, language: strin
                                     ? `#${String(item.params['id'] ?? '')}`
                                     : item.type.startsWith('release_note.')
                                       ? releaseNoteTitle(item, language)
-                                      : item.params['subject'];
+                                      : item.type === 'financial.receivable.overdue'
+                                        ? [
+                                            item.params['description'],
+                                            item.params['dueDate'],
+                                            item.params['subject'],
+                                          ]
+                                            .filter(Boolean)
+                                            .join(' · ')
+                                        : item.type === 'financial.projected_balance.negative' ||
+                                            item.type === 'financial.alert.negative_balance' ||
+                                            item.type === 'financial.delinquency.threshold' ||
+                                            item.type === 'financial.alert.delinquency_threshold'
+                                          ? item.params['amount'] || item.params['subject']
+                                          : item.params['subject'];
   const date = item.lastEventAt ? new Date(item.lastEventAt) : null;
   const when =
     date && !Number.isNaN(date.getTime())

@@ -954,6 +954,13 @@ export const NAV_ITEMS: NavItem[] = [
         category: 'settings',
         route: '/financial/forecast-entries',
       },
+      {
+        id: 'financial/alert-settings',
+        label: 'nav.financial.alert-settings',
+        icon: 'notifications_active',
+        category: 'settings',
+        route: '/financial/alert-settings',
+      },
     ],
   },
   {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "8fc367b9be80",
+  "version": "a3ba4c74a40a",
   "language": "pt-BR",
   "entries": [
     {
@@ -2658,6 +2658,35 @@
         {
           "label": "Em uso",
           "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/financial/alert-settings",
+      "menuPath": "Financeiro › Alertas e lembretes",
+      "scope": "tenant",
+      "title": "Alertas e lembretes",
+      "description": "Configure alertas financeiros de inadimplência e saldo projetado, além da régua de lembretes de cobrança.",
+      "fields": [
+        {
+          "label": "Limite de inadimplência (%)",
+          "help": "Percentual de inadimplência (0 a 100%) acima do qual um alerta diário é emitido."
+        },
+        {
+          "label": "Alerta de saldo projetado negativo",
+          "help": "Emite um alerta diário quando o saldo projetado de 30 dias ficar negativo."
+        },
+        {
+          "label": "Alertas e eventos de vencimento",
+          "help": "Emite eventos de vencimento nos estágios de 1, 15, 30, 60 e 90 dias."
+        },
+        {
+          "label": "Lembretes de cobrança",
+          "help": "Envia e-mails automáticos aos clientes conforme os passos ativos da régua de lembretes."
+        },
+        {
+          "label": "Responder para (e-mail)",
+          "help": "Endereço opcional usado como Reply-To nos e-mails de lembrete de cobrança."
         }
       ]
     },
