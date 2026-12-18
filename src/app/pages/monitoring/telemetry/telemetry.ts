@@ -49,6 +49,8 @@ type AgentOsFamily = 'linux' | 'windows' | 'macos' | 'other' | null;
 
 type Resource = { uuid: string; kind: string; name: string; observedAt: string | null };
 type RoleRow = Resource & {
+  rowKey: string;
+  metricKey: string;
   metricLabel: string;
   value: number | null;
   unit: string;
@@ -235,17 +237,36 @@ export class AgentTelemetryPage {
         maximum: Number(p.maximum),
         samples: Number(p.samples),
       }));
-      const roleRows = roleHistories.map(({ resource, history: roleHistory }) => {
-        const latest = (roleHistory?.data.items ?? []).sort(
-          (a, b) => Number(b.bucketEpoch) - Number(a.bucketEpoch),
-        )[0];
-        return {
+      const roleRows = roleHistories.flatMap(({ resource, history: roleHistory }): RoleRow[] => {
+        const latestByMetric = new Map<string, MetricsMonitorPoint>();
+        for (const point of roleHistory?.data.items ?? []) {
+          const current = latestByMetric.get(point.metricKey);
+          if (!current || Number(point.bucketEpoch) > Number(current.bucketEpoch)) {
+            latestByMetric.set(point.metricKey, point);
+          }
+        }
+        if (latestByMetric.size === 0) {
+          return [
+            {
+              ...resource,
+              rowKey: `${resource.uuid}:no-sample`,
+              metricKey: '',
+              metricLabel: 'monitoring.roles.noSample',
+              value: null,
+              unit: '',
+              sampleObservedAt: resource.observedAt,
+            },
+          ];
+        }
+        return [...latestByMetric.values()].map((latest) => ({
           ...resource,
-          metricLabel: latest ? this.metricLabel(latest.metricKey, latest.label) : 'monitoring.roles.noSample',
-          value: latest ? Number(latest.average) : null,
-          unit: latest?.unit ?? '',
-          sampleObservedAt: latest?.observedAt ?? resource.observedAt,
-        };
+          rowKey: `${resource.uuid}:${latest.metricKey}`,
+          metricKey: latest.metricKey,
+          metricLabel: this.metricLabel(latest.metricKey, latest.label),
+          value: Number(latest.average),
+          unit: latest.unit,
+          sampleObservedAt: latest.observedAt ?? resource.observedAt,
+        }));
       });
       return { resources, selected, points, hostSnapshot, roleRows, osFamily };
     },
@@ -332,7 +353,7 @@ export class AgentTelemetryPage {
 
   readonly rolesTable = defineGlobalTable({
     key: 'monitoring/agent-windows-roles',
-    uuidField: 'uuid',
+    uuidField: 'rowKey',
     emptyLabel: 'monitoring.roles.empty',
     columns: [
       {
