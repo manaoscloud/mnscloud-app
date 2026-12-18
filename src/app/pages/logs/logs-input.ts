@@ -21,14 +21,20 @@ export function logsPayload(
     'published',
     'syslogUdpPort',
     'syslogTcpPort',
+    'syslogTlsPort',
     'syslogUdp',
     'syslogTcp',
+    'syslogTls',
     'dailyCapMb',
     'warnPercent',
   ]) {
     if (field in payload && payload[field] != null && payload[field] !== '')
       payload[field] = Number(payload[field]);
   }
+  // TLS certificate metadata is reported by the node and is never writable in this form.
+  delete payload['tlsCaFingerprintSHA256'];
+  delete payload['tlsCertNotAfter'];
+  delete payload['tlsReportedAt'];
   if (payload['notes'] === '') payload['notes'] = null;
   // An empty IPv6 ingest address publishes the node on its private IPv4 only; never sent on create.
   if ('ingestAddress6' in payload) {
