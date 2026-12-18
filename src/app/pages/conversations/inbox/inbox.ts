@@ -44,6 +44,13 @@ import { AUTOMATION_PERMISSIONS } from '../../automation/automation-adapter';
 import { openRunAutomation } from './run-automation-dialog';
 import { CONVERSATION_QUICK_REPLIES_CONFIG, QuickReply } from '../quick-replies/quick-replies';
 import { MnsComposerInputDirective } from '../../../shared/composer/composer-input.directive';
+import {
+  attachmentDecision,
+  ChannelCapabilities,
+  ConversationsChannelCapabilitiesService,
+  DeliveryReceiptState,
+  deliveryReceiptState,
+} from '../channel-capabilities';
 
 export interface ConversationItem {
   CnvUUID: string;
@@ -75,6 +82,7 @@ export interface ConversationItem {
   CrmLeadName?: string | null;
   OfferExpiresAt?: string | null;
   AssigneePresence?: PresenceStatus | null;
+  channelCapabilities?: ChannelCapabilities | null;
 }
 
 export type PresenceStatus = 'available' | 'busy' | 'away' | 'offline';
@@ -280,8 +288,6 @@ export function proxyScanState(
   return null;
 }
 
-export const MEDIA_MAX_BYTES = 16 * 1024 * 1024;
-
 export type InboxLayout = 'wide' | 'medium' | 'phone';
 
 /** Width of the workspace (not of the window) at which the panes rearrange. */
@@ -449,6 +455,7 @@ function newConversationConfig() {
 })
 export class ConversationsInboxPage {
   private readonly api = inject(ApiService);
+  private readonly channelCapabilitiesService = inject(ConversationsChannelCapabilitiesService);
   private readonly auth = inject(AuthService);
   private readonly tenants = inject(TenantService);
   private readonly dialog = inject(MatDialog);
@@ -468,6 +475,7 @@ export class ConversationsInboxPage {
   readonly viewMode = signal<'cockpit' | 'kanban'>('cockpit');
   readonly conversations = signal<ConversationItem[]>([]);
   readonly selectedConversation = signal<ConversationItem | null>(null);
+  readonly fallbackChannelCapabilities = signal<Record<string, ChannelCapabilities>>({});
   readonly messages = signal<MessageItem[]>([]);
   readonly loadingConversations = signal(false);
   readonly loadingMessages = signal(false);
@@ -617,6 +625,27 @@ export class ConversationsInboxPage {
         (!r.ConversationAccountCvaUUID || r.ConversationAccountCvaUUID === account),
     );
   });
+
+  readonly selectedChannelCapabilities = computed<ChannelCapabilities | null>(() => {
+    const conversation = this.selectedConversation();
+    return (
+      conversation?.channelCapabilities ??
+      (conversation?.ChannelKind
+        ? (this.fallbackChannelCapabilities()[conversation.ChannelKind] ?? null)
+        : null)
+    );
+  });
+
+  readonly quickRepliesAvailable = computed(
+    () =>
+      this.selectedChannelCapabilities() === null ||
+      this.selectedChannelCapabilities()?.interactive === true,
+  );
+  readonly attachmentsAvailable = computed(
+    () =>
+      this.selectedChannelCapabilities() === null ||
+      this.selectedChannelCapabilities()?.media === true,
+  );
 
   readonly quickReplyMatches = computed(() => {
     const q = this.quickReplyQuery().toLowerCase();
@@ -854,7 +883,7 @@ export class ConversationsInboxPage {
     this.replyText.set(target.value);
     this.autoGrow(target);
     const token = slashTokenAt(target.value, target.selectionStart ?? target.value.length);
-    if (token) {
+    if (token && this.quickRepliesAvailable()) {
       this.quickReplyStart = token.start;
       this.openQuickReplies(token.query);
     } else if (this.quickReplyStart >= 0) {
@@ -893,6 +922,7 @@ export class ConversationsInboxPage {
 
   /** Opens the list from the toolbar button (no `/` token: the reply is appended). */
   toggleQuickReplies(): void {
+    if (!this.quickRepliesAvailable()) return;
     if (this.quickRepliesOpen()) {
       this.closeQuickReplies();
       return;
@@ -998,8 +1028,19 @@ export class ConversationsInboxPage {
     this.showContactDetails.set(!this.showContactDetails());
   }
 
-  private t(key: string): string {
-    return this.transloco.translate(key);
+  private t(key: string, params?: Record<string, unknown>): string {
+    return this.transloco.translate(key, params);
+  }
+
+  private async ensureChannelCapabilities(conv: ConversationItem): Promise<void> {
+    if (conv.channelCapabilities || !conv.ChannelKind) return;
+    const capabilities = await this.channelCapabilitiesService.forConversation(conv);
+    if (capabilities) {
+      this.fallbackChannelCapabilities.update((current) => ({
+        ...current,
+        [conv.ChannelKind!]: capabilities,
+      }));
+    }
   }
 
   /** Sequence of list requests: only the newest response may replace the list. */
@@ -1080,6 +1121,7 @@ export class ConversationsInboxPage {
     this.replyText.set('');
     this.closeQuickReplies();
     this.replyKind.set(this.isWindowClosed() ? 'note' : 'text');
+    await this.ensureChannelCapabilities(conv);
     await this.loadMessages(conv.CnvUUID);
 
     if (conv.CnvUnreadCount > 0) {
@@ -1363,12 +1405,22 @@ export class ConversationsInboxPage {
     const file = input.files?.[0] ?? null;
     input.value = '';
     if (!file) return;
-    if (file.size <= 0 || file.size > MEDIA_MAX_BYTES) {
-      this.snackBar.open(this.t('conversations.attachTooLarge'), 'OK', { duration: 3500 });
-      return;
-    }
+    if (!this.acceptAttachment(file)) return;
     this.attachment.set({ file, progress: 0 });
     this.pendingMessage = null;
+  }
+
+  private acceptAttachment(file: File): boolean {
+    const decision = attachmentDecision(this.selectedChannelCapabilities(), file.size);
+    if (decision.allowed) return true;
+    const message =
+      decision.reason === 'unsupported'
+        ? this.t('conversations.attachUnsupported')
+        : decision.reason === 'too-large' && decision.maxBytes !== null
+          ? this.t('conversations.attachTooLarge', { limit: formatFileSize(decision.maxBytes) })
+          : this.t('conversations.attachInvalid');
+    this.snackBar.open(message, 'OK', { duration: 3500 });
+    return false;
   }
 
   clearAttachment(): void {
@@ -1400,6 +1452,7 @@ export class ConversationsInboxPage {
     const sel = this.selectedConversation();
     const att = this.attachment();
     if (!sel || !att || this.sendingMessage()) return;
+    if (!this.acceptAttachment(att.file)) return;
     const caption = this.replyText().trim();
     if (this.pendingMessage?.conversationUUID !== sel.CnvUUID) {
       this.pendingMessage = {
@@ -1708,13 +1761,17 @@ export class ConversationsInboxPage {
   }
 
   deliveryIcon(delivery?: string): string {
-    return DELIVERY_ICONS[delivery || ''] ?? 'schedule';
+    const state = this.deliveryReceiptState(delivery);
+    return DELIVERY_ICONS[state] ?? 'schedule';
   }
 
   deliveryLabel(delivery?: string): string {
-    return this.t(
-      `conversations.delivery.${delivery && DELIVERY_ICONS[delivery] ? delivery : 'queued'}`,
-    );
+    const state = this.deliveryReceiptState(delivery);
+    return this.t(`conversations.delivery.${state === 'hidden' ? 'queued' : state}`);
+  }
+
+  deliveryReceiptState(delivery?: string): DeliveryReceiptState {
+    return deliveryReceiptState(this.selectedChannelCapabilities(), delivery ?? '');
   }
 
   /** Template access to the call duration formatter. */
