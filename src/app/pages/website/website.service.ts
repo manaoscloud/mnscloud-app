@@ -54,12 +54,14 @@ type Envelope<T> = { status?: string; message?: string; data?: T };
 export const WEBSITE_SITES_ENDPOINT = 'website/sites';
 export const WEBSITE_OFFERS_ENDPOINT = 'website/offers';
 
-/** Plan a tenant can sell: platform cost per month and of each prepaid term (VPS plans). */
+/** Plan a tenant can sell: platform cost per month and of each prepaid term (VPS plans), or PABX specs. */
 export interface WebsiteOfferPlanCost {
   planUUID: string;
-  currency: string;
-  cost: number;
+  currency?: string;
+  cost?: number;
   costTerms?: { months: number; totalAmount: number }[];
+  extensionsLimit?: number | null;
+  serverName?: string | null;
 }
 export const WEBSITE_ORDERS_ENDPOINT = 'website/orders';
 export const WEBSITE_PARAMETERS_ENDPOINT = 'system/website/parameters';

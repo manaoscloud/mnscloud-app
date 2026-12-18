@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "cfb3ed29e25e",
+  "version": "8fc367b9be80",
   "language": "pt-BR",
   "entries": [
     {
@@ -14639,6 +14639,14 @@
           "help": ""
         },
         {
+          "label": "Plano",
+          "help": ""
+        },
+        {
+          "label": "Limite de ramais",
+          "help": "Quantidade máxima de ramais ativos permitida nesta conta. Deixe em branco para ilimitado."
+        },
+        {
           "label": "Plano de discagem",
           "help": ""
         },
@@ -15178,6 +15186,43 @@
         {
           "label": "Carência de registros órfãos (dias)",
           "help": "Aplica-se a CDRs e gravações cujo PABX foi excluído ou não existe mais. Contado a partir da data de exclusão do PABX (ou da data do registro quando nenhum PABX é conhecido). Vazio usa 30 dias; 0 nunca expurga registros órfãos."
+        }
+      ]
+    },
+    {
+      "route": "/voip/pabx/plans",
+      "menuPath": "VoIP › PABX › Planos",
+      "scope": "tenant",
+      "title": "Planos de PABX",
+      "description": "Defina planos comerciais de PABX com servidor, plano de discagem e limite de ramais.",
+      "fields": [
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Servidor",
+          "help": ""
+        },
+        {
+          "label": "Plano de discagem",
+          "help": ""
+        },
+        {
+          "label": "Limite de ramais",
+          "help": "Quantidade de ramais incluída no plano (1 a 1000)."
+        },
+        {
+          "label": "Descrição",
+          "help": ""
+        },
+        {
+          "label": "Revisão",
+          "help": ""
         }
       ]
     },
@@ -16586,7 +16631,7 @@
         },
         {
           "label": "Tipo",
-          "help": "O que o cliente contrata: uma VPS ou uma hospedagem."
+          "help": "O que o cliente contrata: uma VPS, uma hospedagem ou um PABX."
         },
         {
           "label": "Plano",
@@ -16626,16 +16671,12 @@
       "route": "/website/orders",
       "menuPath": "Website › Pedidos",
       "scope": "tenant",
-      "title": "Vincular servidor",
+      "title": "Pedidos",
       "description": "O pedido pago fica ativo com o recurso escolhido e a recorrência dos próximos ciclos é criada.",
       "fields": [
         {
           "label": "Tipo de recurso",
           "help": ""
-        },
-        {
-          "label": "Servidor",
-          "help": "Escolha um recurso do mesmo cliente do pedido que não atenda outro pedido."
         }
       ]
     },

@@ -3257,6 +3257,13 @@ export const routes: Routes = [
                 title: 'VoIP • PABX | mnscloud',
               },
               {
+                path: 'voip/pabx/plans',
+                loadComponent: () =>
+                  import('./pages/voip/pabx/plans/plans').then((m) => m.VoipPabxPlansPage),
+                title: 'VoIP • PABX • Plans | mnscloud',
+                data: { permission: 'tenant.voip.pabx.plans.read' },
+              },
+              {
                 path: 'voip/pabx/domains',
                 loadComponent: () =>
                   import('./pages/voip/service-domain/service-domain').then(
