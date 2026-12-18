@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "606694544fc5",
+  "version": "dbcc868c4b66",
   "language": "pt-BR",
   "entries": [
     {
@@ -16801,11 +16801,15 @@
         },
         {
           "label": "Tipo",
-          "help": "O que o cliente contrata: uma VPS, uma hospedagem ou um PABX."
+          "help": "O que o cliente contrata: uma VPS, uma hospedagem, um PABX ou um site."
         },
         {
           "label": "Plano",
           "help": "Plano usado para entregar o serviço; o custo dele continua debitado da sua carteira."
+        },
+        {
+          "label": "Segmento do site",
+          "help": "Conteúdo inicial usado para criar o site do cliente após o pagamento."
         },
         {
           "label": "Preço",
