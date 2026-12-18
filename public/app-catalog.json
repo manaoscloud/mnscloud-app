@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "bc44236e8931",
+  "version": "09dbdd40a70c",
   "language": "pt-BR",
   "entries": [
     {
@@ -1014,6 +1014,14 @@
         {
           "label": "Conta",
           "help": "Conta de revenda vinculada a este canal, ou deixe vazio para a conta interna."
+        },
+        {
+          "label": "Modo de protocolo",
+          "help": "Deixe em Herdar da conta para usar a configuração da conta."
+        },
+        {
+          "label": "Equipe padrão do protocolo",
+          "help": ""
         },
         {
           "label": "Configurações",

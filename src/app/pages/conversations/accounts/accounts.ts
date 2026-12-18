@@ -1,3 +1,4 @@
+import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
 import { revisionDeletePayloads } from '../../../shared/crud/configurable-crud/revision-delete';
 import { Component, inject } from '@angular/core';
 import { AuthService } from '../../../services/auth.service';
@@ -9,6 +10,7 @@ import {
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
+import { CONVERSATION_TICKET_MODES } from '../ticket-mode';
 
 export const CONVERSATION_ACCOUNT_LOOKUP = {
   endpoint: 'conversations/accounts?status=1',
@@ -70,11 +72,52 @@ export const CONVERSATIONS_ACCOUNTS_CONFIG = defineCrud({
   serverSidePagination: true,
   bulkDelete: 'per-row',
   ...revisionDeletePayloads('CvaUUID', 'CvaRevision'),
-  initialValues: { name: '', notes: '', RegCustomerRcuUUID: null, status: 1 },
+  initialValues: {
+    name: '',
+    notes: '',
+    RegCustomerRcuUUID: null,
+    status: 1,
+    ticketMode: 'always',
+    ticketGreetingTemplate: null,
+    defaultTeamUUID: null,
+  },
   fields: [
     { key: 'name', source: 'CvaName', label: 'Name', required: true, span: 1 },
     { key: 'status', source: 'CvaStatus', label: 'Status', type: 'status', span: 1 },
     customerSelector(),
+    {
+      key: 'ticketMode',
+      source: 'CvaTicketMode',
+      label: 'conversations.ticketMode.label',
+      type: 'search-select',
+      options: CONVERSATION_TICKET_MODES,
+      translateOptions: true,
+      help: 'conversations.ticketMode.help',
+      span: 1,
+    },
+    {
+      key: 'ticketGreetingTemplate',
+      source: 'CvaTicketGreetingTemplate',
+      label: 'conversations.ticketGreeting.label',
+      type: 'textarea',
+      help: 'conversations.ticketGreeting.help',
+      placeholder: 'conversations.ticketGreeting.placeholder',
+      span: 4,
+    },
+    {
+      key: 'defaultTeamUUID',
+      source: 'CvaDefaultTeamStmUUID',
+      quickCreate: quickCreateFor('SupportTeamStmUUID'),
+      label: 'conversations.ticketDefaultTeam',
+      type: 'search-select',
+      remoteLookup: {
+        endpoint: 'support/teams?status=1',
+        uuidField: 'SupportTeamUUID',
+        labelField: 'Name',
+        selectedLabelField: 'TeamName',
+      },
+      span: 1,
+    },
     {
       key: 'notes',
       source: 'CvaNotes',
@@ -85,6 +128,16 @@ export const CONVERSATIONS_ACCOUNTS_CONFIG = defineCrud({
     },
     { key: 'revision', source: 'CvaRevision', label: 'documents.revision', hidden: true },
   ],
+  payload: (values, editing) => ({
+    CvaName: values['name'],
+    CvaNotes: values['notes'] || null,
+    RegCustomerRcuUUID: values['RegCustomerRcuUUID'] || null,
+    CvaStatus: Number(values['status']),
+    CvaTicketMode: values['ticketMode'] || 'always',
+    CvaTicketGreetingTemplate: values['ticketGreetingTemplate'] || null,
+    CvaDefaultTeamStmUUID: values['defaultTeamUUID'] || null,
+    ...(editing ? { CvaRevision: Number(values['revision']) } : {}),
+  }),
   columns: buildAccountColumns(),
 });
 

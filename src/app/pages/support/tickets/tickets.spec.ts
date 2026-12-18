@@ -6,6 +6,7 @@ import {
   ticketSubscriptionID,
   ticketSubscriptionLink,
 } from '../shared/support-desk';
+import { conversationMessagesCollection } from '../shared/support-desk';
 
 describe('Support tickets page configuration', () => {
   const dummyApi = () => ({}) as any;
@@ -17,6 +18,26 @@ describe('Support tickets page configuration', () => {
     expect(config.activeStatusValues).toEqual(ACTIVE_TICKET_STATUSES);
     expect(config.statusFilterOptions).toEqual(TICKET_STATUS_FILTER_OPTIONS);
     expect(config.statusFilterOptions?.[0].value).toBe('active');
+  });
+
+  it('uses the linked conversation history endpoint and distinguishes internal notes', () => {
+    const collection = conversationMessagesCollection('tenant', {
+      SupportTicketUUID: 'ticket-uuid',
+      SupportTicketID: 'TKT-0001',
+      Subject: 'Question',
+    });
+    expect(collection.endpoint).toBe('support/tickets/ticket-uuid/conversation-messages');
+    expect(collection.serverSidePagination).toBeUndefined();
+    expect(collection.columns.map((column) => column.label)).toEqual([
+      'support.ticketConversation.date',
+      'support.ticketConversation.conversation',
+      'support.ticketConversation.author',
+      'support.ticketConversation.message',
+      'support.ticketConversation.visibility',
+    ]);
+    expect(collection.columns.find((column) => column.id === 'internal')?.chipClass?.(1, {})).toBe(
+      'chip-warning',
+    );
   });
 
   it('orders columns with Protocol, OpenedAt, and Status consecutively at the start', () => {

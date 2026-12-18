@@ -74,6 +74,10 @@ export interface ConversationItem {
   CnvServiceWindowEndsAt?: string | null;
   CnvSnoozedUntil?: string | null;
   CnvRevision?: number;
+  SupportTicketStkUUID?: string | null;
+  SupportTicketProtocol?: string | null;
+  SupportTicketStatus?: string | null;
+  SupportTicketTypeCode?: string | null;
   RegCustomerRcuUUID?: string | null;
   CustomerName?: string | null;
   CrmContactCcoUUID?: string | null;

@@ -38,6 +38,34 @@ describe('ConversationsAccountsConfig', () => {
     expect(keys).toContain('RegCustomerRcuUUID');
     expect(keys).toContain('notes');
     expect(keys).toContain('revision');
+    expect(keys).toContain('ticketMode');
+    expect(keys).toContain('ticketGreetingTemplate');
+    expect(
+      CONVERSATIONS_ACCOUNTS_CONFIG.fields.find((field) => field.key === 'ticketGreetingTemplate')
+        ?.placeholder,
+    ).toBe('conversations.ticketGreeting.placeholder');
+  });
+
+  it('uses always mode and preserves the protocol placeholder in the account payload', () => {
+    expect(
+      CONVERSATIONS_ACCOUNTS_CONFIG.payload?.(
+        {
+          name: 'Chat',
+          notes: '',
+          RegCustomerRcuUUID: null,
+          status: 1,
+          ticketMode: 'always',
+          ticketGreetingTemplate: 'Ticket {protocol}',
+          defaultTeamUUID: null,
+        },
+        false,
+      ),
+    ).toEqual(
+      jasmine.objectContaining({
+        CvaTicketMode: 'always',
+        CvaTicketGreetingTemplate: 'Ticket {protocol}',
+      }),
+    );
   });
 
   it('contains the required columns for data presentation', () => {
@@ -56,6 +84,9 @@ describe('ConversationsAccountsConfig', () => {
       notes: '',
       RegCustomerRcuUUID: null,
       status: 1,
+      ticketMode: 'always',
+      ticketGreetingTemplate: null,
+      defaultTeamUUID: null,
     });
   });
 

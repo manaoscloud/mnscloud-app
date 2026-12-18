@@ -1,3 +1,4 @@
+import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
 import { CONVERSATION_ACCOUNT_LOOKUP } from '../accounts/accounts';
 import { Component, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
@@ -14,6 +15,7 @@ import { openDataViewerDialog } from '../../../shared/data-viewer-dialog/data-vi
 import { CHANNEL_KINDS, CHANNEL_STATES, channelKindIcon } from '../conversation-options';
 import { openWebchatPreviewDialog } from './webchat-preview-dialog';
 import { ApiService } from '../../../services/api.service';
+import { CONNECTION_TICKET_MODE_OPTIONS } from '../ticket-mode';
 
 function parseObject(value: unknown): Record<string, unknown> | null | 'invalid' {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -407,7 +409,7 @@ const YES_NO = [
   { value: 1, label: 'Yes' },
 ] as const;
 
-const config = defineCrud({
+export const config = defineCrud({
   endpoint: 'conversations/connections',
   uuidField: 'ChcUUID',
   pageTitle: 'Channel connections',
@@ -463,6 +465,8 @@ const config = defineCrud({
     token: '',
     appSecret: '',
     clearSecret: 0,
+    ticketMode: '',
+    defaultTeamUUID: null,
     revision: '',
   },
   columns: [
@@ -536,6 +540,30 @@ const config = defineCrud({
       help: 'conversations.channelAccountHelp',
       disabledWhen: ({ editing }) => editing,
       remoteLookup: CONVERSATION_ACCOUNT_LOOKUP,
+    },
+    {
+      key: 'ticketMode',
+      source: 'ChcTicketMode',
+      label: 'conversations.ticketMode.label',
+      type: 'search-select',
+      options: CONNECTION_TICKET_MODE_OPTIONS,
+      translateOptions: true,
+      help: 'conversations.ticketMode.connectionHelp',
+      span: 1,
+    },
+    {
+      key: 'defaultTeamUUID',
+      source: 'ChcDefaultTeamStmUUID',
+      quickCreate: quickCreateFor('SupportTeamStmUUID'),
+      label: 'conversations.ticketDefaultTeam',
+      type: 'search-select',
+      remoteLookup: {
+        endpoint: 'support/teams?status=1',
+        uuidField: 'SupportTeamUUID',
+        labelField: 'Name',
+        selectedLabelField: 'TeamName',
+      },
+      span: 1,
     },
     {
       key: 'storedConfig',
@@ -903,6 +931,8 @@ const config = defineCrud({
               : {}),
           }),
       ChcName: values['name'],
+      ChcTicketMode: values['ticketMode'] || null,
+      ChcDefaultTeamStmUUID: values['defaultTeamUUID'] || null,
       // Telegram's bot and the Meta Page's account come from the API; others keep their key.
       ...(isTelegram(values) || isMeta(values)
         ? {}

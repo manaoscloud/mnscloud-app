@@ -29,7 +29,6 @@ import {
   SupportTicketRecord,
   TICKET_STATUS_FILTER_OPTIONS,
   TICKET_STATUS_OPTIONS,
-  agentTimelineCollection,
   attachmentsCollection,
   isCustomerPortalTicket,
   supportBase,
@@ -39,6 +38,7 @@ import {
   ticketSubscriptionLink,
 } from '../shared/support-desk';
 import { refinementForm } from '../shared/feature-requests';
+import { TicketConversationDialogComponent } from './ticket-conversation-dialog';
 
 const SUPPORT_QUEUE_OPTIONS = [
   { value: '', label: 'All' },
@@ -124,8 +124,10 @@ export function supportTicketsConfig(
   api: () => ApiService,
   dialog: () => MatDialog,
   canLaunch: () => boolean = () => false,
-  navigate: (commands: string[], extras?: { queryParams?: Record<string, string> }) => unknown = () =>
-    undefined,
+  navigate: (
+    commands: string[],
+    extras?: { queryParams?: Record<string, string> },
+  ) => unknown = () => undefined,
 ): ConfigurableCrudConfig {
   return config(desk, api, dialog, canLaunch, navigate);
 }
@@ -135,8 +137,10 @@ function config(
   api: () => ApiService,
   dialog: () => MatDialog,
   canLaunch: () => boolean = () => false,
-  navigate: (commands: string[], extras?: { queryParams?: Record<string, string> }) => unknown = () =>
-    undefined,
+  navigate: (
+    commands: string[],
+    extras?: { queryParams?: Record<string, string> },
+  ) => unknown = () => undefined,
 ): ConfigurableCrudConfig {
   const base = supportBase(desk);
   const platform = desk === 'platform';
@@ -223,7 +227,9 @@ function config(
         key: 'conversation',
         label: 'Conversation',
         icon: 'forum',
-        collection: (row) => agentTimelineCollection(desk, row, dialog),
+        run: (row) => {
+          dialog().open(TicketConversationDialogComponent, { data: { desk, ticket: row } });
+        },
       },
       {
         key: 'attachments',
