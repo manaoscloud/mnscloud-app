@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "09dbdd40a70c",
+  "version": "606694544fc5",
   "language": "pt-BR",
   "entries": [
     {
@@ -1118,6 +1118,38 @@
         {
           "label": "Permitir subdomínios",
           "help": "Abre o chat também em subdomínios de cada site permitido: com https://exemplo.com permitido, loja.exemplo.com também funciona. Subdomínios não são verificados como instalados."
+        },
+        {
+          "label": "Servidor IMAP",
+          "help": "Servidor que recebe os e-mails. Vazio preenche a partir do endereço (ex.: imap.example.com)."
+        },
+        {
+          "label": "Porta IMAP",
+          "help": "Vazio usa 993 (SSL)."
+        },
+        {
+          "label": "Segurança IMAP",
+          "help": "Vazio segue a porta."
+        },
+        {
+          "label": "Servidor SMTP",
+          "help": "Servidor que envia as respostas. Vazio preenche a partir do endereço (ex.: smtp.example.com)."
+        },
+        {
+          "label": "Porta SMTP",
+          "help": "Vazio usa 587 (STARTTLS)."
+        },
+        {
+          "label": "Segurança SMTP",
+          "help": "Vazio segue a porta."
+        },
+        {
+          "label": "Usuário de login",
+          "help": "Só quando o login não é o próprio endereço de e-mail."
+        },
+        {
+          "label": "Nome do remetente",
+          "help": "Nome que o cliente vê nas respostas, ex.: Suporte Exemplo. Vazio mostra só o endereço."
         }
       ]
     },
@@ -4776,7 +4808,7 @@
         },
         {
           "label": "Empresa",
-          "help": ""
+          "help": "Vazio: todos os colaboradores da conta."
         },
         {
           "label": "Pedir ciência",
@@ -4897,6 +4929,18 @@
           "help": "Último dia para se candidatar. Depois dele a vaga sai do site sozinha."
         },
         {
+          "label": "Descrição",
+          "help": "Atividades do cargo, publicadas como você escrever (até 8000 caracteres)."
+        },
+        {
+          "label": "Requisitos",
+          "help": "O que o candidato precisa ter, um item por linha (até 4000 caracteres)."
+        },
+        {
+          "label": "Benefícios",
+          "help": "O que a empresa oferece, um item por linha (até 4000 caracteres)."
+        },
+        {
           "label": "Anotações",
           "help": ""
         },
@@ -4993,7 +5037,7 @@
         },
         {
           "label": "Empresa",
-          "help": ""
+          "help": "Vazio: todos os colaboradores da conta podem bater o ponto neste relógio."
         },
         {
           "label": "Foto na marcação",
@@ -6171,6 +6215,18 @@
           "help": "Por quanto tempo as linhas desta fonte ficam armazenadas."
         },
         {
+          "label": "Syslog UDP",
+          "help": "Transportes aceitos para esta fonte. Pelo menos um deve estar habilitado."
+        },
+        {
+          "label": "Syslog TCP",
+          "help": "Transportes aceitos para esta fonte. Pelo menos um deve estar habilitado."
+        },
+        {
+          "label": "TLS (6514, recomendado)",
+          "help": "Habilita syslog sobre TLS. No RouterOS, use TLS ou UDP; nunca use TCP."
+        },
+        {
           "label": "Anotações",
           "help": ""
         }
@@ -6218,6 +6274,18 @@
         {
           "label": "Retenção",
           "help": "Por quanto tempo as linhas desta fonte ficam armazenadas."
+        },
+        {
+          "label": "Syslog UDP",
+          "help": "Transportes aceitos para esta fonte. Pelo menos um deve estar habilitado."
+        },
+        {
+          "label": "Syslog TCP",
+          "help": "Transportes aceitos para esta fonte. Pelo menos um deve estar habilitado."
+        },
+        {
+          "label": "TLS (6514, recomendado)",
+          "help": "Habilita syslog sobre TLS. No RouterOS, use TLS ou UDP; nunca use TCP."
         },
         {
           "label": "Anotações",
@@ -11696,6 +11764,18 @@
           "help": "Porta do syslog sobre TLS (padrão 6514). Os equipamentos devem confiar na CA informada por este nó."
         },
         {
+          "label": "Impressão digital da CA (SHA-256)",
+          "help": ""
+        },
+        {
+          "label": "Certificado válido até",
+          "help": ""
+        },
+        {
+          "label": "Último relatório",
+          "help": ""
+        },
+        {
           "label": "Endereço IPv6 de recebimento",
           "help": "Opcional. Um dos endereços IPv6 globais fixos que o Agent deste servidor informa. Preenchido, os equipamentos podem enviar syslog pela internet por IPv6 (apenas fontes cadastradas são aceitas). Use somente com o firewall IPv6 do servidor ativo. Em branco = apenas IPv4 privado."
         },
@@ -14206,83 +14286,83 @@
           "help": "Cada cliente recebe a própria zona EVPN e o próprio gateway. Ao ligar, os campos vazios são preenchidos com os valores recomendados deste ambiente; revise antes de salvar."
         },
         {
+          "label": "ID do controlador EVPN",
+          "help": ""
+        },
+        {
+          "label": "Início da faixa de VNI de VRF dos clientes",
+          "help": ""
+        },
+        {
+          "label": "Fim da faixa de VNI de VRF dos clientes",
+          "help": ""
+        },
+        {
+          "label": "Início da faixa de VNI das redes dos clientes",
+          "help": ""
+        },
+        {
+          "label": "Fim da faixa de VNI das redes dos clientes",
+          "help": ""
+        },
+        {
+          "label": "VMID do template do gateway dos clientes",
+          "help": ""
+        },
+        {
+          "label": "Nó dos gateways dos clientes",
+          "help": ""
+        },
+        {
+          "label": "Posicionamento dos gateways dos clientes",
+          "help": "Distribuir: cada gateway novo vai para o nó com menos gateways, assim a falha de um nó afeta menos clientes. Gateways existentes só mudam de nó em Gateways dos clientes."
+        },
+        {
+          "label": "Motor do gateway dos clientes",
+          "help": "Motor do template do gateway. Gateways novos dos clientes usam este motor; os existentes mudam em Roteadores dos clientes > Migrar para motor 2."
+        },
+        {
+          "label": "Bridge de trânsito",
+          "help": ""
+        },
+        {
+          "label": "VLAN de trânsito",
+          "help": ""
+        },
+        {
+          "label": "CIDR da rede de trânsito",
+          "help": ""
+        },
+        {
+          "label": "Faixa de trânsito deste provedor (CIDR)",
+          "help": ""
+        },
+        {
+          "label": "DNS dos clientes (separados por vírgula)",
+          "help": ""
+        },
+        {
+          "label": "MTU da rede dos clientes",
+          "help": ""
+        },
+        {
+          "label": "CIDR padrão da rede do cliente",
+          "help": ""
+        },
+        {
           "label": "Rede da plataforma",
           "help": "Rede dos servidores da plataforma (DNS, API, banco de dados...) criados pelo master. Os clientes nunca a veem. Escolha Não para removê-la."
         },
         {
-          "label": "ID do token",
+          "label": "Tag de VLAN",
           "help": ""
         },
         {
-          "label": "Segredo do token",
+          "label": "CIDR da rede",
           "help": ""
         },
         {
-          "label": "URL do vCenter",
-          "help": ""
-        },
-        {
-          "label": "Datacenter",
-          "help": ""
-        },
-        {
-          "label": "Cluster",
-          "help": ""
-        },
-        {
-          "label": "Pool de recursos",
-          "help": ""
-        },
-        {
-          "label": "Pasta",
-          "help": ""
-        },
-        {
-          "label": "Datastore",
-          "help": ""
-        },
-        {
-          "label": "Rede",
-          "help": ""
-        },
-        {
-          "label": "VM de template",
-          "help": ""
-        },
-        {
-          "label": "ID da VM de template",
-          "help": ""
-        },
-        {
-          "label": "Especificação de personalização",
-          "help": ""
-        },
-        {
-          "label": "Versão da API",
-          "help": ""
-        },
-        {
-          "label": "Caminho de autenticação",
-          "help": ""
-        },
-        {
-          "label": "Caminho de validação",
-          "help": ""
-        },
-        {
-          "label": "Região da API",
-          "help": ""
-        },
-        {
-          "label": "ID do pool de recursos",
-          "help": ""
-        },
-        {
-          "label": "ID do cluster",
-          "help": ""
-        },
-        {
-          "label": "ID da rede",
+          "label": "Gateway",
           "help": ""
         }
       ]
@@ -15007,7 +15087,72 @@
       "scope": "tenant",
       "title": "Ramais PABX",
       "description": "Gerencie ramais vinculados às contas PABX deste ambiente.",
-      "fields": []
+      "fields": [
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "PABX",
+          "help": ""
+        },
+        {
+          "label": "Modo de criação",
+          "help": ""
+        },
+        {
+          "label": "Ramal",
+          "help": ""
+        },
+        {
+          "label": "Faixa de ramais",
+          "help": ""
+        },
+        {
+          "label": "Senha",
+          "help": ""
+        },
+        {
+          "label": "Nome do identificador de chamada",
+          "help": ""
+        },
+        {
+          "label": "Número do identificador de chamada",
+          "help": ""
+        },
+        {
+          "label": "Contexto",
+          "help": ""
+        },
+        {
+          "label": "Identificador de chamada de saída",
+          "help": ""
+        },
+        {
+          "label": "Prefixo técnico",
+          "help": "Prefixo técnico (tech prefix) enviado à operadora antes do número discado na saída. Tem prioridade sobre o tronco e a conta PABX; vazio herda deles."
+        },
+        {
+          "label": "Plano de discagem",
+          "help": "Opcional. Vazio usa o plano de discagem da conta PABX."
+        },
+        {
+          "label": "Caixa postal habilitada",
+          "help": ""
+        },
+        {
+          "label": "Senha da caixa postal",
+          "help": ""
+        },
+        {
+          "label": "Gravação de chamadas",
+          "help": ""
+        },
+        {
+          "label": "Codecs",
+          "help": ""
+        }
+      ]
     },
     {
       "route": "/voip/pabx/group",
