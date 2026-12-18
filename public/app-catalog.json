@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "e7fcd05ca76b",
+  "version": "cfb3ed29e25e",
   "language": "pt-BR",
   "entries": [
     {
@@ -5885,6 +5885,10 @@
         {
           "label": "Fidelidade (meses)",
           "help": "Meses de fidelidade contados da ativação. 0 significa sem fidelidade."
+        },
+        {
+          "label": "Vender no portal",
+          "help": "Quando ativado, o plano aparece para contratação pelos clientes no portal do assinante (se estiver ativo)."
         },
         {
           "label": "Anotações",
