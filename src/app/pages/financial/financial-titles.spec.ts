@@ -10,9 +10,11 @@ import {
   PAYABLE_TITLE,
   RECEIVABLE_TITLE,
   financialTitleColumns,
+  financialTitleCrud,
   financialTitleFields,
   financialTitleListFilters,
   financialTitlePayload,
+  receivableRemindersConfig,
 } from './financial-titles';
 import { settlementsCollection } from './settlements';
 import { FinancialPayablesPage } from './payables/payables';
@@ -257,5 +259,43 @@ describe('Financial titles status, filters and deep links', () => {
     expect(body?.['interestAmount']).toBe(5);
     expect(body?.['fineAmount']).toBe(2);
     expect(body?.['discountAmount']).toBe(1);
+  });
+
+  it('adds a read-only Reminders tab only for receivables with all history columns', () => {
+    const receivableCrud = financialTitleCrud(RECEIVABLE_TITLE) as {
+      relatedCollections?: Array<{ key: string; endpoint: (id: string) => string }>;
+    };
+    const payableCrud = financialTitleCrud(PAYABLE_TITLE) as {
+      relatedCollections?: unknown[];
+    };
+
+    expect(payableCrud.relatedCollections).toBeUndefined();
+    expect(receivableCrud.relatedCollections?.length).toBe(1);
+    const reminders = receivableCrud.relatedCollections![0];
+    expect(reminders.key).toBe('reminders');
+    expect(reminders.endpoint('rec-42')).toBe('financial/receivables/rec-42/reminders');
+
+    const cfg = receivableRemindersConfig('rec-42');
+    expect(cfg.readOnly).toBeTrue();
+    expect(cfg.endpoint).toBe('financial/receivables/rec-42/reminders');
+    expect(cfg.uuidField).toBe('FrlUUID');
+    expect(cfg.columns.map((c) => c.id)).toEqual([
+      'step',
+      'episode',
+      'charge',
+      'status',
+      'attempts',
+      'error',
+      'sentAt',
+    ]);
+    expect(cfg.columns.map((c) => c.field)).toEqual([
+      'FrsOffsetDays',
+      'FrlEpisodeDate',
+      'FinPayChargeFpcUUID',
+      'FrlStatus',
+      'FrlAttempts',
+      'FrlError',
+      'FrlSentAt',
+    ]);
   });
 });
