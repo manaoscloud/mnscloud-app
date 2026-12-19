@@ -7517,6 +7517,7 @@
   "crm.description.convert": "Convierta el lead calificado en cuenta, contacto y oportunidad.",
   "crm.description.transition": "Cambie el estado de la propuesta y registre la evidencia de la aceptación o el rechazo.",
   "crm.description.workspaces": "Espacios de trabajo de reventa del CRM para aislar embudos, leads y oportunidades por cliente o equipo interno.",
+  "pay.error.subaccountRejected": "El banco rechazó la apertura de la cuenta de MNSCloud Pay: {{reason}}. Corrija los datos (Facturación > Identidad fiscal o este formulario) e inténtelo de nuevo.",
   "pay.description.feePlans": "Planes de tarifas de MNSCloud Pay cobrados a los tenants por transacción.",
   "pay.description.rates": "Tarifas del plan por forma de pago: valor fijo y porcentaje.",
   "pay.description.volumeTiers": "Tramos de volumen que reducen la tarifa según la cantidad de transacciones.",

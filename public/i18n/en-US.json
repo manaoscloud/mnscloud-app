@@ -7517,6 +7517,7 @@
   "crm.description.convert": "Convert the qualified lead into an account, contact and opportunity.",
   "crm.description.transition": "Change the proposal status and record the evidence of acceptance or refusal.",
   "crm.description.workspaces": "CRM reseller workspaces to isolate pipelines, leads, and opportunities per customer or internal team.",
+  "pay.error.subaccountRejected": "The bank refused to open the MNSCloud Pay account: {{reason}}. Fix the data (Billing > Tax identity or this form) and try again.",
   "pay.description.feePlans": "MNSCloud Pay fee plans charged to tenants per transaction.",
   "pay.description.rates": "Plan fees per payment method: fixed amount and percentage.",
   "pay.description.volumeTiers": "Volume tiers that lower the fee as the number of transactions grows.",
