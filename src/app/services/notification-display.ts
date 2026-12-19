@@ -101,7 +101,7 @@ export function notificationIcon(item: InboxNotification): string {
     case 'mgmt_vpn.tunnel':
       return item.params['kind'] === 'restored' ? 'lan' : 'portable_wifi_off';
     case 'security.vulnerability':
-      return 'bug_report';
+      return item.params['kind'] === 'resolved' ? 'check_circle' : item.params['kind'] === 'reboot_pending' ? 'warning' : 'bug_report';
     case 'security.network_device':
       return 'router';
     case 'security.threat':
@@ -240,10 +240,14 @@ export function notificationTitle(item: InboxNotification, t: Translate): string
         { device: param('device'), address: param('address') },
       );
     case 'security.vulnerability':
-      return t('notifications.securityVulnerability', {
-        code: param('code'),
-        count: param('serverCount') || '1',
-      });
+      return param('kind') === 'resolved'
+        ? t('notifications.securityVulnerabilityResolved', { code: param('code') })
+        : param('kind') === 'reboot_pending'
+          ? t('notifications.securityVulnerabilityRebootPending', { code: param('code') })
+          : t('notifications.securityVulnerability', {
+              code: param('code'),
+              count: param('serverCount') || '1',
+            });
     case 'security.network_device':
       return t('notifications.securityNetworkDevice', {
         device: param('device'),

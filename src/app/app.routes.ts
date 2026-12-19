@@ -876,6 +876,15 @@ export const routes: Routes = [
                 data: cyberSecurityRouteData('network-policies', 'tenant'),
               },
               {
+                path: 'cyber-security/notifications',
+                loadComponent: () =>
+                  import('./pages/cyber-security/notifications/notifications').then(
+                    (m) => m.CyberSecurityNotificationsPage,
+                  ),
+                title: 'Cyber Security • Notifications | mnscloud',
+                data: cyberSecurityRouteData('notifications', 'tenant'),
+              },
+              {
                 path: 'cyber-security/secrets/dashboard',
                 loadComponent: () =>
                   import('./pages/cyber-security/secrets/dashboard/dashboard').then(
@@ -3796,6 +3805,15 @@ export const routes: Routes = [
                   ),
                 title: 'System Cyber Security • API Access Policies | mnscloud',
                 data: cyberSecurityRouteData('network-policies', 'master'),
+              },
+              {
+                path: 'cyber-security/notifications',
+                loadComponent: () =>
+                  import('./pages/cyber-security/notifications/notifications').then(
+                    (m) => m.CyberSecurityNotificationsPage,
+                  ),
+                title: 'System Cyber Security • Notifications | mnscloud',
+                data: cyberSecurityRouteData('notifications', 'master'),
               },
               {
                 path: 'cyber-security/secrets/dashboard',
