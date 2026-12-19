@@ -883,6 +883,8 @@ export type ConfigurableCrudConfig = {
   createMethod?: 'post' | 'put';
   /** Opt-in list toolbar actions "Export CSV" and "Print" of the filtered list. */
   listExport?: boolean;
+  /** Allow `listExport` inside a collection dialog (default false so sibling dialogs stay export-free). */
+  listExportInDialog?: boolean;
   /** Column ids or field names to omit from CSV/print list exports (for example sensitive PII). */
   listExportExcludeColumns?: readonly string[];
   /** Optional audit hook called before downloading CSV or opening the print dialog. */
@@ -1627,7 +1629,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     return (
       this.config.listExport === true &&
       !this.config.embedded &&
-      !this.config.collectionDialog &&
+      (!this.config.collectionDialog || this.config.listExportInDialog === true) &&
       !this.config.formOnly
     );
   }

@@ -34,6 +34,7 @@ export function settlementsCollection(direction: 'receivable' | 'payable', uuidF
       canCreate: open > 0,
       statusFilter: false,
       listExport: true,
+      listExportInDialog: true,
       listExportExcludeColumns: [
         'CustomerDocument',
         'CustomerEmail',

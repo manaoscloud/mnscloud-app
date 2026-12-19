@@ -10,6 +10,7 @@
       </div>
       <div class="header-actions">
         <app-refresh-button [loading]="loading()" (refresh)="refreshList()" />
+        <ng-container [ngTemplateOutlet]="listExportActions" />
         @if (canCreate()) {
           <button
             mat-stroked-button
@@ -83,32 +84,7 @@
             </a>
           }
           <app-refresh-button [loading]="loading()" (refresh)="refreshList()" />
-          @if (listExportEnabled()) {
-            <button
-              mat-stroked-button
-              color="primary"
-              type="button"
-              [disabled]="listExporting()"
-              [matTooltip]="'Export CSV' | transloco"
-              [attr.aria-label]="'Export CSV' | transloco"
-              (click)="exportCsv()"
-            >
-              <mat-icon>download</mat-icon>
-              {{ 'CSV' | transloco }}
-            </button>
-            <button
-              mat-stroked-button
-              color="primary"
-              type="button"
-              [disabled]="listExporting()"
-              [matTooltip]="'Print' | transloco"
-              [attr.aria-label]="'Print' | transloco"
-              (click)="printList()"
-            >
-              <mat-icon>print</mat-icon>
-              {{ 'Print' | transloco }}
-            </button>
-          }
+          <ng-container [ngTemplateOutlet]="listExportActions" />
           @if (canCreate()) {
             <button
               mat-stroked-button
@@ -3827,4 +3803,33 @@
       <mat-error>{{ fieldErrorText(field) }}</mat-error>
     }
   </mat-form-field>
+</ng-template>
+
+<ng-template #listExportActions>
+  @if (listExportEnabled()) {
+    <button
+      mat-stroked-button
+      color="primary"
+      type="button"
+      [disabled]="listExporting()"
+      [matTooltip]="'Export CSV' | transloco"
+      [attr.aria-label]="'Export CSV' | transloco"
+      (click)="exportCsv()"
+    >
+      <mat-icon>download</mat-icon>
+      {{ 'CSV' | transloco }}
+    </button>
+    <button
+      mat-stroked-button
+      color="primary"
+      type="button"
+      [disabled]="listExporting()"
+      [matTooltip]="'Print' | transloco"
+      [attr.aria-label]="'Print' | transloco"
+      (click)="printList()"
+    >
+      <mat-icon>print</mat-icon>
+      {{ 'Print' | transloco }}
+    </button>
+  }
 </ng-template>

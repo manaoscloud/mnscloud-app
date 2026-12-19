@@ -78,4 +78,21 @@ describe('Configurable CRUD collection dialog layout', () => {
     expect(element.querySelector('.dialog-header mns-report-problem-button')).not.toBeNull();
     expect(element.querySelectorAll('mns-report-problem-button').length).toBe(1);
   });
+
+  it('keeps list export controls hidden in collection dialogs unless listExportInDialog is true', async () => {
+    const withoutOptIn = await render({ ...collectionConfig, listExport: true });
+
+    expect(withoutOptIn.querySelector('.dialog-header [aria-label="Export CSV"]')).toBeNull();
+    expect(withoutOptIn.querySelector('.dialog-header [aria-label="Print"]')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const withOptIn = await render({
+      ...collectionConfig,
+      listExport: true,
+      listExportInDialog: true,
+    });
+
+    expect(withOptIn.querySelector('.dialog-header [aria-label="Export CSV"]')).not.toBeNull();
+    expect(withOptIn.querySelector('.dialog-header [aria-label="Print"]')).not.toBeNull();
+  });
 });
