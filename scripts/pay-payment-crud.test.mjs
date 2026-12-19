@@ -135,7 +135,11 @@ test('Tenant gateway (own Inter account) is typed, independent from Pay and has 
     'accountNumber',
     'autoCancelDays',
     'credentials',
+    'discountDays',
+    'discountPercent',
     'environment',
+    'finePercent',
+    'interestPercentMonthly',
     'isActive',
     'isDefault',
     'name',
@@ -144,6 +148,7 @@ test('Tenant gateway (own Inter account) is typed, independent from Pay and has 
   ]);
   assert.equal(created.provider, 'inter_business');
   assert.equal(created.accountNumber, '123456');
+  assert.equal(created.finePercent, null);
   assert.equal(created.environment, 'sandbox');
   const fieldKeys = config.fields.map((field) => field.key);
   for (const removed of [
