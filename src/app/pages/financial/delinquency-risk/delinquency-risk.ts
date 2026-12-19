@@ -18,6 +18,10 @@ import {
   GlobalTableComponent,
   defineGlobalTable,
 } from '../../../shared/crud/configurable-crud/global-table';
+import {
+  LIST_EXPORT_CAP,
+  fetchAllListPages,
+} from '../../../shared/crud/configurable-crud/crud-list-export';
 import { buildCsv, csvFilename, downloadCsv } from '../../../shared/export/csv';
 import { PageShellComponent } from '../../../shared/pages/page-shell';
 import { printHtml, printListHtml } from '../../../shared/print/print-html';
@@ -300,16 +304,8 @@ export class FinancialDelinquencyRiskPage {
     if (this.exporting() || !this.rows().length) return;
     this.exporting.set(true);
     try {
-      const table = this.buildRiskExportTable();
-      const response = this.riskResource.value();
-      const capped = Number(response.total ?? 0) > table.rows.length;
-      await auditFinancialExport(this.api, {
-        resource: 'delinquency-risk',
-        format: 'csv',
-        rows: table.rows.length,
-        capped,
-        filters: { limit: response.limit, offset: response.offset },
-      });
+      const table = await this.prepareRiskExport('csv');
+      if (!table) return;
       downloadCsv(
         csvFilename(this.i18n.t('financial.ai.risk.pageTitle')),
         buildCsv(table.headers, table.rows),
@@ -323,16 +319,8 @@ export class FinancialDelinquencyRiskPage {
     if (this.exporting() || !this.rows().length) return;
     this.exporting.set(true);
     try {
-      const table = this.buildRiskExportTable();
-      const response = this.riskResource.value();
-      const capped = Number(response.total ?? 0) > table.rows.length;
-      await auditFinancialExport(this.api, {
-        resource: 'delinquency-risk',
-        format: 'pdf',
-        rows: table.rows.length,
-        capped,
-        filters: { limit: response.limit, offset: response.offset },
-      });
+      const table = await this.prepareRiskExport('pdf');
+      if (!table) return;
       await printHtml(
         printListHtml({
           title: this.i18n.t('financial.ai.risk.pageTitle'),
@@ -352,7 +340,44 @@ export class FinancialDelinquencyRiskPage {
     }
   }
 
-  private buildRiskExportTable(): { headers: string[]; rows: string[][] } {
+  private async prepareRiskExport(
+    format: 'csv' | 'pdf',
+  ): Promise<{ headers: string[]; rows: string[][] } | null> {
+    try {
+      const result = await fetchAllListPages<FinancialDelinquencyRiskRow>(async (limit, offset) => {
+        const response = await this.api.get<{ data: FinancialDelinquencyRiskListResponse }>(
+          `financial/delinquency-risk?limit=${limit}&offset=${offset}`,
+          { timeout: 30000, silent: true },
+        );
+        const data = response.data ?? EMPTY_RISK_LIST;
+        return {
+          items: data.items ?? [],
+          total: Number(data.total ?? 0),
+        };
+      });
+      if (result.capped) {
+        this.snack.warning('Export limited to {count} rows.', 8000, {
+          count: LIST_EXPORT_CAP,
+        });
+      }
+      const table = this.buildRiskExportTable(result.rows);
+      await auditFinancialExport(this.api, {
+        resource: 'delinquency-risk',
+        format,
+        rows: table.rows.length,
+        capped: result.capped,
+        filters: {},
+      });
+      return table;
+    } catch {
+      this.snack.error(this.i18n.t('Failed to load the list for export.'));
+      return null;
+    }
+  }
+
+  private buildRiskExportTable(
+    items: readonly FinancialDelinquencyRiskRow[],
+  ): { headers: string[]; rows: string[][] } {
     const lang = this.i18n.language();
     const headers = [
       this.i18n.t('financial.ai.risk.columns.customer'),
@@ -365,22 +390,22 @@ export class FinancialDelinquencyRiskPage {
       this.i18n.t('financial.ai.risk.columns.band'),
       this.i18n.t('financial.ai.risk.columns.lastPayment'),
     ];
-    const rows = this.rows().map((row) => [
-      String(row['CustomerName'] ?? ''),
-      formatFinancialCurrency(Number(row['OpenAmount'] ?? 0), lang),
-      formatFinancialCurrency(Number(row['OverdueAmount'] ?? 0), lang),
-      formatFinancialNumber(Number(row['MaxDaysOverdue'] ?? 0), lang),
-      row['OnTimeRatio12m'] !== null && row['OnTimeRatio12m'] !== undefined
-        ? formatFinancialPercent(Number(row['OnTimeRatio12m']) * 100, lang, 1)
+    const rows = items.map((row) => [
+      String(row.CustomerName ?? ''),
+      formatFinancialCurrency(Number(row.OpenAmount ?? 0), lang),
+      formatFinancialCurrency(Number(row.OverdueAmount ?? 0), lang),
+      formatFinancialNumber(Number(row.MaxDaysOverdue ?? 0), lang),
+      row.OnTimeRatio12m !== null && row.OnTimeRatio12m !== undefined
+        ? formatFinancialPercent(Number(row.OnTimeRatio12m) * 100, lang, 1)
         : '—',
-      row['AvgDelayDays12m'] !== null && row['AvgDelayDays12m'] !== undefined
+      row.AvgDelayDays12m !== null && row.AvgDelayDays12m !== undefined
         ? this.i18n.t('financial.dashboard.kpi.days_value', {
-            value: formatFinancialNumber(Number(row['AvgDelayDays12m']), lang, 1),
+            value: formatFinancialNumber(Number(row.AvgDelayDays12m), lang, 1),
           })
         : '—',
-      formatFinancialNumber(Number(row['RiskScore'] ?? 0), lang),
-      row['RiskBand'] ? this.i18n.t(`financial.ai.risk.band.${String(row['RiskBand'])}`) : '—',
-      row['LastPaymentDate'] ? this.dateTime.formatDate(String(row['LastPaymentDate'])) || '—' : '—',
+      formatFinancialNumber(Number(row.RiskScore ?? 0), lang),
+      row.RiskBand ? this.i18n.t(`financial.ai.risk.band.${String(row.RiskBand)}`) : '—',
+      row.LastPaymentDate ? this.dateTime.formatDate(String(row.LastPaymentDate)) || '—' : '—',
     ]);
     return { headers, rows };
   }

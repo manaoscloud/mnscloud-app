@@ -9,6 +9,7 @@ import { ApiService } from '../../../services/api.service';
 import { AppI18nService } from '../../../services/app-i18n.service';
 import { AuthService } from '../../../services/auth.service';
 import { DateTimeFormatService } from '../../../services/date-time-format.service';
+import { SnackbarService } from '../../../services/snackbar.service';
 import { TenantService } from '../../../services/tenant.service';
 import {
   FinancialDelinquencyRiskPage,
@@ -82,6 +83,10 @@ async function setupRiskPage(
     providers: [
       provideRouter([]),
       { provide: ApiService, useValue: api },
+      {
+        provide: SnackbarService,
+        useValue: jasmine.createSpyObj<SnackbarService>('SnackbarService', ['warning', 'error', 'success']),
+      },
       {
         provide: AuthService,
         useValue: {
@@ -259,5 +264,50 @@ describe('FinancialDelinquencyRiskPage', () => {
     mobileFixture.detectChanges();
     const mobileEl = mobileFixture.nativeElement as HTMLElement;
     expect(mobileEl.querySelector('.crud-card-list')).not.toBeNull();
+  });
+
+  it('fetches all pages via fetchAllListPages and warns when capped at 5000 rows', async () => {
+    const { api, component } = await setupRiskPage();
+    const snack = TestBed.inject(SnackbarService) as jasmine.SpyObj<SnackbarService>;
+    const makeRow = (idx: number): FinancialDelinquencyRiskRow => ({
+      ...SAMPLE_ROWS[0],
+      CustomerUUID: `cust-${idx}`,
+      CustomerName: `Customer ${idx}`,
+    });
+
+    api.get.and.callFake((async (url: string) => {
+      if (url.startsWith('financial/delinquency-risk')) {
+        const match = /offset=(\d+)/.exec(url);
+        const offset = Number(match?.[1] ?? 0);
+        const items = Array.from({ length: 100 }, (_, i) => makeRow(offset + i));
+        return { data: { items, total: 5200, limit: 100, offset } };
+      }
+      return { data: null };
+    }) as unknown as ApiService['get']);
+    api.post.and.resolveTo({});
+    spyOn(URL, 'createObjectURL').and.returnValue('blob:mock');
+    spyOn(URL, 'revokeObjectURL');
+    const anchor = document.createElement('a');
+    spyOn(anchor, 'click');
+    const origCreate = document.createElement.bind(document);
+    spyOn(document, 'createElement').and.callFake(((tag: string) =>
+      tag === 'a' ? anchor : origCreate(tag)) as typeof document.createElement);
+
+    await component.exportCsv();
+
+    expect(snack.warning).toHaveBeenCalledWith('Export limited to {count} rows.', 8000, {
+      count: 5000,
+    });
+    expect(api.post).toHaveBeenCalledWith(
+      'financial/exports/audit',
+      jasmine.objectContaining({
+        resource: 'delinquency-risk',
+        format: 'csv',
+        rows: 5000,
+        capped: true,
+      }),
+      { silent: true },
+    );
+    expect(anchor.click).toHaveBeenCalled();
   });
 });

@@ -165,9 +165,9 @@ export class FinancialDashboardDigestComponent {
   ];
 
   readonly localeOptions = [
-    { value: 'pt-BR', label: 'Português (Brasil)' },
-    { value: 'en', label: 'English' },
-    { value: 'es', label: 'Español' },
+    { value: 'pt-BR', label: 'financial.digest.locale.pt-BR' },
+    { value: 'en', label: 'financial.digest.locale.en' },
+    { value: 'es', label: 'financial.digest.locale.es' },
   ];
 
   private readonly digestResource = resource({
