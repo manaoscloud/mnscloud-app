@@ -63,7 +63,15 @@ function createGatewayPage(options: {
         : key,
   });
 
-  return { page: page as FinancialPaymentGatewayPage, snack, reload, closeDialog, post, put, formValues };
+  return {
+    page: page as FinancialPaymentGatewayPage,
+    snack,
+    reload,
+    closeDialog,
+    post,
+    put,
+    formValues,
+  };
 }
 
 describe('FinancialPaymentGatewayPage MNSCloud Pay error handling', () => {

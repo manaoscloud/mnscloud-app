@@ -15,10 +15,7 @@ import {
   MNSCLOUD_PAY,
   paymentGatewayConfig,
 } from './gateway-accounts-crud';
-import {
-  extractGatewayApiError,
-  openGatewayMethodRoutesDialog,
-} from './method-routes-dialog';
+import { extractGatewayApiError, openGatewayMethodRoutesDialog } from './method-routes-dialog';
 import { readPemFileInput } from '../../../shared/crud/configurable-crud/pem-file-input';
 
 @Component({
@@ -128,11 +125,9 @@ export class FinancialPaymentGatewayPage extends ConfigurableCrudPageBase<Config
           );
         } else {
           // Setup creates the MNSCloud Pay gateway account itself, with the subaccount.
-          await this.api.post(
-            'financial/gateway-accounts/mnscloud-pay/subaccount/setup',
-            subData,
-            { handledErrors: true },
-          );
+          await this.api.post('financial/gateway-accounts/mnscloud-pay/subaccount/setup', subData, {
+            handledErrors: true,
+          });
           if (!this.editingRecord()) {
             this.snack.success(this.t('MNSCloud Pay configured.'));
             this.closeDialog();
