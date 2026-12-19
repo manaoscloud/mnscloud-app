@@ -243,6 +243,7 @@ export type ConfigurableCrudFieldType =
   | 'number'
   | 'currency'
   | 'phone'
+  | 'color'
   | 'date'
   | 'select'
   | 'list'
@@ -595,6 +596,12 @@ export type ConfigurableCrudBulkAction = {
   /** At most this many records per run (the button explains it when the selection is larger). */
   max?: number;
   visible?: () => boolean;
+  /** Optional declarative request for actions whose selected ids are sent to one endpoint. */
+  request?: {
+    method: 'post' | 'put' | 'delete';
+    endpoint: (ids: string[], rows: ConfigurableCrudRecord[]) => string;
+    body?: (ids: string[], rows: ConfigurableCrudRecord[]) => ConfigurableCrudRecord;
+  };
   run: (ids: string[], rows: ConfigurableCrudRecord[]) => boolean | void | Promise<boolean | void>;
 };
 
@@ -671,6 +678,10 @@ export type ConfigurableCrudRelatedCollection = {
   deleteEndpoint: (parentUUID: string, row: ConfigurableCrudRecord) => string;
   /** Update route without the record UUID (the table appends it); enables the edit action. */
   updateEndpoint?: (parentUUID: string) => string;
+  /** Optional bulk lifecycle endpoint for embedded collections. */
+  bulkDeleteEndpoint?: (parentUUID: string) => string;
+  /** Optional bulk lifecycle payload for embedded collections. */
+  bulkDeletePayload?: (rows: ConfigurableCrudRecord[]) => ConfigurableCrudRecord;
   uuidField: string;
   initialValues: ConfigurableCrudRecord;
   fields: readonly ConfigurableCrudField[];
@@ -2150,6 +2161,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       deleteFailedMessage: 'Failed to delete record.',
       canEdit: Boolean(updateEndpoint),
       bulkDelete: collection.bulkDelete ?? false,
+      bulkDeleteEndpoint: collection.bulkDeleteEndpoint?.(parentUUID),
+      bulkDeletePayload: collection.bulkDeletePayload,
       serverSidePagination: collection.serverSidePagination,
       listFilters: collection.listFilters,
       statusFilter: collection.columns.some((column) => column.kind === 'status'),
@@ -2546,7 +2559,14 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     }
     const selected = new Set(ids);
     const rows = this.rows().filter((row) => selected.has(String(row[this.config.uuidField])));
-    const done = await action.run(ids, rows);
+    let done: boolean | void;
+    if (action.request) {
+      const body = action.request.body?.(ids, rows) ?? {};
+      if (action.request.method === 'post') await this.api.post(action.request.endpoint(ids, rows), body);
+      else if (action.request.method === 'put') await this.api.put(action.request.endpoint(ids, rows), body);
+      else await this.api.delete(action.request.endpoint(ids, rows), body);
+      done = true;
+    } else done = await action.run(ids, rows);
     if (done === true) this.selectedUUIDs.set(new Set());
   }
 
@@ -2668,8 +2688,9 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     return value === null || value === undefined ? '' : String(value);
   }
 
-  htmlInputType(field: ConfigurableCrudField): 'email' | 'number' | 'password' | 'text' | 'time' {
+  htmlInputType(field: ConfigurableCrudField): 'color' | 'email' | 'number' | 'password' | 'text' | 'time' {
     if (field.type === 'time') return 'time';
+    if (field.type === 'color') return 'color';
     if (field.type === 'number') return 'number';
     if (field.type === 'email') return 'email';
     if (field.type === 'password') {

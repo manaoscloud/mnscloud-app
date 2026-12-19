@@ -19,6 +19,7 @@ export const SINGLE_LINE_FIELD_TYPES: ReadonlySet<ConfigurableCrudFieldType> = n
   'number',
   'currency',
   'phone',
+  'color',
   'date',
   'datetime',
   'time',
