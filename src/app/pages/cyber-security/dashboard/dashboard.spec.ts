@@ -1,4 +1,4 @@
-import { filterCyberNotifications, removeOpenedCyberNotification, scopeCyberRoute, cyberDashboardRisks, type Dashboard } from './dashboard';
+import { filterCyberNotifications, removeOpenedCyberNotification, scopeCyberRoute, cyberDashboardRisks, sumNullable, type Dashboard } from './dashboard';
 import type { InboxNotification } from '../../../services/notification-inbox.service';
 
 const notification = (type: string, id: string, lastEventAt: string): InboxNotification => ({
@@ -27,5 +27,10 @@ describe('Cyber security overview dashboard contract', () => {
     expect(empty.posture?.averageScore).toBeNull();
     expect(scopeCyberRoute('/cyber-security/servers?agentUUID=a', false, 'account-1')).toBe('/cyber-security/servers?agentUUID=a&cyberAccountUUID=account-1');
     expect(scopeCyberRoute('/cyber-security/vulnerabilities', true, null)).toBe('/system/cyber-security/vulnerabilities');
+  });
+
+  it('does not turn a nullable KPI operand into a false zero', () => {
+    expect(sumNullable(1, null)).toBeNull();
+    expect(sumNullable(1, 2)).toBe(3);
   });
 });

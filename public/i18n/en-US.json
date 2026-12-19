@@ -19532,6 +19532,7 @@
   "cyberDashboard.error": "Error",
   "cyberDashboard.warning": "Warning",
   "cyberDashboard.info": "Info",
+  "cyberDashboard.oldestOpen": "Oldest open",
   "cyberDashboard.priority": "Priority",
   "cyberDashboard.servers": "Servers",
   "cyberDashboard.detectedAt": "Detected at",
