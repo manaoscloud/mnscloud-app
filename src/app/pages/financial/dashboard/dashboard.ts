@@ -1241,12 +1241,25 @@ export class FinancialDashboardPage {
       }
     }
 
-    const cash = this.cashSummary();
-    if (cash) {
-      kpis.push({
-        indicator: t(cash.label),
-        value: this.formatCurrency(cash.amount, currency),
-      });
+    if (current.cash) {
+      if (current.cash.receivedAmount !== null && current.cash.receivedAmount !== undefined) {
+        kpis.push({
+          indicator: t('financial.dashboard.kpi.received_period'),
+          value: this.formatCurrency(current.cash.receivedAmount, currency),
+        });
+      }
+      if (current.cash.paidAmount !== null && current.cash.paidAmount !== undefined) {
+        kpis.push({
+          indicator: t('financial.dashboard.kpi.paid_period'),
+          value: this.formatCurrency(current.cash.paidAmount, currency),
+        });
+      }
+      if (current.cash.netAmount !== null && current.cash.netAmount !== undefined) {
+        kpis.push({
+          indicator: t('financial.dashboard.kpi.net_period'),
+          value: this.formatCurrency(current.cash.netAmount, currency),
+        });
+      }
     }
 
     if (current.accounts) {
@@ -1254,6 +1267,104 @@ export class FinancialDashboardPage {
         indicator: t('financial.dashboard.accounts.total'),
         value: this.formatCurrency(current.accounts.balance, currency),
       });
+    }
+
+    if (current.charges) {
+      kpis.push(
+        {
+          indicator: t('financial.dashboard.charges.open'),
+          value: this.formatAmountCount(
+            current.charges.openAmount,
+            current.charges.openCount,
+            currency,
+          ),
+        },
+        {
+          indicator: t('financial.dashboard.charges.overdue'),
+          value: this.formatNumber(current.charges.overdueCount),
+        },
+        {
+          indicator: t('financial.dashboard.charges.paid_period'),
+          value: this.formatAmountCount(
+            current.charges.paidPeriodAmount,
+            current.charges.paidPeriodCount,
+            currency,
+          ),
+        },
+      );
+    }
+
+    const pay = this.paySummary();
+    if (pay?.balances) {
+      kpis.push(
+        {
+          indicator: t('financial.dashboard.pay.available'),
+          value: this.formatCurrency(pay.balances.subaccount_balance, currency),
+        },
+        {
+          indicator: t('financial.dashboard.pay.in_transit'),
+          value: this.formatCurrency(pay.balances.payout_in_transit, currency),
+        },
+        {
+          indicator: t('financial.dashboard.pay.paid_out'),
+          value: this.formatCurrency(pay.balances.tenant_bank, currency),
+        },
+        {
+          indicator: t('financial.dashboard.pay.fees'),
+          value: this.formatCurrency(pay.balances.fees, currency),
+        },
+      );
+    }
+
+    const pushRecurring = (
+      sectionKey: string,
+      activeKey: string,
+      suspendedKey: string,
+      activeCount: number,
+      suspendedCount: number,
+      block: { mrr: number; arpu: number | null; churnCount30d: number; churnRate30d: number | null },
+    ) => {
+      const prefix = t(sectionKey);
+      kpis.push(
+        { indicator: `${prefix} — ${t(activeKey)}`, value: this.formatNumber(activeCount) },
+        { indicator: `${prefix} — ${t(suspendedKey)}`, value: this.formatNumber(suspendedCount) },
+        {
+          indicator: `${prefix} — ${t('financial.dashboard.recurring.mrr')}`,
+          value: this.formatCurrency(block.mrr, currency),
+        },
+        {
+          indicator: `${prefix} — ${t('financial.dashboard.recurring.arpu')}`,
+          value: this.formatCurrency(block.arpu, currency),
+        },
+        {
+          indicator: `${prefix} — ${t('financial.dashboard.recurring.churn_30d')}`,
+          value: this.formatChurn(block.churnCount30d, block.churnRate30d),
+        },
+      );
+    };
+
+    const billing = this.recurringBilling();
+    if (billing) {
+      pushRecurring(
+        'financial.dashboard.recurring.customer_billing',
+        'financial.dashboard.recurring.active_contracts',
+        'financial.dashboard.recurring.suspended_contracts',
+        billing.activeContracts,
+        billing.suspendedContracts,
+        billing,
+      );
+    }
+
+    const isp = this.recurringIsp();
+    if (isp) {
+      pushRecurring(
+        'financial.dashboard.recurring.isp',
+        'financial.dashboard.recurring.active_subscribers',
+        'financial.dashboard.recurring.suspended_subscribers',
+        isp.activeSubscribers,
+        isp.suspendedSubscribers,
+        isp,
+      );
     }
 
     const collection = this.collectionBlock();
@@ -1279,6 +1390,17 @@ export class FinancialDashboardPage {
             indicator: t('financial.dashboard.collection.conversion'),
             value: this.formatPercent(collection.totals.conversionRate, 1),
           },
+          ...(collection.totals.averageDaysToPay !== null &&
+          collection.totals.averageDaysToPay !== undefined
+            ? [
+                {
+                  indicator: t('financial.dashboard.collection.avg_days'),
+                  value: t('financial.dashboard.kpi.days_value', {
+                    value: this.formatNumber(collection.totals.averageDaysToPay, 1),
+                  }),
+                },
+              ]
+            : []),
           {
             indicator: t('financial.dashboard.collection.fees'),
             value: this.formatCurrency(collection.fees.amount, currency),

@@ -891,7 +891,11 @@ describe('FinancialDashboardPage', () => {
   it('calls financial/exports/audit on dashboard CSV export and downloads even if audit fails', async () => {
     const { component, api } = await setupDashboard(FULL_DASHBOARD);
     api.post.and.rejectWith(new Error('audit down'));
-    spyOn(URL, 'createObjectURL').and.returnValue('blob:mock');
+    let exportedBlob: Blob | null = null;
+    spyOn(URL, 'createObjectURL').and.callFake(((obj: Blob | MediaSource) => {
+      if (obj instanceof Blob) exportedBlob = obj;
+      return 'blob:mock';
+    }) as typeof URL.createObjectURL);
     spyOn(URL, 'revokeObjectURL');
     const anchor = document.createElement('a');
     spyOn(anchor, 'click');
@@ -911,5 +915,16 @@ describe('FinancialDashboardPage', () => {
       { silent: true },
     );
     expect(anchor.click).toHaveBeenCalled();
+    expect(exportedBlob).not.toBeNull();
+    const csvText = await exportedBlob!.text();
+    expect(csvText).toContain('financial.dashboard.kpi.received_period');
+    expect(csvText).toContain('financial.dashboard.kpi.paid_period');
+    expect(csvText).toContain('financial.dashboard.kpi.net_period');
+    expect(csvText).toContain('financial.dashboard.charges.open');
+    expect(csvText).toContain('financial.dashboard.charges.overdue');
+    expect(csvText).toContain('financial.dashboard.charges.paid_period');
+    expect(csvText).toContain('financial.dashboard.recurring.customer_billing');
+    expect(csvText).toContain('financial.dashboard.recurring.isp');
+    expect(csvText).toContain('financial.dashboard.collection.avg_days');
   });
 });
