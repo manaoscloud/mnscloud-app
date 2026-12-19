@@ -15921,6 +15921,7 @@
   "cyberSecurity.network.registryDeviceHelp": "Equipo de la plataforma en el registro de Red que este monitoreo sigue.",
   "cyberSecurity.network.registryNameHelp": "Opcional: en blanco, usa el nombre del equipo en el registro de Red.",
   "hostingInstanceStatus.running": "En ejecución",
+  "hostingInstanceStatus.resizing": "Cambiando plan",
   "hostingInstanceStatus.stopped": "Detenida",
   "hostingInstanceStatus.provisioning": "Aprovisionando",
   "hostingInstanceStatus.queued": "En cola",

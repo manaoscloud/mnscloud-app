@@ -15921,6 +15921,7 @@
   "cyberSecurity.network.registryDeviceHelp": "Platform device of the Network registry that this monitoring follows.",
   "cyberSecurity.network.registryNameHelp": "Optional: when empty, the name of the device in the Network registry is used.",
   "hostingInstanceStatus.running": "Running",
+  "hostingInstanceStatus.resizing": "Changing plan",
   "hostingInstanceStatus.stopped": "Stopped",
   "hostingInstanceStatus.provisioning": "Provisioning",
   "hostingInstanceStatus.queued": "Queued",

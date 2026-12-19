@@ -15922,6 +15922,7 @@
   "cyberSecurity.network.registryDeviceHelp": "Equipamento da plataforma no cadastro de Rede que este monitoramento acompanha.",
   "cyberSecurity.network.registryNameHelp": "Opcional: em branco, usa o nome do equipamento no cadastro de Rede.",
   "hostingInstanceStatus.running": "Em execução",
+  "hostingInstanceStatus.resizing": "Alterando plano",
   "hostingInstanceStatus.stopped": "Parada",
   "hostingInstanceStatus.provisioning": "Provisionando",
   "hostingInstanceStatus.queued": "Na fila",
