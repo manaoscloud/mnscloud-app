@@ -1,3 +1,4 @@
+import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { ApiService } from '../../../services/api.service';
@@ -20,16 +21,19 @@ describe('Monitoring Agents Rust support', () => {
 
     beforeEach(async () => {
       api = jasmine.createSpyObj<ApiService>('ApiService', ['get']);
-      api.get.and.callFake(async (endpoint: string) => ({
+      api.get.and.callFake((async (endpoint: string) => ({
         data: {
           os: endpoint.includes('os=macos') ? 'macos' : 'linux',
           version: '1',
           tokenPlaceholder: '__ENROLLMENT_TOKEN__',
           commands: [],
         },
-      }));
+      })) as unknown as ApiService['get']);
       await TestBed.configureTestingModule({
-        imports: [AgentInstallInstructionsDialogComponent],
+        imports: [
+          AgentInstallInstructionsDialogComponent,
+          TranslocoTestingModule.forRoot({ langs: { en: {} } }),
+        ],
         providers: [
           { provide: ApiService, useValue: api },
           {
