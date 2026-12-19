@@ -1,51 +1,25 @@
-<mns-dashboard-page
-  [title]="'Cyber Security'"
-  [description]="'Security posture and operational priorities.'"
-  [loading]="snapshot.isLoading()"
-  [error]="snapshot.error()"
-  [hasData]="snapshot.hasData()"
-  (refresh)="snapshot.reload()"
->
-  @if (cyberAccountUUID) {
-    <p class="dashboard-account">
-      {{ 'cyberSecurity.account' | transloco }}:
-      <strong>{{ cyberAccountName() || cyberAccountUUID }}</strong>
-      <a routerLink="/cyber-security">{{ 'cyberSecurity.allAccounts' | transloco }}</a>
-    </p>
-  }
+<mns-dashboard-page [title]="'cyberDashboard.title'" [description]="'cyberDashboard.subtitle'" [loading]="snapshot.isLoading()" [error]="snapshot.error()" [hasData]="snapshot.hasData()" (refresh)="snapshot.reload()">
+  @let v = vulns(); @let a = alerts(); @let p = posture();
+  <section class="dashboard-panel"><div class="panel-header"><div><h2>{{ 'cyberDashboard.attention' | transloco }}</h2><p>{{ 'cyberDashboard.attentionDescription' | transloco }}</p></div>@if (notifications().length) { <button mat-stroked-button type="button" (click)="markAllCyberRead()">{{ 'cyberDashboard.markAllRead' | transloco }}</button> }</div><div class="alert-list">
+    @for (item of notifications(); track item.notificationUUID) { <a class="dashboard-alert dashboard-alert-link" [routerLink]="notificationRoute(item)" (click)="openNotification(item)"><mat-icon>{{ notificationIcon(item) }}</mat-icon><span class="dashboard-alert-text"><strong>{{ notificationTitle(item) }}</strong><small>{{ notificationDescription(item) }} · {{ relativeTime(item.lastEventAt) }}</small></span><mat-icon>chevron_right</mat-icon></a> }
+    @for (risk of immediateRisks(); track risk.label) { <a class="dashboard-alert dashboard-alert-link" [ngClass]="risk.severity === 'bad' ? 'alert-error' : 'alert-warning'" [routerLink]="risk.route"><mat-icon>{{ risk.severity === 'bad' ? 'error' : 'warning' }}</mat-icon><span class="dashboard-alert-text"><strong>{{ risk.label }}</strong><small>{{ risk.detail }}</small></span><mat-icon>chevron_right</mat-icon></a> }
+    @if (!notifications().length && !immediateRisks().length) { <p class="empty-state compact"><mat-icon>check_circle</mat-icon>{{ 'cyberDashboard.none' | transloco }}</p> }
+  </div></section>
   <div class="dashboard-grid">
-    @for (item of dashboardKpis(); track item.label) {
-      <article class="dashboard-metric">
-        <mat-icon>{{ item.icon }}</mat-icon>
-        <div>
-          <span class="dashboard-metric-label">{{ item.label | transloco }}</span>
-          <strong class="dashboard-metric-value">{{ item.value }}</strong>
-        </div>
-      </article>
-    }
+    <article class="dashboard-metric" [class.state-bad]="(v?.p0 ?? 0) > 0"><mat-icon>bug_report</mat-icon><div><span class="dashboard-metric-label">Vulnerabilidades críticas</span><strong class="dashboard-metric-value">{{ v ? (v.p0 + v.p1) : '—' }}</strong><small class="dashboard-metric-hint">KEV: {{ value(v?.kev) }} · vencidas: {{ value(v?.overdue) }}</small></div></article>
+    <article class="dashboard-metric" [class.state-bad]="(a?.critical ?? 0) > 0"><mat-icon>notification_important</mat-icon><div><span class="dashboard-metric-label">Alertas abertos</span><strong class="dashboard-metric-value">{{ a ? (a.info + a.warning + a.error + a.critical) : '—' }}</strong><small class="dashboard-metric-hint">críticos: {{ value(a?.critical) }} · mais antigo: {{ age(a?.oldestOpenAt ?? null) }}</small></div></article>
+    <article class="dashboard-metric" [class.state-warn]="(dashboard().protectedServers ?? 0) < (dashboard().servers ?? 0)"><mat-icon>admin_panel_settings</mat-icon><div><span class="dashboard-metric-label">Cobertura protegida</span><strong class="dashboard-metric-value">{{ coverage() }}</strong><small class="dashboard-metric-hint">{{ percent(dashboard().protectedServers, dashboard().servers) ?? '—' }}%</small></div></article>
+    <article class="dashboard-metric" [class.state-warn]="(dashboard().attentionServers ?? 0) > 0"><mat-icon>report_problem</mat-icon><div><span class="dashboard-metric-label">Servidores em atenção</span><strong class="dashboard-metric-value">{{ value(dashboard().attentionServers) }}</strong></div></article>
+    <article class="dashboard-metric" [class.state-warn]="p?.averageScore !== null && (p?.averageScore ?? 100) < 70"><mat-icon>security</mat-icon><div><span class="dashboard-metric-label">Score de postura</span><strong class="dashboard-metric-value">{{ p?.averageScore === null || !p ? '—' : p.averageScore + '/100' }}</strong></div></article>
+    <article class="dashboard-metric" [class.state-bad]="(p?.activeThreats ?? 0) > 0"><mat-icon>pest_control</mat-icon><div><span class="dashboard-metric-label">Ameaças ativas</span><strong class="dashboard-metric-value">{{ value(p?.activeThreats) }}</strong></div></article>
   </div>
   <div class="dashboard-sections">
-    <section class="dashboard-panel">
-      <h2>{{ 'Operational posture' | transloco }}</h2>
-      @for (item of postureMetrics(); track item.label) {
-        <div class="metric-row">
-          <span>{{ item.label | transloco }}</span>
-          <div class="metric-track" aria-hidden="true"><i [style.width.%]="item.percent"></i></div>
-          <strong>{{ item.value }}</strong>
-        </div>
-      }
-    </section>
-    <section class="dashboard-panel">
-      <h2>{{ 'Next actions' | transloco }}</h2>
-      <nav class="dashboard-navigation" [attr.aria-label]="'Next actions' | transloco">
-        @for (action of actions; track action.section) {
-          <a class="dashboard-nav-link" [routerLink]="routeFor(action.section)">
-            <mat-icon>{{ action.icon }}</mat-icon>
-            <span>{{ action.label | transloco }}</span>
-            <mat-icon class="dashboard-nav-chevron">chevron_right</mat-icon>
-          </a>
-        }
-      </nav>
-    </section>
+    <section class="dashboard-panel"><div class="panel-header"><div><h2>Vulnerabilidades por prioridade</h2><p>Exposição atual e remediação recente.</p></div></div><div class="metric-stack"><div class="metric-row"><span>P0</span><strong>{{ value(v?.p0) }}</strong></div><div class="metric-row"><span>P1</span><strong>{{ value(v?.p1) }}</strong></div><div class="metric-row"><span>P2</span><strong>{{ value(v?.p2) }}</strong></div><div class="metric-row"><span>P3</span><strong>{{ value(v?.p3) }}</strong></div><div class="metric-row"><span>KEV · vencidas · corrigidas 30d</span><strong>{{ value(v?.kev) }} · {{ value(v?.overdue) }} · {{ value(v?.fixedLast30Days) }}</strong></div><div class="metric-row"><span>Fontes atualizadas em</span><strong>{{ v?.sourcesUpdatedAt ? v.sourcesUpdatedAt : '—' }}</strong></div></div></section>
+    <section class="dashboard-panel"><div class="panel-header"><div><h2>Alertas por nível</h2><p>Alertas abertos no escopo atual.</p></div></div><div class="metric-stack"><div class="metric-row"><span>Crítico</span><strong>{{ value(a?.critical) }}</strong></div><div class="metric-row"><span>Erro</span><strong>{{ value(a?.error) }}</strong></div><div class="metric-row"><span>Aviso</span><strong>{{ value(a?.warning) }}</strong></div><div class="metric-row"><span>Informação</span><strong>{{ value(a?.info) }}</strong></div></div></section>
+    <section class="dashboard-panel span-2"><div class="panel-header"><div><h2>Atividade nos últimos 14 dias</h2></div></div>@defer (on viewport) { <mns-trend-chart title="Alertas e eventos" kind="bars" [series]="[{key: 'alerts', label: 'Alertas'}, {key: 'events', label: 'Eventos'}]" [points]="trend()" /> } @placeholder { <div class="dashboard-chart-placeholder"></div> }</section>
+    <mns-dashboard-record-list title="Servidores mais expostos" [items]="serverRecords()" emptyLabel="Nenhum servidor exposto." />
+    <mns-dashboard-record-list title="Principais vulnerabilidades" [items]="vulnerabilityRecords()" emptyLabel="Nenhuma vulnerabilidade aberta." />
+    <mns-dashboard-record-list title="Alertas recentes" [items]="alertRecords()" emptyLabel="Nenhum alerta recente." />
+    <section class="dashboard-panel"><div class="panel-header"><div><h2>Proteção ativa</h2></div></div><div class="metric-stack"><div class="metric-row"><span>Decisões ativas</span><strong>{{ value(dashboard().activeDecisions) }}</strong></div><div class="metric-row"><span>Nós confiáveis</span><strong>{{ value(dashboard().trustedNodes) }}</strong></div><div class="metric-row"><span>Eventos 24h</span><strong>{{ value(dashboard().securityEvents24h) }}</strong></div><div class="metric-row"><span>Antivírus protegidos</span><strong>{{ value(p?.antivirusProtected) }}</strong></div><div class="metric-row"><span>Findings de exposição</span><strong>{{ value(dashboard().exposureFindings) }}</strong></div></div></section>
   </div>
 </mns-dashboard-page>

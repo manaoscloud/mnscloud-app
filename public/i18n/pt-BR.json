@@ -19478,5 +19478,11 @@
   "financial.ai.fact.projection_minBalanceDate": "Data do saldo mínimo",
   "financial.ai.fact.projection_overdueReceivable": "Recebíveis vencidos projetados",
   "financial.ai.fact.projection_overduePayable": "Pagáveis vencidos projetados",
-  "financial.ai.error.generic": "Não foi possível concluir a análise por IA."
+  "financial.ai.error.generic": "Não foi possível concluir a análise por IA.",
+  "cyberDashboard.title": "Cibersegurança",
+  "cyberDashboard.subtitle": "Postura de segurança, exposição e prioridades de investigação",
+  "cyberDashboard.attention": "Atenção imediata",
+  "cyberDashboard.attentionDescription": "Investigue notificações e riscos prioritários.",
+  "cyberDashboard.markAllRead": "Marcar todas como lidas",
+  "cyberDashboard.none": "Nenhuma pendência crítica no momento"
 }

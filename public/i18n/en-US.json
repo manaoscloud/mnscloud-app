@@ -19479,5 +19479,11 @@
   "financial.ai.fact.projection_minBalanceDate": "Minimum balance date",
   "financial.ai.fact.projection_overdueReceivable": "Overdue receivables projection",
   "financial.ai.fact.projection_overduePayable": "Overdue payables projection",
-  "financial.ai.error.generic": "Could not complete the AI analysis."
+  "financial.ai.error.generic": "Could not complete the AI analysis.",
+  "cyberDashboard.title": "Cyber Security",
+  "cyberDashboard.subtitle": "Security posture, exposure, and investigation priorities",
+  "cyberDashboard.attention": "Immediate attention",
+  "cyberDashboard.attentionDescription": "Investigate notifications and priority risks.",
+  "cyberDashboard.markAllRead": "Mark all as read",
+  "cyberDashboard.none": "No critical pending items at this time"
 }
