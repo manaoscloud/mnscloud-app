@@ -1,0 +1,47 @@
+<mns-page-shell
+  title="financial.ai.risk.pageTitle"
+  description="financial.ai.risk.pageDescription"
+  [loading]="loading()"
+  (refresh)="reload()"
+>
+  @if (explainBillingBlockedReason(); as blockedKey) {
+    <div class="dashboard-alert alert-warning" role="status">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>{{ blockedKey | transloco }}</span>
+    </div>
+  } @else if (explainReady()) {
+    <div class="dashboard-toolbar">
+      <button
+        mat-stroked-button
+        color="primary"
+        type="button"
+        [disabled]="explainLoading() || !rows().length"
+        (click)="explainWithAi()"
+      >
+        @if (explainLoading()) {
+          <mat-spinner diameter="18" />
+        } @else {
+          <mat-icon aria-hidden="true">auto_awesome</mat-icon>
+        }
+        <span>{{ 'financial.ai.risk.explain' | transloco }}</span>
+      </button>
+      <small class="dashboard-metric-hint">{{ 'financial.ai.risk.creditHint' | transloco }}</small>
+    </div>
+  }
+
+  @if (listError(); as errorKey) {
+    <div class="dashboard-alert alert-error" role="alert">
+      <mat-icon aria-hidden="true">error</mat-icon>
+      <span>{{ errorKey | transloco }}</span>
+    </div>
+  }
+
+  @if (explainError(); as errorKey) {
+    <div class="dashboard-alert alert-error" role="alert">
+      <mat-icon aria-hidden="true">error</mat-icon>
+      <span>{{ errorKey | transloco }}</span>
+    </div>
+  }
+
+  <mns-global-table [config]="riskTable" [rows]="rows()" [loading]="loading()" />
+</mns-page-shell>

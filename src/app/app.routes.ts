@@ -1675,6 +1675,15 @@ export const routes: Routes = [
                 title: 'Financial • Dashboard | mnscloud',
               },
               {
+                path: 'financial/delinquency-risk',
+                loadComponent: () =>
+                  import('./pages/financial/delinquency-risk/delinquency-risk').then(
+                    (m) => m.FinancialDelinquencyRiskPage,
+                  ),
+                title: 'Financial • Delinquency Risk | mnscloud',
+                data: { breadcrumb: 'nav.financial.delinquency-risk' },
+              },
+              {
                 path: 'financial/payables',
                 loadComponent: () =>
                   import('./pages/financial/payables/payables').then(

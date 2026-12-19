@@ -14,7 +14,9 @@ import {
   OPENAI_VOICE_OPTIONS,
   PROMPT_CACHE_OPTIONS,
   PROMPT_CACHE_TTL_OPTIONS,
+  aiFeatureLabel,
 } from '../ai-features/ai-features';
+import { financialAiFeatureHintKey } from '../../financial/shared/financial-ai';
 import {
   KEY_SOURCE_OPTIONS,
   AiModel,
@@ -57,7 +59,9 @@ export function tenantBindingForm(
     pageTitle: 'tenantAi.binding',
     pageDescription: 'tenantAi.bindingHelp',
     createTitle: 'tenantAi.binding',
-    dialogDescription: noneCapable ? 'tenantAi.noCapableProvider' : 'tenantAi.bindingHelp',
+    dialogDescription: noneCapable
+      ? 'tenantAi.noCapableProvider'
+      : (financialAiFeatureHintKey(row['code']) ?? 'tenantAi.bindingHelp'),
     initialValues: {
       feature: row['code'],
       AiTenantProviderAtpUUID: binding['providerUUID'] || '',
@@ -205,7 +209,16 @@ const config = defineCrud({
       field: 'name',
       label: 'Feature',
       kind: 'identity',
-      detail: (row) => String(row['code']),
+      value: (row, translate) => {
+        const code = String(row['code'] ?? '');
+        const label = aiFeatureLabel(code);
+        return label !== code ? translate(label) : String(row['name'] ?? code);
+      },
+      detail: (row, translate) => {
+        const code = String(row['code'] ?? '');
+        const hint = financialAiFeatureHintKey(code);
+        return hint ? `${code} · ${translate(hint)}` : code;
+      },
     },
     {
       id: 'capability',

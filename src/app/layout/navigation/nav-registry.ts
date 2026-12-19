@@ -859,6 +859,13 @@ export const NAV_ITEMS: NavItem[] = [
         route: '/financial/dashboard',
       },
       {
+        id: 'financial/delinquency-risk',
+        label: 'nav.financial.delinquency-risk',
+        icon: 'analytics',
+        category: 'operation',
+        route: '/financial/delinquency-risk',
+      },
+      {
         id: 'financial/receivables',
         label: 'nav.financial.receivables',
         icon: 'receipt_long',
