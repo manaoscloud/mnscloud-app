@@ -54,6 +54,13 @@ type MonitoringAgent = ConfigurableCrudRecord & {
   latestVersion?: string | null;
   latestBuildRef?: string | null;
   updateStatus?: string | null;
+  implementation?: 'deno' | 'rust' | null;
+  protocolVersion?: string | null;
+  hardening?: 'full' | 'partial' | 'none' | null;
+  libc?: string | null;
+  kernel?: string | null;
+  draining?: boolean | null;
+  shadowOfUUID?: string | null;
   remoteUpdateSupported?: boolean | null;
   runtimeUpdates?: RuntimeUpdateTarget[] | null;
   status?: number | null;
@@ -154,6 +161,11 @@ const OS_OPTIONS: readonly ConfigurableCrudOption[] = [
   { value: 'other', label: 'agents.os.other' },
 ];
 
+const IMPLEMENTATION_OPTIONS: readonly ConfigurableCrudOption[] = [
+  { value: 'deno', label: 'agents.implementation.deno' },
+  { value: 'rust', label: 'agents.implementation.rust' },
+];
+
 const INSTALL_ACTION: ConfigurableCrudRowAction = {
   key: 'install',
   label: 'Install command',
@@ -173,7 +185,7 @@ const UPDATE_AGENT_ACTION: ConfigurableCrudRowAction = {
  * column, a client-side "With alarm" filter and are listed first, so the row the menu badge
  * points at is visible without searching.
  */
-const agentsConfig = (platform: boolean): ConfigurableCrudConfig => ({
+export const agentsConfig = (platform: boolean): ConfigurableCrudConfig => ({
   endpoint: 'monitoring/agents',
   createEndpoint: 'monitoring/agents/enrollments',
   uuidField: 'uuid',
@@ -226,6 +238,13 @@ const agentsConfig = (platform: boolean): ConfigurableCrudConfig => ({
       label: 'Operating system',
       type: 'select',
       options: OS_OPTIONS,
+    },
+    {
+      key: 'implementation',
+      label: 'Implementation',
+      type: 'select',
+      options: IMPLEMENTATION_OPTIONS,
+      translateOptions: true,
     },
     ...(platform
       ? [
@@ -313,6 +332,14 @@ const agentsConfig = (platform: boolean): ConfigurableCrudConfig => ({
       copyable: true,
     },
     { id: 'type', label: 'Type', field: 'type' },
+    {
+      id: 'implementation',
+      label: 'Implementation',
+      field: 'implementation',
+      kind: 'status',
+      options: IMPLEMENTATION_OPTIONS,
+      chipClass: (value) => (value === 'rust' ? 'chip-info' : 'chip-success'),
+    },
     {
       id: 'resource',
       label: 'Resource',
@@ -726,7 +753,7 @@ export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAge
         data: {
           token,
           apiBase: window.location.origin,
-          fallbackCommand: this.tokenCommand(token),
+          fallbackCommand: (implementation) => this.tokenCommand(token, implementation),
         } satisfies AgentInstallDialogData,
       },
     );
@@ -761,6 +788,8 @@ export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAge
     if (type) params.set('type', String(type));
     const os = filters.extra?.['os'];
     if (os) params.set('os', String(os));
+    const implementation = filters.extra?.['implementation'];
+    if (implementation) params.set('implementation', String(implementation));
     const query = params.toString();
     return query ? `?${query}` : '';
   }
@@ -929,7 +958,17 @@ export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAge
     const version = row.version || '-';
     const build = row.buildRef ? `Build ${row.buildRef.slice(0, 12)}` : 'Build -';
     const latest = row.latestVersion ? `Latest ${row.latestVersion}` : 'Latest -';
-    return `${version} · ${build} · ${latest}`;
+    const details =
+      row.implementation === 'rust'
+        ? [
+            row.hardening ? this.transloco.translate(`agents.hardening.${row.hardening}`) : '',
+            row.libc,
+            row.kernel,
+            row.draining ? this.transloco.translate('agents.draining') : '',
+            row.shadowOfUUID ? this.transloco.translate('agents.shadow') : '',
+          ].filter(Boolean)
+        : [];
+    return [version, build, latest, ...details].join(' · ');
   }
 
   private formatUptime(value: unknown) {
@@ -972,7 +1011,10 @@ export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAge
   }
 
   /** One command for Linux and macOS (V10a): the installer is chosen by `uname -s`. */
-  private tokenCommand(token: string) {
+  private tokenCommand(token: string, implementation: InstallImplementation = 'deno') {
+    if (implementation === 'rust') {
+      return `curl -fsSL ${this.shellQuote(`${window.location.origin}/api/v1/agent/rust/install.sh`)} | sudo MNSCLOUD_API_BASE=${this.shellQuote(window.location.origin)} MNSCLOUD_ENROLLMENT_TOKEN=${this.shellQuote(token)} sh`;
+    }
     const options = `--api-base ${this.shellQuote(window.location.origin)} --enrollment-token ${this.shellQuote(token)}`;
     const scripts = '/opt/mnscloud/mnscloud-agent/scripts';
     // The clone below runs before install-agent.sh, so a host without git gets it here (Linux
@@ -1002,6 +1044,7 @@ export class MonitoringAgentsPage extends ConfigurableCrudPageBase<MonitoringAge
 }
 
 type InstallOs = 'linux' | 'macos' | 'windows';
+type InstallImplementation = 'deno' | 'rust';
 type InstallCommand = { id: string; label: string; shell: string; command: string };
 type MassDeployment = {
   msiUrl: string;
@@ -1021,7 +1064,7 @@ type InstallInstructions = {
 type AgentInstallDialogData = {
   token: string;
   apiBase: string;
-  fallbackCommand: string;
+  fallbackCommand: (implementation: InstallImplementation) => string;
 };
 
 @Component({
@@ -1058,6 +1101,21 @@ type AgentInstallDialogData = {
             }}</mat-button-toggle>
           </mat-button-toggle-group>
         </section>
+        @if (selectedOs() === 'linux') {
+          <section class="install-command-section">
+            <h3>{{ 'Agent' | transloco }}</h3>
+            <mat-button-toggle-group
+              [value]="selectedImplementation()"
+              (change)="selectImplementation($event.value)"
+            >
+              <mat-button-toggle value="deno">{{ 'agents.implementation.deno' | transloco }}</mat-button-toggle>
+              <mat-button-toggle value="rust">{{ 'agents.implementation.rust' | transloco }}</mat-button-toggle>
+            </mat-button-toggle-group>
+            @if (selectedImplementation() === 'rust') {
+              <p>{{ 'agents.install.rustHelper' | transloco }}</p>
+            }
+          </section>
+        }
         <section class="install-command-section">
           <h3>{{ 'Security' | transloco }}</h3>
           <p class="token-warning">
@@ -1165,20 +1223,21 @@ type AgentInstallDialogData = {
     </div>
   `,
 })
-class AgentInstallInstructionsDialogComponent {
+export class AgentInstallInstructionsDialogComponent {
   readonly data = inject<AgentInstallDialogData>(MAT_DIALOG_DATA);
   private readonly api = inject(ApiService);
   private readonly snack = inject(SnackbarService);
   readonly selectedOs = signal<InstallOs>('linux');
+  readonly selectedImplementation = signal<InstallImplementation>('deno');
   readonly loading = signal(false);
   readonly error = signal('');
   readonly instructions = signal<InstallInstructions | null>(null);
-  private readonly cache = new Map<InstallOs, InstallInstructions>();
+  private readonly cache = new Map<string, InstallInstructions>();
   private requestNumber = 0;
   private readonly transloco = inject(TranslocoService);
 
   constructor() {
-    void this.load('linux');
+    void this.load('linux', 'deno');
   }
 
   readonly commands = computed(() => {
@@ -1190,7 +1249,7 @@ class AgentInstallInstructionsDialogComponent {
         id: 'fallback',
         label: 'agents.install.command.fallback',
         shell: 'bash',
-        command: this.data.fallbackCommand,
+        command: this.data.fallbackCommand(this.selectedImplementation()),
       },
     ];
   });
@@ -1198,11 +1257,20 @@ class AgentInstallInstructionsDialogComponent {
   readonly massDeployment = computed(() => this.instructions()?.massDeployment ?? null);
 
   selectOs(value: InstallOs): void {
+    if (value !== 'linux') this.selectedImplementation.set('deno');
     if (value === this.selectedOs() && this.instructions()) return;
     this.selectedOs.set(value);
     this.instructions.set(null);
     this.error.set('');
-    void this.load(value);
+    void this.load(value, this.selectedImplementation());
+  }
+
+  selectImplementation(value: InstallImplementation): void {
+    if (value === this.selectedImplementation() && this.instructions()) return;
+    this.selectedImplementation.set(value);
+    this.instructions.set(null);
+    this.error.set('');
+    void this.load(this.selectedOs(), value);
   }
 
   commandText(command: string): string {
@@ -1238,9 +1306,10 @@ class AgentInstallInstructionsDialogComponent {
     return index < 3 ? `agents.install.note.${index + 1}` : note;
   }
 
-  private async load(os: InstallOs): Promise<void> {
+  private async load(os: InstallOs, implementation: InstallImplementation): Promise<void> {
     const request = ++this.requestNumber;
-    const cached = this.cache.get(os);
+    const cacheKey = `${os}:${implementation}`;
+    const cached = this.cache.get(cacheKey);
     if (cached) {
       if (request !== this.requestNumber) return;
       this.instructions.set(cached);
@@ -1252,12 +1321,12 @@ class AgentInstallInstructionsDialogComponent {
     this.error.set('');
     try {
       const response = await this.api.get<{ data?: InstallInstructions }>(
-        `monitoring/agents/install-instructions?os=${encodeURIComponent(os)}&apiBase=${encodeURIComponent(this.data.apiBase)}`,
+        `monitoring/agents/install-instructions?os=${encodeURIComponent(os)}&implementation=${encodeURIComponent(implementation)}&apiBase=${encodeURIComponent(this.data.apiBase)}`,
       );
       const instructions = response.data;
       if (!instructions) throw new Error('Install instructions were not returned.');
       if (request !== this.requestNumber) return;
-      this.cache.set(os, instructions);
+      this.cache.set(cacheKey, instructions);
       this.instructions.set(instructions);
     } catch {
       if (request !== this.requestNumber) return;
