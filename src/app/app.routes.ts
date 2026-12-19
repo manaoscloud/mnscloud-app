@@ -2059,6 +2059,18 @@ export const routes: Routes = [
                 title: 'Sale • Price Lists | mnscloud',
               },
               {
+                path: 'sale/stores',
+                loadComponent: () =>
+                  import('./pages/sale/stores/stores').then((m) => m.SaleStoresPage),
+                title: 'Sale • Online stores | mnscloud',
+                canActivate: [permissionGuard],
+                data: {
+                  permission: 'tenant.sale.stores.read',
+                  breadcrumb: 'nav.sale.stores',
+                  mcp: 'read',
+                },
+              },
+              {
                 path: 'sale/seller-ai',
                 loadComponent: () =>
                   import('./pages/sales/seller-ai/seller-ai').then((m) => m.SaleSellerAiPage),

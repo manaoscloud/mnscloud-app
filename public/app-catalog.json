@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "792d60b71a7c",
+  "version": "f5470f470d7d",
   "language": "pt-BR",
   "entries": [
     {
@@ -8193,6 +8193,155 @@
       "title": "Desempenho dos vendedores",
       "description": "Vendas e orçamentos por vendedor em um período inclusivo, incluindo vendedores sem atividade.",
       "fields": []
+    },
+    {
+      "route": "/sale/stores",
+      "menuPath": "Vendas › Loja virtual",
+      "scope": "tenant",
+      "title": "Lojas virtuais",
+      "description": "Gerencie a configuração, os produtos e a publicação da loja.",
+      "fields": [
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Conta",
+          "help": ""
+        },
+        {
+          "label": "Site",
+          "help": ""
+        },
+        {
+          "label": "Revisão",
+          "help": ""
+        },
+        {
+          "label": "Projeção atualizada em {{ProjectedAt}}.",
+          "help": ""
+        },
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Tabela de preço",
+          "help": ""
+        },
+        {
+          "label": "Local de estoque",
+          "help": ""
+        },
+        {
+          "label": "Empresa",
+          "help": ""
+        },
+        {
+          "label": "PIX habilitado",
+          "help": ""
+        },
+        {
+          "label": "Desconto PIX (%)",
+          "help": ""
+        },
+        {
+          "label": "Boleto habilitado",
+          "help": ""
+        },
+        {
+          "label": "Vencimento do boleto (dias)",
+          "help": ""
+        },
+        {
+          "label": "Máximo de parcelas",
+          "help": ""
+        },
+        {
+          "label": "Valor mínimo da parcela",
+          "help": ""
+        },
+        {
+          "label": "Reserva PIX (minutos)",
+          "help": ""
+        },
+        {
+          "label": "Frete grátis a partir de",
+          "help": ""
+        },
+        {
+          "label": "Retirada habilitada",
+          "help": ""
+        },
+        {
+          "label": "Instruções para retirada",
+          "help": ""
+        },
+        {
+          "label": "E-mail",
+          "help": ""
+        },
+        {
+          "label": "Telefone",
+          "help": ""
+        },
+        {
+          "label": "WhatsApp",
+          "help": ""
+        },
+        {
+          "label": "Termos de compra",
+          "help": ""
+        },
+        {
+          "label": "Aviso de privacidade",
+          "help": ""
+        },
+        {
+          "label": "Logo",
+          "help": ""
+        },
+        {
+          "label": "Cor principal",
+          "help": ""
+        },
+        {
+          "label": "Cor secundária",
+          "help": ""
+        },
+        {
+          "label": "Cor de destaque",
+          "help": ""
+        },
+        {
+          "label": "Anúncio",
+          "help": ""
+        },
+        {
+          "label": "Banners (JSON estruturado)",
+          "help": "Informe até 6 banners com title, text, imageObjectUUID e link."
+        },
+        {
+          "label": "Categorias do menu",
+          "help": ""
+        },
+        {
+          "label": "Mostrar destaques",
+          "help": ""
+        },
+        {
+          "label": "Mostrar mais vendidos",
+          "help": ""
+        },
+        {
+          "label": "Mostrar novidades",
+          "help": ""
+        },
+        {
+          "label": "Observações internas",
+          "help": ""
+        }
+      ]
     },
     {
       "route": "/sale/targets",
