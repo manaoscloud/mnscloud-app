@@ -324,10 +324,14 @@
                   @if (conv.CnvState === 'resolved') {
                     <span class="inbox-ticket-status">
                       {{ 'conversations.closedBy.' + (conv.CnvClosedBy || 'system') | transloco }}
-                      @if (conv.CloseReasonName) { · {{ conv.CloseReasonName }} }
+                      @if (conv.CloseReasonName) {
+                        · {{ conv.CloseReasonName }}
+                      }
                       @if ((conv.CnvReopenCount || 0) > 0) {
                         ·
-                        {{ 'conversations.reopenCount' | transloco: { count: conv.CnvReopenCount } }}
+                        {{
+                          'conversations.reopenCount' | transloco: { count: conv.CnvReopenCount }
+                        }}
                       }
                     </span>
                   }
@@ -1069,7 +1073,9 @@
                     @if (stage.key === 'resolved' && (conv.CloseReasonName || conv.CnvClosedBy)) {
                       <span class="inbox-card-snippet">
                         {{ 'conversations.closedBy.' + (conv.CnvClosedBy || 'system') | transloco }}
-                        @if (conv.CloseReasonName) { · {{ conv.CloseReasonName }} }
+                        @if (conv.CloseReasonName) {
+                          · {{ conv.CloseReasonName }}
+                        }
                       </span>
                     }
                     @if (stage.key === 'waiting') {

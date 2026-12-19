@@ -9,9 +9,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../services/api.service';
 import { openCrudComponentDialog } from '../../shared/dialog/crud-dialog.util';
-import {
-  ReportProblemButtonComponent,
-} from '../../shared/support-report-dialog/report-problem-button';
+import { ReportProblemButtonComponent } from '../../shared/support-report-dialog/report-problem-button';
 
 export interface CloseConversationData {
   conversationUUID: string;
@@ -92,8 +90,17 @@ interface CloseReason {
     </div>
   `,
   styles: `
-    mat-form-field { display: block; width: 100%; margin-bottom: 12px; }
-    .close-ticket-option { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+    mat-form-field {
+      display: block;
+      width: 100%;
+      margin-bottom: 12px;
+    }
+    .close-ticket-option {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin: 8px 0;
+    }
   `,
 })
 export class ConversationCloseDialog {

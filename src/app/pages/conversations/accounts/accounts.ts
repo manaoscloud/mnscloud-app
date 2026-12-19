@@ -123,7 +123,7 @@ export const CONVERSATIONS_ACCOUNTS_CONFIG = defineCrud({
       source: 'CvaCloseKeywords',
       label: 'conversations.closeKeywords',
       help: 'conversations.closeKeywordsHelp',
-      span: 2,
+      span: 1,
     },
     {
       key: 'closeMessageTemplate',

@@ -68,9 +68,7 @@ export const CONVERSATION_CLOSE_REASONS_CONFIG = defineCrud({
   templateUrl: '../../../shared/crud/configurable-crud/configurable-crud-page.html',
   styleUrls: ['../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
-export class ConversationsCloseReasonsPage extends ConfigurableCrudPageBase<
-  ConfigurableCrudRecord
-> {
+export class ConversationsCloseReasonsPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   constructor() {
     super(CONVERSATION_CLOSE_REASONS_CONFIG);
   }

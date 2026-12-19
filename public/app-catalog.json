@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "792d60b71a7c",
+  "version": "48a5ebacc880",
   "language": "pt-BR",
   "entries": [
     {
@@ -984,6 +984,35 @@
         },
         {
           "label": "Observações internas",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/conversations/close-reasons",
+      "menuPath": "Conversas › Motivos de fechamento",
+      "scope": "tenant",
+      "title": "Motivos de fechamento",
+      "description": "Mantenha os motivos que os atendentes podem usar ao encerrar uma conversa.",
+      "fields": [
+        {
+          "label": "Código",
+          "help": ""
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Ordem",
+          "help": ""
+        },
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Revisão",
           "help": ""
         }
       ]
