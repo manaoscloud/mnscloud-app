@@ -1,0 +1,163 @@
+<div class="dashboard-sections">
+  @if (summaryReady()) {
+    <section class="dashboard-panel" data-section="ai-summary">
+      <div class="panel-header">
+        <div>
+          <h2>{{ 'financial.ai.summary.title' | transloco }}</h2>
+          <p>{{ 'financial.ai.summary.subtitle' | transloco }}</p>
+        </div>
+        <button
+          mat-stroked-button
+          color="primary"
+          type="button"
+          [disabled]="summaryLoading()"
+          (click)="generateSummary()"
+        >
+          @if (summaryLoading()) {
+            <mat-spinner diameter="18" />
+          } @else {
+            <mat-icon aria-hidden="true">auto_awesome</mat-icon>
+          }
+          <span>{{ 'financial.ai.summary.generate' | transloco }}</span>
+        </button>
+      </div>
+
+      @if (summaryError(); as errorKey) {
+        <div class="dashboard-alert alert-error" role="alert">
+          <mat-icon aria-hidden="true">error</mat-icon>
+          <span>{{ errorKey | transloco }}</span>
+        </div>
+      }
+
+      @if (summaryResult(); as result) {
+        <div class="dashboard-strip" data-section="ai-summary-content">
+          <div class="dashboard-strip-item">
+            <strong>{{ result.summary.headline }}</strong>
+          </div>
+        </div>
+
+        @if (result.summary.highlights.length) {
+          <div>
+            <h3>{{ 'financial.ai.summary.highlights' | transloco }}</h3>
+            <ul>
+              @for (item of result.summary.highlights; track $index) {
+                <li>
+                  <span>{{ item.text }}</span>
+                  @for (factKey of item.factKeys; track factKey) {
+                    @if (formatAiFact(factKey, result.facts); as fact) {
+                      <span class="chip-info"> {{ fact.label }}: {{ fact.value }} </span>
+                    }
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (result.summary.risks.length) {
+          <div>
+            <h3>{{ 'financial.ai.summary.risks' | transloco }}</h3>
+            <ul>
+              @for (item of result.summary.risks; track $index) {
+                <li>
+                  <span>{{ item.text }}</span>
+                  @for (factKey of item.factKeys; track factKey) {
+                    @if (formatAiFact(factKey, result.facts); as fact) {
+                      <span class="chip-warning"> {{ fact.label }}: {{ fact.value }} </span>
+                    }
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (result.summary.actions.length) {
+          <div>
+            <h3>{{ 'financial.ai.summary.actions' | transloco }}</h3>
+            <ul>
+              @for (action of result.summary.actions; track $index) {
+                <li>{{ action.text }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        <small class="dashboard-metric-hint">{{
+          'financial.ai.summary.footer' | transloco
+        }}</small>
+      } @else if (!summaryLoading() && !summaryError()) {
+        <p class="empty-state">{{ 'financial.ai.summary.empty' | transloco }}</p>
+      }
+    </section>
+  }
+
+  @if (askReady()) {
+    <section class="dashboard-panel" data-section="ai-ask">
+      <div class="panel-header">
+        <div>
+          <h2>{{ 'financial.ai.ask.title' | transloco }}</h2>
+          <p>{{ 'financial.ai.ask.creditHint' | transloco }}</p>
+        </div>
+      </div>
+
+      @if (askBillingBlockedReason(); as blockedKey) {
+        <div class="dashboard-alert alert-warning" role="status">
+          <mat-icon aria-hidden="true">info</mat-icon>
+          <span>{{ blockedKey | transloco }}</span>
+        </div>
+      } @else {
+        <div>
+          <mat-form-field appearance="outline" style="width: 100%">
+            <mat-label>{{ 'financial.ai.ask.label' | transloco }}</mat-label>
+            <textarea
+              matInput
+              id="financial-ai-ask-input"
+              data-field-key="question"
+              rows="3"
+              [mnsInvalid]="askSubmitAttempted() && askForm.question().invalid()"
+              [formField]="askForm.question"
+              [attr.aria-label]="'financial.ai.ask.label' | transloco"
+              [placeholder]="'financial.ai.ask.placeholder' | transloco"
+            ></textarea>
+            <mat-error>{{ askForm.question().errors() | mnsFieldErrorKey | transloco }}</mat-error>
+          </mat-form-field>
+          <div>
+            <button
+              mat-flat-button
+              color="primary"
+              type="button"
+              [disabled]="askLoading()"
+              (click)="submitAsk()"
+            >
+              @if (askLoading()) {
+                <mat-spinner diameter="18" />
+              } @else {
+                <mat-icon aria-hidden="true">send</mat-icon>
+              }
+              <span>{{ 'financial.ai.ask.send' | transloco }}</span>
+            </button>
+          </div>
+        </div>
+
+        @if (askError(); as errorKey) {
+          <div class="dashboard-alert alert-error" role="alert">
+            <mat-icon aria-hidden="true">error</mat-icon>
+            <span>{{ errorKey | transloco }}</span>
+          </div>
+        }
+
+        @if (askResult(); as result) {
+          <div data-section="ai-ask-answer">
+            <p>{{ result.answer }}</p>
+            @if (result.sources.length) {
+              <small class="dashboard-metric-hint">
+                {{ 'financial.ai.ask.sources' | transloco }}: {{ result.sources.join(', ') }}
+              </small>
+            }
+          </div>
+        }
+      }
+    </section>
+  }
+</div>

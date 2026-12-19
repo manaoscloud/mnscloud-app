@@ -176,4 +176,18 @@ describe('tenant AI feature rows', () => {
     expect(row['effectiveSource']).toBe('platform');
     expect(tenantBindingForm(row).createMethod).toBe('post');
   });
+
+  it('uses financial AI billing hints in the binding dialog description', () => {
+    expect(
+      tenantBindingForm({ code: 'financial.dashboard_summary', capability: 'text' })
+        .dialogDescription,
+    ).toBe('financial.ai.feature.dashboardSummaryHint');
+    expect(
+      tenantBindingForm({ code: 'financial.ask', capability: 'text' }).dialogDescription,
+    ).toBe('financial.ai.feature.askHint');
+    expect(
+      tenantBindingForm({ code: 'financial.delinquency_risk', capability: 'text' })
+        .dialogDescription,
+    ).toBe('financial.ai.feature.delinquencyRiskHint');
+  });
 });

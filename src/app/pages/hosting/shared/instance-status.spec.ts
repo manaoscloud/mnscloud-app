@@ -22,4 +22,9 @@ describe('Hosting instance status', () => {
   it('falls back to the provider state without a hold', () => {
     expect(instanceStatus('active', null, null).label).toBe('hostingInstanceStatus.running');
   });
+
+  it('labels resize states as an in-progress plan change', () => {
+    expect(instanceStatus('resizing').label).toBe('hostingInstanceStatus.resizing');
+    expect(instanceStatus('resize_queued').chipClass).toBe('chip-running');
+  });
 });

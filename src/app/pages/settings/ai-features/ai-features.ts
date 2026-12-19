@@ -11,6 +11,10 @@ import {
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { aiModelOptions, aiProviderKindLabel } from '../ai-providers/ai-providers';
+import {
+  FINANCIAL_AI_FEATURE_META,
+  financialAiFeatureHintKey,
+} from '../../financial/shared/financial-ai';
 
 /** AI features of the platform (catalog of the API, `GET system/ai/features`). */
 export const AI_FEATURE_OPTIONS = [
@@ -27,6 +31,18 @@ export const AI_FEATURE_OPTIONS = [
   { value: 'automation.flow.draft', label: 'Automation flow draft' },
   { value: 'automation.flow.review', label: 'Automation flow review' },
   { value: 'voip.pabx.call_transcription', label: 'PABX call transcription' },
+  {
+    value: 'financial.dashboard_summary',
+    label: FINANCIAL_AI_FEATURE_META['financial.dashboard_summary'].labelKey,
+  },
+  {
+    value: 'financial.ask',
+    label: FINANCIAL_AI_FEATURE_META['financial.ask'].labelKey,
+  },
+  {
+    value: 'financial.delinquency_risk',
+    label: FINANCIAL_AI_FEATURE_META['financial.delinquency_risk'].labelKey,
+  },
 ];
 
 /** Features that turn text into audio (speech model + voice) instead of answering text. */
@@ -246,6 +262,8 @@ const config = defineCrud({
       translateOptions: true,
       required: true,
       help: 'Each feature has one configuration.',
+      helpWhen: ({ values }) =>
+        financialAiFeatureHintKey(values['feature']) ?? 'Each feature has one configuration.',
       span: 1,
     },
     {

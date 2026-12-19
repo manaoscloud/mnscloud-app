@@ -34,6 +34,11 @@ import {
   resolvePayKycView,
   type FinancialPaySummary,
 } from '../shared/financial-format';
+import {
+  EMPTY_FINANCIAL_AI_STATUS,
+  type FinancialAiStatusResponse,
+} from '../shared/financial-ai';
+import { FinancialDashboardAiPanelComponent } from './financial-dashboard-ai-panel';
 
 export type FinancialAgingBucketKey = '1-15' | '16-30' | '31-60' | '61-90' | '90+';
 export type FinancialPeriodKey = 'current' | 'previous' | '3m' | '6m' | '12m';
@@ -435,6 +440,7 @@ export function parsePeriodParam(raw: string | null): FinancialPeriodKey {
     CashFlowChartComponent,
     DashboardPageComponent,
     DashboardRecordListComponent,
+    FinancialDashboardAiPanelComponent,
     GlobalTableComponent,
     HorizontalBarChartComponent,
     MatButtonToggleModule,
@@ -583,6 +589,21 @@ export class FinancialDashboardPage {
         return response.data ?? null;
       } catch {
         return null;
+      }
+    },
+  });
+
+  readonly aiStatus = dashboardResource({
+    defaultValue: EMPTY_FINANCIAL_AI_STATUS,
+    loader: async () => {
+      try {
+        const response = await this.api.get<{ data: FinancialAiStatusResponse }>(
+          'financial/ai/status',
+          { timeout: 15000, silent: true },
+        );
+        return response.data ?? EMPTY_FINANCIAL_AI_STATUS;
+      } catch {
+        return EMPTY_FINANCIAL_AI_STATUS;
       }
     },
   });
@@ -1047,6 +1068,7 @@ export class FinancialDashboardPage {
     this.collection.reload();
     this.recurring.reload();
     this.dre.reload();
+    this.aiStatus.reload();
   }
 
   readonly formatAxisCurrency = (value: number): string => {
