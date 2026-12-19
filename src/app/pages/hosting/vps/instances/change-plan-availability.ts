@@ -2,7 +2,15 @@
 export const VPS_RESIZE_STALL_MS = 15 * 60_000;
 
 const RUNNING_INSTANCE_STATUSES = ['resize_queued', 'resizing', 'powering_on'];
-const RUNNING_RESIZE_STATUSES = ['queued', 'resizing', 'powering_on'];
+const RUNNING_RESIZE_STATUSES = ['resize_queued', 'queued', 'resizing', 'powering_on'];
+
+export function isResizeInProgressStatus(value: unknown): boolean {
+  return RUNNING_RESIZE_STATUSES.includes(
+    String(value ?? '')
+      .trim()
+      .toLowerCase(),
+  );
+}
 
 /**
  * Whether a plan change still blocks a new one. A change marked running for longer than the stall
@@ -21,8 +29,7 @@ export function isPlanChangeInProgress(
   const resizeStatus = String(resize?.status ?? '')
     .trim()
     .toLowerCase();
-  const running =
-    RUNNING_INSTANCE_STATUSES.includes(status) || RUNNING_RESIZE_STATUSES.includes(resizeStatus);
+  const running = RUNNING_INSTANCE_STATUSES.includes(status) || isResizeInProgressStatus(resizeStatus);
   if (!running) return false;
   const requestedAt = Date.parse(String(resize?.requestedAt ?? ''));
   return !(Number.isFinite(requestedAt) && now - requestedAt >= VPS_RESIZE_STALL_MS);

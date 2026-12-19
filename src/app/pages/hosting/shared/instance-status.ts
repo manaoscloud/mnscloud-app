@@ -14,6 +14,11 @@ const states: Record<string, InstanceStatus> = {
     chipClass: 'chip-running',
     icon: 'sync',
   },
+  resizing: {
+    label: 'hostingInstanceStatus.resizing',
+    chipClass: 'chip-running',
+    icon: 'sync',
+  },
   queued: { label: 'hostingInstanceStatus.queued', chipClass: 'chip-warning', icon: 'schedule' },
   starting: {
     label: 'hostingInstanceStatus.starting',
@@ -68,6 +73,7 @@ const aliases: Record<string, string> = {
   shutoff: 'stopped',
   new: 'provisioning',
   creating: 'provisioning',
+  resize_queued: 'resizing',
   pending: 'queued',
   powering_on: 'starting',
   powering_off: 'stopping',
