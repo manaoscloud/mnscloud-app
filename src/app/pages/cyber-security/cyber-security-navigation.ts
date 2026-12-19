@@ -20,6 +20,7 @@ const sections: Record<string, { label: string; group?: string }> = {
   'security-events': { label: 'Security Events', group: 'Threats and Events' },
   'trusted-nodes': { label: 'Trusted Nodes', group: 'Access Control' },
   'network-policies': { label: 'API Access Policies', group: 'Access Control' },
+  notifications: { label: 'Notifications', group: 'Access Control' },
   'file-protection': { label: 'File protection', group: 'Protection' },
   'secrets/dashboard': { label: 'Overview', group: 'Secrets' },
   secrets: { label: 'Secrets', group: 'Secrets' },
@@ -111,6 +112,9 @@ export function cyberSecurityDelegatedRoutes(guard: CanActivateFn): Routes {
     ),
     page('network-policies', 'API Access Policies', () =>
       import('./network-policies/network-policies').then((m) => m.CyberSecurityNetworkPoliciesPage),
+    ),
+    page('notifications', 'Notifications', () =>
+      import('./notifications/notifications').then((m) => m.CyberSecurityNotificationsPage),
     ),
     page('file-protection', 'File protection', () =>
       import('./file-protection/file-protection').then((m) => m.CyberSecurityFileProtectionPage),

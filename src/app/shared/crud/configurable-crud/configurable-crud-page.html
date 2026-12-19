@@ -894,6 +894,14 @@
     } @else {
       <span class="crud-image-empty" aria-hidden="true">—</span>
     }
+  } @else if (column.kind === 'checkbox') {
+    <mat-checkbox
+      [checked]="column.checkboxChecked?.(row) ?? false"
+      [disabled]="column.checkboxDisabled?.(row) ?? false"
+      [attr.aria-label]="column.checkboxLabel?.(row) ?? (column.label | transloco)"
+      (click)="$event.stopPropagation()"
+      (change)="column.checkboxChange?.(row, $event.checked)"
+    />
   } @else if (column.kind === 'boolean') {
     <span
       class="status-pill status-chip state-chip boolean-chip"

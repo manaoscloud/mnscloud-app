@@ -3887,6 +3887,16 @@ export const NAV_ITEMS: NavItem[] = [
         requiresEnvironment: true,
       },
       {
+        id: 'cyber-security/notifications',
+        label: 'nav.cyber-security.notifications',
+        icon: 'notifications',
+        category: 'access',
+        route: '/cyber-security/notifications',
+        masterRoute: '/system/cyber-security/notifications',
+        permissions: ['tenant.cyber-security.alerts.read'],
+        requiresEnvironment: true,
+      },
+      {
         id: 'cyber-security/secrets-manager',
         label: 'nav.cyber-security.secrets-manager',
         icon: 'key',

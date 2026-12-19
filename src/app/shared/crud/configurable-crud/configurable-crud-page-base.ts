@@ -492,6 +492,7 @@ export type ConfigurableCrudColumn = {
     | 'currency'
     | 'number'
     | 'image'
+    | 'checkbox'
     /** Credential shown masked, with per-row show (auto-hides) and copy actions. */
     | 'secret'
     /** Phone number with click-to-call through the App phone dock (when the tenant has PhoneWeb). */
@@ -525,6 +526,11 @@ export type ConfigurableCrudColumn = {
     translate: (key: string) => string,
     filters: Readonly<Record<string, string | number | boolean | null>>,
   ) => string;
+  /** Interactive checkbox cell used by read-only preference matrices. */
+  checkboxChecked?: (row: ConfigurableCrudRecord) => boolean;
+  checkboxDisabled?: (row: ConfigurableCrudRecord) => boolean;
+  checkboxLabel?: (row: ConfigurableCrudRecord) => string;
+  checkboxChange?: (row: ConfigurableCrudRecord, checked: boolean) => void;
   /** Material icon shown before a text cell value or inside a status chip (for example the resource type). */
   icon?: (row: ConfigurableCrudRecord) => string;
   /** Secondary line under identity/related values, shown instead of the UUID when not empty. */
