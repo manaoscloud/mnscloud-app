@@ -38,8 +38,9 @@ export function removeOpenedCyberNotification(items: InboxNotification[], notifi
 
 export function scopeCyberRoute(target: string, platform: boolean, cyberAccountUUID: string | null): string {
   let route = target || '/cyber-security';
-  if (platform && route.startsWith('/cyber-security')) route = route.replace('/cyber-security', '/system/cyber-security');
-  if (!cyberAccountUUID || (!route.startsWith('/cyber-security') && !route.startsWith('/system/cyber-security'))) return route;
+  const isCyberRoute = route.startsWith('/cyber-security');
+  if (platform && isCyberRoute) route = `/system${route}`;
+  if (!cyberAccountUUID || !isCyberRoute) return route;
   const [path, query = ''] = route.split('?'); const params = new URLSearchParams(query); params.set('cyberAccountUUID', cyberAccountUUID);
   return `${path}?${params.toString()}`;
 }
