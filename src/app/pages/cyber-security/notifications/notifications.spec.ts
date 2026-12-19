@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { TranslocoTestingModule } from '@jsverse/transloco';
 
 import { ApiService } from '../../../services/api.service';
 import { SnackbarService } from '../../../services/snackbar.service';
@@ -28,7 +29,46 @@ describe('Cyber Security notifications page', () => {
     const api = { get, put };
     const snack = jasmine.createSpyObj('SnackbarService', ['success', 'error']);
     await TestBed.configureTestingModule({
-      imports: [CyberSecurityNotificationsPage],
+      imports: [
+        CyberSecurityNotificationsPage,
+        TranslocoTestingModule.forRoot({
+          langs: {
+            'pt-BR': {
+              cyberSecurity: {
+                notifications: {
+                  title: 'Notificações',
+                  description: 'Descrição',
+                  name: 'Nome',
+                  email: 'E-mail',
+                  urgent: 'Urgentes',
+                  protection: 'Proteção e Agent',
+                  patches: 'Atualizações',
+                  resolved: 'Correções',
+                  owner: 'Dono',
+                  self: 'Você',
+                  emptyMembers: 'Nenhum membro',
+                  emptyEvents: 'Nenhuma alteração',
+                  date: 'Data',
+                  member: 'Membro',
+                  change: 'Alteração',
+                  category: 'Categoria',
+                  changedBy: 'Alterado por',
+                  received: 'Recebia',
+                  notReceived: 'Não recebia',
+                  receives: 'Recebe',
+                  doesNotReceive: 'Não recebe',
+                  saveSuccess: 'Salvo',
+                  saveError: 'Erro',
+                  loadError: 'Erro ao carregar',
+                  lastRecipient: 'Pelo menos uma pessoa precisa continuar recebendo os avisos urgentes',
+                },
+              },
+            },
+          },
+          translocoConfig: { availableLangs: ['pt-BR'], defaultLang: 'pt-BR' },
+          preloadLangs: true,
+        }),
+      ],
       providers: [
         { provide: ApiService, useValue: api },
         { provide: SnackbarService, useValue: snack },
