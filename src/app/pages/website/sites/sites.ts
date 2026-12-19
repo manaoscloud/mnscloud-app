@@ -26,6 +26,13 @@ export const WEBSITE_SITE_STATUS_OPTIONS: ConfigurableCrudOption[] = [
 export const WEBSITE_SEGMENT_OPTIONS: ConfigurableCrudOption[] = [
   { value: 'generic', label: 'website.segment.generic' },
   { value: 'gasstation', label: 'website.segment.gasstation' },
+  { value: 'restaurant', label: 'website.segment.restaurant' },
+  { value: 'health', label: 'website.segment.health' },
+  { value: 'retail', label: 'website.segment.retail' },
+  { value: 'services', label: 'website.segment.services' },
+  { value: 'beauty', label: 'website.segment.beauty' },
+  { value: 'education', label: 'website.segment.education' },
+  { value: 'automotive', label: 'website.segment.automotive' },
 ];
 
 /** Managed DNS publication of the automatic domain; `external` when the platform does not publish. */
