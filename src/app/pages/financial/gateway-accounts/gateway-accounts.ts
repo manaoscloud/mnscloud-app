@@ -104,6 +104,17 @@ export class FinancialPaymentGatewayPage extends ConfigurableCrudPageBase<Config
         payoutMinAmount: values['payoutMinAmount'],
         payoutPixKeyType: values['payoutPixKeyType'],
         payoutPixKey: values['payoutPixKey'],
+        // Used when setup creates the gateway account (after the bank opened the subaccount).
+        gatewayAccount: {
+          name: values['name'] || null,
+          isDefault: values['isDefault'] ?? null,
+          receiveMethods: values['receiveMethods'] || null,
+          autoCancelDays: numberOrNull(values['autoCancelDays']),
+          finePercent: numberOrNull(values['finePercent']),
+          interestPercentMonthly: numberOrNull(values['interestPercentMonthly']),
+          discountPercent: numberOrNull(values['discountPercent']),
+          discountDays: numberOrNull(values['discountDays']),
+        },
       };
       try {
         const sub = await this.api.get<{ data?: { configured?: boolean } }>(
@@ -126,6 +137,8 @@ export class FinancialPaymentGatewayPage extends ConfigurableCrudPageBase<Config
         }
       } catch (error) {
         this.snack.error(this.t(this.errorMessage(error)));
+        // The failure may come after the gateway account was saved: keep the list current.
+        this.itemsResource.reload();
         return;
       }
     }
@@ -198,4 +211,10 @@ export class FinancialPaymentGatewayPage extends ConfigurableCrudPageBase<Config
       this.snack.error(this.t(this.errorMessage(error)));
     }
   }
+}
+
+function numberOrNull(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
 }

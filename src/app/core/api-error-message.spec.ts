@@ -22,6 +22,24 @@ describe('apiErrorMessage', () => {
     });
   }
 
+  it('shows the sanitized bank reason of a refused MNSCloud Pay subaccount', () => {
+    expect(
+      apiErrorMessage(
+        http(422, {
+          code: 'PAY_SUBACCOUNT_REJECTED',
+          error: 'The bank refused to open the MNSCloud Pay account. Fix the data and try again.',
+          reason: 'O email [e-mail] já está em uso.',
+        }),
+      ),
+    ).toEqual({
+      key: 'pay.error.subaccountRejected',
+      params: { reason: 'O email [e-mail] já está em uso' },
+    });
+    expect(apiErrorMessage(http(422, { code: 'PAY_SUBACCOUNT_REJECTED' }))).toEqual({
+      key: 'Pay request could not be completed.',
+    });
+  });
+
   it('keeps billing params for the snackbar', () => {
     expect(
       apiErrorMessage(
@@ -56,9 +74,9 @@ describe('apiErrorMessage', () => {
     expect(
       apiErrorMessage(http(429, { code: 'CYBER_RISK_FINDINGS_INVALID', error: 'Too Many' })).key,
     ).toBe('Too many requests. Please wait a moment and try again.');
-    expect(apiErrorMessage(http(429, { code: 'AI_TENANT_QUOTA', error: 'Quota exceeded' })).key).toBe(
-      'tenantAi.errors.AI_TENANT_QUOTA',
-    );
+    expect(
+      apiErrorMessage(http(429, { code: 'AI_TENANT_QUOTA', error: 'Quota exceeded' })).key,
+    ).toBe('tenantAi.errors.AI_TENANT_QUOTA');
   });
 
   it('falls back to the server text, then to a translated generic text', () => {
