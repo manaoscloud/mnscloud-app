@@ -321,6 +321,20 @@
                       }}</span>
                     }
                   }
+                  @if (conv.CnvState === 'resolved') {
+                    <span class="inbox-ticket-status">
+                      {{ 'conversations.closedBy.' + (conv.CnvClosedBy || 'system') | transloco }}
+                      @if (conv.CloseReasonName) {
+                        · {{ conv.CloseReasonName }}
+                      }
+                      @if ((conv.CnvReopenCount || 0) > 0) {
+                        ·
+                        {{
+                          'conversations.reopenCount' | transloco: { count: conv.CnvReopenCount }
+                        }}
+                      }
+                    </span>
+                  }
                   @if (conv.ContactPhone) {
                     <button
                       type="button"
@@ -1056,6 +1070,14 @@
                         <span class="inbox-unread">{{ conv.CnvUnreadCount }}</span>
                       }
                     </div>
+                    @if (stage.key === 'resolved' && (conv.CloseReasonName || conv.CnvClosedBy)) {
+                      <span class="inbox-card-snippet">
+                        {{ 'conversations.closedBy.' + (conv.CnvClosedBy || 'system') | transloco }}
+                        @if (conv.CloseReasonName) {
+                          · {{ conv.CloseReasonName }}
+                        }
+                      </span>
+                    }
                     @if (stage.key === 'waiting') {
                       <button
                         type="button"
