@@ -76,9 +76,27 @@ const messages: Record<string, string> = {
     'MNSCloud Pay is not available for provider workspaces. Configure a dedicated bank gateway account for this workspace.',
 };
 
-/** Stable API codes, never arbitrary server text, select translated Pay errors. */
+/**
+ * Stable API codes, never arbitrary server text, select translated Pay errors. The one exception is
+ * PAY_SUBACCOUNT_REJECTED: the API sends the bank's sanitized reason (`reason`), which the tenant
+ * needs to fix its own data; it is interpolated into a translated sentence (snackbar form).
+ */
 export function payErrorMessage(error: unknown): string | null {
-  const code = (error as { error?: { code?: unknown } } | null)?.error?.code;
+  const body = (error as { error?: { code?: unknown; reason?: unknown } } | null)?.error;
+  const code = body?.code;
+  if (code === 'PAY_SUBACCOUNT_REJECTED') {
+    const reason =
+      typeof body?.reason === 'string'
+        ? body.reason
+            .replace(/[|\s]+/g, ' ')
+            .trim()
+            .replace(/[.;]+$/, '')
+            .slice(0, 300)
+        : '';
+    return reason
+      ? `pay.error.subaccountRejected|reason=${reason}`
+      : messages['PAY_REQUEST_REJECTED'];
+  }
   return typeof code === 'string' && code.startsWith('PAY_')
     ? (messages[code] ?? messages['PAY_REQUEST_REJECTED'])
     : null;

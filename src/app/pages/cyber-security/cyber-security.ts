@@ -1554,9 +1554,7 @@ export const CONFIGS: Record<CyberSection, ConfigurableCrudConfig> = {
         tooltip: 'Install protection',
         visible: (row) => Boolean(row['agentUUID']),
         request: {
-          ...jobRequest('cyber.security.install', 'Protection install job started.', () => ({
-            payload: { collections: ['crowdsecurity/linux', 'crowdsecurity/sshd'] },
-          })),
+          ...jobRequest('cyber.security.install', 'Protection install job started.'),
           confirm: {
             title: 'Install protection',
             message: 'Queue the CrowdSec protection install on this server?',
