@@ -58,6 +58,7 @@ const OPERATION_ERROR_LABELS: Record<string, string> = {
   CONTROL_PLANE_UNAVAILABLE: 'operations.error.controlPlaneUnavailable',
   VPS_PROVISION_RETRY: 'operations.error.vpsProvisionRetry',
   VPS_PROVISION_PENDING: 'operations.error.vpsProvisionPending',
+  VPS_CHANGE_PLAN_PENDING: 'operations.error.vpsChangePlanPending',
   EXECUTION_OUTCOME_REQUIRES_REVIEW: 'operations.error.requiresReview',
 };
 

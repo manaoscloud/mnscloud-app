@@ -1,4 +1,8 @@
-import { isPlanChangeInProgress, VPS_RESIZE_STALL_MS } from './change-plan-availability';
+import {
+  isPlanChangeInProgress,
+  isResizeInProgressStatus,
+  VPS_RESIZE_STALL_MS,
+} from './change-plan-availability';
 
 describe('isPlanChangeInProgress', () => {
   const now = Date.parse('2026-12-18T14:00:00Z');
@@ -19,7 +23,13 @@ describe('isPlanChangeInProgress', () => {
     ).toBeTrue();
   });
 
-  it('offers the action again for a stalled change', () => {
+  it('recognizes queued and running resize statuses', () => {
+    expect(isResizeInProgressStatus('queued')).toBeTrue();
+    expect(isResizeInProgressStatus('RESIZING')).toBeTrue();
+    expect(isResizeInProgressStatus('failed')).toBeFalse();
+  });
+
+  it('offers the action again for a stalled change when no operation identity is available', () => {
     expect(
       isPlanChangeInProgress('resizing', { status: 'resizing', requestedAt: old }, now),
     ).toBeFalse();

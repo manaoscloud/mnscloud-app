@@ -20,7 +20,7 @@ import {
   ChangePlanDialogData,
   ChangePlanDialogResult,
 } from './change-plan-dialog';
-import { isPlanChangeInProgress } from './change-plan-availability';
+import { isPlanChangeInProgress, isResizeInProgressStatus } from './change-plan-availability';
 import { openDataViewerDialog } from '../../../../shared/data-viewer-dialog/data-viewer-dialog';
 import { openVpsInstanceMonitor } from './instance-monitor';
 import { openVpsInstanceConsole } from './instance-console';
@@ -1982,6 +1982,16 @@ export class HostingVpsInstancesPage extends ConfigurableCrudPageBase<Configurab
         { label: 'Provider', value: providerName },
         { label: 'Plan', value: plan?.HvpName ?? item.HostingVpsPlanHvpUUID },
         { label: 'External ID', value: item.HviExternalId, monospace: true },
+        ...(isResizeInProgressStatus(config.resize?.status)
+          ? [
+              {
+                label: 'hostingVps.resizeInProgressLabel',
+                value: 'hostingVps.resizeInProgress',
+                translate: true,
+                wide: true,
+              },
+            ]
+          : []),
         ...(securityUpdates ? [{ label: 'Security updates', value: securityUpdates }] : []),
         ...(item.HviAdoptedAt
           ? [

@@ -17,6 +17,8 @@ describe('Background activity panel', () => {
               'operations.kind.unknown': 'Operation',
               'operations.action.changePlan': 'Change plan',
               'operations.action.accessReconcile': 'Apply image access',
+              'operations.error.vpsChangePlanPending':
+                'Waiting for the VPS to finish changing its plan',
               'operations.state.running': 'Running',
               'operations.state.queued': 'Queued',
               'operations.state.superseded': 'Superseded',
@@ -84,6 +86,19 @@ describe('Background activity panel', () => {
     ]);
     expect(title(element)).toBe('VPS image · Apply image access');
     expect(element.querySelector('.activity-resource')?.textContent).toContain('Ubuntu 24.04 LTS');
+  });
+
+  it('translates a pending VPS plan change error', async () => {
+    const element = await render([
+      {
+        operationUUID: '33333333333333333333333333333333',
+        state: 'waiting_retry',
+        errorCode: 'VPS_CHANGE_PLAN_PENDING',
+      },
+    ]);
+    expect(element.querySelector('.activity-error')?.textContent?.trim()).toBe(
+      'Waiting for the VPS to finish changing its plan',
+    );
   });
   it('labels superseded work and offers dismissal without a retry', async () => {
     const element = await render([
