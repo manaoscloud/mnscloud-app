@@ -1,5 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
 import { apiErrorMessage, CREATED_RECORD_IDENTIFIER_MISSING } from './api-error-message';
+import { ApiErrorToastService } from './api-error-toast.service';
+import { SnackbarService } from '../services/snackbar.service';
+import { ClientDiagnosticsService } from '../services/client-diagnostics.service';
 
 const http = (status: number, error: unknown) => new HttpErrorResponse({ status, error });
 
@@ -100,5 +104,39 @@ describe('apiErrorMessage', () => {
     expect(apiErrorMessage(new Error(CREATED_RECORD_IDENTIFIER_MISSING)).key).toBe(
       CREATED_RECORD_IDENTIFIER_MISSING,
     );
+  });
+
+  it('shows one translated toast with reason param for 422 PAY_SUBACCOUNT_REJECTED, never a key with |', () => {
+    const snack = jasmine.createSpyObj<SnackbarService>('SnackbarService', [
+      'error',
+      'errorWithAction',
+    ]);
+    TestBed.configureTestingModule({
+      providers: [
+        ApiErrorToastService,
+        { provide: SnackbarService, useValue: snack },
+        { provide: ClientDiagnosticsService, useValue: { lastFailedRequest: () => null } },
+      ],
+    });
+    const toastService = TestBed.inject(ApiErrorToastService);
+    const error = http(422, {
+      code: 'PAY_SUBACCOUNT_REJECTED',
+      error: 'The bank refused to open the MNSCloud Pay account. Fix the data and try again.',
+      reason: 'O CNPJ [documento] já está em uso',
+    });
+
+    const message = apiErrorMessage(error);
+    expect(message).toEqual({
+      key: 'pay.error.subaccountRejected',
+      params: { reason: 'O CNPJ [documento] já está em uso' },
+    });
+    expect(message.key).not.toContain('|');
+
+    toastService.show(message, error);
+    expect(snack.error).toHaveBeenCalledOnceWith('pay.error.subaccountRejected', 3000, {
+      reason: 'O CNPJ [documento] já está em uso',
+    });
+    expect(snack.errorWithAction).not.toHaveBeenCalled();
+    TestBed.resetTestingModule();
   });
 });
