@@ -9,6 +9,7 @@ import type {
 import { quickCreateFor } from '../../shared/crud/configurable-crud/quick-create';
 import { defineCrud } from '../../shared/crud/configurable-crud/define-crud';
 import { formatReminderOffsetDays } from './alert-settings/reminder-steps';
+import { auditFinancialExport } from './shared/financial-export-audit';
 import { settlementsCollection } from './settlements';
 
 /** Building blocks of the Financial title pages: receivables and payables differ only by party. */
@@ -55,6 +56,37 @@ export const FINANCIAL_TITLE_AGING_OPTIONS = [
 export function financialTitleBase(spec: FinancialTitleSpec) {
   return {
     bulkDelete: true,
+    listExport: true,
+    listExportExcludeColumns: [
+      'CustomerDocument',
+      'CustomerEmail',
+      'SupplierDocument',
+      'SupplierEmail',
+      'BankAccount',
+      'PayerBankData',
+      'document',
+      'email',
+    ],
+    listExportAudit: ({
+      format,
+      rows,
+      capped,
+      filters,
+      api,
+    }: {
+      format: 'csv' | 'pdf';
+      rows: number;
+      capped: boolean;
+      filters: Record<string, unknown>;
+      api: Parameters<typeof auditFinancialExport>[0];
+    }) =>
+      auditFinancialExport(api, {
+        resource: spec.direction === 'receivable' ? 'receivables' : 'payables',
+        format,
+        rows,
+        capped,
+        filters,
+      }),
     serverSidePagination: true,
     serverSideFiltering: true,
     statusMode: 'string' as const,

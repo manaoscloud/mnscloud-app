@@ -4,13 +4,32 @@
   [loading]="loading()"
   (refresh)="reload()"
 >
-  @if (explainBillingBlockedReason(); as blockedKey) {
-    <div class="dashboard-alert alert-warning" role="status">
-      <mat-icon aria-hidden="true">info</mat-icon>
-      <span>{{ blockedKey | transloco }}</span>
-    </div>
-  } @else if (explainReady()) {
-    <div class="dashboard-toolbar">
+  <div class="dashboard-toolbar">
+    <button
+      mat-stroked-button
+      color="primary"
+      type="button"
+      [disabled]="exporting() || !rows().length"
+      [matTooltip]="'Export CSV' | transloco"
+      [attr.aria-label]="'Export CSV' | transloco"
+      (click)="exportCsv()"
+    >
+      <mat-icon aria-hidden="true">download</mat-icon>
+      <span>{{ 'CSV' | transloco }}</span>
+    </button>
+    <button
+      mat-stroked-button
+      color="primary"
+      type="button"
+      [disabled]="exporting() || !rows().length"
+      [matTooltip]="'financial.dashboard.export.pdf' | transloco"
+      [attr.aria-label]="'financial.dashboard.export.pdf' | transloco"
+      (click)="exportPdf()"
+    >
+      <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
+      <span>{{ 'PDF' | transloco }}</span>
+    </button>
+    @if (!explainBillingBlockedReason() && explainReady()) {
       <button
         mat-stroked-button
         color="primary"
@@ -26,6 +45,12 @@
         <span>{{ 'financial.ai.risk.explain' | transloco }}</span>
       </button>
       <small class="dashboard-metric-hint">{{ 'financial.ai.risk.creditHint' | transloco }}</small>
+    }
+  </div>
+  @if (explainBillingBlockedReason(); as blockedKey) {
+    <div class="dashboard-alert alert-warning" role="status">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>{{ blockedKey | transloco }}</span>
     </div>
   }
 

@@ -1,0 +1,75 @@
+<p class="settings-page-note">{{ 'financial.digest.description' | transloco }}</p>
+
+<div class="form-grid">
+  <mns-search-select-field
+    class="span-1"
+    [label]="'financial.digest.field.enabled' | transloco"
+    [field]="digestForm.enabled"
+    [options]="onOffOptions"
+    [translateOptions]="true"
+    [placeholder]="'Search' | transloco"
+    [emptyLabel]="'No records found.' | transloco"
+    [help]="'financial.digest.help.enabled' | transloco"
+  />
+
+  <mns-search-select-field
+    class="span-1"
+    [label]="'financial.digest.field.weekday' | transloco"
+    [field]="digestForm.weekday"
+    [options]="weekdayOptions"
+    [translateOptions]="true"
+    [placeholder]="'Search' | transloco"
+    [emptyLabel]="'No records found.' | transloco"
+    [help]="'financial.digest.help.weekday' | transloco"
+  />
+
+  <mat-form-field appearance="outline" class="span-1">
+    <mat-label>{{ 'financial.digest.field.local_time' | transloco }}</mat-label>
+    <input
+      matInput
+      type="time"
+      id="financial-digest-local-time"
+      [attr.aria-label]="'financial.digest.field.local_time' | transloco"
+      [formField]="digestForm.localTime"
+    />
+    <mns-field-help
+      matIconSuffix
+      [label]="'financial.digest.field.local_time' | transloco"
+      [text]="'financial.digest.help.local_time' | transloco"
+    />
+  </mat-form-field>
+
+  <mns-search-select-field
+    class="span-1"
+    [label]="'financial.digest.field.timezone' | transloco"
+    [field]="digestForm.timeZone"
+    [options]="timeZoneOptions()"
+    [translateOptions]="false"
+    [placeholder]="'Search' | transloco"
+    [emptyLabel]="'No records found.' | transloco"
+    [help]="'financial.digest.help.timezone' | transloco"
+  />
+
+  <mns-search-select-field
+    class="span-1"
+    [label]="'financial.digest.field.locale' | transloco"
+    [field]="digestForm.locale"
+    [options]="localeOptions"
+    [translateOptions]="false"
+    [placeholder]="'Search' | transloco"
+    [emptyLabel]="'No records found.' | transloco"
+    [help]="'financial.digest.help.locale' | transloco"
+  />
+
+  <mat-form-field appearance="outline" class="span-1">
+    <mat-label>{{ 'financial.digest.field.next_delivery' | transloco }}</mat-label>
+    <input
+      matInput
+      type="text"
+      id="financial-digest-next-delivery"
+      readonly
+      [attr.aria-label]="'financial.digest.field.next_delivery' | transloco"
+      [value]="nextDeliveryDisplay()"
+    />
+  </mat-form-field>
+</div>

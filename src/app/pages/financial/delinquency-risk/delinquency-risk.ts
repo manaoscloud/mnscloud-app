@@ -2,11 +2,14 @@ import { Component, computed, inject, resource, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { ApiService } from '../../../services/api.service';
 import { AppI18nService } from '../../../services/app-i18n.service';
+import { DateTimeFormatService } from '../../../services/date-time-format.service';
+import { SnackbarService } from '../../../services/snackbar.service';
 import {
   ConfigurableCrudOption,
   ConfigurableCrudRecord,
@@ -15,7 +18,9 @@ import {
   GlobalTableComponent,
   defineGlobalTable,
 } from '../../../shared/crud/configurable-crud/global-table';
+import { buildCsv, csvFilename, downloadCsv } from '../../../shared/export/csv';
 import { PageShellComponent } from '../../../shared/pages/page-shell';
+import { printHtml, printListHtml } from '../../../shared/print/print-html';
 import {
   EMPTY_FINANCIAL_AI_STATUS,
   financialAiErrorKey,
@@ -25,7 +30,12 @@ import {
   type FinancialDelinquencyRiskRow,
   type FinancialDelinquencySuggestedAction,
 } from '../shared/financial-ai';
-import { formatFinancialNumber, formatFinancialPercent } from '../shared/financial-format';
+import { auditFinancialExport } from '../shared/financial-export-audit';
+import {
+  formatFinancialCurrency,
+  formatFinancialNumber,
+  formatFinancialPercent,
+} from '../shared/financial-format';
 
 export const RISK_BAND_OPTIONS: readonly ConfigurableCrudOption[] = [
   { value: 'high', label: 'financial.ai.risk.band.high' },
@@ -67,6 +77,7 @@ const EMPTY_RISK_LIST: FinancialDelinquencyRiskListResponse = {
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
+    MatTooltipModule,
     PageShellComponent,
     TranslocoPipe,
   ],
@@ -75,10 +86,13 @@ const EMPTY_RISK_LIST: FinancialDelinquencyRiskListResponse = {
 export class FinancialDelinquencyRiskPage {
   private readonly api = inject(ApiService);
   private readonly i18n = inject(AppI18nService);
+  private readonly dateTime = inject(DateTimeFormatService);
+  private readonly snack = inject(SnackbarService);
   private readonly router = inject(Router);
 
   readonly listError = signal<string | null>(null);
   readonly explainLoading = signal(false);
+  readonly exporting = signal(false);
   readonly explainError = signal<string | null>(null);
   readonly aiInsightsByCustomer = signal<Readonly<Record<string, DelinquencyRiskAiInsight>>>({});
 
@@ -280,5 +294,94 @@ export class FinancialDelinquencyRiskPage {
     void this.router.navigate(['/financial/receivables'], {
       queryParams: { customerUUID },
     });
+  }
+
+  async exportCsv(): Promise<void> {
+    if (this.exporting() || !this.rows().length) return;
+    this.exporting.set(true);
+    try {
+      const table = this.buildRiskExportTable();
+      const response = this.riskResource.value();
+      const capped = Number(response.total ?? 0) > table.rows.length;
+      await auditFinancialExport(this.api, {
+        resource: 'delinquency-risk',
+        format: 'csv',
+        rows: table.rows.length,
+        capped,
+        filters: { limit: response.limit, offset: response.offset },
+      });
+      downloadCsv(
+        csvFilename(this.i18n.t('financial.ai.risk.pageTitle')),
+        buildCsv(table.headers, table.rows),
+      );
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
+  async exportPdf(): Promise<void> {
+    if (this.exporting() || !this.rows().length) return;
+    this.exporting.set(true);
+    try {
+      const table = this.buildRiskExportTable();
+      const response = this.riskResource.value();
+      const capped = Number(response.total ?? 0) > table.rows.length;
+      await auditFinancialExport(this.api, {
+        resource: 'delinquency-risk',
+        format: 'pdf',
+        rows: table.rows.length,
+        capped,
+        filters: { limit: response.limit, offset: response.offset },
+      });
+      await printHtml(
+        printListHtml({
+          title: this.i18n.t('financial.ai.risk.pageTitle'),
+          table: {
+            headers: table.headers,
+            rows: table.rows,
+            numericColumns: [1, 2, 3, 6],
+          },
+          footer: `${this.i18n.t('Issued at')}: ${this.dateTime.formatDateTime(new Date())}`,
+          lang: this.i18n.language(),
+        }),
+      );
+    } catch {
+      this.snack.error(this.i18n.t('Failed to open the print dialog.'));
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
+  private buildRiskExportTable(): { headers: string[]; rows: string[][] } {
+    const lang = this.i18n.language();
+    const headers = [
+      this.i18n.t('financial.ai.risk.columns.customer'),
+      this.i18n.t('financial.ai.risk.columns.openAmount'),
+      this.i18n.t('financial.ai.risk.columns.overdueAmount'),
+      this.i18n.t('financial.ai.risk.columns.maxDaysOverdue'),
+      this.i18n.t('financial.ai.risk.columns.onTimeRatio'),
+      this.i18n.t('financial.ai.risk.columns.avgDelay'),
+      this.i18n.t('financial.ai.risk.columns.score'),
+      this.i18n.t('financial.ai.risk.columns.band'),
+      this.i18n.t('financial.ai.risk.columns.lastPayment'),
+    ];
+    const rows = this.rows().map((row) => [
+      String(row['CustomerName'] ?? ''),
+      formatFinancialCurrency(Number(row['OpenAmount'] ?? 0), lang),
+      formatFinancialCurrency(Number(row['OverdueAmount'] ?? 0), lang),
+      formatFinancialNumber(Number(row['MaxDaysOverdue'] ?? 0), lang),
+      row['OnTimeRatio12m'] !== null && row['OnTimeRatio12m'] !== undefined
+        ? formatFinancialPercent(Number(row['OnTimeRatio12m']) * 100, lang, 1)
+        : '—',
+      row['AvgDelayDays12m'] !== null && row['AvgDelayDays12m'] !== undefined
+        ? this.i18n.t('financial.dashboard.kpi.days_value', {
+            value: formatFinancialNumber(Number(row['AvgDelayDays12m']), lang, 1),
+          })
+        : '—',
+      formatFinancialNumber(Number(row['RiskScore'] ?? 0), lang),
+      row['RiskBand'] ? this.i18n.t(`financial.ai.risk.band.${String(row['RiskBand'])}`) : '—',
+      row['LastPaymentDate'] ? this.dateTime.formatDate(String(row['LastPaymentDate'])) || '—' : '—',
+    ]);
+    return { headers, rows };
   }
 }

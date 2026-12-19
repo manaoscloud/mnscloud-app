@@ -20,6 +20,10 @@ import {
 } from './dashboard';
 import { financialAiErrorKey, type FinancialAiStatusResponse } from '../shared/financial-ai';
 import { FinancialDashboardAiPanelComponent } from './financial-dashboard-ai-panel';
+import {
+  buildDashboardCsv,
+  buildDashboardPrintHtml,
+} from './financial-dashboard-export';
 
 const FULL_DASHBOARD: FinancialDashboard = {
   generatedAt: '2026-12-15T10:00:00Z',
@@ -325,7 +329,10 @@ async function setupDashboard(payload: FinancialDashboard, options: SetupOptions
       },
       {
         provide: DateTimeFormatService,
-        useValue: { formatDate: (v: string) => v.slice(0, 10) },
+        useValue: {
+          formatDate: (v: string) => v.slice(0, 10),
+          formatDateTime: (v: string | Date) => new Date(v).toISOString(),
+        },
       },
     ],
   }).compileComponents();
@@ -821,5 +828,88 @@ describe('FinancialDashboardPage', () => {
     expect(financialAiErrorKey({ status: 400 })).toBe('financial.ai.error.QUESTION_INVALID');
     expect(financialAiErrorKey({ status: 413 })).toBe('financial.ai.error.AI_INPUT_TOO_LARGE');
     expect(financialAiErrorKey({ status: 429 })).toBe('financial.ai.error.AI_RATE_LIMIT');
+  });
+
+  it('builds escaped CSV and printable HTML for the dashboard', () => {
+    const { csv, rowCount } = buildDashboardCsv({
+      title: 'Financial Dashboard',
+      tenantName: '=Evil<Tenant>',
+      periodLabel: '2026-12-01 – 2026-12-15',
+      generatedAt: '2026-12-15 10:00',
+      lang: 'pt-BR',
+      indicatorHeader: 'Indicador',
+      valueHeader: 'Valor',
+      tenantLabel: 'Empresa',
+      periodHeaderLabel: 'Período',
+      generatedAtLabel: 'Emitido em',
+      kpisTitle: 'Indicadores',
+      kpis: [{ indicator: '=Receivable;Open', value: 'R$ 1.000,00' }],
+      receivableAgingTitle: 'Aging Recebíveis',
+      receivableAging: [{ indicator: '1-15', value: 'R$ 200,00 (1)' }],
+      payableAgingTitle: 'Aging Pagáveis',
+      payableAging: [],
+      collectionTitle: 'Cobrança',
+      collection: [{ indicator: 'Emitido', value: 'R$ 500,00 (2)' }],
+      seriesTitle: 'Fluxo',
+      seriesHeaders: ['Período', 'Recebido', 'Pago', 'Saldo'],
+      series: [{ bucket: '2026-12-01', received: 'R$ 100', paid: 'R$ 50', net: 'R$ 50' }],
+    });
+
+    expect(rowCount).toBeGreaterThan(3);
+    expect(csv).toContain('Indicador;Valor\r\n');
+    expect(csv).toContain('"\'=Receivable;Open";R$ 1.000,00\r\n');
+
+    const html = buildDashboardPrintHtml({
+      title: 'Financial Dashboard',
+      tenantName: '<script>alert(1)</script>',
+      periodLabel: '2026-12-01 – 2026-12-15',
+      generatedAt: '2026-12-15 10:00',
+      lang: 'pt-BR',
+      indicatorHeader: 'Indicador',
+      valueHeader: 'Valor',
+      tenantLabel: 'Empresa',
+      periodHeaderLabel: 'Período',
+      generatedAtLabel: 'Emitido em',
+      kpisTitle: 'Indicadores',
+      kpis: [{ indicator: 'Open', value: 'R$ 1.000,00' }],
+      receivableAgingTitle: 'Aging Recebíveis',
+      receivableAging: [],
+      payableAgingTitle: 'Aging Pagáveis',
+      payableAging: [],
+      collectionTitle: 'Cobrança',
+      collection: [],
+      seriesTitle: 'Fluxo',
+      seriesHeaders: ['Período', 'Recebido', 'Pago', 'Saldo'],
+      series: [],
+    });
+
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(html).toContain('2026-12-01 – 2026-12-15');
+    expect(html).toContain('2026-12-15 10:00');
+  });
+
+  it('calls financial/exports/audit on dashboard CSV export and downloads even if audit fails', async () => {
+    const { component, api } = await setupDashboard(FULL_DASHBOARD);
+    api.post.and.rejectWith(new Error('audit down'));
+    spyOn(URL, 'createObjectURL').and.returnValue('blob:mock');
+    spyOn(URL, 'revokeObjectURL');
+    const anchor = document.createElement('a');
+    spyOn(anchor, 'click');
+    const origCreate = document.createElement.bind(document);
+    spyOn(document, 'createElement').and.callFake(((tag: string) =>
+      tag === 'a' ? anchor : origCreate(tag)) as typeof document.createElement);
+
+    await component.exportDashboardCsv();
+
+    expect(api.post).toHaveBeenCalledWith(
+      'financial/exports/audit',
+      jasmine.objectContaining({
+        resource: 'dashboard',
+        format: 'csv',
+        capped: false,
+      }),
+      { silent: true },
+    );
+    expect(anchor.click).toHaveBeenCalled();
   });
 });

@@ -1,7 +1,9 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { of } from 'rxjs';
 
 import { ApiService } from '../../../services/api.service';
 import { AppI18nService } from '../../../services/app-i18n.service';
@@ -199,5 +201,63 @@ describe('FinancialDelinquencyRiskPage', () => {
 
     expect(el.textContent).toContain('financial.ai.risk.billing.not_entitled');
     expect(el.textContent).not.toContain('financial.ai.risk.explain');
+  });
+
+  it('audits and exports delinquency risk CSV without sensitive columns and uses mobile card layout', async () => {
+    const { el, api, component } = await setupRiskPage();
+    expect(el.querySelector('mns-global-table.mns-global-table')).not.toBeNull();
+
+    api.post.and.resolveTo({});
+    spyOn(URL, 'createObjectURL').and.returnValue('blob:mock');
+    spyOn(URL, 'revokeObjectURL');
+    const anchor = document.createElement('a');
+    spyOn(anchor, 'click');
+    const origCreate = document.createElement.bind(document);
+    spyOn(document, 'createElement').and.callFake(((tag: string) =>
+      tag === 'a' ? anchor : origCreate(tag)) as typeof document.createElement);
+
+    await component.exportCsv();
+    expect(api.post).toHaveBeenCalledWith(
+      'financial/exports/audit',
+      jasmine.objectContaining({
+        resource: 'delinquency-risk',
+        format: 'csv',
+        rows: 2,
+      }),
+      { silent: true },
+    );
+    expect(anchor.click).toHaveBeenCalled();
+
+    TestBed.resetTestingModule();
+    const apiMobile = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'post']);
+    apiMobile.get.and.callFake((async (url: string) => {
+      if (url.startsWith('financial/delinquency-risk')) {
+        return { data: { items: SAMPLE_ROWS, total: 2, limit: 100, offset: 0 } };
+      }
+      return { data: { dashboardSummary: { ready: false }, ask: { ready: false }, delinquencyRisk: { ready: false } } };
+    }) as unknown as ApiService['get']);
+
+    await TestBed.configureTestingModule({
+      imports: [FinancialDelinquencyRiskPage, TranslocoTestingModule.forRoot({ langs: { en: {} } })],
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: apiMobile },
+        { provide: AuthService, useValue: { user: signal({ uuid: 'u1' }), isLoggedIn: () => true, sessionGeneration: signal(1), hasPermission: () => true } },
+        { provide: TenantService, useValue: { selectedTenant: signal({ EnvironmentUUID: 'env-1' }) } },
+        { provide: AppI18nService, useValue: { language: signal('en-US'), t: (k: string) => k } },
+        { provide: DateTimeFormatService, useValue: { formatDate: (v: string) => v.slice(0, 10) } },
+        {
+          provide: BreakpointObserver,
+          useValue: { observe: () => of({ matches: true, breakpoints: {} }) },
+        },
+      ],
+    }).compileComponents();
+
+    const mobileFixture = TestBed.createComponent(FinancialDelinquencyRiskPage);
+    mobileFixture.detectChanges();
+    await mobileFixture.whenStable();
+    mobileFixture.detectChanges();
+    const mobileEl = mobileFixture.nativeElement as HTMLElement;
+    expect(mobileEl.querySelector('.crud-card-list')).not.toBeNull();
   });
 });

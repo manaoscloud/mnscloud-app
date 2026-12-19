@@ -19,6 +19,7 @@ import {
 import { settlementsCollection } from './settlements';
 import { FinancialPayablesPage } from './payables/payables';
 import { FinancialReceivablesPage } from './receivables/receivables';
+import { FinancialPayStatementPage } from './mnscloud-pay/pay-statement';
 
 async function setupTitlePage<T>(
   pageType: Type<T>,
@@ -297,5 +298,62 @@ describe('Financial titles status, filters and deep links', () => {
       'FrlError',
       'FrlSentAt',
     ]);
+  });
+
+  it('enables audited list exports excluding document, e-mail and bank columns', async () => {
+    const recCrud = financialTitleCrud(RECEIVABLE_TITLE);
+    expect(recCrud.listExport).toBeTrue();
+    expect(recCrud.listExportExcludeColumns).toContain('CustomerDocument');
+    expect(recCrud.listExportExcludeColumns).toContain('CustomerEmail');
+    expect(recCrud.listExportExcludeColumns).toContain('PayerBankData');
+
+    const settlements = settlementsCollection('receivable', 'FinReceivableUUID')({
+      FinReceivableUUID: 'rec-1',
+      OpenAmount: 100,
+    });
+    expect(settlements.listExport).toBeTrue();
+    expect(settlements.listExportExcludeColumns).toContain('PayerBankData');
+
+    const { page, api } = await setupTitlePage(FinancialReceivablesPage, {}, {
+      items: [
+        {
+          FinReceivableUUID: 'rec-1',
+          Description: 'Monthly fee',
+          CustomerName: 'Acme',
+          CustomerDocument: '12345678900',
+          CustomerEmail: 'acme@example.com',
+          Amount: 100,
+          OpenAmount: 100,
+          Status: 'open',
+        },
+      ],
+      total: 1,
+    });
+    api.post.and.resolveTo({});
+    spyOn(URL, 'createObjectURL').and.returnValue('blob:mock');
+    spyOn(URL, 'revokeObjectURL');
+    const anchor = document.createElement('a');
+    spyOn(anchor, 'click');
+    const origCreate = document.createElement.bind(document);
+    spyOn(document, 'createElement').and.callFake(((tag: string) =>
+      tag === 'a' ? anchor : origCreate(tag)) as typeof document.createElement);
+
+    await page.exportCsv();
+
+    expect(api.post).toHaveBeenCalledWith(
+      'financial/exports/audit',
+      jasmine.objectContaining({
+        resource: 'receivables',
+        format: 'csv',
+        rows: 1,
+        capped: false,
+      }),
+      { silent: true },
+    );
+    expect(anchor.click).toHaveBeenCalled();
+
+    TestBed.resetTestingModule();
+    const statement = await setupTitlePage(FinancialPayStatementPage);
+    expect(statement.page.listExportEnabled()).toBeTrue();
   });
 });

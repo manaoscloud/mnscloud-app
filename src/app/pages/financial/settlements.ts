@@ -1,6 +1,7 @@
 import { ConfigurableCrudRecord } from '../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../shared/crud/configurable-crud/define-crud';
 import { quickCreateFor } from '../../shared/crud/configurable-crud/quick-create';
+import { auditFinancialExport } from './shared/financial-export-audit';
 
 const ORIGINS = [
   { value: 'manual', label: 'Manual' },
@@ -32,6 +33,23 @@ export function settlementsCollection(direction: 'receivable' | 'payable', uuidF
       canDelete: false,
       canCreate: open > 0,
       statusFilter: false,
+      listExport: true,
+      listExportExcludeColumns: [
+        'CustomerDocument',
+        'CustomerEmail',
+        'SupplierDocument',
+        'SupplierEmail',
+        'BankAccount',
+        'PayerBankData',
+      ],
+      listExportAudit: ({ format, rows, capped, filters, api }) =>
+        auditFinancialExport(api, {
+          resource: 'settlements',
+          format,
+          rows,
+          capped,
+          filters: { direction, titleUUID, ...filters },
+        }),
       initialValues: {
         amount: open,
         interestAmount: 0,
