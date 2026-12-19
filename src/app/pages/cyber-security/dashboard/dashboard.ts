@@ -1,9 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { NgClass } from '@angular/common';
 import { ApiService } from '../../../services/api.service';
 import { AppI18nService } from '../../../services/app-i18n.service';
 import { NotificationInboxService, type InboxNotification } from '../../../services/notification-inbox.service';
@@ -14,18 +12,53 @@ import { DashboardRecordListComponent, type DashboardRecord } from '../../../sha
 import { dashboardResource } from '../../../shared/dashboard/dashboard-resource';
 import { TrendChartComponent, type TrendPoint } from '../../../shared/charts/trend-chart';
 
-type Vulnerabilities = { openVulnerabilities: number; p0: number; p1: number; p2: number; p3: number; kev: number; overdue: number; affectedServers: number; fixedLast30Days: number; assessedServers: number; sourcesUpdatedAt: string | null };
-type AlertLevels = { info: number; warning: number; error: number; critical: number; oldestOpenAt: string | null };
-type Trend = { date: string; alerts: number; events: number };
-type Posture = { assessedServers: number; averageScore: number | null; failingHighChecks: number; activeThreats: number; antivirusProtected: number };
-type TopServer = { agentUUID: string; serverName: string; p0: number; p1: number; kev: number; openAlerts: number };
-type TopVulnerability = { code: string; title: string; priority: string; kev: number; affectedServers: number };
-type RecentAlert = { uuid: string; level: string; scenario: string | null; serverName: string | null; sourceIP: string | null; detectedAt: string };
-type Dashboard = { servers?: number | null; protectedServers?: number | null; attentionServers?: number | null; activeThreats?: number | null; activeDecisions?: number | null; trustedNodes?: number | null; securityEvents24h?: number | null; vulnerabilities?: Vulnerabilities | null; alertLevels?: AlertLevels | null; trend?: Trend[] | null; posture?: Posture | null; topServers?: TopServer[] | null; topVulnerabilities?: TopVulnerability[] | null; recentAlerts?: RecentAlert[] | null; exposureFindings?: number | null; [key: string]: unknown };
+export type Vulnerabilities = { openVulnerabilities: number; p0: number; p1: number; p2: number; p3: number; kev: number; overdue: number; affectedServers: number; fixedLast30Days: number; assessedServers: number; sourcesUpdatedAt: string | null; sourcesError?: number | boolean | null; sourcesStale?: number | boolean | null };
+export type AlertLevels = { info: number; warning: number; error: number; critical: number; oldestOpenAt: string | null };
+export type Trend = { date: string; alerts: number; events: number };
+export type Posture = { assessedServers: number; averageScore: number | null; failingHighChecks: number; activeThreats: number; antivirusProtected: number };
+export type TopServer = { agentUUID: string; serverName: string; p0: number; p1: number; kev: number; openAlerts: number };
+export type TopVulnerability = { code: string; title: string; priority: string; kev: number; affectedServers: number };
+export type RecentAlert = { uuid: string; level: string; scenario: string | null; serverName: string | null; sourceIP: string | null; detectedAt: string };
+export type Dashboard = { servers?: number | null; protectedServers?: number | null; attentionServers?: number | null; activeThreats?: number | null; activeDecisions?: number | null; profiles?: number | null; services?: number | null; trustedNodes?: number | null; networkPolicies?: number | null; securityEvents24h?: number | null; vulnerabilities?: Vulnerabilities | null; alertLevels?: AlertLevels | null; trend?: Trend[] | null; posture?: Posture | null; topServers?: TopServer[] | null; topVulnerabilities?: TopVulnerability[] | null; recentAlerts?: RecentAlert[] | null; exposureFindings?: number | null; [key: string]: unknown };
+
 const EMPTY: Dashboard = { vulnerabilities: null, alertLevels: null, trend: null, posture: null, topServers: null, topVulnerabilities: null, recentAlerts: null, exposureFindings: null };
 const isCyber = (item: InboxNotification) => item.type.startsWith('security.');
+const known = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
-@Component({ selector: 'app-cyber-security-dashboard', standalone: true, imports: [DashboardPageComponent, DashboardRecordListComponent, TrendChartComponent, MatIconModule, MatButtonModule, RouterLink, TranslocoPipe, NgClass], templateUrl: './dashboard.html' })
+export function filterCyberNotifications(items: InboxNotification[]): InboxNotification[] {
+  return items.filter(isCyber).sort((a, b) => String(b.lastEventAt).localeCompare(String(a.lastEventAt))).slice(0, 5);
+}
+
+export function removeOpenedCyberNotification(items: InboxNotification[], notificationUUID: string): InboxNotification[] {
+  return items.filter((item) => item.notificationUUID !== notificationUUID);
+}
+
+export function scopeCyberRoute(target: string, platform: boolean, cyberAccountUUID: string | null): string {
+  let route = target || '/cyber-security';
+  if (platform && route.startsWith('/cyber-security')) route = route.replace('/cyber-security', '/system/cyber-security');
+  if (!cyberAccountUUID || !route.startsWith('/cyber-security')) return route;
+  const [path, query = ''] = route.split('?'); const params = new URLSearchParams(query); params.set('cyberAccountUUID', cyberAccountUUID);
+  return `${path}?${params.toString()}`;
+}
+
+export interface CyberDashboardRisk { label: string; detail: string; route: string; severity: 'bad' | 'warn' }
+
+export function cyberDashboardRisks(dashboard: Dashboard, routeFor: (section: string) => string, now = Date.now()): CyberDashboardRisk[] {
+  const v = dashboard.vulnerabilities; const p = dashboard.posture; const risks: CyberDashboardRisk[] = [];
+  if (known(v?.p0) && v.p0 > 0) risks.push({ label: 'cyberDashboard.risk.p0', detail: String(v.p0), route: routeFor('vulnerabilities'), severity: 'bad' });
+  if (known(v?.kev) && v.kev > 0) risks.push({ label: 'cyberDashboard.risk.kev', detail: String(v.kev), route: routeFor('vulnerabilities'), severity: 'bad' });
+  if (known(v?.overdue) && v.overdue > 0) risks.push({ label: 'cyberDashboard.risk.overdue', detail: String(v.overdue), route: routeFor('vulnerabilities'), severity: 'warn' });
+  if (known(dashboard.attentionServers) && dashboard.attentionServers > 0) risks.push({ label: 'cyberDashboard.risk.attentionServers', detail: String(dashboard.attentionServers), route: routeFor('servers'), severity: 'warn' });
+  const threats = p?.activeThreats ?? dashboard.activeThreats;
+  if (known(threats) && threats > 0) risks.push({ label: 'cyberDashboard.risk.threats', detail: String(threats), route: routeFor('hardening'), severity: 'bad' });
+  if (known(dashboard.servers) && known(dashboard.protectedServers)) { const unprotected = dashboard.servers - dashboard.protectedServers; if (unprotected > 0) risks.push({ label: 'cyberDashboard.risk.unprotected', detail: String(unprotected), route: routeFor('servers'), severity: 'warn' }); }
+  if (known(dashboard.exposureFindings) && dashboard.exposureFindings > 0) risks.push({ label: 'cyberDashboard.risk.exposure', detail: String(dashboard.exposureFindings), route: routeFor('exposure'), severity: 'warn' });
+  const sourceAge = v?.sourcesUpdatedAt ? now - new Date(v.sourcesUpdatedAt).getTime() : 0;
+  if (v && ((known(v.sourcesError) && v.sourcesError > 0) || v.sourcesError === true || (known(v.sourcesStale) && v.sourcesStale > 0) || v.sourcesStale === true || sourceAge > 24 * 60 * 60 * 1000)) risks.push({ label: 'cyberDashboard.risk.sources', detail: 'cyberDashboard.risk.sourcesDetail', route: routeFor('vulnerabilities'), severity: 'warn' });
+  return risks;
+}
+
+@Component({ selector: 'app-cyber-security-dashboard', standalone: true, imports: [DashboardPageComponent, DashboardRecordListComponent, TrendChartComponent, MatIconModule, RouterLink, TranslocoPipe], templateUrl: './dashboard.html' })
 export class CyberSecurityDashboardPage {
   private readonly api = inject(ApiService); private readonly route = inject(ActivatedRoute); private readonly platform = injectPlatformScope();
   private readonly inbox = inject(NotificationInboxService); private readonly translate = inject(TranslocoService); private readonly i18n = inject(AppI18nService);
@@ -36,37 +69,28 @@ export class CyberSecurityDashboardPage {
     if (!result.data || typeof result.data !== 'object' || Array.isArray(result.data)) throw new Error('Invalid dashboard response');
     return result.data;
   } });
-  readonly dashboard = this.snapshot.value;
-  readonly vulns = computed(() => this.dashboard().vulnerabilities); readonly alerts = computed(() => this.dashboard().alertLevels); readonly posture = computed(() => this.dashboard().posture);
+  readonly dashboard = this.snapshot.value; readonly vulns = computed(() => this.dashboard().vulnerabilities); readonly alerts = computed(() => this.dashboard().alertLevels); readonly posture = computed(() => this.dashboard().posture);
+  readonly trend = computed<TrendPoint[] | null>(() => { const points = this.dashboard().trend; return points ? points.map((p) => ({ day: p.date, values: { alerts: p.alerts, events: p.events } })) : null; });
   readonly coverage = computed(() => this.ratio(this.dashboard().protectedServers, this.dashboard().servers));
-  readonly trend = computed<TrendPoint[]>(() => (this.dashboard().trend ?? []).map((p) => ({ day: p.date, values: { alerts: p.alerts, events: p.events } })));
-  private readonly cyberNotificationItems = signal<InboxNotification[]>([]);
-  readonly notifications = computed(() => this.cyberNotificationItems().slice(0, 5));
-  readonly immediateRisks = computed(() => {
-    const d = this.dashboard(), v = d.vulnerabilities, p = d.posture; const risks: Array<{ label: string; detail: string; route: string; severity: 'bad' | 'warn' }> = [];
-    if ((v?.p0 ?? 0) > 0) risks.push({ label: 'Vulnerabilidades P0 abertas', detail: String(v?.p0), route: this.routeFor('vulnerabilities'), severity: 'bad' });
-    if ((v?.kev ?? 0) > 0) risks.push({ label: 'Vulnerabilidades KEV abertas', detail: String(v?.kev), route: this.routeFor('vulnerabilities'), severity: 'bad' });
-    if ((v?.overdue ?? 0) > 0) risks.push({ label: 'Vulnerabilidades vencidas', detail: String(v?.overdue), route: this.routeFor('vulnerabilities'), severity: 'warn' });
-    if ((d.attentionServers ?? 0) > 0) risks.push({ label: 'Servidores precisam de atenção', detail: String(d.attentionServers), route: this.routeFor('servers'), severity: 'warn' });
-    if ((p?.activeThreats ?? d.activeThreats ?? 0) > 0) risks.push({ label: 'Ameaças ativas', detail: String(p?.activeThreats ?? d.activeThreats), route: this.routeFor('posture'), severity: 'bad' });
-    const unprotected = (d.servers ?? 0) - (d.protectedServers ?? 0); if (unprotected > 0) risks.push({ label: 'Servidores sem proteção', detail: String(unprotected), route: this.routeFor('servers'), severity: 'warn' });
-    if ((d.exposureFindings ?? 0) > 0) risks.push({ label: 'Findings de exposição', detail: String(d.exposureFindings), route: this.routeFor('vulnerabilities'), severity: 'warn' }); return risks;
-  });
-  readonly serverRecords = computed<DashboardRecord[]>(() => (this.dashboard().topServers ?? []).map((r) => ({ id: r.agentUUID, name: r.serverName, meta: `P0 ${r.p0} · P1 ${r.p1} · KEV ${r.kev}`, status: `${r.openAlerts} alertas`, tone: r.p0 > 0 ? 'danger' : 'running', details: [{ label: 'P0', value: String(r.p0) }, { label: 'P1', value: String(r.p1) }, { label: 'KEV', value: String(r.kev) }], route: this.routeFor(`servers/${encodeURIComponent(r.agentUUID)}`) })));
-  readonly vulnerabilityRecords = computed<DashboardRecord[]>(() => (this.dashboard().topVulnerabilities ?? []).map((r) => ({ id: r.code, name: r.code, meta: r.title, status: `${r.affectedServers} servidores`, tone: r.priority === 'P0' ? 'danger' : 'running', details: [{ label: 'Prioridade', value: r.priority }, { label: 'KEV', value: String(r.kev) }, { label: 'Servidores', value: String(r.affectedServers) }], route: this.routeFor(`vulnerabilities/${encodeURIComponent(r.code)}`) })));
-  readonly alertRecords = computed<DashboardRecord[]>(() => (this.dashboard().recentAlerts ?? []).map((r) => ({ id: r.uuid, name: r.scenario || 'Alerta de segurança', meta: [r.serverName, r.sourceIP].filter(Boolean).join(' · '), status: r.level, tone: r.level === 'critical' || r.level === 'error' ? 'danger' : 'running', details: [{ label: 'Detectado em', value: r.detectedAt, format: 'datetime' }], route: this.routeFor(`alerts/${encodeURIComponent(r.uuid)}`) })));
+  readonly immediateRisks = computed(() => cyberDashboardRisks(this.dashboard(), (section) => this.routeFor(section)));
+  private readonly cyberNotificationItems = signal<InboxNotification[]>([]); readonly notifications = computed(() => this.cyberNotificationItems().slice(0, 5));
+  readonly serverRecords = computed<DashboardRecord[] | null>(() => { const rows = this.dashboard().topServers; return rows ? rows.map((r) => ({ id: r.agentUUID, name: r.serverName, meta: this.t('cyberDashboard.serverMeta', { p0: r.p0, p1: r.p1, kev: r.kev }), status: this.t('cyberDashboard.alertCount', { count: r.openAlerts }), tone: r.p0 > 0 ? 'danger' : 'running', details: [{ label: 'cyberDashboard.p0', value: String(r.p0) }, { label: 'cyberDashboard.p1', value: String(r.p1) }, { label: 'cyberDashboard.kev', value: String(r.kev) }], route: this.routeFor('servers'), queryParams: { agentUUID: r.agentUUID } })) : null; });
+  readonly vulnerabilityRecords = computed<DashboardRecord[] | null>(() => { const rows = this.dashboard().topVulnerabilities; return rows ? rows.map((r) => ({ id: r.code, name: r.code, meta: r.title, status: this.t('cyberDashboard.serverCount', { count: r.affectedServers }), tone: r.priority === 'P0' ? 'danger' : 'running', details: [{ label: 'cyberDashboard.priority', value: r.priority }, { label: 'cyberDashboard.kev', value: String(r.kev) }, { label: 'cyberDashboard.servers', value: String(r.affectedServers) }], route: this.routeFor('vulnerabilities'), queryParams: { code: r.code } })) : null; });
+  readonly alertRecords = computed<DashboardRecord[] | null>(() => { const rows = this.dashboard().recentAlerts; return rows ? rows.map((r) => ({ id: r.uuid, name: r.scenario || this.t('cyberDashboard.alert'), meta: [r.serverName, r.sourceIP].filter(Boolean).join(' · '), status: r.level, tone: r.level === 'critical' || r.level === 'error' ? 'danger' : 'running', details: [{ label: 'cyberDashboard.detectedAt', value: r.detectedAt, format: 'datetime' }], route: this.routeFor('alerts'), queryParams: { uuid: r.uuid } })) : null; });
   constructor() { void this.loadCyberNotifications(); }
-  private async loadCyberNotifications() { try { const page = await this.inbox.page(100, 0, true); this.cyberNotificationItems.set(page.items.filter(isCyber).sort((a, b) => String(b.lastEventAt).localeCompare(String(a.lastEventAt)))); } catch { this.cyberNotificationItems.set([]); } }
-  async markAllCyberRead() { const page = await this.inbox.page(100, 0, true); await Promise.all(page.items.filter(isCyber).map((item) => this.inbox.markRead(item))); this.cyberNotificationItems.set([]); }
-  openNotification(item: InboxNotification) { void this.inbox.markRead(item); this.cyberNotificationItems.update((items) => items.filter((entry) => entry.notificationUUID !== item.notificationUUID)); }
+  private async loadCyberNotifications() { try { const page = await this.inbox.page(100, 0, true); this.cyberNotificationItems.set(filterCyberNotifications(page.items)); } catch { this.cyberNotificationItems.set([]); } }
+  openNotification(item: InboxNotification) { void this.inbox.markRead(item); this.cyberNotificationItems.update((items) => removeOpenedCyberNotification(items, item.notificationUUID)); }
   notificationTitle(item: InboxNotification) { return notificationTitle(item, (key, params) => this.translate.translate(key, params)); }
   notificationDescription(item: InboxNotification) { return notificationDescription(item, this.i18n.language()); }
   notificationIcon(item: InboxNotification) { return notificationIcon(item); }
-  notificationRoute(item: InboxNotification) { const target = notificationRoute(item); return this.platform && target.startsWith('/cyber-security') ? target.replace('/cyber-security', '/system/cyber-security') : target; }
-  relativeTime(value: string | null) { if (!value) return ''; const minutes = Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 60000)); if (minutes < 60) return `${minutes} min atrás`; const hours = Math.round(minutes / 60); return hours < 24 ? `${hours} h atrás` : `${Math.round(hours / 24)} d atrás`; }
-  routeFor(section: string) { return `${this.platform ? '/system/cyber-security' : '/cyber-security'}/${section}`; }
-  value(value: unknown) { return value === null || value === undefined ? '—' : String(value); }
-  ratio(value: unknown, total: unknown) { return value === null || value === undefined || total === null || total === undefined ? '—' : `${value}/${total}`; }
+  notificationRoute(item: InboxNotification) { return this.scopedRoute(notificationRoute(item)); }
+  relativeTime(value: string | null) { if (!value) return this.t('cyberDashboard.unavailable'); const minutes = Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 60000)); if (minutes < 60) return this.t('cyberDashboard.minutesAgo', { count: minutes }); const hours = Math.round(minutes / 60); return hours < 24 ? this.t('cyberDashboard.hoursAgo', { count: hours }) : this.t('cyberDashboard.daysAgo', { count: Math.round(hours / 24) }); }
+  routeFor(section: string) { return this.scopedRoute(`${this.platform ? '/system/cyber-security' : '/cyber-security'}/${section}`); }
+  value(value: unknown) { return value === null || value === undefined ? this.t('cyberDashboard.unavailable') : String(value); }
+  ratio(value: unknown, total: unknown) { return value === null || value === undefined || total === null || total === undefined ? null : `${value}/${total}`; }
   percent(value: unknown, total: unknown) { const n = Number(total); return n > 0 && value !== null && value !== undefined ? Math.round((Number(value) / n) * 100) : null; }
-  age(value: string | null) { return value ? this.relativeTime(value) : '—'; }
+  posturePercent(value: number, total: number) { return this.percent(value, total) ?? 0; }
+  age(value: string | null) { return value ? this.relativeTime(value) : this.t('cyberDashboard.unavailable'); }
+  t(key: string, params?: Record<string, unknown>) { return this.i18n.t(key, params); }
+  private scopedRoute(target: string) { return scopeCyberRoute(target, this.platform, this.cyberAccountUUID); }
 }
