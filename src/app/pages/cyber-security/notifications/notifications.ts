@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, resource, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -32,6 +32,16 @@ export interface CyberNotificationEvent extends ConfigurableCrudRecord {
   changedByName: string;
 }
 
+const CATEGORY_DEFINITIONS: ReadonlyArray<{
+  category: CyberNotificationCategory;
+  label: string;
+}> = [
+  { category: 'urgent', label: 'cyberSecurity.notifications.urgent' },
+  { category: 'protection', label: 'cyberSecurity.notifications.protection' },
+  { category: 'patches', label: 'cyberSecurity.notifications.patches' },
+  { category: 'resolved', label: 'cyberSecurity.notifications.resolved' },
+];
+
 @Component({
   selector: 'app-cyber-security-notifications',
   standalone: true,
@@ -39,14 +49,18 @@ export interface CyberNotificationEvent extends ConfigurableCrudRecord {
   templateUrl: './notifications.html',
   styleUrl: './notifications.scss',
 })
-export class CyberSecurityNotificationsPage implements OnInit {
+export class CyberSecurityNotificationsPage {
   private readonly api = inject(ApiService);
   private readonly snack = inject(SnackbarService);
 
   readonly rows = signal<readonly CyberNotificationRecipient[]>([]);
   readonly events = signal<readonly CyberNotificationEvent[]>([]);
   readonly canManage = signal(false);
-  readonly loading = signal(false);
+  readonly page = resource({
+    defaultValue: true,
+    loader: () => this.fetchData(),
+  });
+  readonly loading = computed(() => this.page.isLoading());
 
   readonly recipientTable = defineGlobalTable({
     key: 'cyber-security/notification-recipients',
@@ -66,10 +80,9 @@ export class CyberSecurityNotificationsPage implements OnInit {
         field: 'email',
         translateValue: false,
       },
-      this.checkboxColumn('urgent', 'cyberSecurity.notifications.urgent'),
-      this.checkboxColumn('protection', 'cyberSecurity.notifications.protection'),
-      this.checkboxColumn('patches', 'cyberSecurity.notifications.patches'),
-      this.checkboxColumn('resolved', 'cyberSecurity.notifications.resolved'),
+      ...CATEGORY_DEFINITIONS.map(({ category, label }) =>
+        this.checkboxColumn(category, label),
+      ),
     ],
   });
 
@@ -105,12 +118,7 @@ export class CyberSecurityNotificationsPage implements OnInit {
     ],
   });
 
-  ngOnInit(): void {
-    void this.load();
-  }
-
-  async load(): Promise<void> {
-    this.loading.set(true);
+  private async fetchData(): Promise<boolean> {
     try {
       const response = await this.api.get<{
         data?: { canManage?: boolean; items?: CyberNotificationRecipient[] };
@@ -126,10 +134,10 @@ export class CyberSecurityNotificationsPage implements OnInit {
       } else {
         this.events.set([]);
       }
+      return true;
     } catch {
       this.snack.error('cyberSecurity.notifications.loadError');
-    } finally {
-      this.loading.set(false);
+      return false;
     }
   }
 
@@ -164,32 +172,30 @@ export class CyberSecurityNotificationsPage implements OnInit {
     email: boolean,
   ): Promise<void> {
     const previous = Boolean(row[category]);
-    this.rows.update((items) =>
-      items.map((item) => (item.memberUUID === row.memberUUID ? { ...item, [category]: email } : item)),
-    );
+    this.replaceRow(row.memberUUID, { [category]: email });
     try {
       const response = await this.api.put<{ data?: CyberNotificationRecipient }>(
         `cyber-security/notification-recipients/${encodeURIComponent(row.memberUUID)}`,
         { category, email },
         { handledErrors: true },
       );
-      if (response?.data) {
-        this.rows.update((items) =>
-          items.map((item) => (item.memberUUID === row.memberUUID ? response.data! : item)),
-        );
-      }
+      if (response?.data) this.replaceRow(row.memberUUID, response.data);
       this.snack.success('cyberSecurity.notifications.saveSuccess');
-      if (this.canManage()) await this.load();
+      if (this.canManage()) this.page.reload();
     } catch (error) {
-      this.rows.update((items) =>
-        items.map((item) => (item.memberUUID === row.memberUUID ? { ...item, [category]: previous } : item)),
-      );
+      this.replaceRow(row.memberUUID, { [category]: previous });
       if (error instanceof HttpErrorResponse && error.status === 409) {
         this.snack.error('cyberSecurity.notifications.lastRecipient');
       } else {
         this.snack.error('cyberSecurity.notifications.saveError');
       }
     }
+  }
+
+  private replaceRow(memberUUID: string, patch: Partial<CyberNotificationRecipient>): void {
+    this.rows.update((items) =>
+      items.map((item) => (item.memberUUID === memberUUID ? { ...item, ...patch } : item)),
+    );
   }
 }
 

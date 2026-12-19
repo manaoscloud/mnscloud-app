@@ -2,7 +2,7 @@
   title="cyberSecurity.notifications.title"
   description="cyberSecurity.notifications.description"
   [loading]="loading()"
-  (refresh)="load()"
+  (refresh)="page.reload()"
 >
   <mns-global-table [config]="recipientTable" [rows]="rows()" [loading]="loading()" />
 

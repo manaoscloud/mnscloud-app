@@ -33,6 +33,17 @@ const PABX_ANOMALY_KIND_KEYS: Record<string, string> = {
   burst: 'voipPabx.anomalyKind.burst',
 };
 
+const VULNERABILITY_KIND: Record<string, { icon: string; titleKey: string }> = {
+  resolved: {
+    icon: 'check_circle',
+    titleKey: 'notifications.securityVulnerabilityResolved',
+  },
+  reboot_pending: {
+    icon: 'warning',
+    titleKey: 'notifications.securityVulnerabilityRebootPending',
+  },
+};
+
 const FINANCIAL_DEFAULT_ROUTES: Record<string, string> = {
   'financial.receivable.overdue': '/financial/receivables?status=overdue',
   'financial.delinquency.threshold': '/financial/dashboard',
@@ -101,7 +112,7 @@ export function notificationIcon(item: InboxNotification): string {
     case 'mgmt_vpn.tunnel':
       return item.params['kind'] === 'restored' ? 'lan' : 'portable_wifi_off';
     case 'security.vulnerability':
-      return item.params['kind'] === 'resolved' ? 'check_circle' : item.params['kind'] === 'reboot_pending' ? 'warning' : 'bug_report';
+      return VULNERABILITY_KIND[String(item.params['kind'] ?? '')]?.icon ?? 'bug_report';
     case 'security.network_device':
       return 'router';
     case 'security.threat':
@@ -239,15 +250,15 @@ export function notificationTitle(item: InboxNotification, t: Translate): string
           : 'notifications.mgmtVpnTunnelDown',
         { device: param('device'), address: param('address') },
       );
-    case 'security.vulnerability':
-      return param('kind') === 'resolved'
-        ? t('notifications.securityVulnerabilityResolved', { code: param('code') })
-        : param('kind') === 'reboot_pending'
-          ? t('notifications.securityVulnerabilityRebootPending', { code: param('code') })
-          : t('notifications.securityVulnerability', {
-              code: param('code'),
-              count: param('serverCount') || '1',
-            });
+    case 'security.vulnerability': {
+      const kind = VULNERABILITY_KIND[param('kind')];
+      return kind
+        ? t(kind.titleKey, { code: param('code') })
+        : t('notifications.securityVulnerability', {
+            code: param('code'),
+            count: param('serverCount') || '1',
+          });
+    }
     case 'security.network_device':
       return t('notifications.securityNetworkDevice', {
         device: param('device'),
