@@ -31,16 +31,16 @@ describe('paymentGatewayConfig payload billing fields', () => {
   });
 
   const providers = [
-    { label: 'MNSCloud Pay', provider: MNSCLOUD_PAY },
-    { label: 'Asaas own account', provider: ASAAS_OWN_ACCOUNT },
-    { label: 'Inter (generic)', provider: INTER_OWN_ACCOUNT },
+    { name: 'MNSCloud Pay', provider: MNSCLOUD_PAY },
+    { name: 'Asaas own account', provider: ASAAS_OWN_ACCOUNT },
+    { name: 'Inter (generic)', provider: INTER_OWN_ACCOUNT },
   ];
 
-  for (const { label, provider } of providers) {
+  for (const { name, provider } of providers) {
     for (const editing of [false, true]) {
       const mode = editing ? 'edit' : 'create';
 
-      it(`sends numeric billing fields for ${label} on ${mode}`, () => {
+      it(`sends numeric billing fields for ${name} on ${mode}`, () => {
         const result = paymentGatewayConfig.payload!(
           {
             ...buildBaseValues(provider, editing),
@@ -58,7 +58,7 @@ describe('paymentGatewayConfig payload billing fields', () => {
         expect(result['discountDays']).toBe(10);
       });
 
-      it(`sends null for empty billing fields for ${label} on ${mode}`, () => {
+      it(`sends null for empty billing fields for ${name} on ${mode}`, () => {
         const result = paymentGatewayConfig.payload!(
           {
             ...buildBaseValues(provider, editing),
