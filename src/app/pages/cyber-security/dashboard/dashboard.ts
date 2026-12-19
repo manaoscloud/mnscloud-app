@@ -21,8 +21,9 @@ export type TopServer = { agentUUID: string; serverName: string; p0: number | nu
 export type TopVulnerability = { code: string; title: string; priority: string; kev: number | null; affectedServers: number | null };
 export type RecentAlert = { uuid: string; level: string; scenario: string | null; serverName: string | null; sourceIP: string | null; detectedAt: string };
 export type Dashboard = { servers?: number | null; protectedServers?: number | null; attentionServers?: number | null; activeThreats?: number | null; activeDecisions?: number | null; profiles?: number | null; services?: number | null; trustedNodes?: number | null; networkPolicies?: number | null; securityEvents24h?: number | null; vulnerabilities?: Vulnerabilities | null; alertLevels?: AlertLevels | null; trend?: Trend[] | null; posture?: Posture | null; topServers?: TopServer[] | null; topVulnerabilities?: TopVulnerability[] | null; recentAlerts?: RecentAlert[] | null; exposureFindings?: number | null; [key: string]: unknown };
+type DashboardView = { dashboard: Dashboard; notifications: InboxNotification[] };
 
-const EMPTY: Dashboard = { vulnerabilities: null, alertLevels: null, trend: null, posture: null, topServers: null, topVulnerabilities: null, recentAlerts: null, exposureFindings: null };
+const EMPTY: DashboardView = { dashboard: { vulnerabilities: null, alertLevels: null, trend: null, posture: null, topServers: null, topVulnerabilities: null, recentAlerts: null, exposureFindings: null }, notifications: [] };
 const isCyber = (item: InboxNotification) => item.type.startsWith('security.');
 const known = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 export function sumNullable(...values: unknown[]): number | null { return values.every(known) ? values.reduce((sum, value) => sum + Number(value), 0) : null; }
@@ -68,25 +69,38 @@ export class CyberSecurityDashboardPage {
   readonly cyberAccountUUID = this.route.snapshot.queryParamMap.get('cyberAccountUUID');
   readonly snapshot = dashboardResource({ defaultValue: EMPTY, loader: async () => {
     const endpoint = this.platform ? 'system/cyber-security/dashboard' : this.cyberAccountUUID ? `cyber-security/dashboard?cyberAccountUUID=${encodeURIComponent(this.cyberAccountUUID)}` : 'cyber-security/dashboard';
-    const result = await this.api.get<{ data: Dashboard }>(endpoint, { timeout: 30000 });
+    const [result, page] = await Promise.all([
+      this.api.get<{ data: Dashboard }>(endpoint, { timeout: 30000 }),
+      this.inbox.page(100, 0, true).catch(() => ({ items: [], total: 0 })),
+    ]);
     if (!result.data || typeof result.data !== 'object' || Array.isArray(result.data)) throw new Error('Invalid dashboard response');
-    return result.data;
+    return { dashboard: result.data, notifications: filterCyberNotifications(page.items) };
   } });
-  readonly dashboard = this.snapshot.value; readonly vulns = computed(() => this.dashboard().vulnerabilities); readonly alerts = computed(() => this.dashboard().alertLevels); readonly posture = computed(() => this.dashboard().posture);
+  readonly dashboard = computed(() => this.snapshot.value().dashboard); readonly vulns = computed(() => this.dashboard().vulnerabilities); readonly alerts = computed(() => this.dashboard().alertLevels); readonly posture = computed(() => this.dashboard().posture);
   readonly trend = computed<TrendPoint[] | null>(() => { const points = this.dashboard().trend; return points ? points.map((p) => ({ day: p.date, values: { alerts: p.alerts, events: p.events } })) : null; });
   readonly coverage = computed(() => this.ratio(this.dashboard().protectedServers, this.dashboard().servers));
   readonly immediateRisks = computed(() => cyberDashboardRisks(this.dashboard(), (section) => this.routeFor(section)));
-  private readonly cyberNotificationItems = signal<InboxNotification[]>([]); readonly notifications = computed(() => this.cyberNotificationItems().slice(0, 5));
+  private readonly openedNotificationUUIDs = signal<ReadonlySet<string>>(new Set()); readonly notifications = computed(() => this.snapshot.value().notifications.filter((item) => !this.openedNotificationUUIDs().has(item.notificationUUID)).slice(0, 5));
   readonly serverRecords = computed<DashboardRecord[] | null>(() => { const rows = this.dashboard().topServers; return rows ? rows.map((r) => ({ id: r.agentUUID, name: r.serverName, meta: this.t('cyberDashboard.serverMeta', { p0: this.value(r.p0), p1: this.value(r.p1), kev: this.value(r.kev) }), status: this.t('cyberDashboard.alertCount', { count: this.value(r.openAlerts) }), tone: r.p0 !== null && r.p0 > 0 ? 'danger' : 'running', details: [{ label: 'cyberDashboard.p0', value: this.value(r.p0) }, { label: 'cyberDashboard.p1', value: this.value(r.p1) }, { label: 'cyberDashboard.kev', value: this.value(r.kev) }], route: this.routeFor('servers') })) : null; });
   readonly vulnerabilityRecords = computed<DashboardRecord[] | null>(() => { const rows = this.dashboard().topVulnerabilities; return rows ? rows.map((r) => ({ id: r.code, name: r.code, meta: r.title, status: this.t('cyberDashboard.serverCount', { count: this.value(r.affectedServers) }), tone: r.priority === 'P0' ? 'danger' : 'running', details: [{ label: 'cyberDashboard.priority', value: r.priority }, { label: 'cyberDashboard.kev', value: this.value(r.kev) }, { label: 'cyberDashboard.servers', value: this.value(r.affectedServers) }], route: this.routeFor('vulnerabilities') })) : null; });
   readonly alertRecords = computed<DashboardRecord[] | null>(() => { const rows = this.dashboard().recentAlerts; return rows ? rows.map((r) => ({ id: r.uuid, name: r.scenario || this.t('cyberDashboard.alert'), meta: [r.serverName, r.sourceIP].filter(Boolean).join(' · '), status: this.alertLevelLabel(r.level), tone: r.level === 'critical' || r.level === 'error' ? 'danger' : 'running', details: [{ label: 'cyberDashboard.detectedAt', value: r.detectedAt, format: 'datetime' }], route: this.routeFor('alerts') })) : null; });
-  constructor() { void this.loadCyberNotifications(); }
-  private async loadCyberNotifications() { try { const page = await this.inbox.page(100, 0, true); this.cyberNotificationItems.set(filterCyberNotifications(page.items)); } catch { this.cyberNotificationItems.set([]); } }
-  openNotification(item: InboxNotification) { void this.inbox.markRead(item); this.cyberNotificationItems.update((items) => removeOpenedCyberNotification(items, item.notificationUUID)); }
+  openNotification(item: InboxNotification) { void this.inbox.markRead(item); this.openedNotificationUUIDs.update((ids) => new Set(ids).add(item.notificationUUID)); }
   notificationTitle(item: InboxNotification) { return notificationTitle(item, (key, params) => this.translate.translate(key, params)); }
   notificationDescription(item: InboxNotification) { return notificationDescription(item, this.i18n.language()); }
   notificationIcon(item: InboxNotification) { return notificationIcon(item); }
-  notificationRoute(item: InboxNotification) { return this.scopedRoute(notificationRoute(item)); }
+  notificationRoute(item: InboxNotification) {
+    const routes: Record<string, string> = {
+      'security.alert': '/cyber-security/alerts',
+      'security.vulnerability': '/cyber-security/vulnerabilities',
+      'security.protection': '/cyber-security/servers',
+      'security.agent': '/cyber-security/servers',
+      'security.threat': '/cyber-security/hardening',
+      'security.hardening': '/cyber-security/hardening',
+      'security.patch': '/cyber-security/patches',
+      'security.network_device': '/cyber-security/network',
+    };
+    return this.scopedRoute(routes[item.type] ?? notificationRoute(item));
+  }
   relativeTime(value: string | null) { if (!value) return this.t('cyberDashboard.unavailable'); const minutes = Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 60000)); if (minutes < 60) return this.t('cyberDashboard.minutesAgo', { count: minutes }); const hours = Math.round(minutes / 60); return hours < 24 ? this.t('cyberDashboard.hoursAgo', { count: hours }) : this.t('cyberDashboard.daysAgo', { count: Math.round(hours / 24) }); }
   routeFor(section: string) { return this.scopedRoute(`${this.platform ? '/system/cyber-security' : '/cyber-security'}/${section}`); }
   value(value: unknown) { return value === null || value === undefined ? this.t('cyberDashboard.unavailable') : String(value); }
