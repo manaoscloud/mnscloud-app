@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "792d60b71a7c",
+  "version": "52e83f633d53",
   "language": "pt-BR",
   "entries": [
     {
@@ -2123,6 +2123,14 @@
           "help": ""
         }
       ]
+    },
+    {
+      "route": "/cyber-security/notifications",
+      "menuPath": "Cibersegurança › Notificações",
+      "scope": "tenant",
+      "title": "Notificações",
+      "description": "Todos com acesso ao Cibersegurança recebem os e-mails por padrão. Desmarque quem não deve receber. O sino no App continua para todos.",
+      "fields": []
     },
     {
       "route": "/cyber-security/patches",
@@ -10280,6 +10288,14 @@
           "help": ""
         }
       ]
+    },
+    {
+      "route": "/system/cyber-security/notifications",
+      "menuPath": "Cibersegurança › Notificações",
+      "scope": "platform",
+      "title": "Notificações",
+      "description": "Todos com acesso ao Cibersegurança recebem os e-mails por padrão. Desmarque quem não deve receber. O sino no App continua para todos.",
+      "fields": []
     },
     {
       "route": "/system/cyber-security/patches",

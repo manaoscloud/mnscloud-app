@@ -47,6 +47,14 @@ describe('Cyber Security notifications page', () => {
     expect(columns).toEqual(['name', 'email', 'urgent', 'protection', 'patches', 'resolved']);
   });
 
+  it('translates event categories instead of displaying the API code', async () => {
+    const { page } = await render();
+    const category = page.eventTable.columns.find((column) => column.id === 'category');
+    expect(category?.value?.({ category: 'urgent' }, (key) => key, {})).toBe(
+      'cyberSecurity.notifications.category.urgent',
+    );
+  });
+
   it('saves a category immediately and shows a success toast', async () => {
     const put = jasmine.createSpy('put').and.resolveTo({ data: { ...member, patches: false } });
     const { page, snack } = await render(undefined, put);
@@ -57,7 +65,7 @@ describe('Cyber Security notifications page', () => {
       { handledErrors: true },
     );
     expect(page.rows()[0]['patches']).toBeFalse();
-    expect(snack.success).toHaveBeenCalledOnceWith('Preferência de e-mail atualizada.');
+    expect(snack.success).toHaveBeenCalledOnceWith('cyberSecurity.notifications.saveSuccess');
   });
 
   it('reverts a last-recipient conflict with the contract message', async () => {
@@ -68,7 +76,7 @@ describe('Cyber Security notifications page', () => {
     await (page as unknown as { save: Function }).save(member, 'urgent', false);
     expect(page.rows()[0]['urgent']).toBeTrue();
     expect(snack.error).toHaveBeenCalledOnceWith(
-      'Pelo menos uma pessoa precisa continuar recebendo os avisos urgentes',
+      'cyberSecurity.notifications.lastRecipient',
     );
   });
 });

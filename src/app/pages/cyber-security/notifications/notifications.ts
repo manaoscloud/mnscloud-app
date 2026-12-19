@@ -51,37 +51,57 @@ export class CyberSecurityNotificationsPage implements OnInit {
   readonly recipientTable = defineGlobalTable({
     key: 'cyber-security/notification-recipients',
     uuidField: 'memberUUID',
-    emptyLabel: 'Nenhum membro elegível encontrado.',
+    emptyLabel: 'cyberSecurity.notifications.emptyMembers',
     columns: [
       {
         id: 'name',
-        label: 'Nome',
+        label: 'cyberSecurity.notifications.name',
         field: 'name',
         kind: 'identity',
-        value: (row) => this.memberLabel(row as CyberNotificationRecipient),
+        value: (row, translate) => this.memberLabel(row as CyberNotificationRecipient, translate),
       },
-      { id: 'email', label: 'E-mail', field: 'email', translateValue: false },
-      this.checkboxColumn('urgent', 'Urgentes'),
-      this.checkboxColumn('protection', 'Proteção e Agent'),
-      this.checkboxColumn('patches', 'Atualizações'),
-      this.checkboxColumn('resolved', 'Correções'),
+      {
+        id: 'email',
+        label: 'cyberSecurity.notifications.email',
+        field: 'email',
+        translateValue: false,
+      },
+      this.checkboxColumn('urgent', 'cyberSecurity.notifications.urgent'),
+      this.checkboxColumn('protection', 'cyberSecurity.notifications.protection'),
+      this.checkboxColumn('patches', 'cyberSecurity.notifications.patches'),
+      this.checkboxColumn('resolved', 'cyberSecurity.notifications.resolved'),
     ],
   });
 
   readonly eventTable = defineGlobalTable({
     key: 'cyber-security/notification-recipient-events',
     uuidField: 'occurredAt',
-    emptyLabel: 'Nenhuma alteração registrada.',
+    emptyLabel: 'cyberSecurity.notifications.emptyEvents',
     columns: [
-      { id: 'occurredAt', label: 'Data', field: 'occurredAt', kind: 'datetime' },
-      { id: 'memberName', label: 'Membro', field: 'memberName' },
-      { id: 'category', label: 'Categoria', field: 'category' },
+      {
+        id: 'occurredAt',
+        label: 'cyberSecurity.notifications.date',
+        field: 'occurredAt',
+        kind: 'datetime',
+      },
+      { id: 'memberName', label: 'cyberSecurity.notifications.member', field: 'memberName' },
       {
         id: 'change',
-        label: 'Alteração',
-        value: (row) => `${row['oldEmail'] ? 'Recebia' : 'Não recebia'} → ${row['newEmail'] ? 'recebe' : 'não recebe'}`,
+        label: 'cyberSecurity.notifications.change',
+        value: (row, translate) =>
+          `${translate(row['oldEmail'] ? 'cyberSecurity.notifications.received' : 'cyberSecurity.notifications.notReceived')} → ${translate(row['newEmail'] ? 'cyberSecurity.notifications.receives' : 'cyberSecurity.notifications.doesNotReceive')}`,
       },
-      { id: 'changedByName', label: 'Alterado por', field: 'changedByName' },
+      {
+        id: 'category',
+        label: 'cyberSecurity.notifications.category',
+        value: (row, translate) =>
+          translate(`cyberSecurity.notifications.category.${String(row['category'] ?? '')}`),
+      },
+      {
+        id: 'changedByName',
+        label: 'cyberSecurity.notifications.changedBy',
+        field: 'changedByName',
+      },
     ],
   });
 
@@ -106,6 +126,8 @@ export class CyberSecurityNotificationsPage implements OnInit {
       } else {
         this.events.set([]);
       }
+    } catch {
+      this.snack.error('cyberSecurity.notifications.loadError');
     } finally {
       this.loading.set(false);
     }
@@ -120,14 +142,19 @@ export class CyberSecurityNotificationsPage implements OnInit {
       checkboxChecked: (row: ConfigurableCrudRecord) => Boolean(row[category]),
       checkboxDisabled: (row: ConfigurableCrudRecord) =>
         !((row as CyberNotificationRecipient).editableCategories ?? []).includes(category),
-      checkboxLabel: (row: ConfigurableCrudRecord) => `${label}: ${(row as CyberNotificationRecipient).name}`,
       checkboxChange: (row: ConfigurableCrudRecord, checked: boolean) =>
         void this.save(row as CyberNotificationRecipient, category, checked),
     };
   }
 
-  private memberLabel(row: CyberNotificationRecipient): string {
-    const badges = [row.isOwner ? 'Dono' : '', row.isSelf ? 'Você' : ''].filter(Boolean);
+  private memberLabel(
+    row: CyberNotificationRecipient,
+    translate: (key: string) => string,
+  ): string {
+    const badges = [
+      row.isOwner ? translate('cyberSecurity.notifications.owner') : '',
+      row.isSelf ? translate('cyberSecurity.notifications.self') : '',
+    ].filter(Boolean);
     return badges.length ? `${row.name} (${badges.join(', ')})` : row.name;
   }
 
@@ -151,16 +178,16 @@ export class CyberSecurityNotificationsPage implements OnInit {
           items.map((item) => (item.memberUUID === row.memberUUID ? response.data! : item)),
         );
       }
-      this.snack.success('Preferência de e-mail atualizada.');
+      this.snack.success('cyberSecurity.notifications.saveSuccess');
       if (this.canManage()) await this.load();
     } catch (error) {
       this.rows.update((items) =>
         items.map((item) => (item.memberUUID === row.memberUUID ? { ...item, [category]: previous } : item)),
       );
       if (error instanceof HttpErrorResponse && error.status === 409) {
-        this.snack.error('Pelo menos uma pessoa precisa continuar recebendo os avisos urgentes');
+        this.snack.error('cyberSecurity.notifications.lastRecipient');
       } else {
-        this.snack.error('Não foi possível atualizar a preferência de e-mail.');
+        this.snack.error('cyberSecurity.notifications.saveError');
       }
     }
   }

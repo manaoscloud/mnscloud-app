@@ -1,6 +1,6 @@
 <mns-page-shell
-  title="Notificações"
-  description="Todos com acesso ao Cibersegurança recebem os e-mails por padrão. Desmarque quem não deve receber. O sino no App continua para todos."
+  title="cyberSecurity.notifications.title"
+  description="cyberSecurity.notifications.description"
   [loading]="loading()"
   (refresh)="load()"
 >
@@ -8,7 +8,7 @@
 
   @if (canManage()) {
     <section class="notifications-history" aria-labelledby="notifications-history-title">
-      <h2 id="notifications-history-title">Histórico de alterações</h2>
+      <h2 id="notifications-history-title">{{ 'cyberSecurity.notifications.history' | transloco }}</h2>
       <mns-global-table [config]="eventTable" [rows]="events()" [loading]="loading()" />
     </section>
   }
