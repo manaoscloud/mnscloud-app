@@ -66,4 +66,23 @@ describe('Website offers mapping', () => {
       ),
     ).toBe('PABX SP · 20 extensions included');
   });
+
+  it('builds site offers without a plan and with the selected segment', () => {
+    expect(WEBSITE_OFFER_KIND_OPTIONS.map((o) => o.value)).toContain('site');
+    const body = websiteOfferPayload(
+      { slug: 'site-generic', kind: 'site', planUUID: 'stale-plan', siteSegment: 'generic' },
+      false,
+    );
+    expect(body['planUUID']).toBeUndefined();
+    expect(body['siteSegment']).toBe('generic');
+  });
+
+  it('does not send a site segment for plan-backed offers', () => {
+    const body = websiteOfferPayload(
+      { slug: 'vps-basic', kind: 'vps', planUUID: 'plan-1', siteSegment: 'gasstation' },
+      false,
+    );
+    expect(body['planUUID']).toBe('plan-1');
+    expect(body['siteSegment']).toBeUndefined();
+  });
 });

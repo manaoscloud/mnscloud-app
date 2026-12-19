@@ -10,6 +10,7 @@ import {
   ConfigurableCrudRowAction,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
+import { WEBSITE_SEGMENT_OPTIONS } from '../sites/sites';
 import { WEBSITE_OFFERS_ENDPOINT, WebsiteOfferPlanCost, WebsiteService } from '../website.service';
 
 export const WEBSITE_OFFER_STATUS_OPTIONS: ConfigurableCrudOption[] = [
@@ -21,6 +22,7 @@ export const WEBSITE_OFFER_KIND_OPTIONS: ConfigurableCrudOption[] = [
   { value: 'vps', label: 'website.offerKind.vps' },
   { value: 'webhost', label: 'website.offerKind.webhost' },
   { value: 'pabx', label: 'website.offerKind.pabx' },
+  { value: 'site', label: 'website.offerKind.site' },
 ];
 export const WEBSITE_OFFER_CYCLE_OPTIONS: ConfigurableCrudOption[] = [
   { value: 'monthly', label: 'website.offerCycle.monthly' },
@@ -107,7 +109,12 @@ export function websiteOfferPayload(
       .trim()
       .toLowerCase(),
     kind: String(values['kind'] ?? 'vps'),
-    planUUID: String(values['planUUID'] ?? ''),
+    ...(String(values['kind'] ?? 'vps') !== 'site'
+      ? { planUUID: String(values['planUUID'] ?? '') }
+      : {}),
+    ...(String(values['kind'] ?? 'vps') === 'site'
+      ? { siteSegment: String(values['siteSegment'] ?? '') }
+      : {}),
     currency: 'BRL',
     price: number('price'),
     setupFee: number('setupFee'),
@@ -185,6 +192,7 @@ function websiteOffersConfig(): ConfigurableCrudConfig {
       slug: '',
       kind: 'vps',
       planUUID: '',
+      siteSegment: 'generic',
       price: 0,
       setupFee: 0,
       cycle: 'monthly',
@@ -242,7 +250,19 @@ function websiteOffersConfig(): ConfigurableCrudConfig {
         quickCreateExemptReason:
           'Platform VPS and hosting plans are created by the platform master; PABX plans are managed in VoIP › PABX › Plans.',
         required: true,
+        hiddenWhen: ({ values }) => String(values['kind'] ?? '') === 'site',
         help: 'website.offerPlanHelp',
+      },
+      {
+        key: 'siteSegment',
+        source: 'siteSegment',
+        label: 'website.offerSiteSegment',
+        type: 'select',
+        options: WEBSITE_SEGMENT_OPTIONS,
+        translateOptions: true,
+        required: true,
+        hiddenWhen: ({ values }) => String(values['kind'] ?? '') !== 'site',
+        help: 'website.offerSiteSegmentHelp',
       },
       {
         key: 'price',
@@ -337,6 +357,12 @@ function websiteOffersConfig(): ConfigurableCrudConfig {
         label: 'website.offerPlan',
         kind: 'text',
         value: (row, translate) => {
+          if (row['kind'] === 'site') {
+            const option = WEBSITE_SEGMENT_OPTIONS.find(
+              (item) => item.value === row['siteSegment'],
+            );
+            return option ? translate(option.label) : String(row['siteSegment'] ?? '');
+          }
           const name = String(row['planName'] ?? '').trim();
           const limit = row['extensionsLimit'];
           if (row['kind'] === 'pabx' && limit !== null && limit !== undefined) {
@@ -447,7 +473,7 @@ export class WebsiteOffersPage extends ConfigurableCrudPageBase<ConfigurableCrud
   private readonly planCosts = new Map<string, Promise<WebsiteOfferPlanCost[]>>();
 
   protected override onFieldValueChanged(key: string, _value: unknown): void {
-    if (['planUUID', 'price', 'cycle'].includes(key)) void this.warnBelowCost();
+    if (['kind', 'planUUID', 'price', 'cycle'].includes(key)) void this.warnBelowCost();
   }
 
   /**
@@ -458,6 +484,7 @@ export class WebsiteOffersPage extends ConfigurableCrudPageBase<ConfigurableCrud
   private async warnBelowCost(): Promise<void> {
     const values = this.formValues();
     const kind = String(values['kind'] ?? '');
+    if (kind === 'site') return;
     const planUUID = String(values['planUUID'] ?? '');
     const price = Number(values['price']);
     const months = CYCLE_MONTHS[String(values['cycle'] ?? 'monthly')] ?? 1;
