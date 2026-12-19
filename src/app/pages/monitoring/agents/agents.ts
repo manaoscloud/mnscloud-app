@@ -1108,8 +1108,12 @@ type AgentInstallDialogData = {
               [value]="selectedImplementation()"
               (change)="selectImplementation($event.value)"
             >
-              <mat-button-toggle value="deno">{{ 'agents.implementation.deno' | transloco }}</mat-button-toggle>
-              <mat-button-toggle value="rust">{{ 'agents.implementation.rust' | transloco }}</mat-button-toggle>
+              <mat-button-toggle value="deno">{{
+                'agents.implementation.deno' | transloco
+              }}</mat-button-toggle>
+              <mat-button-toggle value="rust">{{
+                'agents.implementation.rust' | transloco
+              }}</mat-button-toggle>
             </mat-button-toggle-group>
             @if (selectedImplementation() === 'rust') {
               <p>{{ 'agents.install.rustHelper' | transloco }}</p>
