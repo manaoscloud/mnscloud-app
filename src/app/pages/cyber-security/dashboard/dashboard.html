@@ -1,51 +1,35 @@
-<mns-dashboard-page
-  [title]="'Cyber Security'"
-  [description]="'Security posture and operational priorities.'"
-  [loading]="snapshot.isLoading()"
-  [error]="snapshot.error()"
-  [hasData]="snapshot.hasData()"
-  (refresh)="snapshot.reload()"
->
-  @if (cyberAccountUUID) {
-    <p class="dashboard-account">
-      {{ 'cyberSecurity.account' | transloco }}:
-      <strong>{{ cyberAccountName() || cyberAccountUUID }}</strong>
-      <a routerLink="/cyber-security">{{ 'cyberSecurity.allAccounts' | transloco }}</a>
-    </p>
-  }
-  <div class="dashboard-grid">
-    @for (item of dashboardKpis(); track item.label) {
-      <article class="dashboard-metric">
-        <mat-icon>{{ item.icon }}</mat-icon>
-        <div>
-          <span class="dashboard-metric-label">{{ item.label | transloco }}</span>
-          <strong class="dashboard-metric-value">{{ item.value }}</strong>
-        </div>
-      </article>
-    }
-  </div>
-  <div class="dashboard-sections">
-    <section class="dashboard-panel">
-      <h2>{{ 'Operational posture' | transloco }}</h2>
-      @for (item of postureMetrics(); track item.label) {
-        <div class="metric-row">
-          <span>{{ item.label | transloco }}</span>
-          <div class="metric-track" aria-hidden="true"><i [style.width.%]="item.percent"></i></div>
-          <strong>{{ item.value }}</strong>
-        </div>
+<mns-dashboard-page [title]="'cyberDashboard.title'" [description]="'cyberDashboard.subtitle'" [loading]="snapshot.isLoading()" [error]="snapshot.error()" [hasData]="snapshot.hasData()" (refresh)="snapshot.reload()">
+  @let d = dashboard(); @let v = vulns(); @let a = alerts(); @let p = posture();
+  <section class="dashboard-panel">
+    <div class="panel-header"><div><h2>{{ 'cyberDashboard.attention' | transloco }}</h2><p>{{ 'cyberDashboard.attentionDescription' | transloco }}</p></div></div>
+    <div class="alert-list">
+      @for (item of notifications(); track item.notificationUUID) {
+        <a class="dashboard-alert dashboard-alert-link" [routerLink]="notificationRoute(item)" (click)="openNotification(item)"><mat-icon>{{ notificationIcon(item) }}</mat-icon><span class="dashboard-alert-text"><strong>{{ notificationTitle(item) }}</strong><small>{{ notificationDescription(item) }} · {{ relativeTime(item.lastEventAt) }}</small></span><mat-icon>chevron_right</mat-icon></a>
       }
-    </section>
-    <section class="dashboard-panel">
-      <h2>{{ 'Next actions' | transloco }}</h2>
-      <nav class="dashboard-navigation" [attr.aria-label]="'Next actions' | transloco">
-        @for (action of actions; track action.section) {
-          <a class="dashboard-nav-link" [routerLink]="routeFor(action.section)">
-            <mat-icon>{{ action.icon }}</mat-icon>
-            <span>{{ action.label | transloco }}</span>
-            <mat-icon class="dashboard-nav-chevron">chevron_right</mat-icon>
-          </a>
-        }
-      </nav>
-    </section>
+      @for (risk of immediateRisks(); track risk.label) {
+        <a class="dashboard-alert dashboard-alert-link" [class.alert-error]="risk.severity === 'bad'" [class.alert-warning]="risk.severity === 'warn'" [routerLink]="risk.route"><mat-icon>{{ risk.severity === 'bad' ? 'error' : 'warning' }}</mat-icon><span class="dashboard-alert-text"><strong>{{ risk.label | transloco }}</strong><small>{{ risk.detail.startsWith('cyberDashboard.') ? (risk.detail | transloco) : risk.detail }}</small></span><mat-icon>chevron_right</mat-icon></a>
+      }
+      @if (!notifications().length && !immediateRisks().length) { <p class="empty-state compact"><mat-icon>check_circle</mat-icon>{{ 'cyberDashboard.none' | transloco }}</p> }
+    </div>
+  </section>
+
+  <div class="dashboard-grid">
+    <a class="dashboard-metric dashboard-metric-link" [class.state-bad]="v?.p0 !== null && v?.p0 !== undefined && v.p0 > 0" [class.state-good]="sumNullable(v?.p0, v?.p1) === 0" [routerLink]="routeFor('vulnerabilities')"><mat-icon>bug_report</mat-icon><div><span class="dashboard-metric-label">{{ 'cyberDashboard.criticalVulnerabilities' | transloco }}</span><strong class="dashboard-metric-value">{{ value(sumNullable(v?.p0, v?.p1)) }}</strong><small class="dashboard-metric-hint">{{ 'cyberDashboard.criticalHint' | transloco:{ kev: value(v?.kev), overdue: value(v?.overdue) } }}</small></div></a>
+    <a class="dashboard-metric dashboard-metric-link" [class.state-bad]="a?.critical !== null && a?.critical !== undefined && a.critical > 0" [class.state-good]="a && sumNullable(a.info, a.warning, a.error, a.critical) === 0" [routerLink]="routeFor('alerts')"><mat-icon>notification_important</mat-icon><div><span class="dashboard-metric-label">{{ 'cyberDashboard.openAlerts' | transloco }}</span><strong class="dashboard-metric-value">{{ value(sumNullable(a?.info, a?.warning, a?.error, a?.critical)) }}</strong><small class="dashboard-metric-hint">{{ 'cyberDashboard.alertHint' | transloco:{ critical: value(a?.critical), oldest: age(a?.oldestOpenAt ?? null) } }}</small></div></a>
+    <a class="dashboard-metric dashboard-metric-link" [class.state-warn]="d.protectedServers !== null && d.protectedServers !== undefined && d.servers !== null && d.servers !== undefined && d.protectedServers < d.servers" [class.state-good]="d.protectedServers !== null && d.servers !== null && d.protectedServers === d.servers" [routerLink]="routeFor('servers')"><mat-icon>admin_panel_settings</mat-icon><div><span class="dashboard-metric-label">{{ 'cyberDashboard.protectedCoverage' | transloco }}</span><strong class="dashboard-metric-value">{{ coverage() || value(null) }}</strong><small class="dashboard-metric-hint">{{ 'cyberDashboard.percentHint' | transloco:{ percent: percent(d.protectedServers, d.servers) === null ? value(null) : percent(d.protectedServers, d.servers) } }}</small></div></a>
+    <a class="dashboard-metric dashboard-metric-link" [class.state-warn]="d.attentionServers !== null && d.attentionServers !== undefined && d.attentionServers > 0" [class.state-good]="d.attentionServers === 0" [routerLink]="routeFor('servers')"><mat-icon>report_problem</mat-icon><div><span class="dashboard-metric-label">{{ 'cyberDashboard.attentionServers' | transloco }}</span><strong class="dashboard-metric-value">{{ value(d.attentionServers) }}</strong></div></a>
+    <a class="dashboard-metric dashboard-metric-link" [class.state-warn]="p?.averageScore !== null && p?.averageScore !== undefined && p.averageScore < 70" [class.state-good]="p?.averageScore !== null && p?.averageScore !== undefined && p.averageScore >= 70" [routerLink]="routeFor('hardening')"><mat-icon>security</mat-icon><div><span class="dashboard-metric-label">{{ 'cyberDashboard.postureScore' | transloco }}</span><strong class="dashboard-metric-value">{{ p?.averageScore === null || !p ? value(null) : p.averageScore + '/100' }}</strong></div></a>
+    <a class="dashboard-metric dashboard-metric-link" [class.state-bad]="p?.activeThreats !== undefined && p?.activeThreats !== null && p.activeThreats > 0" [class.state-good]="p?.activeThreats === 0" [routerLink]="routeFor('hardening')"><mat-icon>pest_control</mat-icon><div><span class="dashboard-metric-label">{{ 'cyberDashboard.activeThreats' | transloco }}</span><strong class="dashboard-metric-value">{{ value(p?.activeThreats) }}</strong></div></a>
+  </div>
+
+  <div class="dashboard-sections">
+    <section class="dashboard-panel"><div class="panel-header"><div><h2>{{ 'cyberDashboard.vulnerabilitiesByPriority' | transloco }}</h2><p>{{ 'cyberDashboard.vulnerabilitiesDescription' | transloco }}</p></div></div>@if (v) { <div class="metric-stack"><div class="metric-row"><span>{{ 'cyberDashboard.p0' | transloco }}</span><strong>{{ value(v.p0) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.p1' | transloco }}</span><strong>{{ value(v.p1) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.p2' | transloco }}</span><strong>{{ value(v.p2) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.p3' | transloco }}</span><strong>{{ value(v.p3) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.kevOverdueFixed' | transloco }}</span><strong>{{ value(v.kev) }} · {{ value(v.overdue) }} · {{ value(v.fixedLast30Days) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.sourcesUpdated' | transloco }}</span><strong>{{ formatDateTime(v.sourcesUpdatedAt) }}</strong></div></div> } @else { <p class="dashboard-message" role="status">{{ 'cyberDashboard.unavailable' | transloco }}</p> }</section>
+    <section class="dashboard-panel"><div class="panel-header"><div><h2>{{ 'cyberDashboard.alertsByLevel' | transloco }}</h2><p>{{ 'cyberDashboard.alertsDescription' | transloco }}</p></div></div>@if (a) { <div class="metric-stack"><div class="metric-row"><span>{{ 'cyberDashboard.critical' | transloco }}</span><strong>{{ value(a.critical) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.error' | transloco }}</span><strong>{{ value(a.error) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.warning' | transloco }}</span><strong>{{ value(a.warning) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.info' | transloco }}</span><strong>{{ value(a.info) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.oldestOpen' | transloco }}</span><strong>{{ formatDateTime(a.oldestOpenAt) }}</strong></div></div> } @else { <p class="dashboard-message" role="status">{{ 'cyberDashboard.unavailable' | transloco }}</p> }</section>
+    <section class="dashboard-panel span-2"><div class="panel-header"><div><h2>{{ 'cyberDashboard.activity' | transloco }}</h2><p>{{ 'cyberDashboard.activityDescription' | transloco }}</p></div></div>@if (trend(); as points) { @defer (on viewport) { <mns-trend-chart [title]="'cyberDashboard.activityChart'" kind="bars" [series]="[{key: 'alerts', label: 'cyberDashboard.alerts'}, {key: 'events', label: 'cyberDashboard.events'}]" [points]="points" /> } @placeholder { <div class="dashboard-chart-placeholder"></div> } } @else { <p class="dashboard-message" role="status">{{ 'cyberDashboard.unavailable' | transloco }}</p> }</section>
+    <section class="dashboard-panel span-2"><div class="panel-header"><div><h2>{{ 'cyberDashboard.operationalPosture' | transloco }}</h2><p>{{ 'cyberDashboard.operationalPostureDescription' | transloco }}</p></div></div>@if (p) { <div class="metric-stack"><div class="metric-row"><span>{{ 'cyberDashboard.assessedServers' | transloco }}</span><div class="metric-track"><i [style.width.%]="posturePercent(p.assessedServers, d.servers ?? p.assessedServers)"></i></div><strong>{{ value(p.assessedServers) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.failingChecks' | transloco }}</span><div class="metric-track"><i [style.width.%]="posturePercent(p.failingHighChecks, p.assessedServers)"></i></div><strong>{{ value(p.failingHighChecks) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.activeThreats' | transloco }}</span><div class="metric-track"><i [style.width.%]="posturePercent(p.activeThreats, p.assessedServers)"></i></div><strong>{{ value(p.activeThreats) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.antivirusProtected' | transloco }}</span><div class="metric-track"><i [style.width.%]="posturePercent(p.antivirusProtected, p.assessedServers)"></i></div><strong>{{ value(p.antivirusProtected) }}</strong></div></div> } @else { <p class="dashboard-message" role="status">{{ 'cyberDashboard.unavailable' | transloco }}</p> }</section>
+    @if (serverRecords(); as records) { <mns-dashboard-record-list [title]="'cyberDashboard.topServers'" [items]="records" [emptyLabel]="'cyberDashboard.noServers'" /> } @else { <section class="dashboard-panel"><h2>{{ 'cyberDashboard.topServers' | transloco }}</h2><p class="dashboard-message" role="status">{{ 'cyberDashboard.unavailable' | transloco }}</p></section> }
+    @if (vulnerabilityRecords(); as records) { <mns-dashboard-record-list [title]="'cyberDashboard.topVulnerabilities'" [items]="records" [emptyLabel]="'cyberDashboard.noVulnerabilities'" /> } @else { <section class="dashboard-panel"><h2>{{ 'cyberDashboard.topVulnerabilities' | transloco }}</h2><p class="dashboard-message" role="status">{{ 'cyberDashboard.unavailable' | transloco }}</p></section> }
+    @if (alertRecords(); as records) { <mns-dashboard-record-list [title]="'cyberDashboard.recentAlerts'" [items]="records" [emptyLabel]="'cyberDashboard.noAlerts'" /> } @else { <section class="dashboard-panel"><h2>{{ 'cyberDashboard.recentAlerts' | transloco }}</h2><p class="dashboard-message" role="status">{{ 'cyberDashboard.unavailable' | transloco }}</p></section> }
+    <section class="dashboard-panel"><div class="panel-header"><div><h2>{{ 'cyberDashboard.activeProtection' | transloco }}</h2><p>{{ 'cyberDashboard.activeProtectionDescription' | transloco }}</p></div></div><div class="metric-stack"><div class="metric-row"><span>{{ 'cyberDashboard.activeDecisions' | transloco }}</span><strong>{{ value(d.activeDecisions) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.trustedNodes' | transloco }}</span><strong>{{ value(d.trustedNodes) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.events24h' | transloco }}</span><strong>{{ value(d.securityEvents24h) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.profiles' | transloco }}</span><strong>{{ value(d.profiles) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.services' | transloco }}</span><strong>{{ value(d.services) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.networkPolicies' | transloco }}</span><strong>{{ value(d.networkPolicies) }}</strong></div><div class="metric-row"><span>{{ 'cyberDashboard.exposureFindings' | transloco }}</span><strong>{{ value(d.exposureFindings) }}</strong></div></div></section>
   </div>
 </mns-dashboard-page>
