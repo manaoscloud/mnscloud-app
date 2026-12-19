@@ -42,6 +42,7 @@ import { MNS_MENU } from '../../../shared/menu/mns-menu';
 import { hasEffectivePermission } from '../../../core/guards/permission.guard';
 import { AUTOMATION_PERMISSIONS } from '../../automation/automation-adapter';
 import { openRunAutomation } from './run-automation-dialog';
+import { openConversationCloseDialog } from '../close-dialog';
 import { CONVERSATION_QUICK_REPLIES_CONFIG, QuickReply } from '../quick-replies/quick-replies';
 import { MnsComposerInputDirective } from '../../../shared/composer/composer-input.directive';
 import {
@@ -78,6 +79,11 @@ export interface ConversationItem {
   SupportTicketProtocol?: string | null;
   SupportTicketStatus?: string | null;
   SupportTicketTypeCode?: string | null;
+  CnvClosedBy?: 'agent' | 'customer' | 'inactivity' | 'system' | null;
+  CloseReasonCode?: string | null;
+  CloseReasonName?: string | null;
+  CnvCloseNote?: string | null;
+  CnvReopenCount?: number;
   RegCustomerRcuUUID?: string | null;
   CustomerName?: string | null;
   CrmContactCcoUUID?: string | null;
@@ -1566,8 +1572,31 @@ export class ConversationsInboxPage {
 
   async resolveConversation(conv: ConversationItem, event?: Event): Promise<void> {
     if (event) event.stopPropagation();
-    await this.changeState(conv, 'resolved');
-    this.snackBar.open(this.t('conversations.resolvedToast'), 'OK', { duration: 2500 });
+    const result = await openConversationCloseDialog(this.dialog, {
+      conversationUUID: conv.CnvUUID,
+      revision: conv.CnvRevision,
+      hasTicket: Boolean(conv.SupportTicketStkUUID),
+    });
+    if (!result) return;
+    try {
+      await this.api.post(`conversations/${conv.CnvUUID}/close`, {
+        revision: conv.CnvRevision,
+        reasonUUID: result.reasonUUID,
+        note: result.note,
+        resolveTicket: result.resolveTicket,
+      });
+      await this.loadConversations(true);
+      this.snackBar.open(this.t('conversations.resolvedToast'), 'OK', { duration: 2500 });
+    } catch (error) {
+      const status = error && typeof error === 'object' && 'status' in error ? error.status : 0;
+      this.snackBar.open(
+        status === 409
+          ? this.t('conversations.closeConflict')
+          : this.t('conversations.stateFailed'),
+        'OK',
+        { duration: 3500 },
+      );
+    }
   }
 
   async reopenConversation(conv: ConversationItem, event?: Event): Promise<void> {

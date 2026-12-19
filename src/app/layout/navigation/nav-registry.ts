@@ -468,6 +468,13 @@ export const NAV_ITEMS: NavItem[] = [
         route: '/conversations/quick-replies',
       },
       {
+        id: 'conversations/close-reasons',
+        label: 'nav.conversations.close-reasons',
+        icon: 'rule',
+        category: 'configuration',
+        route: '/conversations/close-reasons',
+      },
+      {
         id: 'conversations/usage',
         label: 'nav.conversations.usage',
         icon: 'bar_chart',

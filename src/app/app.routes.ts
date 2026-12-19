@@ -3467,6 +3467,14 @@ export const routes: Routes = [
                 title: 'Conversations • Quick replies | mnscloud',
               },
               {
+                path: 'conversations/close-reasons',
+                loadComponent: () =>
+                  import('./pages/conversations/close-reasons/close-reasons').then(
+                    (m) => m.ConversationsCloseReasonsPage,
+                  ),
+                title: 'Conversations • Close reasons | mnscloud',
+              },
+              {
                 path: 'voip/phone/users',
                 loadComponent: () =>
                   import('./pages/voip/phone/users/users').then((m) => m.VoipPhoneUsersPage),
