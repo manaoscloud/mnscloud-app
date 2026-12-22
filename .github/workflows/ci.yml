@@ -40,7 +40,10 @@ jobs:
         # The production build peaks close to the hosted runner RAM (16 GB, ~190 CRUD pages compile
         # the shared CRUD template); past it the runner VM is shut down mid-build ("The runner has
         # received a shutdown signal"). A larger swap makes the peak slower instead of fatal.
+        # Local CI mode (docs/delivery-pipeline.md): the run is an Incus container sized for the build,
+        # where swapon is not permitted; GitHub-hosted runs are unchanged.
         run: |
+          if [[ "${MNSCLOUD_CI_MODE:-}" == local ]]; then free -h; exit 0; fi
           sudo swapoff -a || true
           sudo rm -f /mnt/swapfile
           sudo fallocate -l 12G /mnt/mnscloud-build.swap
