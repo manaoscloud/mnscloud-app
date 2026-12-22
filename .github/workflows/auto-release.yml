@@ -57,8 +57,16 @@ jobs:
       - name: Install emergency release dependencies
         if: github.event_name == 'workflow_dispatch'
         run: npm ci --ignore-scripts
+      # Local CI mode (GitHub Actions blocked): the executor passes the CI run's artifact as a file
+      # (docs/delivery-pipeline.md, Local CI mode). On GitHub this step never runs.
+      - name: Restore local CI release candidate
+        if: github.event_name == 'workflow_run' && vars.MNSCLOUD_CI_MODE == 'local'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mnscloud-app-release-candidate"
+          cp -R "$MNSCLOUD_LOCAL_ARTIFACTS/mnscloud-app-release-candidate/." "$RUNNER_TEMP/mnscloud-app-release-candidate/"
       - name: Download validated release candidate
-        if: github.event_name == 'workflow_run'
+        if: github.event_name == 'workflow_run' && vars.MNSCLOUD_CI_MODE != 'local'
         uses: actions/download-artifact@v8
         with:
           name: mnscloud-app-release-candidate
