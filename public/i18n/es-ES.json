@@ -19479,5 +19479,10 @@
   "financial.ai.fact.projection_minBalanceDate": "Fecha del saldo mínimo",
   "financial.ai.fact.projection_overdueReceivable": "Cobros vencidos proyectados",
   "financial.ai.fact.projection_overduePayable": "Pagos vencidos proyectados",
-  "financial.ai.error.generic": "No se pudo completar el análisis con IA."
+  "financial.ai.error.generic": "No se pudo completar el análisis con IA.",
+  "Zone origin": "Origen de la zona",
+  "Adopt existing zone": "Adoptar zona existente",
+  "Uses the hosted zone that already exists on the provider with this exact name. Nothing is created or deleted on the provider.": "Usa la zona alojada que ya existe en el proveedor con este nombre exacto. No se crea ni elimina nada en el proveedor.",
+  "Delete this adopted domain registration? The zone stays on the provider and is never deleted by MNSCloud.": "¿Eliminar este registro de dominio adoptado? La zona permanece en el proveedor y MNSCloud nunca la elimina.",
+  "This DNS zone was adopted from the provider and is never deleted by MNSCloud. Archive the domain registration instead; the zone stays on the provider.": "Esta zona DNS fue adoptada del proveedor y MNSCloud nunca la elimina. Archiva el registro del dominio; la zona permanece en el proveedor."
 }
