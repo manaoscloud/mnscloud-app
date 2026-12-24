@@ -1,5 +1,4 @@
 import { AuthService } from '../../../../services/auth.service';
-import { ActivatedRoute } from '@angular/router';
 import { readStoredEnvironmentUUID } from '../../../../core/environment/environment-context';
 import { hasEffectivePermission } from '../../../../core/guards/permission.guard';
 import { defineCrud } from '../../../../shared/crud/configurable-crud/define-crud';
@@ -305,7 +304,6 @@ const HOST_CONFIG: ConfigurableCrudConfig = {
   styleUrls: ['../../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
-  private readonly route = inject(ActivatedRoute);
   private readonly importAuth = inject(AuthService);
   private readonly importEnabled = signal(false);
   private importTenant: string | null = null;
@@ -315,9 +313,6 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
   private readonly registers = signal<HostingDnsRegisterOption[]>([]);
   private readonly rootEndpoint = computed(() => 'hosting/webhost');
   private readonly endpoint = computed(() => `${this.rootEndpoint()}/hosts`);
-  private readonly platformScope = computed(
-    () => this.route.snapshot.data?.['scope'] === 'master',
-  );
 
   private readonly customerOptions = computed<ConfigurableCrudOption[]>(() =>
     this.customers().map((customer) => ({
@@ -356,13 +351,11 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
     const planField = this.config.fields.find((field) => field.key === 'planUUID');
     if (planField) {
       planField.helpWhen = ({ editing, values }) => {
-        if (editing || this.platformScope() || !String(values['planUUID'] ?? '').trim()) return '';
+        if (editing || !String(values['planUUID'] ?? '').trim()) return '';
         return 'webhost.billing.monthlyPrice';
       };
       planField.helpParams = ({ values }) => {
-        const plan = this.plans().find(
-          (item) => item.HwlUUID === String(values['planUUID'] ?? ''),
-        );
+        const plan = this.plans().find((item) => item.HwlUUID === String(values['planUUID'] ?? ''));
         return { price: formatWebhostMoney(plan?.HwlPrice, plan?.HwlCurrency) };
       };
     }
@@ -370,23 +363,23 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
   }
 
   protected override listEndpoint(): string {
-    return `${this.platformScope() ? 'system/' : ''}${this.endpoint()}`;
+    return this.endpoint();
   }
 
   protected override createEndpoint(): string {
-    return `${this.platformScope() ? 'system/' : ''}${this.endpoint()}`;
+    return this.endpoint();
   }
 
   protected override updateEndpoint(): string {
-    return `${this.platformScope() ? 'system/' : ''}${this.endpoint()}`;
+    return this.endpoint();
   }
 
   protected override deleteEndpointFor(_row: ConfigurableCrudRecord): string {
-    return `${this.platformScope() ? 'system/' : ''}${this.endpoint()}`;
+    return this.endpoint();
   }
 
   protected override bulkDeleteEndpoint(): string {
-    return `${this.platformScope() ? 'system/' : ''}${this.endpoint()}/bulk`;
+    return `${this.endpoint()}/bulk`;
   }
 
   override statusChipTooltip(row: ConfigurableCrudRecord, column: ConfigurableCrudColumn): string {
@@ -711,7 +704,7 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
 
   private async fetchPlans(): Promise<void> {
     try {
-      const pickerRoot = this.platformScope() ? 'system/hosting/webhost' : 'hosting/webhost';
+      const pickerRoot = 'hosting/webhost';
       const response = await this.api.get<{ data?: { items?: PlanCatalogOption[] } }>(
         `${pickerRoot}/plans?limit=500&offset=0&status=1`,
       );
