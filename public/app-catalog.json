@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "52e83f633d53",
+  "version": "b1510334483c",
   "language": "pt-BR",
   "entries": [
     {
@@ -3579,6 +3579,10 @@
           "help": ""
         },
         {
+          "label": "Origem da zona",
+          "help": ""
+        },
+        {
           "label": "Provedor",
           "help": ""
         },
@@ -3589,6 +3593,10 @@
         {
           "label": "Registro",
           "help": ""
+        },
+        {
+          "label": "Adotar zona existente",
+          "help": "Usa a zona hospedada que já existe no provedor com este nome exato. Nada é criado ou excluído no provedor."
         },
         {
           "label": "IP da zona",
@@ -11045,6 +11053,10 @@
           "help": ""
         },
         {
+          "label": "Origem da zona",
+          "help": ""
+        },
+        {
           "label": "Provedor",
           "help": ""
         },
@@ -11055,6 +11067,10 @@
         {
           "label": "Registro",
           "help": ""
+        },
+        {
+          "label": "Adotar zona existente",
+          "help": "Usa a zona hospedada que já existe no provedor com este nome exato. Nada é criado ou excluído no provedor."
         },
         {
           "label": "IP da zona",
