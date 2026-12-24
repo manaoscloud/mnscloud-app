@@ -1971,6 +1971,10 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     const confirmed = await this.confirm(this.config.deleteTitle, this.config.deleteMessage);
     if (!confirmed) return;
 
+    await this.deleteConfirmedRow(row);
+  }
+
+  protected async deleteConfirmedRow(row: T): Promise<void> {
     this.mutating.set(true);
     try {
       const response = await this.deleteRowRequest(row);

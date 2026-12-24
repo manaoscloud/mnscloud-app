@@ -521,17 +521,7 @@ export class HostingDnsDomainsPage extends ConfigurableCrudPageBase<Configurable
       : this.config.deleteMessage;
     if (!(await this.confirmAction(this.config.deleteTitle, message))) return;
 
-    this.mutating.set(true);
-    try {
-      const response = await this.deleteRowRequest(row);
-      if (!this.trackOperation(response)) this.snack.success(this.t(this.config.deletedMessage));
-      this.itemsResource.reload();
-      this.afterDelete(row);
-    } catch (error) {
-      this.snack.error(this.t(this.errorMessage(error) || this.config.deleteFailedMessage));
-    } finally {
-      this.mutating.set(false);
-    }
+    await this.deleteConfirmedRow(row);
   }
 
   protected override errorMessage(error: unknown): string {
