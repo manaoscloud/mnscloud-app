@@ -42,6 +42,7 @@ export type HostingWebhostPlan = {
   HwlFtpAccounts?: number | null;
   HwlCurrency: string;
   HwlPrice: number;
+  BillingPriceBpcUUID?: string | null;
   HwlSetupFee?: number | null;
   HwlConfig?: WebhostPlanConfig | null;
   HwlIsActive: number;
@@ -84,6 +85,10 @@ export type HostingWebhostHost = {
   HwhStatus: WebhostHostStatus;
   HwhProvisionStatus: WebhostHostProvisionStatus;
   HwhProvisionError?: string | null;
+  HwhBillingState?: 'SUSPEND_PENDING' | 'SUSPENDED' | 'UNSUSPEND_PENDING' | 'REMOVE_PENDING' | null;
+  HwhBillingError?: string | null;
+  BillingSubscriptionUUID?: string | null;
+  BillingSubscriptionStatus?: string | null;
   HwhLastSyncAt?: string | null;
   HwhConfig?: WebhostHostConfig | null;
   HwhIsActive: number;

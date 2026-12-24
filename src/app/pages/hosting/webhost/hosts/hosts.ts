@@ -1,4 +1,5 @@
 import { AuthService } from '../../../../services/auth.service';
+import { ActivatedRoute } from '@angular/router';
 import { readStoredEnvironmentUUID } from '../../../../core/environment/environment-context';
 import { hasEffectivePermission } from '../../../../core/guards/permission.guard';
 import { defineCrud } from '../../../../shared/crud/configurable-crud/define-crud';
@@ -11,6 +12,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudConfig,
+  ConfigurableCrudColumn,
   ConfigurableCrudFilters,
   ConfigurableCrudFilterAction,
   ConfigurableCrudOption,
@@ -29,7 +31,13 @@ import {
   truthyNumber,
 } from '../webhost-shared';
 
-type PlanCatalogOption = { HwlUUID: string; HwlName: string; HwlIsActive: number };
+type PlanCatalogOption = {
+  HwlUUID: string;
+  HwlName: string;
+  HwlIsActive: number;
+  HwlCurrency?: string | null;
+  HwlPrice?: number | string | null;
+};
 
 type CustomerOption = {
   CustomerUUID: string;
@@ -67,6 +75,37 @@ const PROVISIONED_FILTER_OPTIONS: readonly ConfigurableCrudOption[] = [
   { value: 'provisioned', label: 'Yes' },
   { value: 'not_provisioned', label: 'No' },
 ];
+
+export function webhostBillingStateLabel(
+  state: unknown,
+  translate: (key: string) => string,
+): string {
+  switch (String(state ?? '')) {
+    case 'SUSPEND_PENDING':
+    case 'SUSPENDED':
+      return translate('webhost.billing.suspended');
+    case 'UNSUSPEND_PENDING':
+      return translate('webhost.billing.reactivating');
+    case 'REMOVE_PENDING':
+      return translate('webhost.billing.removalPending');
+    default:
+      return '';
+  }
+}
+
+export function formatWebhostMoney(
+  value: number | string | null | undefined,
+  currency: string | null | undefined,
+): string {
+  const code = String(currency || 'BRL').toUpperCase();
+  const amount = Number(value ?? 0);
+  if (!Number.isFinite(amount)) return `${code} —`;
+  try {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: code }).format(amount);
+  } catch {
+    return `${code} ${amount.toFixed(2)}`;
+  }
+}
 
 const HOST_CONFIG: ConfigurableCrudConfig = {
   endpoint: 'hosting/webhost/hosts',
@@ -193,6 +232,16 @@ const HOST_CONFIG: ConfigurableCrudConfig = {
       field: 'HwhIsActive',
       className: 'status-col',
     },
+    {
+      id: 'billing',
+      label: 'Webhost billing status',
+      kind: 'status',
+      field: 'HwhBillingState',
+      className: 'status-col',
+      value: (row, t) => webhostBillingStateLabel(row['HwhBillingState'], t),
+      chipClass: () => 'chip-warning',
+      visibleWhen: (row) => Boolean(String(row['HwhBillingState'] ?? '').trim()),
+    },
   ],
   fields: [
     {
@@ -256,6 +305,7 @@ const HOST_CONFIG: ConfigurableCrudConfig = {
   styleUrls: ['../../../../shared/crud/configurable-crud/configurable-crud-page.scss'],
 })
 export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+  private readonly route = inject(ActivatedRoute);
   private readonly importAuth = inject(AuthService);
   private readonly importEnabled = signal(false);
   private importTenant: string | null = null;
@@ -265,6 +315,9 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
   private readonly registers = signal<HostingDnsRegisterOption[]>([]);
   private readonly rootEndpoint = computed(() => 'hosting/webhost');
   private readonly endpoint = computed(() => `${this.rootEndpoint()}/hosts`);
+  private readonly platformScope = computed(
+    () => this.route.snapshot.data?.['scope'] === 'master',
+  );
 
   private readonly customerOptions = computed<ConfigurableCrudOption[]>(() =>
     this.customers().map((customer) => ({
@@ -300,27 +353,45 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
 
   constructor() {
     super(HOST_CONFIG);
+    const planField = this.config.fields.find((field) => field.key === 'planUUID');
+    if (planField) {
+      planField.helpWhen = ({ editing, values }) => {
+        if (editing || this.platformScope() || !String(values['planUUID'] ?? '').trim()) return '';
+        return 'webhost.billing.monthlyPrice';
+      };
+      planField.helpParams = ({ values }) => {
+        const plan = this.plans().find(
+          (item) => item.HwlUUID === String(values['planUUID'] ?? ''),
+        );
+        return { price: formatWebhostMoney(plan?.HwlPrice, plan?.HwlCurrency) };
+      };
+    }
     void Promise.all([this.fetchCustomers(), this.fetchPlans(), this.fetchRegisters()]);
   }
 
   protected override listEndpoint(): string {
-    return this.endpoint();
+    return `${this.platformScope() ? 'system/' : ''}${this.endpoint()}`;
   }
 
   protected override createEndpoint(): string {
-    return this.endpoint();
+    return `${this.platformScope() ? 'system/' : ''}${this.endpoint()}`;
   }
 
   protected override updateEndpoint(): string {
-    return this.endpoint();
+    return `${this.platformScope() ? 'system/' : ''}${this.endpoint()}`;
   }
 
   protected override deleteEndpointFor(_row: ConfigurableCrudRecord): string {
-    return this.endpoint();
+    return `${this.platformScope() ? 'system/' : ''}${this.endpoint()}`;
   }
 
   protected override bulkDeleteEndpoint(): string {
-    return `${this.endpoint()}/bulk`;
+    return `${this.platformScope() ? 'system/' : ''}${this.endpoint()}/bulk`;
+  }
+
+  override statusChipTooltip(row: ConfigurableCrudRecord, column: ConfigurableCrudColumn): string {
+    if (column.id === 'billing') return normalizeString(row['HwhBillingError']) ?? '';
+    return super.statusChipTooltip(row, column);
   }
 
   protected override lookupOptions(key: string): readonly ConfigurableCrudOption[] {
@@ -640,7 +711,7 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
 
   private async fetchPlans(): Promise<void> {
     try {
-      const pickerRoot = 'hosting/webhost';
+      const pickerRoot = this.platformScope() ? 'system/hosting/webhost' : 'hosting/webhost';
       const response = await this.api.get<{ data?: { items?: PlanCatalogOption[] } }>(
         `${pickerRoot}/plans?limit=500&offset=0&status=1`,
       );
