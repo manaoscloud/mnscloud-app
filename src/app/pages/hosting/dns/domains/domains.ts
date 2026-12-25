@@ -414,7 +414,9 @@ export class HostingDnsDomainsPage extends ConfigurableCrudPageBase<Configurable
   }
 
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
-    const providerPlatform = String(payload['providerPlatform'] ?? '').toLowerCase();
+    const providerPlatform = String(this.formValues()['providerPlatform'] ?? '').toLowerCase();
+    const adoptExistingZone =
+      payload['adoptExistingZone'] === true || payload['adoptExistingZone'] === 'true';
     return {
       registerUUID: payload['registerUUID'],
       customerUUID: payload['customerUUID'] || null,
@@ -424,7 +426,7 @@ export class HostingDnsDomainsPage extends ConfigurableCrudPageBase<Configurable
       status: payload['status'],
       notes: payload['notes'],
       ...(!this.editingRecord() && providerPlatform === 'route53'
-        ? { adoptExistingZone: payload['adoptExistingZone'] === true }
+        ? { adoptExistingZone }
         : {}),
       ...(this.editingRecord() ? this.changedVoipDnsPolicies() : {}),
     };
