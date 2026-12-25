@@ -3,6 +3,34 @@ import {
   logsSourceDeviceConfigErrorKey,
   logsSourceDeviceFollowUp,
 } from './sources/sources';
+import { logsSourceColumns, logsSourceTransportLabel } from './logs-input';
+
+describe('Logs source last-event columns', () => {
+  it('defines read-only columns for both API fields', () => {
+    expect(logsSourceColumns()).toEqual([
+      jasmine.objectContaining({
+        id: 'lastEventAt',
+        field: 'LsrLastEventAt',
+        kind: 'datetime',
+        emptyValue: '—',
+      }),
+      jasmine.objectContaining({
+        id: 'lastEventTransport',
+        field: 'LsrLastEventTransport',
+        kind: 'text',
+      }),
+    ]);
+  });
+
+  it('translates supported transports and uses an em dash for null or unsupported values', () => {
+    const translate = (key: string) => key.split('.').at(-1)!.toUpperCase();
+    expect(logsSourceTransportLabel(null, translate)).toBe('—');
+    expect(logsSourceTransportLabel('udp', translate)).toBe('UDP');
+    expect(logsSourceTransportLabel('tcp', translate)).toBe('TCP');
+    expect(logsSourceTransportLabel('tls', translate)).toBe('TLS');
+    expect(logsSourceTransportLabel('syslog_udp', translate)).toBe('—');
+  });
+});
 
 describe('Logs source network device integration', () => {
   it('builds the revisioned device follow-up without adding the device to CRUD payloads', () => {
@@ -27,9 +55,9 @@ describe('Logs source network device integration', () => {
     expect(logsSourceDeviceConfigErrorKey({ error: { code: 'LOGS_TLS_NOT_READY' } })).toBe(
       'logs.deviceConfigTlsNotReady',
     );
-    expect(
-      logsSourceDeviceConfigErrorKey({ error: { code: 'LOGS_TLS_UNSUPPORTED_DEVICE' } }),
-    ).toBe('logs.deviceConfigTlsUnsupportedDevice');
+    expect(logsSourceDeviceConfigErrorKey({ error: { code: 'LOGS_TLS_UNSUPPORTED_DEVICE' } })).toBe(
+      'logs.deviceConfigTlsUnsupportedDevice',
+    );
     expect(logsSourceDeviceConfigErrorKey({ error: { code: 'OTHER' } })).toBeNull();
   });
 });

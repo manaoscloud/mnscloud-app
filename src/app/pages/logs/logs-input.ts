@@ -55,6 +55,35 @@ export const LOGS_TIER_OPTIONS = [
   { value: '365d', label: 'logs.tiers.365d' },
 ] as const;
 
+const LOGS_SOURCE_TRANSPORTS = new Set(['udp', 'tcp', 'tls']);
+
+export function logsSourceTransportLabel(
+  value: unknown,
+  translate: (key: string) => string,
+): string {
+  const transport = String(value ?? '').toLowerCase();
+  return LOGS_SOURCE_TRANSPORTS.has(transport) ? translate(`logs.transports.${transport}`) : '—';
+}
+
+export function logsSourceColumns(): ConfigurableCrudColumn[] {
+  return [
+    {
+      id: 'lastEventAt',
+      field: 'LsrLastEventAt',
+      label: 'logs.lastEventAt',
+      kind: 'datetime',
+      emptyValue: '—',
+    },
+    {
+      id: 'lastEventTransport',
+      field: 'LsrLastEventTransport',
+      label: 'logs.lastEventTransport',
+      kind: 'text',
+      value: (row, translate) => logsSourceTransportLabel(row['LsrLastEventTransport'], translate),
+    },
+  ];
+}
+
 /** Tenant Logs list: name, the resource's own columns, the parent and the status. */
 export function logsTenantColumns(
   prefix: string,
