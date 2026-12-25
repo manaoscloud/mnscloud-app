@@ -20,6 +20,29 @@ import { environmentGuard } from './core/guards/environment.guard';
 import { publicBoardGuard } from './core/guards/public-board.guard';
 import { publicReleaseNotesGuard } from './core/guards/public-release-notes.guard';
 
+const loadCyberSecurityNotifications = () =>
+  import('./pages/cyber-security/notifications/notifications').then(
+    (m) => m.CyberSecurityNotificationsPage,
+  );
+
+const cyberSecurityTenantNotificationsRoutes: Routes = [
+  {
+    path: 'cyber-security/notifications',
+    loadComponent: loadCyberSecurityNotifications,
+    title: 'Cyber Security • Notifications | mnscloud',
+    data: cyberSecurityRouteData('notifications', 'tenant'),
+  },
+];
+
+const cyberSecurityMasterNotificationsRoutes: Routes = [
+  {
+    path: 'cyber-security/notifications',
+    loadComponent: loadCyberSecurityNotifications,
+    title: 'System Cyber Security • Notifications | mnscloud',
+    data: cyberSecurityRouteData('notifications', 'master'),
+  },
+];
+
 // These children inherit scope/context from their componentless tenant or system parent.
 const STORAGE_RESOURCE_ROUTES: Routes = [
   {
@@ -875,6 +898,7 @@ export const routes: Routes = [
                 title: 'Cyber Security • API Access Policies | mnscloud',
                 data: cyberSecurityRouteData('network-policies', 'tenant'),
               },
+              ...cyberSecurityTenantNotificationsRoutes,
               {
                 path: 'cyber-security/secrets/dashboard',
                 loadComponent: () =>
@@ -3797,6 +3821,7 @@ export const routes: Routes = [
                 title: 'System Cyber Security • API Access Policies | mnscloud',
                 data: cyberSecurityRouteData('network-policies', 'master'),
               },
+              ...cyberSecurityMasterNotificationsRoutes,
               {
                 path: 'cyber-security/secrets/dashboard',
                 loadComponent: () =>

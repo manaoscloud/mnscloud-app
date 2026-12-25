@@ -47,6 +47,11 @@ const PROVISION_DOMAIN_ACTION: ConfigurableCrudRowAction = {
   tooltip: 'Provision DNS domain',
 };
 
+const ADOPTED_ZONE_DELETE_MESSAGE =
+  'This DNS zone was adopted from the provider and is never deleted by MNSCloud. Archive the domain registration instead; the zone stays on the provider.';
+const ADOPTED_DOMAIN_DELETE_CONFIRMATION =
+  'Delete this adopted domain registration? The zone stays on the provider and is never deleted by MNSCloud.';
+
 type VoipDnsService = 'pabx' | 'softswitch' | 'realtime';
 
 /** Services with an independent DNS publication policy per zone. Realtime edge domains are
@@ -185,6 +190,8 @@ const HOSTING_DNS_DOMAIN_CONFIG: ConfigurableCrudConfig = {
     zoneIP: '',
     defaultTtl: null,
     notes: '',
+    providerPlatform: '',
+    adoptExistingZone: false,
   },
   columns: [
     {
@@ -207,6 +214,17 @@ const HOSTING_DNS_DOMAIN_CONFIG: ConfigurableCrudConfig = {
       kind: 'related',
       field: 'ProviderName',
       uuidField: 'HostingDnsProviderHdpUUID',
+    },
+    {
+      id: 'origin',
+      label: 'Zone origin',
+      kind: 'status',
+      field: 'HddZoneOrigin',
+      options: [
+        { value: 'created', label: 'Created' },
+        { value: 'adopted', label: 'Adopted' },
+      ],
+      className: 'status-col',
     },
     {
       id: 'sync',
@@ -233,6 +251,19 @@ const HOSTING_DNS_DOMAIN_CONFIG: ConfigurableCrudConfig = {
       span: 1,
     },
     {
+      key: 'zoneOrigin',
+      source: 'HddZoneOrigin',
+      label: 'Zone origin',
+      type: 'select',
+      options: [
+        { value: 'created', label: 'Created' },
+        { value: 'adopted', label: 'Adopted' },
+      ],
+      span: 1,
+      hiddenWhen: ({ editing }) => !editing,
+      disabledWhen: () => true,
+    },
+    {
       key: 'providerUUID',
       source: 'HostingDnsProviderHdpUUID',
       payloadKey: 'providerUUID',
@@ -257,6 +288,21 @@ const HOSTING_DNS_DOMAIN_CONFIG: ConfigurableCrudConfig = {
       type: 'search-select',
       required: true,
       span: 1,
+    },
+    {
+      key: 'adoptExistingZone',
+      label: 'Adopt existing zone',
+      help: 'Uses the hosted zone that already exists on the provider with this exact name. Nothing is created or deleted on the provider.',
+      type: 'select',
+      options: [
+        { value: false, label: 'No' },
+        { value: true, label: 'Yes' },
+      ],
+      span: 1,
+      hiddenWhen: ({ editing, values }) =>
+        editing || String(values['providerPlatform'] ?? '').toLowerCase() !== 'route53',
+      disabledWhen: ({ editing, values }) =>
+        editing || String(values['providerPlatform'] ?? '').toLowerCase() !== 'route53',
     },
     {
       key: 'zoneIP',
@@ -293,9 +339,20 @@ const HOSTING_DNS_DOMAIN_CONFIG: ConfigurableCrudConfig = {
 /** Realtime DNS policies are platform-only: the tenant scope never shows their fields. */
 function hostingDnsDomainConfig(master: boolean): ConfigurableCrudConfig {
   const config = dnsCrudConfig(HOSTING_DNS_DOMAIN_CONFIG, master);
+  const withProviderPlatform = {
+    ...config,
+    fields: config.fields.map((field) =>
+      field.key === 'providerUUID' && field.remoteLookup
+        ? { ...field, remoteLookup: { ...field.remoteLookup, fill: { providerPlatform: 'HdpProvider' } } }
+        : field,
+    ),
+  };
   return master
-    ? config
-    : { ...config, fields: config.fields.filter((field) => !field.key.startsWith('realtime')) };
+    ? withProviderPlatform
+    : {
+        ...withProviderPlatform,
+        fields: withProviderPlatform.fields.filter((field) => !field.key.startsWith('realtime')),
+      };
 }
 
 @Component({
@@ -357,6 +414,9 @@ export class HostingDnsDomainsPage extends ConfigurableCrudPageBase<Configurable
   }
 
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
+    const providerPlatform = String(this.formValues()['providerPlatform'] ?? '').toLowerCase();
+    const adoptExistingZone =
+      payload['adoptExistingZone'] === true || payload['adoptExistingZone'] === 'true';
     return {
       registerUUID: payload['registerUUID'],
       customerUUID: payload['customerUUID'] || null,
@@ -365,6 +425,9 @@ export class HostingDnsDomainsPage extends ConfigurableCrudPageBase<Configurable
       defaultTtl: payload['defaultTtl'],
       status: payload['status'],
       notes: payload['notes'],
+      ...(!this.editingRecord() && providerPlatform === 'route53'
+        ? { adoptExistingZone }
+        : {}),
       ...(this.editingRecord() ? this.changedVoipDnsPolicies() : {}),
     };
   }
@@ -447,6 +510,27 @@ export class HostingDnsDomainsPage extends ConfigurableCrudPageBase<Configurable
             : 'cloud_sync',
       },
     ];
+  }
+
+  private isAdoptedDomain(row: ConfigurableCrudRecord): boolean {
+    return String(row['HddZoneOrigin'] ?? '').toLowerCase() === 'adopted';
+  }
+
+  override async deleteItem(row: ConfigurableCrudRecord): Promise<void> {
+    if (!this.canDeleteRow(row)) return;
+    const message = this.isAdoptedDomain(row)
+      ? ADOPTED_DOMAIN_DELETE_CONFIRMATION
+      : this.config.deleteMessage;
+    if (!(await this.confirmAction(this.config.deleteTitle, message))) return;
+
+    await this.deleteConfirmedRow(row);
+  }
+
+  protected override errorMessage(error: unknown): string {
+    const code = (error as { error?: { code?: unknown } } | null)?.error?.code;
+    return code === 'DNS_ZONE_ADOPTED_DELETE_FORBIDDEN'
+      ? ADOPTED_ZONE_DELETE_MESSAGE
+      : super.errorMessage(error);
   }
 
   private dnssecEndpoint(row: ConfigurableCrudRecord): string {

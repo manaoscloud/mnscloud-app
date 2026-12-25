@@ -15,10 +15,7 @@ import {
   MNSCLOUD_PAY,
   paymentGatewayConfig,
 } from './gateway-accounts-crud';
-import {
-  extractGatewayApiErrorMessage,
-  openGatewayMethodRoutesDialog,
-} from './method-routes-dialog';
+import { extractGatewayApiError, openGatewayMethodRoutesDialog } from './method-routes-dialog';
 import { readPemFileInput } from '../../../shared/crud/configurable-crud/pem-file-input';
 
 @Component({
@@ -124,10 +121,13 @@ export class FinancialPaymentGatewayPage extends ConfigurableCrudPageBase<Config
           await this.api.put(
             'financial/gateway-accounts/mnscloud-pay/subaccount/payout-config',
             subData,
+            { handledErrors: true },
           );
         } else {
           // Setup creates the MNSCloud Pay gateway account itself, with the subaccount.
-          await this.api.post('financial/gateway-accounts/mnscloud-pay/subaccount/setup', subData);
+          await this.api.post('financial/gateway-accounts/mnscloud-pay/subaccount/setup', subData, {
+            handledErrors: true,
+          });
           if (!this.editingRecord()) {
             this.snack.success(this.t('MNSCloud Pay configured.'));
             this.closeDialog();
@@ -179,7 +179,9 @@ export class FinancialPaymentGatewayPage extends ConfigurableCrudPageBase<Config
   }
 
   protected override errorMessage(error: unknown): string {
-    return extractGatewayApiErrorMessage(error) ?? super.errorMessage(error);
+    const gatewayError = extractGatewayApiError(error);
+    if (!gatewayError) return super.errorMessage(error);
+    return gatewayError.params ? this.t(gatewayError.key, gatewayError.params) : gatewayError.key;
   }
 
   override async handleFilterAction(action: ConfigurableCrudFilterAction): Promise<void> {

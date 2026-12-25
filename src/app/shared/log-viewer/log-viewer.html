@@ -10,7 +10,7 @@
       [label]="t('logs.search.dataset')"
       [options]="datasetOptions"
       [value]="dataset()"
-      (valueChange)="dataset.set($any($event))"
+      (valueChange)="resetSearchState(); dataset.set($any($event))"
       [translateOptions]="true"
     />
     <mns-search-select-field
@@ -32,7 +32,7 @@
       [remoteSearch]="true"
       (searchChange)="loadSources($event)"
       [value]="source()"
-      (valueChange)="source.set($any($event) || '')"
+      (valueChange)="resetSearchState(); source.set($any($event) || '')"
       [clearable]="true"
     />
     <mns-search-select-field
@@ -40,7 +40,7 @@
       [label]="t('logs.search.level')"
       [options]="levelOptions"
       [value]="severity()"
-      (valueChange)="severity.set($any($event) ?? '')"
+      (valueChange)="resetSearchState(); severity.set($any($event) ?? '')"
       [translateOptions]="true"
       [clearable]="true"
     />
@@ -60,7 +60,7 @@
         step="1"
         [mnsInvalid]="invalid().includes('from')"
         [ngModel]="from()"
-        (ngModelChange)="from.set($event)"
+        (ngModelChange)="resetSearchState(); from.set($event)"
         [attr.aria-invalid]="invalid().includes('from')"
       /><mat-error>{{ 'logs.search.invalid' | transloco }}</mat-error></mat-form-field
     >
@@ -76,7 +76,7 @@
         step="1"
         [mnsInvalid]="invalid().includes('to')"
         [ngModel]="to()"
-        (ngModelChange)="to.set($event)"
+        (ngModelChange)="resetSearchState(); to.set($event)"
         [attr.aria-invalid]="invalid().includes('to')"
       /><mat-error>{{ 'logs.search.invalid' | transloco }}</mat-error></mat-form-field
     >

@@ -148,12 +148,13 @@ const fields: ConfigurableCrudField[] = [
   {
     key: 'receiveMethods',
     source: 'FgaReceiveMethods',
-    label: 'Receive methods',
+    label: 'Methods accepted by this account',
     type: 'select',
     tab: 'financial',
     span: 1,
     required: true,
     options: receiveMethodOptions,
+    help: 'Boleto and Pix for this account. Credit card is configured in the Gateway per payment method button of the list (MNSCloud Pay and Asaas own account).',
     hiddenWhen: hideUnlessSupportedGateway,
   },
   {
@@ -339,6 +340,24 @@ function text(value: unknown): string {
   return String(value ?? '').trim();
 }
 
+function optionalNumber(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  const trimmed = String(value).trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed.replace(',', '.'));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function billingFields(values: ConfigurableCrudRecord) {
+  return {
+    finePercent: optionalNumber(values['finePercent']),
+    interestPercentMonthly: optionalNumber(values['interestPercentMonthly']),
+    discountPercent: optionalNumber(values['discountPercent']),
+    discountDays: optionalNumber(values['discountDays']),
+  };
+}
+
 export const paymentGatewayConfig = defineCrud({
   serverSidePagination: true,
   endpoint: 'financial/gateway-accounts',
@@ -453,6 +472,7 @@ export const paymentGatewayConfig = defineCrud({
         autoCancelDays: Number(values['autoCancelDays']) || 30,
         isDefault: Number(values['isDefault']) === 1 ? 1 : 0,
         isActive: Number(values['status']) === 1 ? 1 : 0,
+        ...billingFields(values),
       };
     }
     if (provider === ASAAS_OWN_ACCOUNT) {
@@ -470,6 +490,7 @@ export const paymentGatewayConfig = defineCrud({
         autoCancelDays: Number(values['autoCancelDays']) || 30,
         isDefault: Number(values['isDefault']) === 1 ? 1 : 0,
         isActive: Number(values['status']) === 1 ? 1 : 0,
+        ...billingFields(values),
         ...(Object.keys(credentials).length > 0 ? { credentials } : {}),
       };
     }
@@ -492,6 +513,7 @@ export const paymentGatewayConfig = defineCrud({
       autoCancelDays: Number(values['autoCancelDays']),
       isDefault: Number(values['isDefault']) === 1 ? 1 : 0,
       isActive: Number(values['status']) === 1 ? 1 : 0,
+      ...billingFields(values),
       ...(replacing ? { credentials } : {}),
     };
   },

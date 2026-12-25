@@ -83,6 +83,7 @@ export type GlobalTableDefinition = Pick<
       | 'initialPageSize'
       | 'pageSizeOptions'
       | 'pagination'
+      | 'paginationReset'
       | 'statusOptions'
       | 'activeValue'
       | 'inactiveValue'

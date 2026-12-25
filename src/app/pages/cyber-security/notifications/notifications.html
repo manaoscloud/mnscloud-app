@@ -1,0 +1,16 @@
+<mns-page-shell
+  title="cyberSecurity.notifications.title"
+  description="cyberSecurity.notifications.description"
+  [loading]="loading()"
+  (refresh)="page.reload()"
+>
+  <mns-global-table [config]="recipientTable" [rows]="rows()" [loading]="loading()" />
+
+  @if (canManage()) {
+    <section class="notifications-history" aria-labelledby="notifications-history-title">
+      <h2 id="notifications-history-title">{{ 'cyberSecurity.notifications.history' | transloco }}</h2>
+      <mns-global-table [config]="eventTable" [rows]="events()" [loading]="loading()" />
+    </section>
+  }
+</mns-page-shell>
+

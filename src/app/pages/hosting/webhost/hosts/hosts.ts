@@ -11,6 +11,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import {
   CONFIGURABLE_CRUD_IMPORTS,
   ConfigurableCrudConfig,
+  ConfigurableCrudColumn,
   ConfigurableCrudFilters,
   ConfigurableCrudFilterAction,
   ConfigurableCrudOption,
@@ -29,7 +30,13 @@ import {
   truthyNumber,
 } from '../webhost-shared';
 
-type PlanCatalogOption = { HwlUUID: string; HwlName: string; HwlIsActive: number };
+type PlanCatalogOption = {
+  HwlUUID: string;
+  HwlName: string;
+  HwlIsActive: number;
+  HwlCurrency?: string | null;
+  HwlPrice?: number | string | null;
+};
 
 type CustomerOption = {
   CustomerUUID: string;
@@ -67,6 +74,37 @@ const PROVISIONED_FILTER_OPTIONS: readonly ConfigurableCrudOption[] = [
   { value: 'provisioned', label: 'Yes' },
   { value: 'not_provisioned', label: 'No' },
 ];
+
+export function webhostBillingStateLabel(
+  state: unknown,
+  translate: (key: string) => string,
+): string {
+  switch (String(state ?? '')) {
+    case 'SUSPEND_PENDING':
+    case 'SUSPENDED':
+      return translate('webhost.billing.suspended');
+    case 'UNSUSPEND_PENDING':
+      return translate('webhost.billing.reactivating');
+    case 'REMOVE_PENDING':
+      return translate('webhost.billing.removalPending');
+    default:
+      return '';
+  }
+}
+
+export function formatWebhostMoney(
+  value: number | string | null | undefined,
+  currency: string | null | undefined,
+): string {
+  const code = String(currency || 'BRL').toUpperCase();
+  const amount = Number(value ?? 0);
+  if (!Number.isFinite(amount)) return `${code} —`;
+  try {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: code }).format(amount);
+  } catch {
+    return `${code} ${amount.toFixed(2)}`;
+  }
+}
 
 const HOST_CONFIG: ConfigurableCrudConfig = {
   endpoint: 'hosting/webhost/hosts',
@@ -193,6 +231,16 @@ const HOST_CONFIG: ConfigurableCrudConfig = {
       field: 'HwhIsActive',
       className: 'status-col',
     },
+    {
+      id: 'billing',
+      label: 'Webhost billing status',
+      kind: 'status',
+      field: 'HwhBillingState',
+      className: 'status-col',
+      value: (row, t) => webhostBillingStateLabel(row['HwhBillingState'], t),
+      chipClass: () => 'chip-warning',
+      visibleWhen: (row) => Boolean(String(row['HwhBillingState'] ?? '').trim()),
+    },
   ],
   fields: [
     {
@@ -300,6 +348,17 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
 
   constructor() {
     super(HOST_CONFIG);
+    const planField = this.config.fields.find((field) => field.key === 'planUUID');
+    if (planField) {
+      planField.helpWhen = ({ editing, values }) => {
+        if (editing || !String(values['planUUID'] ?? '').trim()) return '';
+        return 'webhost.billing.monthlyPrice';
+      };
+      planField.helpParams = ({ values }) => {
+        const plan = this.plans().find((item) => item.HwlUUID === String(values['planUUID'] ?? ''));
+        return { price: formatWebhostMoney(plan?.HwlPrice, plan?.HwlCurrency) };
+      };
+    }
     void Promise.all([this.fetchCustomers(), this.fetchPlans(), this.fetchRegisters()]);
   }
 
@@ -321,6 +380,11 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
 
   protected override bulkDeleteEndpoint(): string {
     return `${this.endpoint()}/bulk`;
+  }
+
+  override statusChipTooltip(row: ConfigurableCrudRecord, column: ConfigurableCrudColumn): string {
+    if (column.id === 'billing') return normalizeString(row['HwhBillingError']) ?? '';
+    return super.statusChipTooltip(row, column);
   }
 
   protected override lookupOptions(key: string): readonly ConfigurableCrudOption[] {

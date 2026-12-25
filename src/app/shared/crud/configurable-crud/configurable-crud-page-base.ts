@@ -492,6 +492,7 @@ export type ConfigurableCrudColumn = {
     | 'currency'
     | 'number'
     | 'image'
+    | 'checkbox'
     /** Credential shown masked, with per-row show (auto-hides) and copy actions. */
     | 'secret'
     /** Phone number with click-to-call through the App phone dock (when the tenant has PhoneWeb). */
@@ -525,6 +526,11 @@ export type ConfigurableCrudColumn = {
     translate: (key: string) => string,
     filters: Readonly<Record<string, string | number | boolean | null>>,
   ) => string;
+  /** Interactive checkbox cell used by read-only preference matrices. */
+  checkboxChecked?: (row: ConfigurableCrudRecord) => boolean;
+  checkboxDisabled?: (row: ConfigurableCrudRecord) => boolean;
+  checkboxLabel?: (row: ConfigurableCrudRecord) => string;
+  checkboxChange?: (row: ConfigurableCrudRecord, checked: boolean) => void;
   /** Material icon shown before a text cell value or inside a status chip (for example the resource type). */
   icon?: (row: ConfigurableCrudRecord) => string;
   /** Secondary line under identity/related values, shown instead of the UUID when not empty. */
@@ -760,6 +766,8 @@ export type ConfigurableCrudConfig = {
   rows?: () => readonly ConfigurableCrudRecord[];
   /** Loading state of local `rows`. */
   rowsLoading?: () => boolean;
+  /** Change this value to return a local table to its first page. */
+  paginationReset?: () => unknown;
   /** `false` hides the paginator when the page paginates the rows itself. */
   pagination?: boolean;
   defaultCurrencyFields?: readonly string[];
@@ -942,6 +950,10 @@ export type ConfigurableCrudListParams = ConfigurableCrudFilters & {
   pageIndex: number;
   pageSize: number;
 };
+
+export function clampPageIndex(pageIndex: number, total: number, pageSize: number): number {
+  return Math.min(pageIndex, Math.max(0, Math.ceil(total / pageSize) - 1));
+}
 
 @Directive()
 export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord> {
@@ -1553,6 +1565,20 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
         this.selectedUUIDs.set(next);
       }
     });
+
+    effect(() => {
+      if (this.config.paginationReset) {
+        this.config.paginationReset();
+        this.pageIndex.set(0);
+      }
+    });
+
+    effect(() => {
+      const pageSize = this.pageSize();
+      const length = this.paginatorLength();
+      const lastPage = clampPageIndex(this.pageIndex(), length, pageSize);
+      if (this.pageIndex() !== lastPage) this.pageIndex.set(lastPage);
+    });
   }
 
   applySearchFilters(): void {
@@ -2009,6 +2035,10 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     const confirmed = await this.confirm(this.config.deleteTitle, this.config.deleteMessage);
     if (!confirmed) return;
 
+    await this.deleteConfirmedRow(row);
+  }
+
+  protected async deleteConfirmedRow(row: T): Promise<void> {
     this.mutating.set(true);
     try {
       const response = await this.deleteRowRequest(row);
@@ -3920,7 +3950,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       return this.lookupLabel(column.lookupKey, row[field]) || this.displayValue(row[field]);
     }
     if (column.kind === 'boolean') return this.booleanLabel(row[field]);
-    if (column.kind === 'date-only') return formatDateOnly(row[field], this.dateTime.locale()) || '-';
+    if (column.kind === 'date-only')
+      return formatDateOnly(row[field], this.dateTime.locale()) || '-';
     if (column.kind === 'date') return this.dateTime.formatDate(this.dateValue(row[field])) || '-';
     if (column.kind === 'datetime' || this.isDateTimeColumn(column, row[field])) {
       return this.dateTime.formatDateTime(this.dateValue(row[field])) || '-';

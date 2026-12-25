@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "792d60b71a7c",
+  "version": "b1510334483c",
   "language": "pt-BR",
   "entries": [
     {
@@ -2125,6 +2125,14 @@
       ]
     },
     {
+      "route": "/cyber-security/notifications",
+      "menuPath": "Cibersegurança › Notificações",
+      "scope": "tenant",
+      "title": "Notificações",
+      "description": "Todos com acesso ao Cibersegurança recebem os e-mails por padrão. Desmarque quem não deve receber. O sino no App continua para todos.",
+      "fields": []
+    },
+    {
       "route": "/cyber-security/patches",
       "menuPath": "Cibersegurança › Atualizações",
       "scope": "tenant",
@@ -3571,6 +3579,10 @@
           "help": ""
         },
         {
+          "label": "Origem da zona",
+          "help": ""
+        },
+        {
           "label": "Provedor",
           "help": ""
         },
@@ -3581,6 +3593,10 @@
         {
           "label": "Registro",
           "help": ""
+        },
+        {
+          "label": "Adotar zona existente",
+          "help": "Usa a zona hospedada que já existe no provedor com este nome exato. Nada é criado ou excluído no provedor."
         },
         {
           "label": "IP da zona",
@@ -10282,6 +10298,14 @@
       ]
     },
     {
+      "route": "/system/cyber-security/notifications",
+      "menuPath": "Cibersegurança › Notificações",
+      "scope": "platform",
+      "title": "Notificações",
+      "description": "Todos com acesso ao Cibersegurança recebem os e-mails por padrão. Desmarque quem não deve receber. O sino no App continua para todos.",
+      "fields": []
+    },
+    {
       "route": "/system/cyber-security/patches",
       "menuPath": "Cibersegurança › Atualizações",
       "scope": "platform",
@@ -11029,6 +11053,10 @@
           "help": ""
         },
         {
+          "label": "Origem da zona",
+          "help": ""
+        },
+        {
           "label": "Provedor",
           "help": ""
         },
@@ -11039,6 +11067,10 @@
         {
           "label": "Registro",
           "help": ""
+        },
+        {
+          "label": "Adotar zona existente",
+          "help": "Usa a zona hospedada que já existe no provedor com este nome exato. Nada é criado ou excluído no provedor."
         },
         {
           "label": "IP da zona",

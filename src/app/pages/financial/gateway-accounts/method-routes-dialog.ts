@@ -12,6 +12,7 @@ import {
   MnsSearchSelectFieldComponent,
   MnsSearchSelectFieldOption,
 } from '../../../shared/forms/mns-search-select-field/mns-search-select-field';
+import { ApiErrorMessage, parseSnackParams } from '../../../core/api-error-message';
 import { payErrorMessage } from '../../../shared/payment/pay-error';
 import { ReportProblemButtonComponent } from '../../../shared/support-report-dialog/report-problem-button';
 import { ASAAS_OWN_ACCOUNT, MNSCLOUD_PAY } from './gateway-accounts-crud';
@@ -105,6 +106,11 @@ export function extractGatewayApiErrorMessage(error: unknown): string | null {
     return 'Cannot change provider or environment while this gateway account has open charges.';
   }
   return mapped;
+}
+
+export function extractGatewayApiError(error: unknown): ApiErrorMessage | null {
+  const message = extractGatewayApiErrorMessage(error);
+  return message ? parseSnackParams(message) : null;
 }
 
 type MethodSelectionMap = Record<PaymentMethodCode, string>;
@@ -390,9 +396,12 @@ export class GatewayMethodRoutesDialogComponent {
       this.selection.set({ ...initial });
     } catch (error) {
       this.loadError.set(true);
-      const message =
-        extractGatewayApiErrorMessage(error) ?? 'Failed to load payment method routing.';
-      this.snack.error(this.t(message));
+      const apiError = extractGatewayApiError(error);
+      this.snack.error(
+        apiError?.key ?? 'Failed to load payment method routing.',
+        undefined,
+        apiError?.params,
+      );
     } finally {
       this.loading.set(false);
     }
@@ -421,9 +430,12 @@ export class GatewayMethodRoutesDialogComponent {
       this.snack.success(this.t('Payment method routing saved.'));
       this.dialogRef.close(true);
     } catch (error) {
-      const message =
-        extractGatewayApiErrorMessage(error) ?? 'Failed to save payment method routing.';
-      this.snack.error(this.t(message));
+      const apiError = extractGatewayApiError(error);
+      this.snack.error(
+        apiError?.key ?? 'Failed to save payment method routing.',
+        undefined,
+        apiError?.params,
+      );
     } finally {
       this.saving.set(false);
     }

@@ -107,6 +107,20 @@ describe('cyber security notifications', () => {
     expect(notificationDescription(urgent, 'pt-BR')).toBe('agent-web-1, agent-api-1');
   });
 
+  it('shows resolved and reboot-pending vulnerability notices', () => {
+    const titled = (key: string, params?: Record<string, string>) => `${key}:${params?.['code']}`;
+    const resolved = item('security.vulnerability', { kind: 'resolved', code: 'CVE-2026-1' });
+    expect(notificationIcon(resolved)).toBe('check_circle');
+    expect(notificationTitle(resolved, titled)).toBe(
+      'notifications.securityVulnerabilityResolved:CVE-2026-1',
+    );
+    const reboot = item('security.vulnerability', { kind: 'reboot_pending', code: 'CVE-2026-2' });
+    expect(notificationIcon(reboot)).toBe('warning');
+    expect(notificationTitle(reboot, titled)).toBe(
+      'notifications.securityVulnerabilityRebootPending:CVE-2026-2',
+    );
+  });
+
   it('shows the V12 firmware, threat and hardening notices with their details', () => {
     const titled = (key: string, params?: Record<string, string>) =>
       `${key}:${params?.['device'] ?? params?.['server']}:${params?.['count']}`;
