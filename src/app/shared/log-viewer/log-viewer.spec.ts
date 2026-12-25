@@ -1,4 +1,5 @@
 import { appendSearchPage, histogramToTrendPoints, LOG_ROW_CAP } from './log-viewer';
+import { clampPageIndex } from '../crud/configurable-crud/configurable-crud-page-base';
 
 describe('log viewer helpers', () => {
   it('maps histogram buckets to local-time trend labels', () => {
@@ -25,5 +26,13 @@ describe('log viewer helpers', () => {
     );
     expect(result.rows.length).toBe(LOG_ROW_CAP);
     expect(result.nextCursor).toBeNull();
+  });
+
+  it('resets a stale page when a new one-row search result arrives', () => {
+    const rows = [{ id: 'new-search-event' }];
+    const pageIndex = clampPageIndex(1, rows.length, 5);
+
+    expect(pageIndex).toBe(0);
+    expect(rows.slice(pageIndex * 5, pageIndex * 5 + 5)).toEqual(rows);
   });
 });
