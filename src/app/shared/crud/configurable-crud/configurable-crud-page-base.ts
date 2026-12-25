@@ -542,6 +542,8 @@ export type ConfigurableCrudColumn = {
    * full value shows in a tooltip). Defaults to `lg` for text, identity and related columns.
    */
   width?: ConfigurableCrudColumnWidth;
+  /** Displayed when a formatted column has no value. */
+  emptyValue?: string;
   /** Hidden by default; users can show it from the table view menu. */
   optional?: boolean;
   /** Show the cell only for rows matching this predicate (the column remains in the table). */
@@ -3907,10 +3909,11 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     }
     if (column.kind === 'boolean') return this.booleanLabel(row[field]);
     if (column.kind === 'date-only')
-      return formatDateOnly(row[field], this.dateTime.locale()) || '-';
-    if (column.kind === 'date') return this.dateTime.formatDate(this.dateValue(row[field])) || '-';
+      return formatDateOnly(row[field], this.dateTime.locale()) || column.emptyValue || '-';
+    if (column.kind === 'date')
+      return this.dateTime.formatDate(this.dateValue(row[field])) || column.emptyValue || '-';
     if (column.kind === 'datetime' || this.isDateTimeColumn(column, row[field])) {
-      return this.dateTime.formatDateTime(this.dateValue(row[field])) || '-';
+      return this.dateTime.formatDateTime(this.dateValue(row[field])) || column.emptyValue || '-';
     }
     if (column.kind === 'currency') return this.formatCurrencyColumn(row, column, row[field]);
     if (column.kind === 'number') return this.formatNumberColumn(column, row[field]);
