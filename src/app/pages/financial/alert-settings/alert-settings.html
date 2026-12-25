@@ -5,7 +5,7 @@
   [saving]="saving()"
   [dirty]="dirty()"
   [valid]="valid()"
-  [error]="apiError()"
+  [error]="effectiveError()"
   (refresh)="reload()"
   (save)="save()"
   (cancel)="cancel()"
@@ -87,5 +87,13 @@
         <app-financial-reminder-steps />
       </div>
     </mat-tab>
+
+    @if (canReadDashboardDigest()) {
+      <mat-tab [label]="'financial.alert_settings.tab.digest' | transloco">
+        <div class="tab-content">
+          <app-financial-dashboard-digest />
+        </div>
+      </mat-tab>
+    }
   </mat-tab-group>
 </mns-settings-page>

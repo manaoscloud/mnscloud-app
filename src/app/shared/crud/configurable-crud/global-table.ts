@@ -21,9 +21,11 @@ import { CONFIGURABLE_CRUD_QUICK_CREATE } from './quick-create';
  */
 @Component({
   selector: 'mns-global-table',
+  host: { class: 'mns-global-table' },
   standalone: true,
   imports: [NgComponentOutlet],
   template: `<ng-container *ngComponentOutlet="table; injector: tableInjector()" />`,
+  styles: [':host { display: block; min-width: 0; max-width: 100%; }'],
 })
 export class GlobalTableComponent {
   readonly config = input.required<ConfigurableCrudConfig>();

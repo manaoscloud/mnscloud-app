@@ -1,7 +1,9 @@
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { ApiService } from '../../services/api.service';
+import { ConfigurableCrudCollectionDialog } from '../../shared/crud/configurable-crud/configurable-crud-collection-dialog';
 import { configurableCrudTestingModule } from '../../shared/crud/configurable-crud/configurable-crud-testing';
 import {
   FINANCIAL_TITLE_AGING_OPTIONS,
@@ -19,6 +21,7 @@ import {
 import { settlementsCollection } from './settlements';
 import { FinancialPayablesPage } from './payables/payables';
 import { FinancialReceivablesPage } from './receivables/receivables';
+import { FinancialPayStatementPage } from './mnscloud-pay/pay-statement';
 
 async function setupTitlePage<T>(
   pageType: Type<T>,
@@ -297,5 +300,136 @@ describe('Financial titles status, filters and deep links', () => {
       'FrlError',
       'FrlSentAt',
     ]);
+  });
+
+  it('enables audited list exports excluding document, e-mail and bank columns', async () => {
+    const recCrud = financialTitleCrud(RECEIVABLE_TITLE);
+    expect(recCrud.listExport).toBeTrue();
+    expect(recCrud.listExportExcludeColumns).toContain('CustomerDocument');
+    expect(recCrud.listExportExcludeColumns).toContain('CustomerEmail');
+    expect(recCrud.listExportExcludeColumns).toContain('PayerBankData');
+
+    const settlements = settlementsCollection('receivable', 'FinReceivableUUID')({
+      FinReceivableUUID: 'rec-1',
+      OpenAmount: 100,
+    });
+    expect(settlements.listExport).toBeTrue();
+    expect(settlements.listExportInDialog).toBeTrue();
+    expect(settlements.listExportExcludeColumns).toContain('PayerBankData');
+
+    const { page, api } = await setupTitlePage(FinancialReceivablesPage, {}, {
+      items: [
+        {
+          FinReceivableUUID: 'rec-1',
+          Description: 'Monthly fee',
+          CustomerName: 'Acme',
+          CustomerDocument: '12345678900',
+          CustomerEmail: 'acme@example.com',
+          Amount: 100,
+          OpenAmount: 100,
+          Status: 'open',
+        },
+      ],
+      total: 1,
+    });
+    api.post.and.resolveTo({});
+    spyOn(URL, 'createObjectURL').and.returnValue('blob:mock');
+    spyOn(URL, 'revokeObjectURL');
+    const anchor = document.createElement('a');
+    spyOn(anchor, 'click');
+    const origCreate = document.createElement.bind(document);
+    spyOn(document, 'createElement').and.callFake(((tag: string) =>
+      tag === 'a' ? anchor : origCreate(tag)) as typeof document.createElement);
+
+    await page.exportCsv();
+
+    expect(api.post).toHaveBeenCalledWith(
+      'financial/exports/audit',
+      jasmine.objectContaining({
+        resource: 'receivables',
+        format: 'csv',
+        rows: 1,
+        capped: false,
+      }),
+      { silent: true },
+    );
+    expect(anchor.click).toHaveBeenCalled();
+
+    TestBed.resetTestingModule();
+    const statement = await setupTitlePage(FinancialPayStatementPage);
+    expect(statement.page.listExportEnabled()).toBeTrue();
+  });
+
+  it('renders settlements export controls inside the collection dialog and audits exports', async () => {
+    const settlements = settlementsCollection('receivable', 'FinReceivableUUID')({
+      FinReceivableUUID: 'rec-1',
+      OpenAmount: 100,
+    });
+    const api = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'post', 'put', 'delete']);
+    api.get.and.resolveTo({
+      data: {
+        items: [
+          {
+            FstUUID: 'fst-1',
+            FstID: '1',
+            FstPaidAt: '2026-12-01T10:00:00Z',
+            FstAmount: 50,
+            PayMethodName: 'PIX',
+            AccountName: 'Main',
+            FstOrigin: 'manual',
+            FstExternalReference: 'REF-1',
+          },
+        ],
+        total: 1,
+      },
+    });
+    api.post.and.resolveTo({});
+
+    await TestBed.configureTestingModule(
+      configurableCrudTestingModule({
+        page: ConfigurableCrudCollectionDialog,
+        api,
+        snackbar: jasmine.createSpyObj('SnackbarService', ['success', 'error', 'warning', 'info']),
+        providers: [
+          {
+            provide: MAT_DIALOG_DATA,
+            useValue: { ...settlements, collectionDialog: true, formOnly: false },
+          },
+          { provide: MatDialogRef, useValue: jasmine.createSpyObj('MatDialogRef', ['close']) },
+        ],
+      }),
+    ).compileComponents();
+
+    const fixture = TestBed.createComponent(ConfigurableCrudCollectionDialog);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(fixture.componentInstance.listExportEnabled()).toBeTrue();
+    expect(element.querySelector('.dialog-header [aria-label="Export CSV"]')).not.toBeNull();
+    expect(element.querySelector('.dialog-header [aria-label="Print"]')).not.toBeNull();
+
+    spyOn(URL, 'createObjectURL').and.returnValue('blob:mock');
+    spyOn(URL, 'revokeObjectURL');
+    const anchor = document.createElement('a');
+    spyOn(anchor, 'click');
+    const origCreate = document.createElement.bind(document);
+    spyOn(document, 'createElement').and.callFake(((tag: string) =>
+      tag === 'a' ? anchor : origCreate(tag)) as typeof document.createElement);
+
+    await fixture.componentInstance.exportCsv();
+
+    expect(api.post).toHaveBeenCalledWith(
+      'financial/exports/audit',
+      jasmine.objectContaining({
+        resource: 'settlements',
+        format: 'csv',
+        rows: 1,
+        capped: false,
+      }),
+      { silent: true },
+    );
+    expect(anchor.click).toHaveBeenCalled();
   });
 });
