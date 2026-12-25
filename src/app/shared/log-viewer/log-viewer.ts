@@ -121,6 +121,7 @@ export class LogViewerComponent {
   );
   readonly total = signal(0);
   readonly live = signal(false);
+  readonly paginationReset = signal(0);
   private nextCursor: string | null = null;
   private searchUUID = '';
   private generation = 0;
@@ -149,6 +150,7 @@ export class LogViewerComponent {
     uuidField: 'key',
     emptyLabel: 'logs.search.empty',
     pagination: true,
+    paginationReset: () => this.paginationReset(),
     columns: [
       { id: 'ReceivedAt', field: 'ReceivedAt', label: 'logs.search.received', kind: 'datetime' },
       { id: 'Severity', field: 'Severity', label: 'logs.search.level', kind: 'number' },
@@ -215,6 +217,7 @@ export class LogViewerComponent {
     this.total.set(0);
     this.searchUUID = '';
     this.nextCursor = null;
+    this.paginationReset.update((value) => value + 1);
     this.error.set('');
     this.invalid.set([]);
   }
@@ -256,8 +259,15 @@ export class LogViewerComponent {
     }
   }
   changeTerms(value: string) {
+    this.resetSearchState();
     this.terms.set(value);
     this.savedTerms = [];
+  }
+  resetSearchState() {
+    this.generation++;
+    this.nextCursor = null;
+    this.searchUUID = '';
+    this.paginationReset.update((value) => value + 1);
   }
   async loadSources(search = '') {
     const generation = this.scopeGeneration;
@@ -317,6 +327,7 @@ export class LogViewerComponent {
       this.live.set(false);
       return;
     }
+    this.resetSearchState();
     const generation = ++this.generation;
     clearTimeout(this.timer);
     this.loading.set(true);
@@ -413,6 +424,7 @@ export class LogViewerComponent {
     this.selectedView.set(typeof value === 'string' ? value : '');
     const view = this.views().find((row) => row['uuid'] === value);
     if (!view) return;
+    this.resetSearchState();
     const query = view['query'];
     this.dataset.set(query.dataset || 'events');
     const range = new Date(query.to).getTime() - new Date(query.from).getTime();

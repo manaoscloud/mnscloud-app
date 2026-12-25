@@ -766,6 +766,8 @@ export type ConfigurableCrudConfig = {
   rows?: () => readonly ConfigurableCrudRecord[];
   /** Loading state of local `rows`. */
   rowsLoading?: () => boolean;
+  /** Change this value to return a local table to its first page. */
+  paginationReset?: () => unknown;
   /** `false` hides the paginator when the page paginates the rows itself. */
   pagination?: boolean;
   defaultCurrencyFields?: readonly string[];
@@ -936,6 +938,10 @@ export type ConfigurableCrudListParams = ConfigurableCrudFilters & {
   pageIndex: number;
   pageSize: number;
 };
+
+export function clampPageIndex(pageIndex: number, total: number, pageSize: number): number {
+  return Math.min(pageIndex, Math.max(0, Math.ceil(total / pageSize) - 1));
+}
 
 @Directive()
 export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord> {
@@ -1546,6 +1552,20 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       if (next.size !== this.selectedUUIDs().size) {
         this.selectedUUIDs.set(next);
       }
+    });
+
+    effect(() => {
+      if (this.config.paginationReset) {
+        this.config.paginationReset();
+        this.pageIndex.set(0);
+      }
+    });
+
+    effect(() => {
+      const pageSize = this.pageSize();
+      const length = this.paginatorLength();
+      const lastPage = clampPageIndex(this.pageIndex(), length, pageSize);
+      if (this.pageIndex() !== lastPage) this.pageIndex.set(lastPage);
     });
   }
 
@@ -3886,7 +3906,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       return this.lookupLabel(column.lookupKey, row[field]) || this.displayValue(row[field]);
     }
     if (column.kind === 'boolean') return this.booleanLabel(row[field]);
-    if (column.kind === 'date-only') return formatDateOnly(row[field], this.dateTime.locale()) || '-';
+    if (column.kind === 'date-only')
+      return formatDateOnly(row[field], this.dateTime.locale()) || '-';
     if (column.kind === 'date') return this.dateTime.formatDate(this.dateValue(row[field])) || '-';
     if (column.kind === 'datetime' || this.isDateTimeColumn(column, row[field])) {
       return this.dateTime.formatDateTime(this.dateValue(row[field])) || '-';
