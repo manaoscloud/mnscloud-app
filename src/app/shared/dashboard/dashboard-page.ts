@@ -2,6 +2,7 @@ import { Component, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { RefreshButtonComponent } from '../refresh-button/refresh-button';
 
@@ -10,7 +11,14 @@ import { RefreshButtonComponent } from '../refresh-button/refresh-button';
   // `title` is an input; drop the static host attribute so the browser shows no native tooltip.
   host: { '[attr.title]': 'null' },
   standalone: true,
-  imports: [MatButtonModule, MatCardModule, MatIconModule, TranslocoPipe, RefreshButtonComponent],
+  imports: [
+    MatButtonModule,
+    MatCardModule,
+    MatIconModule,
+    MatTooltipModule,
+    TranslocoPipe,
+    RefreshButtonComponent,
+  ],
   template: `
     <section class="app-page dashboard-page" animate.enter="app-fade-in">
       <mat-card class="app-card dashboard-shell">
@@ -20,6 +28,32 @@ import { RefreshButtonComponent } from '../refresh-button/refresh-button';
             <p>{{ resolveText(description()) }}</p>
           </div>
           <div class="header-actions">
+            @if (exportable()) {
+              <button
+                mat-stroked-button
+                type="button"
+                class="dashboard-export-csv-button"
+                [disabled]="!hasData() || exporting()"
+                [matTooltip]="'Export CSV' | transloco"
+                [attr.aria-label]="'Export CSV' | transloco"
+                (click)="exportCsv.emit()"
+              >
+                <mat-icon aria-hidden="true">download</mat-icon>
+                {{ 'CSV' | transloco }}
+              </button>
+              <button
+                mat-stroked-button
+                type="button"
+                class="dashboard-export-pdf-button"
+                [disabled]="!hasData() || exporting()"
+                [matTooltip]="'financial.dashboard.export.pdf' | transloco"
+                [attr.aria-label]="'financial.dashboard.export.pdf' | transloco"
+                (click)="exportPdf.emit()"
+              >
+                <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
+                {{ 'PDF' | transloco }}
+              </button>
+            }
             @if (customizable()) {
               <button
                 mat-stroked-button
@@ -67,6 +101,11 @@ export class DashboardPageComponent {
   /** App home only (check:dashboard): a second header action that opens the layout dialog. */
   readonly customizable = input(false);
   readonly customize = output<void>();
+  /** Optional CSV/PDF export actions in the dashboard header. */
+  readonly exportable = input(false);
+  readonly exporting = input(false);
+  readonly exportCsv = output<void>();
+  readonly exportPdf = output<void>();
 
   private readonly transloco = inject(TranslocoService);
 

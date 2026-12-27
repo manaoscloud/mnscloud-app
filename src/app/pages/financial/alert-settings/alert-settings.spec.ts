@@ -1,7 +1,9 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ApiService } from '../../../services/api.service';
+import { AuthService } from '../../../services/auth.service';
 import { SnackbarService } from '../../../services/snackbar.service';
 import { configurableCrudTestingModule } from '../../../shared/crud/configurable-crud/configurable-crud-testing';
 import {
@@ -9,6 +11,11 @@ import {
   buildAlertSettingsPayload,
   readAlertSettings,
 } from './alert-settings';
+import {
+  FinancialDashboardDigestComponent,
+  buildDashboardDigestPayload,
+  readDashboardDigest,
+} from './dashboard-digest';
 import {
   FinancialReminderStepsComponent,
   financialReminderStepsConfig,
@@ -27,10 +34,42 @@ describe('FinancialAlertSettingsPage', () => {
       FasRemindersEnabled: 1,
       FasSenderReplyTo: 'billing@example.com',
     },
+    canReadDashboard = true,
   ) {
     const api = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'put']);
-    api.get.and.resolveTo({ data: getResponse });
-    api.put.and.resolveTo({ data: getResponse });
+    api.get.and.callFake((async (url: string) => {
+      if (url === 'financial/dashboard-digest') {
+        return {
+          data: {
+            FdsUUID: 'fds-1',
+            FdsLocale: 'pt-BR',
+            FdsTimeZone: 'America/Sao_Paulo',
+            FdsWeekday: 1,
+            FdsLocalTime: '08:30:00',
+            FdsStatus: 'active',
+            FdsNextDueAt: '2026-12-21T11:30:00.000Z',
+          },
+        };
+      }
+      return { data: getResponse };
+    }) as unknown as ApiService['get']);
+    api.put.and.callFake((async (url: string, body: unknown) => {
+      if (url === 'financial/dashboard-digest') {
+        const b = body as Record<string, unknown>;
+        return {
+          data: {
+            FdsUUID: 'fds-1',
+            FdsLocale: b['locale'],
+            FdsTimeZone: b['timeZone'],
+            FdsWeekday: b['weekday'],
+            FdsLocalTime: b['localTime'],
+            FdsStatus: b['status'],
+            FdsNextDueAt: '2026-12-22T12:00:00.000Z',
+          },
+        };
+      }
+      return { data: getResponse };
+    }) as unknown as ApiService['put']);
     const snack = jasmine.createSpyObj<SnackbarService>('SnackbarService', [
       'success',
       'error',
@@ -54,6 +93,16 @@ describe('FinancialAlertSettingsPage', () => {
       providers: [
         provideRouter([]),
         { provide: ApiService, useValue: api },
+        {
+          provide: AuthService,
+          useValue: {
+            user: signal({
+              permissions: canReadDashboard ? ['tenant.financial.dashboard.read'] : [],
+            }),
+            isLoggedIn: () => true,
+            sessionGeneration: signal(1),
+          },
+        },
         { provide: SnackbarService, useValue: snack },
       ],
     }).compileComponents();
@@ -143,6 +192,73 @@ describe('FinancialAlertSettingsPage', () => {
       overdueAlertEnabled: 1,
       remindersEnabled: 0,
       senderReplyTo: null,
+    });
+  });
+
+  it('hides the weekly digest tab when tenant.financial.dashboard.read is missing', async () => {
+    const { component } = await setup(undefined, false);
+    expect(component.canReadDashboardDigest()).toBeFalse();
+    expect(component.digestTab()).toBeUndefined();
+  });
+
+  it('loads, validates, cancels and saves the weekly digest tab', async () => {
+    const { component, api, snack } = await setup();
+    expect(component.canReadDashboardDigest()).toBeTrue();
+    const digest = component.digestTab() as FinancialDashboardDigestComponent;
+    expect(digest).toBeTruthy();
+    expect(api.get).toHaveBeenCalledWith('financial/dashboard-digest');
+    expect(digest.model()).toEqual({
+      enabled: '1',
+      weekday: '1',
+      localTime: '08:30',
+      timeZone: 'America/Sao_Paulo',
+      locale: 'pt-BR',
+    });
+    expect(digest.nextDeliveryDisplay()).not.toBe('—');
+
+    digest.model.update((m) => ({ ...m, localTime: '99:99' }));
+    expect(digest.valid()).toBeFalse();
+    digest.model.update((m) => ({ ...m, localTime: '09:00', timeZone: 'Invalid/Zone' }));
+    expect(digest.valid()).toBeFalse();
+
+    component.cancel();
+    expect(digest.dirty()).toBeFalse();
+    expect(digest.model().localTime).toBe('08:30');
+
+    digest.model.update((m) => ({ ...m, weekday: '5', localTime: '09:15', locale: 'en' }));
+    expect(component.dirty()).toBeTrue();
+    await component.save();
+
+    expect(api.put).toHaveBeenCalledWith('financial/dashboard-digest', {
+      locale: 'en',
+      timeZone: 'America/Sao_Paulo',
+      weekday: 5,
+      localTime: '09:15',
+      status: 'active',
+    });
+    expect(snack.success).toHaveBeenCalled();
+
+    expect(readDashboardDigest(null, 'es-ES', 'Europe/Madrid')).toEqual({
+      enabled: '0',
+      weekday: '1',
+      localTime: '08:00',
+      timeZone: 'Europe/Madrid',
+      locale: 'es',
+    });
+    expect(
+      buildDashboardDigestPayload({
+        enabled: '0',
+        weekday: '3',
+        localTime: '07:45',
+        timeZone: 'America/Sao_Paulo',
+        locale: 'pt-BR',
+      }),
+    ).toEqual({
+      locale: 'pt-BR',
+      timeZone: 'America/Sao_Paulo',
+      weekday: 3,
+      localTime: '07:45',
+      status: 'paused',
     });
   });
 });
