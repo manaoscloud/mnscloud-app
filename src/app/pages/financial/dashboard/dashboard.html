@@ -4,7 +4,11 @@
   [loading]="dashboard.isLoading()"
   [error]="dashboard.error()"
   [hasData]="dashboard.hasData()"
+  [exportable]="true"
+  [exporting]="exporting()"
   (refresh)="reloadAll()"
+  (exportCsv)="exportDashboardCsv()"
+  (exportPdf)="exportDashboardPdf()"
 >
   <div class="dashboard-period-bar">
     <mat-button-toggle-group
@@ -650,6 +654,11 @@
           {{ 'financial.dashboard.dre.regime.accrual' | transloco }}
         </mat-button-toggle>
       </mat-button-toggle-group>
+      <app-financial-dre-export-actions
+        [disabled]="exporting() || !dreHasData()"
+        (exportCsv)="exportDreCsv()"
+        (exportPdf)="exportDrePdf()"
+      />
     </div>
 
     @if (dreHasData()) {

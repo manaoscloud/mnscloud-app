@@ -1,5 +1,7 @@
 :host {
   display: block;
+  min-width: 0;
+  max-width: 100%;
 }
 
 // A collection dialog fills the dialog surface, so its form-actions footer stays at the bottom.
@@ -489,6 +491,12 @@
     overflow-wrap: normal;
   }
 
+  .record-main {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
   .record-stack {
     gap: 0.1rem;
   }
@@ -662,6 +670,12 @@
   .record-uuid {
     white-space: nowrap;
     overflow-wrap: normal;
+  }
+
+  .record-main {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
   }
 }
 
