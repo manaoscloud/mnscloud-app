@@ -13,6 +13,7 @@ import {
   LOGS_BOOLEAN_OPTIONS,
   LOGS_TIER_OPTIONS,
   logsPayload,
+  logsSourceColumns,
   logsTenantColumns,
 } from '../logs-input';
 
@@ -170,6 +171,7 @@ const config = defineCrud({
         value: (row, translate) => translate('logs.tiers.' + String(row['LsrTier'] ?? '30d')),
       },
       { id: 'device', field: 'DeviceName', label: 'logs.networkDevice', kind: 'text' },
+      ...logsSourceColumns(),
     ],
   ),
   rowActions: [
