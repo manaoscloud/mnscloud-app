@@ -475,6 +475,13 @@ export const NAV_ITEMS: NavItem[] = [
         route: '/conversations/usage',
         permissions: ['tenant.conversations.usage.read'],
       },
+      {
+        id: 'conversations/close-reasons',
+        label: 'nav.conversations.close-reasons',
+        icon: 'rule',
+        category: 'settings',
+        route: '/conversations/close-reasons',
+      },
     ],
   },
   // Automations: tenant flow builder (not commercial, no entitlement: assessment D2).
