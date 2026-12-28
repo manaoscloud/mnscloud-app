@@ -29,6 +29,7 @@ import {
   subscriptionNoticesCollection,
   subscriptionTrustUnlocksCollection,
 } from './subscription-holds';
+import { subscriptionSpeedTestsCollection } from './subscription-speed-tests';
 import { openTrustUnlockDialog } from './trust-unlock-dialog';
 
 const OPERATIONAL_STATUSES = [
@@ -554,6 +555,7 @@ function subscriptionsConfig(deps: SubscriptionsConfigDeps) {
       subscriptionHoldsCollection(canUnblock, deps.openBatch),
       subscriptionNoticesCollection(canRecordNoticeDelivery, deps.formatDateTime),
       subscriptionTrustUnlocksCollection(),
+      subscriptionSpeedTestsCollection(deps.formatDateTime),
       events,
     ],
   });
