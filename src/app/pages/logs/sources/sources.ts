@@ -17,6 +17,10 @@ import {
   logsTenantColumns,
 } from '../logs-input';
 
+export function isAgentJournalSource(values: ConfigurableCrudRecord): boolean {
+  return String(values['kind'] ?? values['LsrKind'] ?? 'syslog') === 'agent_journal';
+}
+
 export function isLogsDeviceIpLiteral(value: string): boolean {
   const ipv4 = value.split('.');
   if (ipv4.length === 4 && ipv4.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255))
@@ -88,6 +92,12 @@ const config = defineCrud({
     syslogTcp: 1,
     syslogTls: 0,
     networkDeviceUUID: '',
+    kind: 'syslog',
+    monitoringAgentUUID: '',
+    journalMinPriority: 6,
+    journalUnitsAllow: [],
+    journalUnitsDeny: [],
+    journalRateLimit: 200,
   },
   payload: (values, editing) => logsPayload(values, editing),
   fields: [
@@ -105,6 +115,40 @@ const config = defineCrud({
       help: 'logs.scopeHelp',
     },
     { key: 'name', source: 'LsrName', label: 'Name', required: true, span: 1 },
+    {
+      key: 'kind',
+      source: 'LsrKind',
+      label: 'logs.sourceKind',
+      span: 1,
+      required: true,
+      type: 'select',
+      translateOptions: true,
+      options: [
+        { value: 'syslog', label: 'logs.sourceKinds.syslog' },
+        { value: 'agent_journal', label: 'logs.sourceKinds.agentJournal' },
+      ],
+      disabledWhen: ({ editing }) => editing,
+      help: 'logs.sourceKindHelp',
+    },
+    {
+      key: 'monitoringAgentUUID',
+      source: 'MonitoringAgentMagUUID',
+      label: 'logs.monitoringAgent',
+      span: 1,
+      type: 'search-select',
+      requiredWhen: ({ values }) => isAgentJournalSource(values),
+      hiddenWhen: ({ values }) => !isAgentJournalSource(values),
+      remoteLookup: {
+        endpoint: 'logs/sources/agent-options',
+        uuidField: 'MagUUID',
+        labelField: 'MagName',
+        selectedLabelField: 'MagName',
+        parameters: { accountUUID: 'LogAccountLgaUUID' },
+      },
+      quickCreate: false,
+      quickCreateExemptReason: 'Agents are enrolled on their hosts, never created from a form.',
+      help: 'logs.monitoringAgentHelp',
+    },
     {
       key: 'address',
       source: 'LsrAddress',
@@ -131,6 +175,7 @@ const config = defineCrud({
         parameters: { accountUUID: 'LogAccountLgaUUID' },
         descriptionField: 'NwdManagementHost',
       },
+      hiddenWhen: ({ values }) => isAgentJournalSource(values),
     },
     {
       key: 'tier',
@@ -144,9 +189,60 @@ const config = defineCrud({
       tab: 'network',
       help: 'logs.tierHelp',
     },
-    transportField('syslogUdp', 'LsrSyslogUdp', 'logs.syslogUdp', 'logs.transportHelp'),
-    transportField('syslogTcp', 'LsrSyslogTcp', 'logs.syslogTcp', 'logs.transportHelp'),
+    {
+      ...transportField('syslogUdp', 'LsrSyslogUdp', 'logs.syslogUdp', 'logs.transportHelp'),
+      hiddenWhen: ({ values }) => isAgentJournalSource(values),
+    },
+    {
+      ...transportField('syslogTcp', 'LsrSyslogTcp', 'logs.syslogTcp', 'logs.transportHelp'),
+      hiddenWhen: ({ values }) => isAgentJournalSource(values),
+    },
     transportField('syslogTls', 'LsrSyslogTls', 'logs.transportTls', 'logs.transportTlsHelp'),
+    {
+      key: 'journalMinPriority',
+      source: 'LsrJournalMinPriority',
+      label: 'logs.journalMinPriority',
+      type: 'number',
+      span: 1,
+      requiredWhen: ({ values }) => isAgentJournalSource(values),
+      hiddenWhen: ({ values }) => !isAgentJournalSource(values),
+      help: 'logs.journalMinPriorityHelp',
+    },
+    {
+      key: 'journalUnitsAllow',
+      source: 'LsrJournalUnitsAllow',
+      label: 'logs.journalUnitsAllow',
+      type: 'textarea',
+      format: 'json',
+      tab: 'advanced',
+      span: 4,
+      rows: 4,
+      hiddenWhen: ({ values }) => !isAgentJournalSource(values),
+      help: 'logs.journalUnitsHelp',
+    },
+    {
+      key: 'journalUnitsDeny',
+      source: 'LsrJournalUnitsDeny',
+      label: 'logs.journalUnitsDeny',
+      type: 'textarea',
+      format: 'json',
+      tab: 'advanced',
+      span: 4,
+      rows: 4,
+      hiddenWhen: ({ values }) => !isAgentJournalSource(values),
+      help: 'logs.journalUnitsHelp',
+    },
+    {
+      key: 'journalRateLimit',
+      source: 'LsrJournalRateLimit',
+      label: 'logs.journalRateLimit',
+      type: 'number',
+      span: 1,
+      positive: true,
+      requiredWhen: ({ values }) => isAgentJournalSource(values),
+      hiddenWhen: ({ values }) => !isAgentJournalSource(values),
+      help: 'logs.journalRateLimitHelp',
+    },
     {
       key: 'notes',
       source: 'LsrNotes',
@@ -162,6 +258,16 @@ const config = defineCrud({
     'Lsr',
     { id: 'account', field: 'AccountName', label: 'logs.account', uuidField: 'LogAccountLgaUUID' },
     [
+      {
+        id: 'kind',
+        field: 'LsrKind',
+        label: 'logs.sourceKind',
+        kind: 'text',
+        value: (row, translate) =>
+          translate(
+            `logs.sourceKinds.${row['LsrKind'] === 'agent_journal' ? 'agentJournal' : 'syslog'}`,
+          ),
+      },
       { id: 'address', field: 'LsrAddress', label: 'logs.sourceAddress', kind: 'text' },
       {
         id: 'tier',

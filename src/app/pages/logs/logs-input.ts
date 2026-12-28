@@ -27,6 +27,8 @@ export function logsPayload(
     'syslogTls',
     'dailyCapMb',
     'warnPercent',
+    'journalMinPriority',
+    'journalRateLimit',
   ]) {
     if (field in payload && payload[field] != null && payload[field] !== '')
       payload[field] = Number(payload[field]);
@@ -36,6 +38,20 @@ export function logsPayload(
   delete payload['tlsCertNotAfter'];
   delete payload['tlsReportedAt'];
   if (payload['notes'] === '') payload['notes'] = null;
+  const kind = String(payload['kind'] ?? 'syslog');
+  if (kind === 'agent_journal') {
+    // Journal sources always use the TLS listener; UDP/TCP are not valid transports.
+    payload['syslogUdp'] = 0;
+    payload['syslogTcp'] = 0;
+    payload['syslogTls'] = 1;
+  } else {
+    // Do not send LP5-only fields from legacy syslog forms.
+    delete payload['monitoringAgentUUID'];
+    delete payload['journalMinPriority'];
+    delete payload['journalUnitsAllow'];
+    delete payload['journalUnitsDeny'];
+    delete payload['journalRateLimit'];
+  }
   // An empty IPv6 ingest address publishes the node on its private IPv4 only; never sent on create.
   if ('ingestAddress6' in payload) {
     if (!editing) delete payload['ingestAddress6'];
