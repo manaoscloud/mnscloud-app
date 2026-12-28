@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -11,6 +11,10 @@ import { SnackbarService } from '../../../../services/snackbar.service';
 import { BillingService } from '../../../billing/shared/billing.service';
 import { FieldInvalidDirective } from '../../../../shared/forms/field-invalid.directive';
 import { injectRevealInvalidFields } from '../../../../shared/forms/reveal-invalid-fields';
+import {
+  MnsSearchSelectFieldComponent,
+  MnsSearchSelectFieldOption,
+} from '../../../../shared/forms/mns-search-select-field/mns-search-select-field';
 import { ReportProblemButtonComponent } from '../../../../shared/support-report-dialog/report-problem-button';
 import {
   GlobalTableComponent,
@@ -25,6 +29,11 @@ import {
 
 export type BankReleaseDialogData = { provider: string; state: string; checklistRef: string };
 type ApiItems<T> = { data?: { items?: T[] } };
+
+export const BANK_RELEASE_TENANTS_HELP =
+  'Exceptions apply only when the bank is In homologation or Released. In development nobody sees the bank. Revoking does not affect existing gateways: they keep receiving and settling charges.';
+export const BANK_RELEASE_REVOKE_HINT =
+  'Revoking access keeps existing gateway accounts working; they continue receiving and settling charges.';
 
 const errorText = (error: unknown): string => {
   const e = error as { error?: { error?: string }; message?: string };
@@ -46,7 +55,6 @@ const providerLabel = (value: string): string =>
     MatIconModule,
     MatInputModule,
     MatSelectModule,
-    GlobalTableComponent,
     ReportProblemButtonComponent,
     TranslocoPipe,
   ],
@@ -60,38 +68,40 @@ const providerLabel = (value: string): string =>
         <div class="header-actions"><mns-report-problem-button /></div>
       </header>
       <mat-dialog-content class="dialog-content">
-        <div class="form-grid">
-          <mat-form-field appearance="outline" class="span-1">
-            <mat-label>{{ 'Release state' | transloco }}*</mat-label>
-            <mat-select [value]="state()" (selectionChange)="state.set($event.value)">
-              @for (option of stateOptions; track option.value) {
-                <mat-option [value]="option.value">{{ option.label | transloco }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="span-1">
-            <mat-label>
-              {{ 'Checklist reference' | transloco }}{{ isReleased() ? '*' : '' }}
-            </mat-label>
-            <input
-              matInput
-              [value]="checklistRef()"
-              (input)="checklistRef.set($any($event.target).value)"
-              [mnsInvalid]="checklistInvalid()"
-            />
-            <mat-error>{{ 'form.validation.required' | transloco }}</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="span-4">
-            <mat-label>{{ 'Reason' | transloco }}*</mat-label>
-            <textarea
-              matInput
-              rows="3"
-              [value]="reason()"
-              (input)="reason.set($any($event.target).value)"
-              [mnsInvalid]="reasonInvalid()"
-            ></textarea>
-            <mat-error>{{ 'form.validation.required' | transloco }}</mat-error>
-          </mat-form-field>
+        <div class="dialog-scroll">
+          <div class="form-grid">
+            <mat-form-field appearance="outline" class="span-1">
+              <mat-label>{{ 'Release state' | transloco }}*</mat-label>
+              <mat-select [value]="state()" (selectionChange)="state.set($event.value)">
+                @for (option of stateOptions; track option.value) {
+                  <mat-option [value]="option.value">{{ option.label | transloco }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="span-1">
+              <mat-label>
+                {{ 'Checklist reference' | transloco }}{{ isReleased() ? '*' : '' }}
+              </mat-label>
+              <input
+                matInput
+                [value]="checklistRef()"
+                (input)="checklistRef.set($any($event.target).value)"
+                [mnsInvalid]="checklistInvalid()"
+              />
+              <mat-error>{{ 'form.validation.required' | transloco }}</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="span-4">
+              <mat-label>{{ 'Reason' | transloco }}*</mat-label>
+              <textarea
+                matInput
+                rows="3"
+                [value]="reason()"
+                (input)="reason.set($any($event.target).value)"
+                [mnsInvalid]="reasonInvalid()"
+              ></textarea>
+              <mat-error>{{ 'form.validation.required' | transloco }}</mat-error>
+            </mat-form-field>
+          </div>
         </div>
       </mat-dialog-content>
       <mat-dialog-actions class="form-actions">
@@ -191,7 +201,9 @@ type ReleaseEvent = Record<string, unknown>;
         <div class="header-actions"><mns-report-problem-button /></div>
       </header>
       <mat-dialog-content class="dialog-content">
-        <mns-global-table [config]="historyTable" [rows]="historyRows()" [loading]="loading()" />
+        <div class="dialog-scroll">
+          <mns-global-table [config]="historyTable" [rows]="historyRows()" [loading]="loading()" />
+        </div>
       </mat-dialog-content>
       <mat-dialog-actions class="form-actions">
         <div class="secondary-actions">
@@ -272,6 +284,7 @@ type TenantOption = { uuid: string; label: string };
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    MnsSearchSelectFieldComponent,
     ReportProblemButtonComponent,
     TranslocoPipe,
   ],
@@ -280,60 +293,64 @@ type TenantOption = { uuid: string; label: string };
       <header class="dialog-header">
         <div>
           <h2>{{ 'Tenants with access' | transloco }} — {{ bank }}</h2>
-          <p>
-            {{
-              'Tenants allowed (or blocked) on this bank regardless of the release state.'
-                | transloco
-            }}
-          </p>
+          <p>{{ tenantsHelp | transloco }}</p>
         </div>
         <div class="header-actions"><mns-report-problem-button /></div>
       </header>
       <mat-dialog-content class="dialog-content">
-        <div class="form-grid">
-          <mat-form-field appearance="outline" class="span-1">
-            <mat-label>{{ 'Tenant' | transloco }}*</mat-label>
-            <mat-select
+        <div class="dialog-scroll">
+          <div class="form-grid">
+            <mns-search-select-field
+              fieldClass="span-1"
+              panelWidth="28rem"
+              [label]="('Tenant' | transloco) + '*'"
+              [options]="tenantSearchOptions()"
               [value]="tenant()"
-              (selectionChange)="tenant.set($event.value)"
-              [mnsInvalid]="tenantInvalid()"
+              (valueChange)="tenant.set(toStringValue($event))"
+              [invalid]="tenantInvalid()"
+              [errorMessage]="'form.validation.required' | transloco"
+              [translateOptions]="false"
+            />
+            <mat-form-field appearance="outline" class="span-1">
+              <mat-label>{{ 'Access' | transloco }}*</mat-label>
+              <mat-select [value]="allowed()" (selectionChange)="allowed.set($event.value)">
+                <mat-option [value]="true">{{ 'Allowed' | transloco }}</mat-option>
+                <mat-option [value]="false">{{ 'Revoked' | transloco }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="span-4">
+              <mat-label>{{ 'Reason' | transloco }}*</mat-label>
+              <textarea
+                #reasonInput
+                matInput
+                rows="2"
+                [value]="reason()"
+                (input)="reason.set($any($event.target).value)"
+                [mnsInvalid]="reasonInvalid()"
+              ></textarea>
+              <mat-error>{{ 'form.validation.required' | transloco }}</mat-error>
+            </mat-form-field>
+          </div>
+          @if (!allowed()) {
+            <div class="crud-dialog-alert" role="note">
+              <mat-icon aria-hidden="true">info_outline</mat-icon>
+              <span>{{ revokeHint | transloco }}</span>
+            </div>
+          }
+          <div class="primary-actions">
+            <button
+              mat-flat-button
+              color="primary"
+              type="button"
+              [disabled]="saving()"
+              (click)="apply()"
             >
-              @for (option of tenantOptions(); track option.uuid) {
-                <mat-option [value]="option.uuid">{{ option.label }}</mat-option>
-              }
-            </mat-select>
-            <mat-error>{{ 'form.validation.required' | transloco }}</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="span-1">
-            <mat-label>{{ 'Access' | transloco }}*</mat-label>
-            <mat-select [value]="allowed()" (selectionChange)="allowed.set($event.value)">
-              <mat-option [value]="true">{{ 'Allowed' | transloco }}</mat-option>
-              <mat-option [value]="false">{{ 'Revoked' | transloco }}</mat-option>
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="span-4">
-            <mat-label>{{ 'Reason' | transloco }}*</mat-label>
-            <textarea
-              matInput
-              rows="2"
-              [value]="reason()"
-              (input)="reason.set($any($event.target).value)"
-              [mnsInvalid]="reasonInvalid()"
-            ></textarea>
-            <mat-error>{{ 'form.validation.required' | transloco }}</mat-error>
-          </mat-form-field>
+              <mat-icon>save</mat-icon>{{ 'Apply' | transloco }}
+            </button>
+          </div>
+          <h3>{{ 'Current exceptions' | transloco }}</h3>
+          <mns-global-table [config]="accessTable" [rows]="accessRows()" [loading]="loading()" />
         </div>
-        <button
-          mat-flat-button
-          color="primary"
-          type="button"
-          [disabled]="saving()"
-          (click)="apply()"
-        >
-          <mat-icon>save</mat-icon>{{ 'Apply' | transloco }}
-        </button>
-        <h3>{{ 'Current exceptions' | transloco }}</h3>
-        <mns-global-table [config]="accessTable" [rows]="accessRows()" [loading]="loading()" />
       </mat-dialog-content>
       <mat-dialog-actions class="form-actions">
         <div class="secondary-actions">
@@ -353,31 +370,74 @@ export class BankReleaseTenantsDialog {
   private readonly transloco = inject(TranslocoService);
   private readonly revealInvalid = injectRevealInvalidFields();
   private readonly base = `${RELEASE_ENDPOINT}/${encodeURIComponent(this.data.provider)}/tenants`;
+  private readonly reasonInput = viewChild<ElementRef<HTMLTextAreaElement>>('reasonInput');
 
+  protected readonly tenantsHelp = BANK_RELEASE_TENANTS_HELP;
+  protected readonly revokeHint = BANK_RELEASE_REVOKE_HINT;
   protected readonly bank = providerLabel(this.data.provider);
   protected readonly items = signal<TenantAccess[]>([]);
   protected readonly accessTable = defineGlobalTable({
     key: 'system/pay/bank-releases/tenants',
-    uuidField: 'id',
+    uuidField: 'tenantUUID',
     emptyLabel: 'No tenant exceptions.',
     columns: [
-      { id: 'tenant', label: 'Tenant', field: 'tenant' },
-      { id: 'access', label: 'Access', field: 'access', translateValue: true },
+      { id: 'tenant', label: 'Tenant', field: 'tenant', kind: 'identity' },
+      {
+        id: 'access',
+        label: 'Access',
+        field: 'access',
+        kind: 'status',
+        translateValue: true,
+        chipClass: (value) => (value === 'Allowed' ? 'status-active' : 'status-inactive'),
+      },
       { id: 'reason', label: 'Reason', field: 'reason' },
+    ],
+    rowActions: [
+      {
+        key: 'edit',
+        label: 'Edit',
+        icon: 'edit',
+        inline: true,
+        run: (row) => this.editException(row),
+      },
+      {
+        key: 'revoke',
+        label: 'Revoke',
+        icon: 'block',
+        inline: true,
+        visible: (row) => Boolean(row['allowed']),
+        run: (row) => this.revokeException(row),
+      },
     ],
   });
   protected readonly accessRows = computed(() =>
     this.items().map((item, index) => ({
-      id: String(index),
+      tenantUUID: String(item['tenantUUID'] ?? index),
       tenant: this.tenantName(item),
+      allowed: Boolean(item['allowed']),
       access: item['allowed'] ? 'Allowed' : 'Revoked',
       reason: item['reason'],
     })),
   );
   protected readonly tenantOptions = signal<TenantOption[]>([]);
-  protected readonly tenant = signal('');
-  protected readonly allowed = signal(true);
-  protected readonly reason = signal('');
+  protected readonly tenantSearchOptions = computed<MnsSearchSelectFieldOption[]>(() => {
+    const baseOptions = this.tenantOptions().map((option) => ({
+      value: option.uuid,
+      label: option.label,
+    }));
+    const selected = this.tenant();
+    if (!selected || baseOptions.some((option) => option.value === selected)) {
+      return baseOptions;
+    }
+    const existing = this.items().find((item) => String(item['tenantUUID'] ?? '') === selected);
+    return [
+      { value: selected, label: existing ? this.tenantName(existing) : selected },
+      ...baseOptions,
+    ];
+  });
+  readonly tenant = signal('');
+  readonly allowed = signal(true);
+  readonly reason = signal('');
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   private readonly submitAttempted = signal(false);
@@ -385,6 +445,10 @@ export class BankReleaseTenantsDialog {
   protected readonly reasonInvalid = computed(
     () => this.submitAttempted() && !this.reason().trim(),
   );
+
+  protected toStringValue(value: unknown): string {
+    return typeof value === 'string' ? value : String(value ?? '');
+  }
 
   protected tenantName(item: TenantAccess): string {
     const uuid = String(item['tenantUUID'] ?? '');
@@ -427,6 +491,21 @@ export class BankReleaseTenantsDialog {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  editException(row: Record<string, unknown>): void {
+    this.tenant.set(String(row['tenantUUID'] ?? ''));
+    this.allowed.set(Boolean(row['allowed']));
+    this.reason.set(String(row['reason'] ?? ''));
+    this.submitAttempted.set(false);
+  }
+
+  revokeException(row: Record<string, unknown>): void {
+    this.tenant.set(String(row['tenantUUID'] ?? ''));
+    this.allowed.set(false);
+    this.reason.set('');
+    this.submitAttempted.set(false);
+    this.reasonInput()?.nativeElement.focus();
   }
 
   async apply(): Promise<void> {
