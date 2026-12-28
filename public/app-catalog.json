@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "b1510334483c",
+  "version": "180875bad46a",
   "language": "pt-BR",
   "entries": [
     {
@@ -6208,7 +6208,7 @@
       "menuPath": "Logs › Plataforma › Fontes",
       "scope": "platform",
       "title": "Fontes",
-      "description": "Equipamentos autorizados a enviar syslog. O nó aceita apenas linhas vindas do endereço cadastrado; o restante é descartado. Alterações chegam ao nó em cerca de 1 minuto.",
+      "description": "Equipamentos e Agents autorizados a enviar logs. O nó aceita apenas fontes cadastradas; o restante é descartado. Alterações chegam ao nó em cerca de 1 minuto.",
       "fields": [
         {
           "label": "Status",
@@ -6225,6 +6225,14 @@
         {
           "label": "Nome",
           "help": ""
+        },
+        {
+          "label": "Tipo",
+          "help": "Escolha se esta fonte recebe syslog de um equipamento ou o journal do Agent."
+        },
+        {
+          "label": "Agent",
+          "help": "Agent autorizado a enviar o journal desta fonte. O Agent precisa pertencer ao mesmo escopo da conta."
         },
         {
           "label": "Endereço de origem",
@@ -6249,6 +6257,22 @@
         {
           "label": "TLS (6514, recomendado)",
           "help": "Habilita syslog sobre TLS. No RouterOS, use TLS ou UDP; nunca use TCP."
+        },
+        {
+          "label": "Prioridade mínima",
+          "help": "Prioridade máxima aceita do journald, de 0 (emergência) a 7 (depuração). O padrão é 6."
+        },
+        {
+          "label": "Unidades permitidas",
+          "help": "Informe um array JSON com nomes de unidades, por exemplo [\"sshd.service\", \"nginx.service\"]."
+        },
+        {
+          "label": "Unidades bloqueadas",
+          "help": "Informe um array JSON com nomes de unidades, por exemplo [\"sshd.service\", \"nginx.service\"]."
+        },
+        {
+          "label": "Limite de eventos/s",
+          "help": "Máximo de eventos do journal enviados por segundo. O padrão é 200; o limite permitido é de 1 a 5000."
         },
         {
           "label": "Anotações",
@@ -6269,7 +6293,7 @@
       "menuPath": "Logs › Fontes",
       "scope": "tenant",
       "title": "Fontes",
-      "description": "Equipamentos autorizados a enviar syslog. O nó aceita apenas linhas vindas do endereço cadastrado; o restante é descartado. Alterações chegam ao nó em cerca de 1 minuto.",
+      "description": "Equipamentos e Agents autorizados a enviar logs. O nó aceita apenas fontes cadastradas; o restante é descartado. Alterações chegam ao nó em cerca de 1 minuto.",
       "fields": [
         {
           "label": "Status",
@@ -6286,6 +6310,14 @@
         {
           "label": "Nome",
           "help": ""
+        },
+        {
+          "label": "Tipo",
+          "help": "Escolha se esta fonte recebe syslog de um equipamento ou o journal do Agent."
+        },
+        {
+          "label": "Agent",
+          "help": "Agent autorizado a enviar o journal desta fonte. O Agent precisa pertencer ao mesmo escopo da conta."
         },
         {
           "label": "Endereço de origem",
@@ -6310,6 +6342,22 @@
         {
           "label": "TLS (6514, recomendado)",
           "help": "Habilita syslog sobre TLS. No RouterOS, use TLS ou UDP; nunca use TCP."
+        },
+        {
+          "label": "Prioridade mínima",
+          "help": "Prioridade máxima aceita do journald, de 0 (emergência) a 7 (depuração). O padrão é 6."
+        },
+        {
+          "label": "Unidades permitidas",
+          "help": "Informe um array JSON com nomes de unidades, por exemplo [\"sshd.service\", \"nginx.service\"]."
+        },
+        {
+          "label": "Unidades bloqueadas",
+          "help": "Informe um array JSON com nomes de unidades, por exemplo [\"sshd.service\", \"nginx.service\"]."
+        },
+        {
+          "label": "Limite de eventos/s",
+          "help": "Máximo de eventos do journal enviados por segundo. O padrão é 200; o limite permitido é de 1 a 5000."
         },
         {
           "label": "Anotações",
