@@ -15,6 +15,7 @@ import {
   logsPayload,
   logsSourceColumns,
   logsTenantColumns,
+  parseJournalUnits,
 } from '../logs-input';
 
 export function isAgentJournalSource(values: ConfigurableCrudRecord): boolean {
@@ -139,11 +140,12 @@ const config = defineCrud({
       requiredWhen: ({ values }) => isAgentJournalSource(values),
       hiddenWhen: ({ values }) => !isAgentJournalSource(values),
       remoteLookup: {
-        endpoint: 'logs/sources/agent-options',
-        uuidField: 'MagUUID',
+        endpoint: 'logs/sources/journal-agent-options',
+        uuidField: 'MonitoringAgentMagUUID',
         labelField: 'MagName',
         selectedLabelField: 'MagName',
         parameters: { accountUUID: 'LogAccountLgaUUID' },
+        descriptionField: 'MagHostname',
       },
       quickCreate: false,
       quickCreateExemptReason: 'Agents are enrolled on their hosts, never created from a form.',
@@ -302,6 +304,26 @@ export class LogsSourcePage extends ConfigurableCrudPageBase<ConfigurableCrudRec
 
   constructor() {
     super(config);
+  }
+
+  protected override validatePayload(payload: ConfigurableCrudRecord): boolean {
+    if (!super.validatePayload(payload)) return false;
+    if (!isAgentJournalSource(payload)) return true;
+
+    const priority = Number(payload['journalMinPriority']);
+    if (!Number.isInteger(priority) || priority < 0 || priority > 7)
+      return this.rejectField('journalMinPriority', 'logs.journalMinPriorityRange');
+
+    const rateLimit = Number(payload['journalRateLimit']);
+    if (!Number.isInteger(rateLimit) || rateLimit < 1 || rateLimit > 5000)
+      return this.rejectField('journalRateLimit', 'logs.journalRateLimitRange');
+
+    for (const field of ['journalUnitsAllow', 'journalUnitsDeny']) {
+      const units = parseJournalUnits(payload[field]);
+      if (!units.every((unit) => typeof unit === 'string'))
+        return this.rejectField(field, 'logs.journalUnitsArray');
+    }
+    return true;
   }
 
   /** The device is a dedicated revisioned association, not part of the source CRUD payload. */

@@ -4,7 +4,12 @@ import {
   logsSourceDeviceConfigErrorKey,
   logsSourceDeviceFollowUp,
 } from './sources/sources';
-import { logsPayload, logsSourceColumns, logsSourceTransportLabel } from './logs-input';
+import {
+  logsPayload,
+  logsSourceColumns,
+  logsSourceTransportLabel,
+  parseJournalUnits,
+} from './logs-input';
 
 describe('Logs source last-event columns', () => {
   it('defines read-only columns for both API fields', () => {
@@ -79,6 +84,8 @@ describe('Logs source journal mode', () => {
           syslogTcp: 1,
           syslogTls: 0,
           journalMinPriority: '6',
+          journalUnitsAllow: '["sshd.service", "nginx.service"]',
+          journalUnitsDeny: '["debug.service"]',
           journalRateLimit: '200',
         },
         false,
@@ -89,10 +96,33 @@ describe('Logs source journal mode', () => {
       syslogTcp: 0,
       syslogTls: 1,
       journalMinPriority: 6,
+      journalUnitsAllow: ['sshd.service', 'nginx.service'],
+      journalUnitsDeny: ['debug.service'],
       journalRateLimit: 200,
     });
     expect(logsPayload({ kind: 'syslog', monitoringAgentUUID: 'agent-1' }, false)).toEqual({
       kind: 'syslog',
+    });
+  });
+
+  it('round-trips API JSON text for journal unit filters into array payloads', () => {
+    expect(parseJournalUnits('["systemd.service"]')).toEqual(['systemd.service']);
+    expect(
+      logsPayload(
+        {
+          kind: 'agent_journal',
+          journalUnitsAllow: '["systemd.service"]',
+          journalUnitsDeny: '["debug.service"]',
+        },
+        true,
+      ),
+    ).toEqual({
+      kind: 'agent_journal',
+      journalUnitsAllow: ['systemd.service'],
+      journalUnitsDeny: ['debug.service'],
+      syslogUdp: 0,
+      syslogTcp: 0,
+      syslogTls: 1,
     });
   });
 });
