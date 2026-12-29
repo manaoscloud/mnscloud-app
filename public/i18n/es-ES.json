@@ -19533,5 +19533,8 @@
   "Adopt existing zone": "Adoptar zona existente",
   "Uses the hosted zone that already exists on the provider with this exact name. Nothing is created or deleted on the provider.": "Usa la zona alojada que ya existe en el proveedor con este nombre exacto. No se crea ni elimina nada en el proveedor.",
   "Delete this adopted domain registration? The zone stays on the provider and is never deleted by MNSCloud.": "¿Eliminar este registro de dominio adoptado? La zona permanece en el proveedor y MNSCloud nunca la elimina.",
-  "This DNS zone was adopted from the provider and is never deleted by MNSCloud. Archive the domain registration instead; the zone stays on the provider.": "Esta zona DNS fue adoptada del proveedor y MNSCloud nunca la elimina. Archiva el registro del dominio; la zona permanece en el proveedor."
+  "This DNS zone was adopted from the provider and is never deleted by MNSCloud. Archive the domain registration instead; the zone stays on the provider.": "Esta zona DNS fue adoptada del proveedor y MNSCloud nunca la elimina. Archiva el registro del dominio; la zona permanece en el proveedor.",
+  "Platform secret accounts on Master OpenVault servers, without a customer.": "Cuentas de secretos de la plataforma en los servidores OpenVault del Master, sin cliente.",
+  "Configure the name and the OpenVault server of the platform secret account.": "Configure el nombre y el servidor OpenVault de la cuenta de secretos de la plataforma.",
+  "Name or server": "Nombre o servidor"
 }
