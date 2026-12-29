@@ -8,6 +8,8 @@ import {
   lastSeq,
   mergeEvents,
   unwrap,
+  credentialAboveEffectiveLevel,
+  levelChangeReasonValid,
 } from './remote-session';
 
 const ev = (seq: number, kind = 'note'): RemoteEvent => ({ SreSeq: seq, SreKind: kind });
@@ -42,6 +44,18 @@ describe('SseParser', () => {
 });
 
 describe('remote session helpers', () => {
+  it('detects a credential that exceeds the effective session level', () => {
+    expect(credentialAboveEffectiveLevel('n1', 'n2')).toBeTrue();
+    expect(credentialAboveEffectiveLevel('n2', 'n2')).toBeFalse();
+    expect(credentialAboveEffectiveLevel(undefined, 'n3')).toBeFalse();
+  });
+
+  it('requires a trimmed level elevation reason between five and five hundred characters', () => {
+    expect(levelChangeReasonValid(' four ')).toBeFalse();
+    expect(levelChangeReasonValid('  valid reason  ')).toBeTrue();
+    expect(levelChangeReasonValid('x'.repeat(501))).toBeFalse();
+  });
+
   it('merges by sequence without duplicates', () => {
     const merged = mergeEvents([ev(1), ev(3)], [ev(2), ev(3)]);
     expect(merged.map((e) => e.SreSeq)).toEqual([1, 2, 3]);

@@ -24,7 +24,7 @@ import {
   SummaryLanguage,
   assistRequestErrorKey,
 } from './remote-assistant';
-import { REMOTE_LEVELS, RemoteRecord, text, unwrap } from './remote-session';
+import { REMOTE_LEVELS, RemoteRecord, levelChangeReasonValid, text, unwrap } from './remote-session';
 import { remoteLookups, RemoteLookupComponent, RemoteLookupSpec } from './remote-lookup';
 import {
   DEFAULT_SCOPE_BUDGET,
@@ -798,5 +798,74 @@ export class SupportRemotePromptDialogComponent {
       text: this.body().trim(),
       language: this.resolvedLanguage(),
     });
+  }
+}
+
+export type SupportRemoteLevelResult = { level: 'n1' | 'n2' | 'n3'; reason: string };
+
+@Component({
+  selector: 'mns-support-remote-level-dialog',
+  standalone: true,
+  imports: [
+    FormsModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MnsSearchSelectFieldComponent,
+    ReportProblemButtonComponent,
+    TranslocoPipe,
+  ],
+  styles: [DIALOG_STYLES],
+  template: `
+    <div class="crud-dialog">
+      <header class="dialog-header">
+        <div>
+          <h2>{{ 'support.remote.levelDialog.title' | transloco }}</h2>
+          <p>{{ 'support.remote.levelDialog.reconnect' | transloco }}</p>
+        </div>
+        <mns-report-problem-button />
+      </header>
+      <div class="dialog-content"><div class="dialog-scroll"><div class="fields">
+        <mns-search-select-field
+          [label]="'support.remote.field.level' | transloco"
+          [options]="options"
+          [translateOptions]="true"
+          [value]="level()"
+          (valueChange)="level.set(text($event))"
+        />
+        @if (raising()) {
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'support.remote.levelDialog.reason' | transloco }}</mat-label>
+            <textarea matInput name="reason" maxlength="500" required [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+            @if (touched() && !reasonValid()) {
+              <mat-error>{{ 'support.remote.levelDialog.reasonRequired' | transloco }}</mat-error>
+            }
+          </mat-form-field>
+        }
+        @if (raising()) { <p class="scope-warning">{{ 'support.remote.levelDialog.warning' | transloco }}</p> }
+      </div></div></div>
+      <mat-dialog-actions class="form-actions">
+        <button mat-stroked-button type="button" (click)="ref.close()">{{ 'Cancel' | transloco }}</button>
+        <button mat-flat-button type="button" (click)="submit()">{{ 'support.remote.levelDialog.confirm' | transloco }}</button>
+      </mat-dialog-actions>
+    </div>
+  `,
+})
+export class SupportRemoteLevelDialogComponent {
+  readonly data = inject<{ current: string; levels: readonly string[] }>(MAT_DIALOG_DATA);
+  readonly ref = inject<MatDialogRef<SupportRemoteLevelDialogComponent, SupportRemoteLevelResult>>(MatDialogRef);
+  readonly text = text;
+  readonly level = signal(this.data.current);
+  readonly reason = signal('');
+  readonly touched = signal(false);
+  readonly options = this.data.levels.map((value) => ({ value, label: `support.remote.level.${value}` }));
+  readonly raising = computed(() => REMOTE_LEVELS.indexOf(this.level() as (typeof REMOTE_LEVELS)[number]) > REMOTE_LEVELS.indexOf(this.data.current as (typeof REMOTE_LEVELS)[number]));
+  readonly reasonValid = computed(() => levelChangeReasonValid(this.reason()));
+
+  submit() {
+    this.touched.set(true);
+    if (this.raising() && !this.reasonValid()) return;
+    this.ref.close({ level: this.level() as 'n1' | 'n2' | 'n3', reason: this.reason().trim() });
   }
 }

@@ -55,14 +55,18 @@ import {
   PromptResult,
   SupportRemoteNewDialogComponent,
   SupportRemotePromptDialogComponent,
+  SupportRemoteLevelDialogComponent,
+  SupportRemoteLevelResult,
 } from './remote-dialogs';
 import {
   REMOTE_EVENT_KINDS,
+  REMOTE_LEVELS,
   REMOTE_MAX_TABS,
   RemoteEvent,
   RemoteEventFeed,
   RemoteRecord,
   RemoteSessionDetail,
+  RemoteTerminalOpened,
   assistModeOf,
   initialDevice,
   deviceName,
@@ -73,6 +77,7 @@ import {
   personName,
   pick,
   stateChipClass,
+  credentialAboveEffectiveLevel,
   text,
   unwrap,
 } from './remote-session';
@@ -126,6 +131,7 @@ const DETAIL_EVENTS = new Set([
   'ai_budget_raised',
   'ai_budget_exhausted',
   'ai_stopped',
+  'level_changed',
 ]);
 /** Events that change the perimeter table (attached flag or eligibility). */
 const PERIMETER_EVENTS = new Set([
@@ -207,6 +213,7 @@ const EVENT_TONES: Record<string, string> = {
   ai_budget_raised: 'accent',
   ai_budget_exhausted: 'warn',
   ai_stopped: 'warn',
+  level_changed: 'accent',
 };
 
 const EVENT_ICONS: Record<string, string> = {
@@ -248,6 +255,7 @@ const EVENT_ICONS: Record<string, string> = {
   ai_budget_raised: 'savings',
   ai_budget_exhausted: 'money_off',
   ai_stopped: 'stop_circle',
+  level_changed: 'upgrade',
 };
 
 /**
@@ -805,6 +813,20 @@ const EVENT_ICONS: Record<string, string> = {
         color: var(--mat-sys-color-on-surface);
         border-color: transparent;
       }
+      .credential-warning {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        width: 100%;
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: var(--mns-note-container);
+        color: var(--mns-on-note-container);
+      }
+      .credential-warning mat-icon {
+        flex: none;
+      }
       .closed-banner {
         padding: 10px 12px;
         border-radius: 10px;
@@ -1117,7 +1139,7 @@ const EVENT_ICONS: Record<string, string> = {
                 {{ 'support.remote.state.' + current['SrsState'] | transloco }}
               </span>
               <span class="badge">{{
-                'support.remote.level.' + current['SrsLevel'] | transloco
+                ('support.remote.level.' + effectiveLevel()) | transloco
               }}</span>
               <span class="badge">{{
                 'support.remote.console.modeBadge'
@@ -1209,6 +1231,10 @@ const EVENT_ICONS: Record<string, string> = {
                 </button>
               }
               @if (isTechnician()) {
+                <button mat-menu-item mnsMenuItem type="button" (click)="changeLevel()">
+                  <mat-icon>upgrade</mat-icon>
+                  <span>{{ 'support.remote.action.changeLevel' | transloco }}</span>
+                </button>
                 <button mat-menu-item mnsMenuItem type="button" (click)="addDevice()">
                   <mat-icon>dns</mat-icon>
                   <span>{{ 'support.remote.action.addDevice' | transloco }}</span>
@@ -1374,6 +1400,17 @@ const EVENT_ICONS: Record<string, string> = {
                   </button>
                 }
               }
+              @if (credentialWarning(); as warning) {
+                <div class="credential-warning" role="status">
+                  <mat-icon>warning</mat-icon>
+                  <span>{{ 'support.remote.credentialLevelWarning' | transloco }}</span>
+                  @if (currentLevel() === 'n3') {
+                    <button mat-button type="button" (click)="rotatePassword(true)">
+                      {{ 'support.remote.runbooks.provision.title' | transloco }}
+                    </button>
+                  }
+                </div>
+              }
             </div>
           }
           @if (closed()) {
@@ -1386,7 +1423,7 @@ const EVENT_ICONS: Record<string, string> = {
                 [deviceName]="activeDeviceName()"
                 [fontScale]="textScale()"
                 [keysBar]="phone()"
-                (opened)="refreshAfterOpen()"
+                (opened)="terminalOpened($event)"
               />
             }
           } @else if (devices().length) {
@@ -1506,6 +1543,7 @@ export class SupportRemoteConsolePage {
   readonly events = signal<RemoteEvent[]>([]);
   readonly feedMode = signal<'live' | 'polling'>('live');
   readonly activeDevice = signal('');
+  readonly terminalLevels = signal<Record<string, { effective?: string; credential?: string }>>({});
   readonly note = signal('');
   readonly assistantOpen = signal(false);
   readonly ASSISTANT_WIDTH = ASSISTANT_WIDTH;
@@ -1559,6 +1597,15 @@ export class SupportRemoteConsolePage {
   readonly devices = computed(() => this.detail()?.devices ?? []);
   readonly members = computed(() => this.detail()?.members ?? []);
   readonly closed = computed(() => isClosed(this.session()));
+  readonly currentLevel = computed(() => text(this.session()?.['SrsLevel']) || 'n1');
+  readonly effectiveLevel = computed(
+    () => this.terminalLevels()[this.activeDevice()]?.effective || this.currentLevel(),
+  );
+  readonly credentialWarning = computed(() => {
+    const levels = this.terminalLevels()[this.activeDevice()];
+    if (!levels?.effective || !levels.credential) return null;
+    return credentialAboveEffectiveLevel(levels.effective, levels.credential) ? levels : null;
+  });
   readonly isTechnician = computed(
     () => this.detail()?.myRole === 'technician' && !this.closed() && this.canWrite(),
   );
@@ -2198,6 +2245,17 @@ export class SupportRemoteConsolePage {
     this.scheduleDetail(this.selected());
   }
 
+  terminalOpened(opened: RemoteTerminalOpened) {
+    this.terminalLevels.update((levels) => ({
+      ...levels,
+      [this.activeDevice()]: {
+        effective: opened.effectiveLevel || undefined,
+        credential: opened.credentialSupportLevel || undefined,
+      },
+    }));
+    this.refreshAfterOpen();
+  }
+
   // ------------------------------------------------------------------ timeline text
 
   private memberName(uuid: unknown): string {
@@ -2248,6 +2306,14 @@ export class SupportRemoteConsolePage {
         `support.remote.scope.kind.${sessionScope({ SrsScopeKind: data['scopeKind'] }).kind}`,
       );
       params['budget'] = text(data['budgetCredits']) || '—';
+    } else if (event.SreKind === 'level_changed') {
+      params['from'] = text(data['from'])
+        ? this.transloco.translate(`support.remote.level.${text(data['from'])}`)
+        : '—';
+      params['to'] = text(data['to'])
+        ? this.transloco.translate(`support.remote.level.${text(data['to'])}`)
+        : '—';
+      params['reason'] = text(data['reason']);
     }
     if (event.SreKind === 'runbook_step') {
       params['status'] = this.transloco.translate(stepStatusKey(data['status']));
@@ -2470,6 +2536,42 @@ export class SupportRemoteConsolePage {
       state: session['SrsState'] === 'waiting_customer' ? 'open' : 'waiting_customer',
     });
     await this.reloadDetail();
+  }
+
+  async changeLevel() {
+    const session = this.session();
+    if (!session || !this.isTechnician()) return;
+    const levels = REMOTE_LEVELS.filter((level) => this.can(`tenant.support.remote.level.${level}`));
+    const result = await this.ask<SupportRemoteLevelResult>(SupportRemoteLevelDialogComponent, {
+      current: this.currentLevel(),
+      levels: levels.length ? levels : ['n1'],
+    });
+    if (!result || result.level === this.currentLevel()) return;
+    try {
+      const response = await this.api.put<unknown>(
+        `${this.context.base}/sessions/${text(session['SrsUUID'])}/level`,
+        { level: result.level, ...(result.reason ? { reason: result.reason } : {}) },
+        { silent: true },
+      );
+      const updated = unwrap<RemoteRecord & { session?: RemoteRecord }>(response);
+      const next = updated?.session ?? updated;
+      if (next && text(next['SrsUUID'])) {
+        this.detail.update((detail) => (detail ? { ...detail, session: next } : detail));
+      }
+      this.terminalRef()?.channel.reconnect();
+      this.snack.success('support.remote.levelChanged');
+      await this.reloadDetail();
+    } catch (error) {
+      const code = text((error as { error?: { code?: unknown } })?.error?.code);
+      this.snack.error(
+        code === 'SUPPORT_REMOTE_LEVEL_REASON_REQUIRED'
+          ? 'support.remote.levelDialog.reasonRequired'
+          : code === 'SUPPORT_REMOTE_LEVEL_FORBIDDEN'
+            ? 'support.remote.levelDialog.forbidden'
+            : 'support.remote.levelDialog.failed',
+        7000,
+      );
+    }
   }
 
   async closeSession() {

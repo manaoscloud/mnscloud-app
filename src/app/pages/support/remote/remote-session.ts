@@ -22,6 +22,24 @@ export const REMOTE_STATES: readonly RemoteSessionState[] = [
 ];
 export const REMOTE_LEVELS = ['n1', 'n2', 'n3'] as const;
 
+export function supportLevelRank(level: unknown): number {
+  return REMOTE_LEVELS.indexOf(text(level) as (typeof REMOTE_LEVELS)[number]) + 1;
+}
+
+export function credentialAboveEffectiveLevel(
+  effectiveLevel: unknown,
+  credentialLevel: unknown,
+): boolean {
+  const effective = supportLevelRank(effectiveLevel);
+  const credential = supportLevelRank(credentialLevel);
+  return effective > 0 && credential > effective;
+}
+
+export function levelChangeReasonValid(reason: unknown): boolean {
+  const value = text(reason).trim();
+  return value.length >= 5 && value.length <= 500;
+}
+
 export const REMOTE_EVENT_KINDS = [
   'created',
   'note',
@@ -61,6 +79,7 @@ export const REMOTE_EVENT_KINDS = [
   'ai_budget_raised',
   'ai_budget_exhausted',
   'ai_stopped',
+  'level_changed',
 ] as const;
 
 export type RemoteEvent = {
@@ -93,6 +112,8 @@ export type RemoteTerminalOpened = {
   expiresAt?: string | null;
   role?: 'operator' | 'observer' | string;
   resumed?: boolean;
+  effectiveLevel?: 'n1' | 'n2' | 'n3' | string | null;
+  credentialSupportLevel?: 'n1' | 'n2' | 'n3' | string | null;
 };
 
 /** The API wraps payloads in `{ data }`; accept the bare payload too. */
