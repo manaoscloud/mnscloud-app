@@ -2,7 +2,10 @@ import {
   CREDENTIAL_VALUE_KEYS,
   credentialBusy,
   credentialSupportLevelKey,
+  accessTestCredentialGate,
   credentialDisplayState,
+  credentialFailureText,
+  CREDENTIAL_COLUMNS,
   credentialErrorKey,
   credentialFields,
   credentialInitialValues,
@@ -171,5 +174,41 @@ describe('credential support level', () => {
   it('does not submit the read-only level in credential mutations', () => {
     expect(credentialPayload(form({ supportLevel: 'n1' }), false)['supportLevel']).toBeUndefined();
     expect(credentialPayload(form({ supportLevel: 'n1' }), true)['supportLevel']).toBeUndefined();
+  });
+});
+
+describe('credential failure reason and access test gate', () => {
+  const failed = {
+    NwcState: 'stored',
+    OperationState: 'failed',
+    OperationErrorCode: 'VAULT_UNAVAILABLE',
+  };
+
+  it('shows the error code next to a failed state', () => {
+    const translate = (key: string) =>
+      key === 'network.credentialError.vaultUnavailable' ? 'Cofre indisponível' : key;
+    expect(credentialFailureText(failed, translate)).toBe('Cofre indisponível (VAULT_UNAVAILABLE)');
+    expect(credentialFailureText({ ...failed, OperationErrorCode: 'WEIRD_THING' }, translate)).toBe(
+      'WEIRD_THING',
+    );
+    expect(
+      credentialFailureText({ NwcState: 'stored', OperationState: 'success' }, translate),
+    ).toBe('');
+    const column = CREDENTIAL_COLUMNS.find((item) => item.id === 'state')!;
+    expect(column.value!(failed, translate, undefined as never)).toContain('VAULT_UNAVAILABLE');
+  });
+
+  it('gates the access test on the vault write state', () => {
+    expect(accessTestCredentialGate([{ NwcState: 'stored', OperationState: 'success' }])).toEqual({
+      result: 'ok',
+    });
+    expect(accessTestCredentialGate([{ NwcState: 'pending' }])).toEqual({ result: 'pending' });
+    expect(accessTestCredentialGate([{ NwcState: 'failed', OperationState: 'running' }])).toEqual({
+      result: 'pending',
+    });
+    expect(
+      accessTestCredentialGate([{ NwcState: 'failed', OperationErrorCode: 'VAULT_DOWN' }]),
+    ).toEqual({ result: 'failed', code: 'VAULT_DOWN' });
+    expect(accessTestCredentialGate([])).toEqual({ result: 'none' });
   });
 });

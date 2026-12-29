@@ -7,7 +7,7 @@ import { apiInterceptor } from './api.interceptor';
 import { AuthService } from '../../services/auth.service';
 import { SnackbarService } from '../../services/snackbar.service';
 import { ClientDiagnosticsService } from '../../services/client-diagnostics.service';
-import { silentErrorsContext } from './silent-errors';
+import { handledErrorsContext, silentErrorsContext } from './silent-errors';
 
 describe('apiInterceptor', () => {
   let httpClient: HttpClient;
@@ -178,6 +178,41 @@ describe('apiInterceptor', () => {
     expect(failure?.url).toBe('/api/v1/registry/customers?token=[redacted]&page=2');
     expect(snack.error).toHaveBeenCalled();
     expect(snack.errorWithAction).not.toHaveBeenCalled();
+  });
+
+  it('records the server reason of a JSON error body, handled or not', async () => {
+    const body = {
+      code: 'VALIDATION_FAILED',
+      error: 'x'.repeat(400),
+      fields: ['NwdName', { field: 'NwdHost' }, 7],
+      password: 'hunter2',
+    };
+    const diagnostics = TestBed.inject(ClientDiagnosticsService);
+
+    const plain = httpClient
+      .put('/api/v1/network/devices/D1', { NwdName: 'secret-body' })
+      .toPromise();
+    http
+      .expectOne('/api/v1/network/devices/D1')
+      .flush(body, { status: 400, statusText: 'Bad Request' });
+    await expectAsync(plain).toBeRejected();
+    let failure = diagnostics.lastFailedRequest();
+    expect(failure?.code).toBe('VALIDATION_FAILED');
+    expect(failure?.error?.length).toBe(300);
+    expect(failure?.fields).toEqual(['NwdName', 'NwdHost']);
+
+    const handled = httpClient
+      .put('/api/v1/network/devices/D2', {}, { context: handledErrorsContext() })
+      .toPromise();
+    http
+      .expectOne('/api/v1/network/devices/D2')
+      .flush(body, { status: 400, statusText: 'Bad Request' });
+    await expectAsync(handled).toBeRejected();
+    failure = diagnostics.lastFailedRequest();
+    expect(failure?.code).toBe('VALIDATION_FAILED');
+    expect(failure?.fields).toEqual(['NwdName', 'NwdHost']);
+    expect(JSON.stringify(diagnostics.snapshot())).not.toContain('hunter2');
+    expect(JSON.stringify(diagnostics.snapshot())).not.toContain('secret-body');
   });
 
   it('offers Report problem on server errors', async () => {
