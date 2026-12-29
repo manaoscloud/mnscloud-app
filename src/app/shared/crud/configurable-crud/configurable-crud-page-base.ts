@@ -970,6 +970,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   protected readonly dateTime = inject(DateTimeFormatService);
   protected readonly parameters = inject(SystemParameterService);
   protected readonly dialog = inject(MatDialog);
+  /** This page's route, handed to quick-create pages so they keep its scope (master/tenant). */
+  private readonly quickCreateRequestRoute = inject(ActivatedRoute, { optional: true });
   protected readonly transloco = inject(TranslocoService);
   protected readonly destroyRef = inject(DestroyRef);
   protected readonly phoneDialer = inject(PhoneDialer);
@@ -3701,6 +3703,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       ...quickCreate,
       initialValues,
       requestApi: this.api,
+      route: this.quickCreateRequestRoute,
     });
     const option = result?.option;
     if (!result || !option) return;
