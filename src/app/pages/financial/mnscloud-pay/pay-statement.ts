@@ -5,6 +5,7 @@ import {
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
+import { auditFinancialExport } from '../shared/financial-export-audit';
 
 const accountOptions = [
   { value: 'subaccount_balance', label: 'Subaccount balance' },
@@ -38,6 +39,21 @@ export class FinancialPayStatementPage extends ConfigurableCrudPageBase<Configur
     super(
       defineCrud({
         serverSidePagination: true,
+        listExport: true,
+        listExportExcludeColumns: [
+          'CustomerDocument',
+          'CustomerEmail',
+          'BankAccount',
+          'PayerBankData',
+        ],
+        listExportAudit: ({ format, rows, capped, filters, api }) =>
+          auditFinancialExport(api, {
+            resource: 'settlements',
+            format,
+            rows,
+            capped,
+            filters,
+          }),
         endpoint: 'financial/gateway-accounts/mnscloud-pay/ledger',
         uuidField: 'PleUUID',
         pageTitle: 'MNSCloud Pay statement',

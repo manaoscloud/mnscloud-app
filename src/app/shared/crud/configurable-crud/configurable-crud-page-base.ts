@@ -544,6 +544,8 @@ export type ConfigurableCrudColumn = {
    * full value shows in a tooltip). Defaults to `lg` for text, identity and related columns.
    */
   width?: ConfigurableCrudColumnWidth;
+  /** Displayed when a formatted column has no value. */
+  emptyValue?: string;
   /** Hidden by default; users can show it from the table view menu. */
   optional?: boolean;
   /** Show the cell only for rows matching this predicate (the column remains in the table). */
@@ -893,6 +895,18 @@ export type ConfigurableCrudConfig = {
   createMethod?: 'post' | 'put';
   /** Opt-in list toolbar actions "Export CSV" and "Print" of the filtered list. */
   listExport?: boolean;
+  /** Allow `listExport` inside a collection dialog (default false so sibling dialogs stay export-free). */
+  listExportInDialog?: boolean;
+  /** Column ids or field names to omit from CSV/print list exports (for example sensitive PII). */
+  listExportExcludeColumns?: readonly string[];
+  /** Optional audit hook called before downloading CSV or opening the print dialog. */
+  listExportAudit?: (context: {
+    format: 'csv' | 'pdf';
+    rows: number;
+    capped: boolean;
+    filters: Record<string, unknown>;
+    api: ApiService;
+  }) => Promise<void>;
   /** Uses the API list envelope total/limit/offset instead of slicing a local in-memory page. */
   serverSidePagination?: boolean;
   /** The server owns matching; never re-filter its page using projection fields. */
@@ -958,6 +972,8 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   protected readonly dateTime = inject(DateTimeFormatService);
   protected readonly parameters = inject(SystemParameterService);
   protected readonly dialog = inject(MatDialog);
+  /** This page's route, handed to quick-create pages so they keep its scope (master/tenant). */
+  private readonly quickCreateRequestRoute = inject(ActivatedRoute, { optional: true });
   protected readonly transloco = inject(TranslocoService);
   protected readonly destroyRef = inject(DestroyRef);
   protected readonly phoneDialer = inject(PhoneDialer);
@@ -1645,22 +1661,23 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     return (
       this.config.listExport === true &&
       !this.config.embedded &&
-      !this.config.collectionDialog &&
+      (!this.config.collectionDialog || this.config.listExportInDialog === true) &&
       !this.config.formOnly
     );
   }
 
   /** Every row of the current filters (all pages of the endpoint, capped), null on failure. */
-  private async listExportRows(): Promise<T[] | null> {
+  private async listExportRows(): Promise<{ rows: T[]; capped: boolean } | null> {
     if (this.listExporting()) return null;
     this.listExporting.set(true);
     try {
       if (!this.serverSidePagination()) {
         // Client-side lists load at most `listLimit` rows: reaching it means the list is cut.
-        if (this.rows().length >= this.listLimit) {
+        const capped = this.rows().length >= this.listLimit;
+        if (capped) {
           this.snack.warning('Export limited to {count} rows.', 8000, { count: this.listLimit });
         }
-        return this.sortedRows();
+        return { rows: this.sortedRows(), capped };
       }
       const params = this.listResourceParams() as ConfigurableCrudListParams;
       const total = this.serverTotal();
@@ -1674,7 +1691,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
             count: LIST_EXPORT_CAP,
           });
         }
-        return result.rows;
+        return result;
       } finally {
         // Fetching pages moves the table total; put the visible page's total back.
         this.serverTotal.set(total);
@@ -1687,8 +1704,25 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     }
   }
 
+  private listExportAuditFilters(): Record<string, unknown> {
+    const filters: Record<string, unknown> = {};
+    const applied = this.appliedFilters();
+    if (this.statusFilterEnabled() && applied.status && applied.status !== 'all') {
+      filters['status'] = applied.status;
+    }
+    for (const [key, value] of Object.entries(applied.extra ?? {})) {
+      if (value !== undefined && value !== null && value !== '') {
+        filters[key] = value;
+      }
+    }
+    return filters;
+  }
+
   private listExportTable(rows: readonly T[]): { headers: string[]; rows: string[][] } {
-    const columns = this.tableColumns();
+    const excluded = new Set(this.config.listExportExcludeColumns ?? []);
+    const columns = this.tableColumns().filter(
+      (column) => !excluded.has(column.id) && (!column.field || !excluded.has(column.field)),
+    );
     return {
       headers: columns.map((column) => this.t(column.label)),
       rows: rows.map((row) => columns.map((column) => this.columnText(row, column))),
@@ -1696,15 +1730,29 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
   }
 
   async exportCsv(): Promise<void> {
-    const rows = await this.listExportRows();
-    if (!rows) return;
-    const table = this.listExportTable(rows);
+    const result = await this.listExportRows();
+    if (!result) return;
+    await this.config.listExportAudit?.({
+      format: 'csv',
+      rows: result.rows.length,
+      capped: result.capped,
+      filters: this.listExportAuditFilters(),
+      api: this.api,
+    });
+    const table = this.listExportTable(result.rows);
     downloadCsv(csvFilename(this.t(this.config.pageTitle)), buildCsv(table.headers, table.rows));
   }
 
   async printList(): Promise<void> {
-    const rows = await this.listExportRows();
-    if (!rows) return;
+    const result = await this.listExportRows();
+    if (!result) return;
+    await this.config.listExportAudit?.({
+      format: 'pdf',
+      rows: result.rows.length,
+      capped: result.capped,
+      filters: this.listExportAuditFilters(),
+      api: this.api,
+    });
     const filters = this.appliedFilters();
     const search = filters.search?.trim();
     try {
@@ -1712,7 +1760,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
         printListHtml({
           title: this.t(this.config.pageTitle),
           subtitle: search ? `${this.t('Search')}: ${search}` : undefined,
-          table: this.listExportTable(rows),
+          table: this.listExportTable(result.rows),
           footer: `${this.t('Issued at')}: ${this.dateTime.formatDateTime(new Date())}`,
           lang: this.appI18n.language(),
         }),
@@ -3657,6 +3705,7 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
       ...quickCreate,
       initialValues,
       requestApi: this.api,
+      route: this.quickCreateRequestRoute,
     });
     const option = result?.option;
     if (!result || !option) return;
@@ -3909,10 +3958,11 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     }
     if (column.kind === 'boolean') return this.booleanLabel(row[field]);
     if (column.kind === 'date-only')
-      return formatDateOnly(row[field], this.dateTime.locale()) || '-';
-    if (column.kind === 'date') return this.dateTime.formatDate(this.dateValue(row[field])) || '-';
+      return formatDateOnly(row[field], this.dateTime.locale()) || column.emptyValue || '-';
+    if (column.kind === 'date')
+      return this.dateTime.formatDate(this.dateValue(row[field])) || column.emptyValue || '-';
     if (column.kind === 'datetime' || this.isDateTimeColumn(column, row[field])) {
-      return this.dateTime.formatDateTime(this.dateValue(row[field])) || '-';
+      return this.dateTime.formatDateTime(this.dateValue(row[field])) || column.emptyValue || '-';
     }
     if (column.kind === 'currency') return this.formatCurrencyColumn(row, column, row[field]);
     if (column.kind === 'number') return this.formatNumberColumn(column, row[field]);
