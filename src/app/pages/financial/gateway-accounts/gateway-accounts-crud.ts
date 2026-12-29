@@ -66,6 +66,19 @@ export const hasWebhook = (row: ConfigurableCrudRecord): boolean => {
   return provider === INTER_OWN_ACCOUNT || provider === ASAAS_OWN_ACCOUNT;
 };
 
+export const isMnscloudPayRow = (row: ConfigurableCrudRecord): boolean =>
+  String(row['FgaProvider'] ?? '') === MNSCLOUD_PAY;
+
+export type TaxIdentityKind = 'loading' | 'cnpj' | 'cpf' | 'missing';
+
+/** Classifies a Brazilian tax document (CPF = 11 digits, CNPJ = 14 digits) for PF/PJ fields. */
+export function resolveTaxIdentityKind(taxId: unknown): TaxIdentityKind {
+  const digits = String(taxId ?? '').replace(/\D/g, '');
+  if (digits.length === 14) return 'cnpj';
+  if (digits.length === 11) return 'cpf';
+  return 'missing';
+}
+
 const WEBHOOK_LABELS: Record<string, string> = {
   registered: 'Webhook active',
   failed: 'Webhook failed',
@@ -93,10 +106,24 @@ const requiredAsaasOnCreate = ({
   values: ConfigurableCrudRecord;
 }) => !editing && isAsaas({ values });
 
-const keepSecretHelp = ({ editing }: { editing: boolean }) =>
-  editing ? 'Leave empty to keep the stored credentials. Replacing requires all fields.' : '';
+const asaasApiKeyHelp = ({ editing }: { editing: boolean }) =>
+  editing
+    ? 'Generated in Asaas > Integrations > API Keys; leave "allow transfers via API" unchecked; never share it. Leave empty to keep the stored API Key.'
+    : 'Generated in Asaas > Integrations > API Keys; leave "allow transfers via API" unchecked; never share it.';
 
-const fields: ConfigurableCrudField[] = [
+const interClientIdHelp = ({ editing }: { editing: boolean }) =>
+  `Generated in Inter internet banking > Integrations/API; stored sealed and never shown again.${editing ? ' Leave empty on edit to keep the current Client ID.' : ''}`;
+const interClientSecretHelp = ({ editing }: { editing: boolean }) =>
+  `Generated in Inter internet banking > Integrations/API; stored sealed and never shown again.${editing ? ' Leave empty on edit to keep the current Client Secret.' : ''}`;
+const interCertificateHelp = ({ editing }: { editing: boolean }) =>
+  `Generated in Inter internet banking > Integrations/API; upload the .crt file as downloaded; stored sealed and never shown again.${editing ? ' Leave empty on edit to keep the current certificate.' : ''}`;
+const interPrivateKeyHelp = ({ editing }: { editing: boolean }) =>
+  `Generated in Inter internet banking > Integrations/API; upload the .key file as downloaded; stored sealed and never shown again.${editing ? ' Leave empty on edit to keep the current private key.' : ''}`;
+
+function buildGatewayFields(
+  getTaxIdentityKind: () => TaxIdentityKind,
+): ConfigurableCrudField[] {
+  return [
   {
     key: 'status',
     source: 'FgaIsActive',
@@ -104,6 +131,7 @@ const fields: ConfigurableCrudField[] = [
     type: 'status',
     span: 1,
     options: statusOptions,
+    help: 'Inactive accounts issue nothing, but existing charges keep settling.',
   },
   {
     key: 'provider',
@@ -114,8 +142,16 @@ const fields: ConfigurableCrudField[] = [
     required: true,
     disabledWhen: ({ editing }) => editing,
     translateOptions: false,
+    help: 'Which bank integration to use: MNSCloud Pay is an account opened by MNSCloud with our banking partner; Asaas own account uses your existing Asaas account via API key; Inter uses your Inter account via certificate.',
   },
-  { key: 'name', source: 'FgaName', label: 'Name', required: true, span: 1 },
+  {
+    key: 'name',
+    source: 'FgaName',
+    label: 'Name',
+    required: true,
+    span: 1,
+    help: 'How this gateway appears in lists and in charge selection.',
+  },
   {
     key: 'environment',
     source: 'FgaEnvironment',
@@ -125,6 +161,7 @@ const fields: ConfigurableCrudField[] = [
     required: true,
     options: environmentOptions,
     hiddenWhen: hideUnlessSupportedGateway,
+    help: 'Production issues real charges; Sandbox is only for tests with sandbox credentials.',
   },
   {
     key: 'isDefault',
@@ -133,6 +170,7 @@ const fields: ConfigurableCrudField[] = [
     type: 'select',
     span: 1,
     options: yesNoOptions,
+    help: 'Used for every charge whose method has no specific route in Gateway per payment method; only one default.',
   },
   {
     key: 'accountNumber',
@@ -154,7 +192,7 @@ const fields: ConfigurableCrudField[] = [
     span: 1,
     required: true,
     options: receiveMethodOptions,
-    help: 'Boleto and Pix for this account. Credit card is configured in the Gateway per payment method button of the list (MNSCloud Pay and Asaas own account).',
+    help: 'Payment methods issued by this account; credit card is configured in Gateway per payment method.',
     hiddenWhen: hideUnlessSupportedGateway,
   },
   {
@@ -165,7 +203,7 @@ const fields: ConfigurableCrudField[] = [
     tab: 'financial',
     span: 1,
     required: true,
-    help: 'Between 0 and 60 days. After this period the bank cancels the unpaid charge.',
+    help: 'From 0 to 60 days; after this many days unpaid, the bank cancels the boleto or Pix (30 is common).',
     hiddenWhen: hideUnlessSupportedGateway,
   },
   {
@@ -176,20 +214,20 @@ const fields: ConfigurableCrudField[] = [
     span: 1,
     tab: 'financial',
     hiddenWhen: hideUnlessSupportedGateway,
-    help: 'Fine penalty applied after due date (e.g. 2.00%).',
+    help: 'Charged once after the due date; legal maximum is 2% (e.g. 2).',
   },
   {
     tab: 'financial',
     key: 'interestPercentMonthly',
     source: 'FgaInterestPercentMonthly',
     label: 'Monthly interest (%)',
-    help: 'Monthly interest rate applied after due date (e.g. 1.00%).',
+    help: 'Charged pro rata per day after the due date; legal maximum is 1% per month (e.g. 1).',
     type: 'number',
     span: 1,
     hiddenWhen: hideUnlessSupportedGateway,
   },
   {
-    help: 'Discount percentage if paid in advance.',
+    help: 'Discount percentage for paying up to the limit days before the due date; leave empty for none.',
     source: 'FgaDiscountPercent',
     key: 'discountPercent',
     span: 1,
@@ -206,7 +244,7 @@ const fields: ConfigurableCrudField[] = [
     key: 'discountDays',
     span: 1,
     hiddenWhen: hideUnlessSupportedGateway,
-    help: 'Number of days before due date to qualify for discount.',
+    help: 'Number of days before the due date to qualify for the discount; leave empty for none.',
   },
   {
     key: 'apiKey',
@@ -217,7 +255,7 @@ const fields: ConfigurableCrudField[] = [
     translateLabel: false,
     fromRecord: () => '',
     requiredWhen: requiredAsaasOnCreate,
-    helpWhen: keepSecretHelp,
+    helpWhen: asaasApiKeyHelp,
     hiddenWhen: hideUnlessAsaas,
   },
   {
@@ -228,7 +266,7 @@ const fields: ConfigurableCrudField[] = [
     translateLabel: false,
     fromRecord: () => '',
     requiredWhen: requiredOnCreate,
-    helpWhen: keepSecretHelp,
+    helpWhen: interClientIdHelp,
     hiddenWhen: hideUnlessInter,
   },
   {
@@ -240,6 +278,7 @@ const fields: ConfigurableCrudField[] = [
     translateLabel: false,
     fromRecord: () => '',
     requiredWhen: requiredOnCreate,
+    helpWhen: interClientSecretHelp,
     hiddenWhen: hideUnlessInter,
   },
   {
@@ -251,6 +290,7 @@ const fields: ConfigurableCrudField[] = [
     span: 2,
     fromRecord: () => '',
     requiredWhen: requiredOnCreate,
+    helpWhen: interCertificateHelp,
     hiddenWhen: hideUnlessInter,
   },
   {
@@ -262,6 +302,7 @@ const fields: ConfigurableCrudField[] = [
     span: 2,
     fromRecord: () => '',
     requiredWhen: requiredOnCreate,
+    helpWhen: interPrivateKeyHelp,
     hiddenWhen: hideUnlessInter,
   },
   {
@@ -271,8 +312,9 @@ const fields: ConfigurableCrudField[] = [
     tab: 'financial',
     span: 1,
     options: companyTypeOptions,
-    help: 'Required for a CNPJ tax identity.',
-    hiddenWhen: (context) => !isMnscloudPay(context),
+    help: 'As shown in the CNPJ registration (LTDA for Limited Company, MEI, Association).',
+    requiredWhen: (context) => isMnscloudPay(context) && getTaxIdentityKind() === 'cnpj',
+    hiddenWhen: (context) => !isMnscloudPay(context) || getTaxIdentityKind() !== 'cnpj',
   },
   {
     key: 'incomeValue',
@@ -280,6 +322,7 @@ const fields: ConfigurableCrudField[] = [
     type: 'number',
     tab: 'financial',
     span: 1,
+    help: 'Used by the bank in the account analysis (KYC); provide a realistic value in BRL.',
     requiredWhen: (context) => isMnscloudPay(context),
     hiddenWhen: (context) => !isMnscloudPay(context),
   },
@@ -289,14 +332,16 @@ const fields: ConfigurableCrudField[] = [
     type: 'date',
     tab: 'financial',
     span: 1,
-    help: 'Required when the tax identity is a CPF.',
-    hiddenWhen: (context) => !isMnscloudPay(context),
+    help: 'Birth date of the CPF holder.',
+    requiredWhen: (context) => isMnscloudPay(context) && getTaxIdentityKind() === 'cpf',
+    hiddenWhen: (context) => !isMnscloudPay(context) || getTaxIdentityKind() !== 'cpf',
   },
   {
     key: 'mobilePhone',
     label: 'Commercial mobile phone',
     tab: 'financial',
     span: 1,
+    help: 'Receives the bank activation and security SMS.',
     hiddenWhen: (context) => !isMnscloudPay(context),
   },
   {
@@ -306,6 +351,7 @@ const fields: ConfigurableCrudField[] = [
     tab: 'financial',
     span: 1,
     options: payoutModeOptions,
+    help: 'Daily batch (recommended, one transfer per day), Immediate (per payment, more transfer fees), or Manual.',
     hiddenWhen: (context) => !isMnscloudPay(context),
   },
   {
@@ -314,7 +360,7 @@ const fields: ConfigurableCrudField[] = [
     type: 'number',
     tab: 'financial',
     span: 1,
-    help: 'Minimum R$ 50.00 for automatic payouts.',
+    help: 'Minimum R$ 50.00; balances below this amount wait for the next payout.',
     hiddenWhen: (context) => !isMnscloudPay(context),
   },
   {
@@ -324,6 +370,7 @@ const fields: ConfigurableCrudField[] = [
     tab: 'financial',
     span: 1,
     options: pixKeyTypeOptions,
+    help: 'Type of the payout Pix key; must match the CPF or CNPJ of the tax identity.',
     hiddenWhen: (context) => !isMnscloudPay(context),
   },
   {
@@ -331,10 +378,11 @@ const fields: ConfigurableCrudField[] = [
     label: 'Payout Pix key',
     tab: 'financial',
     span: 1,
-    help: 'Same ownership: the CPF or CNPJ of the tenant tax identity.',
+    help: 'Must belong to the same CPF or CNPJ as the tax identity, otherwise the bank refuses the payout.',
     hiddenWhen: (context) => !isMnscloudPay(context),
   },
 ];
+}
 
 function text(value: unknown): string {
   return String(value ?? '').trim();
@@ -358,49 +406,62 @@ function billingFields(values: ConfigurableCrudRecord) {
   };
 }
 
-export const paymentGatewayConfig = defineCrud({
-  serverSidePagination: true,
-  endpoint: 'financial/gateway-accounts',
-  uuidField: 'FgaUUID',
-  pageTitle: 'Payment Gateways',
-  pageDescription: 'Your own gateway accounts used to issue boletos and Pix to your customers.',
-  createTitle: 'New payment gateway',
-  editTitle: 'Edit payment gateway',
-  dialogDescription: 'Select the gateway; only the fields its integration requires are shown.',
-  searchPlaceholder: 'ID, name, gateway or account',
-  emptyLabel: 'No payment gateways found.',
-  savedMessage: 'Payment gateway saved.',
-  canDelete: true,
-  bulkDelete: true,
-  statusOptions,
-  tabLabels: {
-    record: 'Identification',
-    financial: 'Account and charges',
-    authentication: 'Credentials',
-  },
-  initialValues: {
-    status: 1,
-    provider: MNSCLOUD_PAY,
-    name: 'MNSCloud Pay',
-    environment: 'production',
-    isDefault: 1,
-    accountNumber: '',
-    receiveMethods: 'BOLETO,PIX',
-    autoCancelDays: 30,
-    clientId: '',
-    clientSecret: '',
-    certPem: '',
-    keyPem: '',
-    companyType: null,
-    incomeValue: null,
-    birthDate: null,
-    mobilePhone: '',
-    payoutMode: 'DAILY_BATCH',
-    payoutMinAmount: 50,
-    payoutPixKeyType: 'CNPJ',
-    payoutPixKey: '',
-  },
-  fields,
+export function createPaymentGatewayConfig(
+  options: { getTaxIdentityKind?: () => TaxIdentityKind } = {},
+) {
+  const getTaxIdentityKind = options.getTaxIdentityKind ?? (() => 'missing' as TaxIdentityKind);
+  return defineCrud({
+    serverSidePagination: true,
+    endpoint: 'financial/gateway-accounts',
+    uuidField: 'FgaUUID',
+    pageTitle: 'Payment Gateways',
+    pageDescription: 'Your own gateway accounts used to issue boletos and Pix to your customers.',
+    createTitle: 'New payment gateway',
+    editTitle: 'Edit payment gateway',
+    dialogDescription: 'Select the gateway; only the fields its integration requires are shown.',
+    searchPlaceholder: 'ID, name, gateway or account',
+    emptyLabel: 'No payment gateways found.',
+    savedMessage: 'Payment gateway saved.',
+    canDelete: true,
+    bulkDelete: true,
+    statusOptions,
+    formNotice: (context) =>
+      context && isMnscloudPay(context) && getTaxIdentityKind() === 'missing'
+        ? {
+            tone: 'warning',
+            icon: 'warning',
+            message:
+              'Billing > Tax identity is not configured. Complete it before setting up MNSCloud Pay.',
+          }
+        : null,
+    tabLabels: {
+      record: 'Identification',
+      financial: 'Account and charges',
+      authentication: 'Credentials',
+    },
+    initialValues: {
+      status: 1,
+      provider: MNSCLOUD_PAY,
+      name: 'MNSCloud Pay',
+      environment: 'production',
+      isDefault: 1,
+      accountNumber: '',
+      receiveMethods: 'BOLETO,PIX',
+      autoCancelDays: 30,
+      clientId: '',
+      clientSecret: '',
+      certPem: '',
+      keyPem: '',
+      companyType: null,
+      incomeValue: null,
+      birthDate: null,
+      mobilePhone: '',
+      payoutMode: 'DAILY_BATCH',
+      payoutMinAmount: 50,
+      payoutPixKeyType: 'CNPJ',
+      payoutPixKey: '',
+    },
+    fields: buildGatewayFields(getTaxIdentityKind),
   columns: [
     { id: 'id', label: 'ID', field: 'FgaID', kind: 'text' },
     { id: 'name', label: 'Name', field: 'FgaName', kind: 'identity' },
@@ -457,10 +518,11 @@ export const paymentGatewayConfig = defineCrud({
       tooltip: 'Choose which gateway account issues charges for each payment method.',
     },
   ],
-  rowActions: [
-    { key: 'validate', label: 'Validate connection', icon: 'verified' },
-    { key: 'webhook', label: 'Register webhook', icon: 'webhook', visible: hasWebhook },
-  ],
+    rowActions: [
+      { key: 'validate', label: 'Validate connection', icon: 'verified' },
+      { key: 'webhook', label: 'Register webhook', icon: 'webhook', visible: hasWebhook },
+      { key: 'next-steps', label: 'Next steps', icon: 'checklist', visible: isMnscloudPayRow },
+    ],
   payload: (values, editing) => {
     const provider = text(values['provider']);
     if (provider === MNSCLOUD_PAY) {
@@ -517,4 +579,7 @@ export const paymentGatewayConfig = defineCrud({
       ...(replacing ? { credentials } : {}),
     };
   },
-});
+  });
+}
+
+export const paymentGatewayConfig = createPaymentGatewayConfig();
