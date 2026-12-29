@@ -24,7 +24,14 @@ import {
   SummaryLanguage,
   assistRequestErrorKey,
 } from './remote-assistant';
-import { REMOTE_LEVELS, RemoteRecord, levelChangeReasonValid, text, unwrap } from './remote-session';
+import {
+  REMOTE_LEVELS,
+  RemoteRecord,
+  levelChangeReasonValid,
+  levelChangeRequiresReason,
+  text,
+  unwrap,
+} from './remote-session';
 import { remoteLookups, RemoteLookupComponent, RemoteLookupSpec } from './remote-lookup';
 import {
   DEFAULT_SCOPE_BUDGET,
@@ -860,7 +867,7 @@ export class SupportRemoteLevelDialogComponent {
   readonly reason = signal('');
   readonly touched = signal(false);
   readonly options = this.data.levels.map((value) => ({ value, label: `support.remote.level.${value}` }));
-  readonly raising = computed(() => REMOTE_LEVELS.indexOf(this.level() as (typeof REMOTE_LEVELS)[number]) > REMOTE_LEVELS.indexOf(this.data.current as (typeof REMOTE_LEVELS)[number]));
+  readonly raising = computed(() => levelChangeRequiresReason(this.data.current, this.level()));
   readonly reasonValid = computed(() => levelChangeReasonValid(this.reason()));
 
   submit() {

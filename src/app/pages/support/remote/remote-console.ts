@@ -60,7 +60,6 @@ import {
 } from './remote-dialogs';
 import {
   REMOTE_EVENT_KINDS,
-  REMOTE_LEVELS,
   REMOTE_MAX_TABS,
   RemoteEvent,
   RemoteEventFeed,
@@ -78,9 +77,15 @@ import {
   pick,
   stateChipClass,
   credentialAboveEffectiveLevel,
+  levelChangeReasonText,
+  levelChangeErrorKey,
+  levelChangePayload,
+  permittedRemoteLevels,
+  reconnectRemoteChannels,
   text,
   unwrap,
 } from './remote-session';
+import { DeviceConsoleChannel } from '../../network/devices/device-console-channel';
 import { SupportRemoteTerminalComponent } from './remote-terminal';
 import { MnsComposerInputDirective } from '../../../shared/composer/composer-input.directive';
 import { RunbookRequest, SupportRemoteAssistantComponent } from './remote-assistant-panel';
@@ -1231,10 +1236,12 @@ const EVENT_ICONS: Record<string, string> = {
                 </button>
               }
               @if (isTechnician()) {
-                <button mat-menu-item mnsMenuItem type="button" (click)="changeLevel()">
-                  <mat-icon>upgrade</mat-icon>
-                  <span>{{ 'support.remote.action.changeLevel' | transloco }}</span>
-                </button>
+                @if (canChangeLevel()) {
+                  <button mat-menu-item mnsMenuItem type="button" (click)="changeLevel()">
+                    <mat-icon>upgrade</mat-icon>
+                    <span>{{ 'support.remote.action.changeLevel' | transloco }}</span>
+                  </button>
+                }
                 <button mat-menu-item mnsMenuItem type="button" (click)="addDevice()">
                   <mat-icon>dns</mat-icon>
                   <span>{{ 'support.remote.action.addDevice' | transloco }}</span>
@@ -1424,6 +1431,7 @@ const EVENT_ICONS: Record<string, string> = {
                 [fontScale]="textScale()"
                 [keysBar]="phone()"
                 (opened)="terminalOpened($event)"
+                (closed)="terminalClosed($event)"
               />
             }
           } @else if (devices().length) {
@@ -1544,6 +1552,7 @@ export class SupportRemoteConsolePage {
   readonly feedMode = signal<'live' | 'polling'>('live');
   readonly activeDevice = signal('');
   readonly terminalLevels = signal<Record<string, { effective?: string; credential?: string }>>({});
+  private readonly terminalChannels = new Set<DeviceConsoleChannel>();
   readonly note = signal('');
   readonly assistantOpen = signal(false);
   readonly ASSISTANT_WIDTH = ASSISTANT_WIDTH;
@@ -1609,6 +1618,10 @@ export class SupportRemoteConsolePage {
   readonly isTechnician = computed(
     () => this.detail()?.myRole === 'technician' && !this.closed() && this.canWrite(),
   );
+  readonly permittedLevels = computed(() =>
+    permittedRemoteLevels(this.auth.user()?.permissions ?? []),
+  );
+  readonly canChangeLevel = computed(() => this.isTechnician() && this.permittedLevels().length > 0);
   readonly terminalKey = computed(() => {
     const session = text(this.session()?.['SrsUUID']);
     return session && this.activeDevice() ? `${session}:${this.activeDevice()}` : '';
@@ -2246,6 +2259,8 @@ export class SupportRemoteConsolePage {
   }
 
   terminalOpened(opened: RemoteTerminalOpened) {
+    const channel = this.terminalRef();
+    if (channel) this.terminalChannels.add(channel.channel);
     this.terminalLevels.update((levels) => ({
       ...levels,
       [this.activeDevice()]: {
@@ -2254,6 +2269,10 @@ export class SupportRemoteConsolePage {
       },
     }));
     this.refreshAfterOpen();
+  }
+
+  terminalClosed(channel: DeviceConsoleChannel) {
+    this.terminalChannels.delete(channel);
   }
 
   // ------------------------------------------------------------------ timeline text
@@ -2313,7 +2332,7 @@ export class SupportRemoteConsolePage {
       params['to'] = text(data['to'])
         ? this.transloco.translate(`support.remote.level.${text(data['to'])}`)
         : '—';
-      params['reason'] = text(data['reason']);
+      params['reason'] = levelChangeReasonText(data);
     }
     if (event.SreKind === 'runbook_step') {
       params['status'] = this.transloco.translate(stepStatusKey(data['status']));
@@ -2541,16 +2560,17 @@ export class SupportRemoteConsolePage {
   async changeLevel() {
     const session = this.session();
     if (!session || !this.isTechnician()) return;
-    const levels = REMOTE_LEVELS.filter((level) => this.can(`tenant.support.remote.level.${level}`));
+    if (!this.canChangeLevel()) return;
+    const levels = this.permittedLevels();
     const result = await this.ask<SupportRemoteLevelResult>(SupportRemoteLevelDialogComponent, {
       current: this.currentLevel(),
-      levels: levels.length ? levels : ['n1'],
+      levels,
     });
     if (!result || result.level === this.currentLevel()) return;
     try {
       const response = await this.api.put<unknown>(
         `${this.context.base}/sessions/${text(session['SrsUUID'])}/level`,
-        { level: result.level, ...(result.reason ? { reason: result.reason } : {}) },
+        levelChangePayload(result.level, result.reason),
         { silent: true },
       );
       const updated = unwrap<RemoteRecord & { session?: RemoteRecord }>(response);
@@ -2558,19 +2578,12 @@ export class SupportRemoteConsolePage {
       if (next && text(next['SrsUUID'])) {
         this.detail.update((detail) => (detail ? { ...detail, session: next } : detail));
       }
-      this.terminalRef()?.channel.reconnect();
+      await reconnectRemoteChannels(this.terminalChannels);
       this.snack.success('support.remote.levelChanged');
       await this.reloadDetail();
     } catch (error) {
       const code = text((error as { error?: { code?: unknown } })?.error?.code);
-      this.snack.error(
-        code === 'SUPPORT_REMOTE_LEVEL_REASON_REQUIRED'
-          ? 'support.remote.levelDialog.reasonRequired'
-          : code === 'SUPPORT_REMOTE_LEVEL_FORBIDDEN'
-            ? 'support.remote.levelDialog.forbidden'
-            : 'support.remote.levelDialog.failed',
-        7000,
-      );
+      this.snack.error(levelChangeErrorKey(code), 7000);
     }
   }
 

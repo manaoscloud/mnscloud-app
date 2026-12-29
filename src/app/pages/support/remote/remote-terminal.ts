@@ -251,6 +251,8 @@ export class SupportRemoteTerminalComponent {
   readonly deviceName = input('');
   /** Emits when the API opened or resumed a connection (the timeline refreshes by itself). */
   readonly opened = output<RemoteTerminalOpened>();
+  /** Lets the session page reconnect every currently open channel after a level change. */
+  readonly closed = output<DeviceConsoleChannel>();
   readonly effectiveLevel = signal<string | null>(null);
   readonly credentialSupportLevel = signal<string | null>(null);
 
@@ -295,6 +297,7 @@ export class SupportRemoteTerminalComponent {
       this.destroyed = true;
       clearTimeout(this.retry);
       this.channel.teardown();
+      this.closed.emit(this.channel);
     });
   }
 
