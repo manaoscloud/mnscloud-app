@@ -40,6 +40,14 @@ const SECRET_PATTERNS: Array<[RegExp, string]> = [
   ],
 ];
 
+/** Long opaque runs (keys, hashes, encoded blobs) in free server text; compact UUIDs (32) stay. */
+const OPAQUE_RUN = /[A-Za-z0-9+/=_-]{40,}/g;
+
+/** Free server error text: the usual redaction plus any long opaque run, truncated. */
+export function redactServerErrorText(value: string): string {
+  return redactDiagnosticText(value).replace(OPAQUE_RUN, '[redacted]').slice(0, 300);
+}
+
 /** Removes credentials before anything leaves the browser in a problem report. */
 export function redactDiagnosticText(value: string): string {
   return SECRET_PATTERNS.reduce(
@@ -144,7 +152,7 @@ export class ClientDiagnosticsService {
         url: redactDiagnosticText(entry.url).slice(0, 500),
         message: entry.message ? redactDiagnosticText(entry.message).slice(0, 300) : null,
         ...(entry.code ? { code: redactDiagnosticText(entry.code).slice(0, 100) } : {}),
-        ...(entry.error ? { error: redactDiagnosticText(entry.error).slice(0, 300) } : {}),
+        ...(entry.error ? { error: redactServerErrorText(entry.error) } : {}),
         ...(entry.fields?.length
           ? { fields: entry.fields.slice(0, 20).map((field) => field.slice(0, 100)) }
           : {}),

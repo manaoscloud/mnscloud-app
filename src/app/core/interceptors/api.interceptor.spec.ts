@@ -183,7 +183,7 @@ describe('apiInterceptor', () => {
   it('records the server reason of a JSON error body, handled or not', async () => {
     const body = {
       code: 'VALIDATION_FAILED',
-      error: 'x'.repeat(400),
+      error: 'bad host '.repeat(60),
       fields: ['NwdName', { field: 'NwdHost' }, 7],
       password: 'hunter2',
     };
