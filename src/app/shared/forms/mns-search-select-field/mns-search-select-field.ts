@@ -85,6 +85,7 @@ const SELECT_NAVIGATION_KEYS = new Set([
         <mat-select
           #select
           panelClass="mns-search-select-panel"
+          [panelWidth]="panelWidth()"
           [formField]="formField"
           [multiple]="multiple()"
           [compareWith]="compareOptionValues"
@@ -226,6 +227,7 @@ const SELECT_NAVIGATION_KEYS = new Set([
         <mat-select
           #select
           panelClass="mns-search-select-panel"
+          [panelWidth]="panelWidth()"
           [value]="value()"
           [multiple]="multiple()"
           [disabled]="disabled()"
@@ -456,6 +458,8 @@ export class MnsSearchSelectFieldComponent {
   readonly panelHelp = computed(() => Boolean(this.help()) && this.canCreate());
   readonly options = input.required<readonly MnsSearchSelectFieldOption[]>();
   readonly fieldClass = input('');
+  /** Option panel width; 'auto' matches the field, a CSS width widens it for long labels. */
+  readonly panelWidth = input<string | number | null>('auto');
   readonly placeholder = input('Search');
   readonly emptyLabel = input('No records found.');
   readonly loadingLabel = input('Loading...');
