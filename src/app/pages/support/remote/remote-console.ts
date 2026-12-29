@@ -1404,7 +1404,7 @@ const EVENT_ICONS: Record<string, string> = {
                 <div class="credential-warning" role="status">
                   <mat-icon>warning</mat-icon>
                   <span>{{ 'support.remote.credentialLevelWarning' | transloco }}</span>
-                  @if (currentLevel() === 'n3') {
+                  @if (effectiveLevel() === 'n3') {
                     <button mat-button type="button" (click)="rotatePassword(true)">
                       {{ 'support.remote.runbooks.provision.title' | transloco }}
                     </button>
