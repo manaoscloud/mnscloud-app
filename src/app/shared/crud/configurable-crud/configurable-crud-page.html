@@ -484,7 +484,12 @@
                 <dl class="crud-card-fields">
                   @for (column of cardFieldColumns(); track column.id) {
                     @if (!column.visibleWhen || column.visibleWhen(row)) {
-                      <dt>{{ column.label | transloco }}</dt>
+                      <dt
+                        [matTooltip]="column.headerTooltip ? (column.headerTooltip | transloco) : ''"
+                        [matTooltipDisabled]="!column.headerTooltip"
+                      >
+                        {{ column.label | transloco }}
+                      </dt>
                       <dd>
                         <ng-container
                           [ngTemplateOutlet]="crudCell"
@@ -537,6 +542,8 @@
                 [disabled]="column.sortable === false"
                 [class]="column.className ?? ''"
                 [class.status-col]="column.kind === 'status'"
+                [matTooltip]="column.headerTooltip ? (column.headerTooltip | transloco) : ''"
+                [matTooltipDisabled]="!column.headerTooltip"
               >
                 {{ column.label | transloco }}
               </th>
@@ -874,6 +881,8 @@
     <mat-checkbox
       [checked]="column.checkboxChecked?.(row) ?? false"
       [disabled]="column.checkboxDisabled?.(row) ?? false"
+      [matTooltip]="column.headerTooltip ? (column.headerTooltip | transloco) : ''"
+      [matTooltipDisabled]="!column.headerTooltip"
       [attr.aria-label]="column.checkboxLabel?.(row) ?? (column.label | transloco)"
       (click)="$event.stopPropagation()"
       (change)="column.checkboxChange?.(row, $event.checked)"

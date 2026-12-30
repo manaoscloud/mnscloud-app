@@ -17,7 +17,8 @@ describe('Cyber Security notifications page', () => {
     protection: true,
     patches: true,
     resolved: true,
-    editableCategories: ['patches', 'resolved'],
+    digest: false,
+    editableCategories: ['patches', 'resolved', 'digest'],
   };
 
   async function render(get = jasmine.createSpy('get'), put = jasmine.createSpy('put')) {
@@ -44,6 +45,8 @@ describe('Cyber Security notifications page', () => {
                   protection: 'Proteção e Agent',
                   patches: 'Atualizações',
                   resolved: 'Correções',
+                  digest: 'Resumo semanal',
+                  digestHint: 'E-mail semanal enviado às segundas-feiras (desativado por padrão).',
                   owner: 'Dono',
                   self: 'Você',
                   emptyMembers: 'Nenhum membro',
@@ -80,11 +83,35 @@ describe('Cyber Security notifications page', () => {
     return { page: fixture.componentInstance, api, snack };
   }
 
-  it('loads members and exposes the four notification categories', async () => {
+  it('loads members and exposes the five notification categories', async () => {
     const { page } = await render();
     expect(page.rows()).toEqual([member]);
     const columns = page.recipientTable.columns.map((column) => column.id);
-    expect(columns).toEqual(['name', 'email', 'urgent', 'protection', 'patches', 'resolved']);
+    expect(columns).toEqual(['name', 'email', 'urgent', 'protection', 'patches', 'resolved', 'digest']);
+    const digestColumn = page.recipientTable.columns.find((column) => column.id === 'digest');
+    expect(digestColumn?.headerTooltip).toBe('cyberSecurity.notifications.digestHint');
+  });
+
+  it('toggles digest and sends PUT with category digest', async () => {
+    const put = jasmine.createSpy('put').and.resolveTo({ data: { ...member, digest: true } });
+    const { page, snack } = await render(undefined, put);
+    const digestColumn = page.recipientTable.columns.find((column) => column.id === 'digest');
+    expect(digestColumn?.checkboxDisabled?.(member)).toBeFalse();
+    digestColumn?.checkboxChange?.(member, true);
+    await Promise.resolve();
+    expect(put).toHaveBeenCalledOnceWith(
+      'cyber-security/notification-recipients/member-1',
+      { category: 'digest', email: true },
+      { handledErrors: true },
+    );
+    expect(page.rows()[0]['digest']).toBeTrue();
+    expect(snack.success).toHaveBeenCalledOnceWith('cyberSecurity.notifications.saveSuccess');
+  });
+
+  it('disables digest when editableCategories does not include digest', async () => {
+    const { page } = await render();
+    const digestColumn = page.recipientTable.columns.find((column) => column.id === 'digest');
+    expect(digestColumn?.checkboxDisabled?.({ ...member, editableCategories: ['patches', 'resolved'] })).toBeTrue();
   });
 
   it('translates event categories instead of displaying the API code', async () => {
