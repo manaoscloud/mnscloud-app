@@ -11,6 +11,12 @@ export type DiagnosticFailedRequest = {
   status: number;
   requestId: string | null;
   message: string | null;
+  /** Server error code (`code` of the JSON error body), when the body has one. */
+  code?: string;
+  /** Server error text (`error` of the JSON error body), redacted and truncated. */
+  error?: string;
+  /** Names of the fields the server rejected (never their values). */
+  fields?: string[];
   timestamp: string;
 };
 
@@ -33,6 +39,14 @@ const SECRET_PATTERNS: Array<[RegExp, string]> = [
     '$1[redacted]',
   ],
 ];
+
+/** Long opaque runs (keys, hashes, encoded blobs) in free server text; compact UUIDs (32) stay. */
+const OPAQUE_RUN = /[A-Za-z0-9+/=_-]{40,}/g;
+
+/** Free server error text: the usual redaction plus any long opaque run, truncated. */
+export function redactServerErrorText(value: string): string {
+  return redactDiagnosticText(value).replace(OPAQUE_RUN, '[redacted]').slice(0, 300);
+}
 
 /** Removes credentials before anything leaves the browser in a problem report. */
 export function redactDiagnosticText(value: string): string {
@@ -137,6 +151,11 @@ export class ClientDiagnosticsService {
         method: entry.method.toUpperCase().slice(0, 10),
         url: redactDiagnosticText(entry.url).slice(0, 500),
         message: entry.message ? redactDiagnosticText(entry.message).slice(0, 300) : null,
+        ...(entry.code ? { code: redactDiagnosticText(entry.code).slice(0, 100) } : {}),
+        ...(entry.error ? { error: redactServerErrorText(entry.error) } : {}),
+        ...(entry.fields?.length
+          ? { fields: entry.fields.slice(0, 20).map((field) => field.slice(0, 100)) }
+          : {}),
         timestamp: new Date().toISOString(),
       },
       MAX_REQUESTS,
@@ -146,7 +165,10 @@ export class ClientDiagnosticsService {
   snapshot(): ClientDiagnosticsSnapshot {
     return {
       consoleLogs: this.consoleLogs.map((entry) => ({ ...entry })),
-      failedRequests: this.failedRequests.map((entry) => ({ ...entry })),
+      failedRequests: this.failedRequests.map((entry) => ({
+        ...entry,
+        ...(entry.fields ? { fields: [...entry.fields] } : {}),
+      })),
       navigation: [...this.navigation],
     };
   }

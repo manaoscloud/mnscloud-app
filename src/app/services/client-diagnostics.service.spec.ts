@@ -1,7 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { ClientDiagnosticsService, redactDiagnosticText } from './client-diagnostics.service';
+import {
+  ClientDiagnosticsService,
+  redactDiagnosticText,
+  redactServerErrorText,
+} from './client-diagnostics.service';
 import { maskSensitiveContent } from './support-report.service';
 
 describe('ClientDiagnosticsService', () => {
@@ -21,6 +25,17 @@ describe('ClientDiagnosticsService', () => {
     expect(text).not.toContain('hunter2');
     expect(text).not.toContain('abc.def');
     expect(text).not.toContain('eyJhbGci');
+  });
+
+  it('redacts long opaque runs in free server error text and keeps compact UUIDs', () => {
+    const key = 'A'.repeat(20) + 'b9+/'.repeat(10);
+    const text = redactServerErrorText(
+      `vault refused ${key} for device F510EF15820E43A38BDC394FA3D2F66F secret: hunter2`,
+    );
+    expect(text).not.toContain(key);
+    expect(text).not.toContain('hunter2');
+    expect(text).toContain('F510EF15820E43A38BDC394FA3D2F66F');
+    expect(redactServerErrorText('x'.repeat(500)).length).toBeLessThanOrEqual(300);
   });
 
   it('keeps a bounded trail of console errors and failed requests', () => {
