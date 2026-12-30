@@ -63,6 +63,30 @@ function requestPath(url: string): string {
   }
 }
 
+/** Server reason of a JSON error body: code, text and rejected field names (never the values). */
+function serverReason(body: Record<string, unknown> | null) {
+  if (!body) return {};
+  const fields = Array.isArray(body['fields'])
+    ? (body['fields'] as unknown[])
+        .map((field) =>
+          typeof field === 'string'
+            ? field
+            : typeof (field as { field?: unknown } | null)?.field === 'string'
+              ? String((field as { field: string }).field)
+              : '',
+        )
+        .filter(Boolean)
+        .slice(0, 20)
+    : [];
+  return {
+    ...(typeof body['code'] === 'string' && body['code'] ? { code: body['code'] } : {}),
+    ...(typeof body['error'] === 'string' && body['error']
+      ? { error: body['error'].slice(0, 300) }
+      : {}),
+    ...(fields.length ? { fields } : {}),
+  };
+}
+
 function recordFailure(
   diagnostics: ClientDiagnosticsService,
   req: HttpRequest<unknown>,
@@ -78,6 +102,7 @@ function recordFailure(
       error.headers?.get('X-Correlation-ID') ??
       (typeof body?.correlationId === 'string' ? body.correlationId : null),
     message,
+    ...serverReason(body),
   });
 }
 
