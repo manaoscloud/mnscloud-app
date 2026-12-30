@@ -526,6 +526,8 @@ export type ConfigurableCrudColumn = {
     translate: (key: string) => string,
     filters: Readonly<Record<string, string | number | boolean | null>>,
   ) => string;
+  /** Optional tooltip key shown on the column header (and checkbox cells). */
+  headerTooltip?: string;
   /** Interactive checkbox cell used by read-only preference matrices. */
   checkboxChecked?: (row: ConfigurableCrudRecord) => boolean;
   checkboxDisabled?: (row: ConfigurableCrudRecord) => boolean;
