@@ -62,6 +62,7 @@ import { credentialCollectionConfig } from '../network-credentials';
 import {
   ConnectionActions,
   accessGatewayErrorMessage,
+  accessTestCredentialBlock,
   connectionHistoryConfig,
   runAccessTest,
   showAccessTestResult,
@@ -104,10 +105,10 @@ export function mgmtVpnPriceFromCatalog(rows: readonly BillingCatalogItem[]): Mg
       item.BpcUnitPrice >= 0,
   );
   if (!row) return null;
-  const currency = String(row.BpcCurrency ?? '').trim().toUpperCase();
-  return /^[A-Z]{3}$/.test(currency)
-    ? { amount: Number(row.BpcUnitPrice), currency }
-    : null;
+  const currency = String(row.BpcCurrency ?? '')
+    .trim()
+    .toUpperCase();
+  return /^[A-Z]{3}$/.test(currency) ? { amount: Number(row.BpcUnitPrice), currency } : null;
 }
 
 /** Devices copied from Hosting network devices keep being edited there (the API refuses here). */
@@ -593,13 +594,7 @@ export function deviceConfig(
       revision: null,
       notes: '',
     },
-    fields: deviceFields(
-      platform,
-      translate,
-      hasMgmtAddresses,
-      taxonomy,
-      mgmtVpnPrice,
-    ),
+    fields: deviceFields(platform, translate, hasMgmtAddresses, taxonomy, mgmtVpnPrice),
     columns: [
       {
         id: 'name',
@@ -1073,9 +1068,15 @@ export class NetworkDevicesPage extends ConfigurableCrudPageBase<ConfigurableCru
 
   private async testAccess(row: ConfigurableCrudRecord): Promise<void> {
     const deps = this.viewerDeps();
+    const deviceUUID = String(row['NwdUUID'] ?? '');
+    const block = await accessTestCredentialBlock(deps, deviceUUID);
+    if (block) {
+      this.snack.error(this.t(block.key, block.params));
+      return;
+    }
     this.snack.info(this.t('network.accessTest.started'));
     try {
-      const result = await runAccessTest(deps, String(row['NwdUUID'] ?? ''));
+      const result = await runAccessTest(deps, deviceUUID);
       if (!result) {
         this.snack.error(this.t('network.console.openFailed'));
         return;
