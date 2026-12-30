@@ -244,6 +244,10 @@ export class NetworkDeviceCredentialsCollection extends ConfigurableCrudEmbedded
           this.parent.changed();
           return;
         }
+        // The worker did not end the operation within the watch window: say so once.
+        if (!parentAlive) return;
+        if (this.alive) this.refreshList();
+        this.snack.info(this.t('network.credentialStillPending'));
       } finally {
         stop();
       }

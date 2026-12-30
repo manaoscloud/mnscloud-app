@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 import { CONFIGURABLE_CRUD_EMBEDDED } from '../../../shared/crud/configurable-crud/configurable-crud-embedded';
 import { configurableCrudTestingModule } from '../../../shared/crud/configurable-crud/configurable-crud-testing';
 import { ApiService } from '../../../services/api.service';
+import { SnackbarService } from '../../../services/snackbar.service';
 import { credentialCollectionConfig } from '../network-credentials';
 import {
   CREDENTIAL_WATCH_DELAYS_MS,
@@ -35,6 +36,7 @@ async function advance(ms: number): Promise<void> {
 describe('Device credentials vault operation watch', () => {
   let api: jasmine.SpyObj<ApiService>;
   let changed: jasmine.Spy;
+  let snack: jasmine.SpyObj<SnackbarService>;
   let lifetime: Lifetime;
   let states: string[];
 
@@ -47,12 +49,13 @@ describe('Device credentials vault operation watch', () => {
         : ({ data: { items: [], total: 0 } } as never),
     );
     changed = jasmine.createSpy('changed');
+    snack = jasmine.createSpyObj<SnackbarService>('SnackbarService', ['info', 'success', 'error']);
     lifetime = new Lifetime();
     await TestBed.configureTestingModule(
       configurableCrudTestingModule({
         page: NetworkDeviceCredentialsCollection,
         api,
-        snackbar: jasmine.createSpyObj('SnackbarService', ['info', 'success', 'error']),
+        snackbar: snack,
         providers: [
           { provide: BreakpointObserver, useValue: { observe: () => of({ matches: false }) } },
           {
@@ -117,5 +120,24 @@ describe('Device credentials vault operation watch', () => {
       jasmine.anything(),
     );
     expect(changed).not.toHaveBeenCalled();
+  });
+
+  it('refreshes the list once and warns when the watch gives up', async () => {
+    states = Array(CREDENTIAL_WATCH_DELAYS_MS.length + 2).fill('running');
+    collection()['watchOperation'](receipt);
+    for (const delay of CREDENTIAL_WATCH_DELAYS_MS) await advance(delay);
+    expect(changed).not.toHaveBeenCalled();
+    expect(snack.info).toHaveBeenCalledTimes(1);
+    expect(snack.info).toHaveBeenCalledWith(
+      jasmine.stringMatching('network.credentialStillPending'),
+    );
+  });
+
+  it('does not warn when the operation ends in time', async () => {
+    states = ['success'];
+    collection()['watchOperation'](receipt);
+    await advance(2000);
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(snack.info).not.toHaveBeenCalled();
   });
 });
