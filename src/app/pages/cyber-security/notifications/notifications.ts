@@ -8,7 +8,7 @@ import { GlobalTableComponent, defineGlobalTable } from '../../../shared/crud/co
 import type { ConfigurableCrudRecord } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { PageShellComponent } from '../../../shared/pages/page-shell';
 
-export type CyberNotificationCategory = 'urgent' | 'protection' | 'patches' | 'resolved';
+export type CyberNotificationCategory = 'urgent' | 'protection' | 'patches' | 'resolved' | 'digest';
 
 export interface CyberNotificationRecipient extends ConfigurableCrudRecord {
   memberUUID: string;
@@ -20,6 +20,7 @@ export interface CyberNotificationRecipient extends ConfigurableCrudRecord {
   protection: boolean;
   patches: boolean;
   resolved: boolean;
+  digest: boolean;
   editableCategories: string[];
 }
 
@@ -35,11 +36,17 @@ export interface CyberNotificationEvent extends ConfigurableCrudRecord {
 const CATEGORY_DEFINITIONS: ReadonlyArray<{
   category: CyberNotificationCategory;
   label: string;
+  tooltip?: string;
 }> = [
   { category: 'urgent', label: 'cyberSecurity.notifications.urgent' },
   { category: 'protection', label: 'cyberSecurity.notifications.protection' },
   { category: 'patches', label: 'cyberSecurity.notifications.patches' },
   { category: 'resolved', label: 'cyberSecurity.notifications.resolved' },
+  {
+    category: 'digest',
+    label: 'cyberSecurity.notifications.digest',
+    tooltip: 'cyberSecurity.notifications.digestHint',
+  },
 ];
 
 @Component({
@@ -80,8 +87,8 @@ export class CyberSecurityNotificationsPage {
         field: 'email',
         translateValue: false,
       },
-      ...CATEGORY_DEFINITIONS.map(({ category, label }) =>
-        this.checkboxColumn(category, label),
+      ...CATEGORY_DEFINITIONS.map(({ category, label, tooltip }) =>
+        this.checkboxColumn(category, label, tooltip),
       ),
     ],
   });
@@ -141,12 +148,13 @@ export class CyberSecurityNotificationsPage {
     }
   }
 
-  private checkboxColumn(category: CyberNotificationCategory, label: string) {
+  private checkboxColumn(category: CyberNotificationCategory, label: string, tooltip?: string) {
     return {
       id: category,
       label,
       field: category,
       kind: 'checkbox' as const,
+      ...(tooltip ? { headerTooltip: tooltip } : {}),
       checkboxChecked: (row: ConfigurableCrudRecord) => Boolean(row[category]),
       checkboxDisabled: (row: ConfigurableCrudRecord) =>
         !((row as CyberNotificationRecipient).editableCategories ?? []).includes(category),
