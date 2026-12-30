@@ -202,7 +202,6 @@ export class PayNextStepsDialogComponent {
 
   readonly reportContext = {
     resource: 'financial/gateway-accounts/mnscloud-pay/next-steps',
-    mode: 'view',
   } as const;
 
   readonly loading = signal(this.data?.generalStatus === undefined);
