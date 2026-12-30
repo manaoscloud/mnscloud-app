@@ -92,6 +92,46 @@ export function credentialDisplayState(row: ConfigurableCrudRecord): string {
   return state || 'pending';
 }
 
+export type AccessTestCredentialGate =
+  | { result: 'ok' }
+  | { result: 'pending' }
+  | { result: 'failed'; code: string }
+  | { result: 'none' };
+
+/** Whether the stored credentials of a device allow an access test now (vault write state). */
+export function accessTestCredentialGate(rows: ConfigurableCrudRecord[]): AccessTestCredentialGate {
+  if (rows.some((row) => String(row['NwcState'] ?? '') === 'stored')) return { result: 'ok' };
+  if (
+    rows.some(
+      (row) => String(row['NwcState'] ?? '') === 'pending' || credentialOperationActive(row),
+    )
+  )
+    return { result: 'pending' };
+  const failed = rows.find(
+    (row) =>
+      String(row['NwcState'] ?? '') === 'failed' ||
+      String(row['OperationState'] ?? '') === 'failed',
+  );
+  if (failed) return { result: 'failed', code: String(failed['OperationErrorCode'] ?? '') || '-' };
+  return { result: 'none' };
+}
+
+/** Error code of the failed vault operation, shown next to the `failed` state. */
+export function credentialFailureText(
+  row: ConfigurableCrudRecord,
+  translate: (key: string) => string,
+): string {
+  if (credentialDisplayState(row) !== 'failed') return '';
+  const code = String(row['OperationErrorCode'] ?? '').trim();
+  if (!code) return '';
+  const camel = code
+    .toLowerCase()
+    .replace(/[^a-z0-9]+([a-z0-9])/g, (_match, char: string) => char.toUpperCase());
+  const key = `network.credentialError.${camel}`;
+  const text = translate(key);
+  return text && text !== key ? `${text} (${code})` : code;
+}
+
 export function credentialStateChip(row: ConfigurableCrudRecord): string {
   switch (credentialDisplayState(row)) {
     case 'stored':
@@ -158,8 +198,11 @@ export const CREDENTIAL_COLUMNS: ConfigurableCrudColumn[] = [
     field: 'NwcState',
     kind: 'status',
     chipClass: (_value, row) => credentialStateChip(row),
-    value: (row, translate) =>
-      translate(`network.credentialStateValue.${credentialDisplayState(row)}`),
+    value: (row, translate) => {
+      const state = translate(`network.credentialStateValue.${credentialDisplayState(row)}`);
+      const failure = credentialFailureText(row, translate);
+      return failure ? `${state}: ${failure}` : state;
+    },
   },
   { id: 'version', label: 'network.credentialVersion', field: 'NwcVaultVersion', kind: 'number' },
   {

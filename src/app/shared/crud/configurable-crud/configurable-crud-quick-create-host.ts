@@ -15,6 +15,8 @@ export type ConfigurableCrudQuickCreateHostData = {
   requestApi?: ApiService;
   component: Type<unknown>;
   routeData?: Record<string, unknown>;
+  /** Route of the requesting page; the dialog injector alone resolves only the root route. */
+  route?: ActivatedRoute;
   initialValues?: Record<string, unknown>;
 };
 
@@ -49,7 +51,10 @@ export class ConfigurableCrudQuickCreateHostComponent {
   readonly injector = Injector.create({
     parent: inject(Injector),
     providers: [
-      ...routeDataProviders(inject(ActivatedRoute, { optional: true }), this.data.routeData),
+      ...routeDataProviders(
+        this.data.route ?? inject(ActivatedRoute, { optional: true }),
+        this.data.routeData,
+      ),
       {
         provide: CONFIGURABLE_CRUD_QUICK_CREATE,
         useValue: {
@@ -76,7 +81,12 @@ export async function openQuickCreate(
   quickCreate: Pick<
     ConfigurableCrudQuickCreateConfig,
     'component' | 'loadComponent' | 'routeData'
-  > & { initialValues?: Record<string, unknown>; requestApi?: ApiService },
+  > & {
+    initialValues?: Record<string, unknown>;
+    requestApi?: ApiService;
+    /** Route of the requesting page, so scope-dependent pages keep its `scope` and catalog data. */
+    route?: ActivatedRoute | null;
+  },
 ): Promise<ConfigurableCrudQuickCreateResult | null> {
   const component = quickCreate.component ?? (await quickCreate.loadComponent?.());
   if (!component) return null;
@@ -88,6 +98,7 @@ export async function openQuickCreate(
     data: {
       component,
       routeData: quickCreate.routeData,
+      route: quickCreate.route ?? undefined,
       initialValues: quickCreate.initialValues,
       requestApi: quickCreate.requestApi,
     },
@@ -104,14 +115,17 @@ export async function openQuickCreate(
 }
 
 /**
- * Pages resolve their variant from route data (`scope`, catalog kind). In place, they inherit the
- * requesting page's route; `routeData` overrides only the keys the referenced page needs.
+ * Pages resolve their variant from route data (`scope`, catalog kind). A MatDialog is created
+ * under the root injector, so without this provider the page would see the root route (empty
+ * data) and fall back to its default scope. The quick-create page therefore always receives the
+ * requesting page's route; `routeData`, when present, overrides only the keys the referenced page
+ * needs.
  */
 function routeDataProviders(
   route: ActivatedRoute | null,
   routeData: Record<string, unknown> | undefined,
 ): Provider[] {
-  if (!route || !routeData) return [];
+  if (!route) return [];
   const data = { ...route.snapshot.data, ...routeData };
   const snapshot = Object.assign(Object.create(route.snapshot), { data });
   const override = Object.assign(Object.create(route), { snapshot, data: of(data) });

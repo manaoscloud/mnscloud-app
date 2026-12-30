@@ -6,6 +6,8 @@ import {
   ConfigurableCrudRecord,
   ConfigurableCrudRowAction,
 } from '../../../../shared/crud/configurable-crud/configurable-crud-page-base';
+import { openCrudComponentDialog } from '../../../../shared/dialog/crud-dialog.util';
+import { bindDialogClosed } from '../../../../shared/dialog/dialog-events.util';
 import {
   BankReleaseDialogData,
   BankReleaseHistoryDialog,
@@ -35,19 +37,40 @@ export class SystemPayBankReleasesPage extends ConfigurableCrudPageBase<Configur
       state: String(row['state'] ?? ''),
       checklistRef: String(row['checklistRef'] ?? ''),
     };
-    const panel = { panelClass: 'crud-form-dialog', width: '720px', maxWidth: '95vw', data };
     if (action.key === 'state') {
-      const saved = await firstValueFrom(
-        this.dialog.open(BankReleaseStateDialog, panel).afterClosed(),
+      const binding = openCrudComponentDialog(
+        this.dialog,
+        BankReleaseStateDialog,
+        'crud-form-dialog',
+        { data },
       );
-      if (saved) this.itemsResource.reload();
+      try {
+        const saved = await firstValueFrom(binding.ref.afterClosed());
+        if (saved) this.itemsResource.reload();
+      } finally {
+        binding.stop();
+      }
     } else if (action.key === 'history') {
-      this.dialog.open(BankReleaseHistoryDialog, { ...panel, width: '900px' });
-    } else if (action.key === 'tenants') {
-      await firstValueFrom(
-        this.dialog.open(BankReleaseTenantsDialog, { ...panel, width: '900px' }).afterClosed(),
+      const binding = openCrudComponentDialog(
+        this.dialog,
+        BankReleaseHistoryDialog,
+        'crud-form-dialog',
+        { data },
       );
-      this.itemsResource.reload();
+      bindDialogClosed(binding.ref, () => binding.stop(), this.destroyRef);
+    } else if (action.key === 'tenants') {
+      const binding = openCrudComponentDialog(
+        this.dialog,
+        BankReleaseTenantsDialog,
+        'crud-form-dialog',
+        { data },
+      );
+      try {
+        await firstValueFrom(binding.ref.afterClosed());
+        this.itemsResource.reload();
+      } finally {
+        binding.stop();
+      }
     }
   }
 }

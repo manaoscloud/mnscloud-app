@@ -13,6 +13,7 @@ import {
   DataViewerTone,
   openDataViewerDialog,
 } from '../../../shared/data-viewer-dialog/data-viewer-dialog';
+import { accessTestCredentialGate } from '../network-credentials';
 import { optionColumn, optionLabel } from '../network-options';
 
 /**
@@ -59,6 +60,25 @@ const BLOCK_REASON_OPTIONS = enumOptions('network.connection.blockReason', [
   'destination_refused',
   'method_refused',
 ]);
+/** Gateway failure codes (`AgcErrorCode`) with a readable reason; others show the raw code. */
+export const CONNECTION_REASON_OPTIONS = enumOptions('network.connection.reason', [
+  'connect_failed',
+  'connect_timeout',
+  'connect_refused',
+  'host_unreachable',
+  'connection_reset',
+  'handshake_failed',
+  'auth_failed',
+  'credential_unavailable',
+  'device_error',
+  'device_closed',
+]);
+
+/** Translation key of the readable reason of a failure code, or '' for an unknown code. */
+export function connectionReasonKey(code: unknown): string {
+  return optionLabel(CONNECTION_REASON_OPTIONS, code);
+}
+
 const EVENT_KIND_OPTIONS = enumOptions('network.connection.eventKind', [
   'command',
   'verdict',
@@ -397,6 +417,12 @@ function connectionDetails(row: ConfigurableCrudRecord): DataViewerDetail[] {
       translate: true,
       wide: true,
     },
+    {
+      label: 'network.connection.errorReason',
+      value: connectionReasonKey(row['AgcErrorCode']),
+      translate: true,
+      wide: true,
+    },
     { label: 'network.connection.errorCode', value: row['AgcErrorCode'], monospace: true },
     { label: 'network.connection.closeReason', value: row['AgcCloseReason'], monospace: true },
     { label: 'network.connection.bytes', value: bytesText(row) },
@@ -503,6 +529,37 @@ export const ACCESS_TEST_WAIT_SECONDS = 60;
 const ACCESS_TEST_POLL_MS = 1500;
 
 /**
+ * Reads the stored credentials of the device before the access test. Returns the toast to show
+ * (key and params) when the test cannot work yet, or null to run it (also when the read fails).
+ */
+export async function accessTestCredentialBlock(
+  deps: ConnectionViewerDeps,
+  deviceUUID: string,
+): Promise<{ key: string; params?: Record<string, string> } | null> {
+  let rows: ConfigurableCrudRecord[];
+  try {
+    const response = await deps.api.get<{ data?: { items?: ConfigurableCrudRecord[] } }>(
+      `${deps.base}/devices/${deviceUUID}/credentials?limit=500`,
+      { silent: true },
+    );
+    rows = response?.data?.items ?? [];
+  } catch {
+    return null;
+  }
+  const gate = accessTestCredentialGate(rows);
+  switch (gate.result) {
+    case 'ok':
+      return null;
+    case 'pending':
+      return { key: 'network.accessTest.credentialPending' };
+    case 'failed':
+      return { key: 'network.accessTest.credentialFailed', params: { code: gate.code } };
+    default:
+      return { key: 'network.console.error.credentialRequired' };
+  }
+}
+
+/**
  * "Testar acesso": the gateway connects, checks the pinned host key or API-SSL certificate, logs
  * in, reads the facts and finishes; the App follows the connection until it ends.
  */
@@ -514,6 +571,7 @@ export async function runAccessTest(
   const opened = await deps.api.post<{ data?: { connectionUUID?: string } }>(
     `${deps.base}/devices/${deviceUUID}/access-test`,
     {},
+    { handledErrors: true },
   );
   const uuid = opened?.data?.connectionUUID;
   if (!uuid) return null;
@@ -546,7 +604,7 @@ export async function showAccessTestResult(
     description: finished
       ? succeeded
         ? 'network.accessTest.succeeded'
-        : 'network.accessTest.failed'
+        : connectionReasonKey(row['AgcErrorCode']) || 'network.accessTest.failed'
       : 'network.accessTest.stillRunning',
     status: {
       value: translate(optionLabel(CONNECTION_STATE_OPTIONS, state) || state),
