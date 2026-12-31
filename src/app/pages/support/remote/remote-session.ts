@@ -22,6 +22,60 @@ export const REMOTE_STATES: readonly RemoteSessionState[] = [
 ];
 export const REMOTE_LEVELS = ['n1', 'n2', 'n3'] as const;
 
+export type RemoteSupportLevel = (typeof REMOTE_LEVELS)[number];
+
+/** Returns only levels explicitly granted to the current user. */
+export function permittedRemoteLevels(permissions: readonly string[]): RemoteSupportLevel[] {
+  return REMOTE_LEVELS.filter((level) =>
+    permissions.includes(`tenant.support.remote.level.${level}`),
+  );
+}
+
+export function levelChangeReasonText(data: Record<string, unknown>): string {
+  return text(data['reason']);
+}
+
+export function levelChangeRequiresReason(current: unknown, target: unknown): boolean {
+  return supportLevelRank(target) > supportLevelRank(current);
+}
+
+export function levelChangePayload(level: RemoteSupportLevel, reason: unknown): RemoteRecord {
+  const trimmed = text(reason).trim();
+  return { level, ...(trimmed ? { reason: trimmed } : {}) };
+}
+
+export function levelChangeErrorKey(code: unknown): string {
+  return text(code) === 'SUPPORT_REMOTE_LEVEL_REASON_REQUIRED'
+    ? 'support.remote.levelDialog.reasonRequired'
+    : text(code) === 'SUPPORT_REMOTE_LEVEL_FORBIDDEN'
+      ? 'support.remote.levelDialog.forbidden'
+      : 'support.remote.levelDialog.failed';
+}
+
+export async function reconnectRemoteChannels(
+  channels: Iterable<{ reconnect(): Promise<void> }>,
+): Promise<void> {
+  await Promise.all([...channels].map((channel) => channel.reconnect()));
+}
+
+export function supportLevelRank(level: unknown): number {
+  return REMOTE_LEVELS.indexOf(text(level) as (typeof REMOTE_LEVELS)[number]) + 1;
+}
+
+export function credentialAboveEffectiveLevel(
+  effectiveLevel: unknown,
+  credentialLevel: unknown,
+): boolean {
+  const effective = supportLevelRank(effectiveLevel);
+  const credential = supportLevelRank(credentialLevel);
+  return effective > 0 && credential > effective;
+}
+
+export function levelChangeReasonValid(reason: unknown): boolean {
+  const value = text(reason).trim();
+  return value.length >= 5 && value.length <= 500;
+}
+
 export const REMOTE_EVENT_KINDS = [
   'created',
   'note',
@@ -61,6 +115,7 @@ export const REMOTE_EVENT_KINDS = [
   'ai_budget_raised',
   'ai_budget_exhausted',
   'ai_stopped',
+  'level_changed',
 ] as const;
 
 export type RemoteEvent = {
@@ -93,6 +148,8 @@ export type RemoteTerminalOpened = {
   expiresAt?: string | null;
   role?: 'operator' | 'observer' | string;
   resumed?: boolean;
+  effectiveLevel?: 'n1' | 'n2' | 'n3' | string | null;
+  credentialSupportLevel?: 'n1' | 'n2' | 'n3' | string | null;
 };
 
 /** The API wraps payloads in `{ data }`; accept the bare payload too. */
