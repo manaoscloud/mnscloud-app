@@ -3788,6 +3788,15 @@ export const routes: Routes = [
                 data: { scope: 'master' },
               },
               {
+                path: 'monitoring/blocked-operations',
+                loadComponent: () =>
+                  import('./pages/system/monitoring/blocked-operations/blocked-operations').then(
+                    (m) => m.SystemMonitoringBlockedOperationsPage,
+                  ),
+                title: 'System Monitoring • Blocked operations | mnscloud',
+                data: { scope: 'master' },
+              },
+              {
                 path: 'operations/approvals',
                 loadComponent: () =>
                   import('./pages/system/operations/approvals/approvals').then(
