@@ -6655,7 +6655,7 @@
   "support.deskSettings.readOnlyBadge": "Solo lectura",
   "support.deskSettings.readOnlyHelp": "Tiene permiso para consultar esta configuración, pero no para modificarla.",
   "support.deskSettings.customerCardTitle": "Notificaciones por correo al cliente",
-  "support.deskSettings.customerCardExplain": "Los correos se envían con la identidad propia del proveedor (remitente de correo del tenant) e incluyen un enlace al portal del cliente.",
+  "support.deskSettings.customerCardExplain": "Los correos se envían con la identidad propia del proveedor (el remitente de correo de su empresa) e incluyen un enlace al portal del cliente.",
   "support.deskSettings.notifyCustomerReceived": "Apertura del ticket",
   "support.deskSettings.notifyCustomerReply": "Respuestas del equipo",
   "support.deskSettings.notifyCustomerStatus": "Cambios de estado: esperando su respuesta, resuelto, cerrado",

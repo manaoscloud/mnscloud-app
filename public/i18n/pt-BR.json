@@ -6656,7 +6656,7 @@
   "support.deskSettings.readOnlyBadge": "Somente leitura",
   "support.deskSettings.readOnlyHelp": "Você tem permissão para consultar estas configurações, mas não para alterá-las.",
   "support.deskSettings.customerCardTitle": "Notificações por e-mail ao cliente",
-  "support.deskSettings.customerCardExplain": "Os e-mails são enviados com a identidade própria do provedor (remetente de e-mail do tenant) e incluem um link para o portal do cliente.",
+  "support.deskSettings.customerCardExplain": "Os e-mails são enviados com a identidade própria do provedor (o remetente de e-mail da sua empresa) e incluem um link para o portal do cliente.",
   "support.deskSettings.notifyCustomerReceived": "Abertura do chamado",
   "support.deskSettings.notifyCustomerReply": "Respostas da equipe",
   "support.deskSettings.notifyCustomerStatus": "Mudanças de situação: aguardando você, resolvido, encerrado",

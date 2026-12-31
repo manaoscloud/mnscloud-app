@@ -6655,7 +6655,7 @@
   "support.deskSettings.readOnlyBadge": "Read-only",
   "support.deskSettings.readOnlyHelp": "You have permission to view these settings, but not to change them.",
   "support.deskSettings.customerCardTitle": "Customer e-mail notifications",
-  "support.deskSettings.customerCardExplain": "E-mails are sent with the provider's own identity (the tenant's e-mail sender) and include a link to the customer portal.",
+  "support.deskSettings.customerCardExplain": "E-mails are sent with the provider's own identity (your company's e-mail sender) and include a link to the customer portal.",
   "support.deskSettings.notifyCustomerReceived": "Ticket opened",
   "support.deskSettings.notifyCustomerReply": "Team replies",
   "support.deskSettings.notifyCustomerStatus": "Status changes: waiting for you, resolved, closed",

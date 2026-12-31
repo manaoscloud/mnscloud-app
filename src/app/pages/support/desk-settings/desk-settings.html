@@ -36,21 +36,18 @@
           <div class="desk-settings-toggles">
             <mat-slide-toggle
               [formField]="settingsForm.notifyCustomerReceived"
-              [disabled]="!canWrite() || loading() || saving()"
             >
               {{ 'support.deskSettings.notifyCustomerReceived' | transloco }}
             </mat-slide-toggle>
 
             <mat-slide-toggle
               [formField]="settingsForm.notifyCustomerReply"
-              [disabled]="!canWrite() || loading() || saving()"
             >
               {{ 'support.deskSettings.notifyCustomerReply' | transloco }}
             </mat-slide-toggle>
 
             <mat-slide-toggle
               [formField]="settingsForm.notifyCustomerStatus"
-              [disabled]="!canWrite() || loading() || saving()"
             >
               {{ 'support.deskSettings.notifyCustomerStatus' | transloco }}
             </mat-slide-toggle>
@@ -66,7 +63,6 @@
           <div class="desk-settings-toggles">
             <mat-slide-toggle
               [formField]="settingsForm.notifyTeam"
-              [disabled]="!canWrite() || loading() || saving()"
             >
               {{ 'support.deskSettings.notifyTeam' | transloco }}
             </mat-slide-toggle>

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "b1510334483c",
+  "version": "1fc3348b6172",
   "language": "pt-BR",
   "entries": [
     {
@@ -9472,6 +9472,19 @@
         {
           "label": "Descrição",
           "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/support/settings",
+      "menuPath": "Suporte › Notificações",
+      "scope": "tenant",
+      "title": "Configurações do atendimento",
+      "description": "Defina as notificações por e-mail enviadas aos clientes e à equipe no atendimento.",
+      "fields": [
+        {
+          "label": "Caixa da equipe",
+          "help": "E-mail usado quando o chamado ainda não tem atendente ou membros na equipe."
         }
       ]
     },
