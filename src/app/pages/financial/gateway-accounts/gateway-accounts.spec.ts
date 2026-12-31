@@ -103,6 +103,26 @@ function createGatewayPage(options: {
   };
 }
 
+/** Stands in for the base CRUD save (the page is a prototype mock): sends the CRUD payload. */
+function fakeBaseSaveItem(): void {
+  spyOn(ConfigurableCrudPageBase.prototype, 'saveItem').and.callFake(async function (
+    this: FinancialPaymentGatewayPage,
+  ) {
+    const current = this.editingRecord();
+    if (current) {
+      await this.api.put(
+        'financial/gateway-accounts/' + String(current['FgaUUID']),
+        this.config.payload!(this.formValues(), true),
+      );
+    } else {
+      await this.api.post(
+        'financial/gateway-accounts',
+        this.config.payload!(this.formValues(), false),
+      );
+    }
+  });
+}
+
 describe('FinancialPaymentGatewayPage MNSCloud Pay error handling', () => {
   it('parses PAY_SUBACCOUNT_REJECTED into key + reason param without pipe in key', () => {
     const parsed = extractGatewayApiError(SUBACCOUNT_REJECTED_ERROR);
@@ -177,20 +197,7 @@ describe('FinancialPaymentGatewayPage MNSCloud Pay error handling', () => {
         discountDays: 10,
       },
     });
-    spyOn(ConfigurableCrudPageBase.prototype, 'saveItem').and.callFake(async function (this: FinancialPaymentGatewayPage) {
-      const current = this.editingRecord();
-      if (current) {
-        await this.api.put(
-          'financial/gateway-accounts/' + String(current['FgaUUID']),
-          this.config.payload!(this.formValues(), true),
-        );
-      } else {
-        await this.api.post(
-          'financial/gateway-accounts',
-          this.config.payload!(this.formValues(), false),
-        );
-      }
-    });
+    fakeBaseSaveItem();
 
     await page.saveItem();
 
@@ -241,9 +248,15 @@ describe('FinancialPaymentGatewayPage MNSCloud Pay error handling', () => {
     const { page, dialog } = createGatewayPage({ configured: true });
     const action = { key: 'next-steps', label: 'Next steps' } as ConfigurableCrudRowAction;
 
-    expect(page.rowActions({ FgaProvider: MNSCLOUD_PAY }).some((item) => item.key === action.key)).toBeTrue();
-    expect(page.rowActions({ FgaProvider: ASAAS_OWN_ACCOUNT }).some((item) => item.key === action.key)).toBeFalse();
-    expect(page.rowActions({ FgaProvider: INTER_OWN_ACCOUNT }).some((item) => item.key === action.key)).toBeFalse();
+    expect(
+      page.rowActions({ FgaProvider: MNSCLOUD_PAY }).some((item) => item.key === action.key),
+    ).toBeTrue();
+    expect(
+      page.rowActions({ FgaProvider: ASAAS_OWN_ACCOUNT }).some((item) => item.key === action.key),
+    ).toBeFalse();
+    expect(
+      page.rowActions({ FgaProvider: INTER_OWN_ACCOUNT }).some((item) => item.key === action.key),
+    ).toBeFalse();
 
     await page.handleRowAction(action, { FgaProvider: MNSCLOUD_PAY });
 
@@ -260,20 +273,7 @@ describe('FinancialPaymentGatewayPage MNSCloud Pay error handling', () => {
       taxIdentityKind: 'cnpj',
       initialValues: { companyType: 'LIMITED', birthDate: '1990-01-01' },
     });
-    spyOn(ConfigurableCrudPageBase.prototype, 'saveItem').and.callFake(async function (this: FinancialPaymentGatewayPage) {
-      const current = this.editingRecord();
-      if (current) {
-        await this.api.put(
-          'financial/gateway-accounts/' + String(current['FgaUUID']),
-          this.config.payload!(this.formValues(), true),
-        );
-      } else {
-        await this.api.post(
-          'financial/gateway-accounts',
-          this.config.payload!(this.formValues(), false),
-        );
-      }
-    });
+    fakeBaseSaveItem();
     await cnpjPage.page.saveItem();
     const cnpjBody = postCnpj.calls.mostRecent().args[1] as Record<string, unknown>;
     expect(cnpjBody['companyType']).toBe('LIMITED');
