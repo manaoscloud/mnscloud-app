@@ -408,6 +408,14 @@ export const QUICK_CREATE_REGISTRY = {
     loadComponent: () =>
       import('../../../pages/registry/companies/companies').then((m) => m.RegCompanyPage),
   },
+  CommerceAccountCmaUUID: {
+    label: 'Create sales account',
+    loadComponent: () => import('../../../pages/sales/account/account').then((m) => m.SaleAccountPage),
+  },
+  WebsiteSiteWstUUID: {
+    label: 'Create website site',
+    loadComponent: () => import('../../../pages/website/sites/sites').then((m) => m.WebsiteSitesPage),
+  },
   FiscalIssuerProfileFipUUID: {
     label: 'Create fiscal issuer',
     loadComponent: () => import('../../../pages/fiscal/issuers').then((m) => m.FiscalIssuersPage),
