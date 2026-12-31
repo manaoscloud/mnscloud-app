@@ -242,6 +242,15 @@ export const NAV_ITEMS: NavItem[] = [
         route: '/sale/price-list',
       },
       {
+        id: 'sale/stores',
+        label: 'nav.sale.stores',
+        icon: 'storefront',
+        category: 'registry',
+        route: '/sale/stores',
+        entitlementCode: 'module.sale.*',
+        permissions: ['tenant.sale.stores.read'],
+      },
+      {
         id: 'sale/teams',
         label: 'nav.sale.teams',
         icon: 'groups',
