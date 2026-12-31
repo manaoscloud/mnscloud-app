@@ -137,6 +137,8 @@ const DETAIL_EVENTS = new Set([
   'ai_budget_exhausted',
   'ai_stopped',
   'level_changed',
+  // An autonomous approval increments the session's autonomous change counter.
+  'proposal_approved',
 ]);
 /** Events that change the perimeter table (attached flag or eligibility). */
 const PERIMETER_EVENTS = new Set([
@@ -1491,6 +1493,7 @@ const EVENT_ICONS: Record<string, string> = {
               [events]="events()"
               [technician]="isTechnician()"
               [devices]="devices()"
+              [effectiveLevel]="effectiveLevel()"
               [canStop]="canStopAi()"
               [canRaiseBudget]="canRaiseBudget()"
               [canAssist]="canAssist()"
@@ -2347,11 +2350,16 @@ export class SupportRemoteConsolePage {
       params['actor'] = this.transloco.translate('support.remote.actor.system');
     }
     const known = (REMOTE_EVENT_KINDS as readonly string[]).includes(event.SreKind);
-    // A 'state' event with `mode` is the assistant Manual/Copiloto switch, not a session state.
+    // A 'state' event with `mode` is the assistant mode switch, not a session state.
     const assistMode = assistModeOf(event);
     const modeChange = assistMode !== '';
+    const modeReason = text(data['reason']);
+    const autonomousStopped =
+      modeChange && assistMode === 'copilot' && text(data['from']) === 'autonomous';
     const kind = modeChange
-      ? 'mode'
+      ? autonomousStopped
+        ? 'modeAutonomousStopped'
+        : 'mode'
       : event.SreKind === 'runbook_step' && Number(data['step']) < 0
         ? 'runbook_preconditions'
         : known
@@ -2359,6 +2367,9 @@ export class SupportRemoteConsolePage {
           : 'unknown';
     if (modeChange) {
       params['mode'] = this.transloco.translate(`support.remote.ai.mode.${assistMode}`);
+      if (autonomousStopped) {
+        params['reason'] = this.transloco.translate(`support.remote.ai.stopReason.${modeReason}`);
+      }
     } else if (event.SreKind === 'state') {
       const next = text(data['to'] ?? data['state']);
       params['state'] = next ? this.transloco.translate(`support.remote.state.${next}`) : '';
@@ -2366,7 +2377,7 @@ export class SupportRemoteConsolePage {
     return {
       seq: Number(event.SreSeq),
       icon: modeChange ? 'smart_toy' : (EVENT_ICONS[event.SreKind] ?? 'info'),
-      tone: modeChange ? 'accent' : (EVENT_TONES[event.SreKind] ?? ''),
+      tone: modeChange ? (autonomousStopped ? 'warn' : 'accent') : (EVENT_TONES[event.SreKind] ?? ''),
       key: `support.remote.event.${kind}`,
       params,
       text: ['note', 'summary', 'transferred', 'closed', 'ai_device_attached'].includes(

@@ -244,6 +244,14 @@ export class SupportRemoteProposalDecisionDialogComponent {
                 >{{ 'support.remote.settings.customerApproval' | transloco }}</mat-checkbox
               >
               <p class="meta">{{ 'support.remote.settings.customerApprovalHelp' | transloco }}</p>
+              <mat-checkbox
+                name="autonomyEnabled"
+                [disabled]="loading()"
+                [ngModel]="autonomyEnabled()"
+                (ngModelChange)="autonomyEnabled.set($event === true)"
+                >{{ 'support.remote.settings.autonomyEnabled' | transloco }}</mat-checkbox
+              >
+              <p class="meta">{{ 'support.remote.settings.autonomyEnabledHelp' | transloco }}</p>
               <section class="scope-settings">
                 <h3>{{ 'support.remote.scope.title' | transloco }}</h3>
                 <mat-checkbox
@@ -344,6 +352,7 @@ export class SupportRemoteSettingsDialogComponent {
   readonly current = signal<SettingsRecord | null>(null);
   readonly prefix = signal('');
   readonly customerApproval = signal(false);
+  readonly autonomyEnabled = signal(true);
   readonly maxCeiling = SCOPE_MAX_DEVICES_CEILING;
   readonly scopeEnabled = signal(false);
   readonly scopeBudget = signal<number | string | null>(DEFAULT_SCOPE_BUDGET);
@@ -377,6 +386,7 @@ export class SupportRemoteSettingsDialogComponent {
       this.current.set(settings);
       this.prefix.set(settings.commentPrefix ?? '');
       this.customerApproval.set(settings.customerApprovalRequired);
+      this.autonomyEnabled.set(settings.autonomyEnabled);
       this.scopeEnabled.set(settings.scopeEnabled);
       this.scopeBudget.set(settings.scopeDefaultBudgetCredits ?? DEFAULT_SCOPE_BUDGET);
       this.scopeMaxDevices.set(settings.scopeMaxDevices);
@@ -421,6 +431,9 @@ export class SupportRemoteSettingsDialogComponent {
       let saved = await this.service.saveSettings(value || null, settings.revision);
       if (this.customerApproval() !== settings.customerApprovalRequired) {
         saved = await this.service.saveCustomerApproval(this.customerApproval(), saved.revision);
+      }
+      if (this.autonomyEnabled() !== settings.autonomyEnabled) {
+        saved = await this.service.saveAutonomyEnabled(this.autonomyEnabled(), saved.revision);
       }
       if (this.scopeChanged()) {
         saved = await this.service.saveScopeSettings({

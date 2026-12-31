@@ -12,6 +12,9 @@ import {
   canApprove,
   changeResults,
   RemoteProposal,
+  sessionMode,
+  settingsOf,
+  isAutonomousProposal,
 } from './remote-assistant';
 import { RemoteEvent } from './remote-session';
 
@@ -31,6 +34,12 @@ const ev = (
 const NOW = Date.parse('2026-11-14T12:01:00Z');
 
 describe('remote assistant helpers', () => {
+  it('recognizes autonomous sessions and keeps autonomy enabled by default', () => {
+    expect(sessionMode({ SrsMode: 'autonomous' })).toBe('autonomous');
+    expect(settingsOf({}).autonomyEnabled).toBeTrue();
+    expect(settingsOf({ autonomyEnabled: false }).autonomyEnabled).toBeFalse();
+    expect(isAutonomousProposal({ SrpAutonomous: 1 } as RemoteProposal)).toBeTrue();
+  });
   it('is thinking from server state, not from dates', () => {
     const request = ev(5, 'ai_request', { runUUID: 'r1' }, 'oi', '2026-11-14 12:00:00');
     // The record was not reloaded yet (older last seq): the request is still running.
