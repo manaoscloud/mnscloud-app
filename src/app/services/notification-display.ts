@@ -123,6 +123,8 @@ export function notificationIcon(item: InboxNotification): string {
       return item.params['kind'] === 'run_failed' || item.params['kind'] === 'campaign_halted'
         ? 'report'
         : 'system_update_alt';
+    case 'security.digest':
+      return 'summarize';
     case 'website.order.activation':
       return 'storefront';
     case 'website.order.cancelled':
@@ -280,6 +282,8 @@ export function notificationTitle(item: InboxNotification, t: Translate): string
         scope: param('scope'),
         count: param('failedCount') || '0',
       });
+    case 'security.digest':
+      return t('notifications.securityDigest');
     case 'website.order.activation':
       return t(
         param('step') === 'manual'
