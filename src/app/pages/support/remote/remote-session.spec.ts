@@ -8,6 +8,14 @@ import {
   lastSeq,
   mergeEvents,
   unwrap,
+  credentialAboveEffectiveLevel,
+  levelChangeReasonValid,
+  levelChangeReasonText,
+  levelChangeErrorKey,
+  levelChangePayload,
+  levelChangeRequiresReason,
+  permittedRemoteLevels,
+  reconnectRemoteChannels,
 } from './remote-session';
 
 const ev = (seq: number, kind = 'note'): RemoteEvent => ({ SreSeq: seq, SreKind: kind });
@@ -42,6 +50,62 @@ describe('SseParser', () => {
 });
 
 describe('remote session helpers', () => {
+  it('lists exactly the explicitly granted support levels', () => {
+    expect(
+      permittedRemoteLevels([
+        'tenant.support.remote.level.n2',
+        'tenant.network.devices.console',
+      ]),
+    ).toEqual(['n2']);
+    expect(permittedRemoteLevels([])).toEqual([]);
+  });
+
+  it('detects a credential that exceeds the effective session level', () => {
+    expect(credentialAboveEffectiveLevel('n1', 'n2')).toBeTrue();
+    expect(credentialAboveEffectiveLevel('n2', 'n2')).toBeFalse();
+    expect(credentialAboveEffectiveLevel(undefined, 'n3')).toBeFalse();
+  });
+
+  it('requires a trimmed level elevation reason between five and five hundred characters', () => {
+    expect(levelChangeReasonValid(' four ')).toBeFalse();
+    expect(levelChangeReasonValid('  valid reason  ')).toBeTrue();
+    expect(levelChangeReasonValid('x'.repeat(501))).toBeFalse();
+  });
+
+  it('requires a reason only when the target level is higher', () => {
+    expect(levelChangeRequiresReason('n1', 'n2')).toBeTrue();
+    expect(levelChangeRequiresReason('n2', 'n1')).toBeFalse();
+    expect(levelChangeRequiresReason('n2', 'n2')).toBeFalse();
+  });
+
+  it('builds the level update payload without sending an empty reason', () => {
+    expect(levelChangePayload('n2', '  approved  ')).toEqual({
+      level: 'n2',
+      reason: 'approved',
+    });
+    expect(levelChangePayload('n1', '   ')).toEqual({ level: 'n1' });
+  });
+
+  it('maps level error codes to dedicated translated messages', () => {
+    expect(levelChangeErrorKey('SUPPORT_REMOTE_LEVEL_REASON_REQUIRED')).toContain('reasonRequired');
+    expect(levelChangeErrorKey('SUPPORT_REMOTE_LEVEL_FORBIDDEN')).toContain('forbidden');
+    expect(levelChangeErrorKey('other')).toContain('failed');
+  });
+
+  it('reconnects every open channel', async () => {
+    const calls: string[] = [];
+    await reconnectRemoteChannels([
+      { reconnect: async () => void calls.push('first') },
+      { reconnect: async () => void calls.push('second') },
+    ]);
+    expect(calls).toEqual(['first', 'second']);
+  });
+
+  it('keeps a timeline reason as text, including HTML-looking content', () => {
+    const reason = '<b>approved</b>';
+    expect(levelChangeReasonText({ reason })).toBe(reason);
+  });
+
   it('merges by sequence without duplicates', () => {
     const merged = mergeEvents([ev(1), ev(3)], [ev(2), ev(3)]);
     expect(merged.map((e) => e.SreSeq)).toEqual([1, 2, 3]);

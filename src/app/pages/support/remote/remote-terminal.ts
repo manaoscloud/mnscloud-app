@@ -251,6 +251,10 @@ export class SupportRemoteTerminalComponent {
   readonly deviceName = input('');
   /** Emits when the API opened or resumed a connection (the timeline refreshes by itself). */
   readonly opened = output<RemoteTerminalOpened>();
+  /** Lets the session page reconnect every currently open channel after a level change. */
+  readonly closed = output<DeviceConsoleChannel>();
+  readonly effectiveLevel = signal<string | null>(null);
+  readonly credentialSupportLevel = signal<string | null>(null);
 
   private readonly api = inject(ApiService);
   private readonly dialog = inject(MatDialog);
@@ -272,7 +276,11 @@ export class SupportRemoteTerminalComponent {
         { cols: size.cols, rows: size.rows },
       );
       const opened = unwrap<RemoteTerminalOpened>(response);
-      if (!this.destroyed) this.opened.emit(opened);
+      if (!this.destroyed) {
+        this.effectiveLevel.set(opened?.effectiveLevel || null);
+        this.credentialSupportLevel.set(opened?.credentialSupportLevel || null);
+        this.opened.emit(opened);
+      }
       return opened;
     },
     // Closing the page never ends the connection: the gateway keeps it for the next attach.
@@ -289,6 +297,7 @@ export class SupportRemoteTerminalComponent {
       this.destroyed = true;
       clearTimeout(this.retry);
       this.channel.teardown();
+      this.closed.emit(this.channel);
     });
   }
 
