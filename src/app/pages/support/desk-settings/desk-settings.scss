@@ -1,0 +1,27 @@
+:host {
+  display: block;
+}
+
+.desk-settings-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+}
+
+.desk-settings-cards {
+  display: grid;
+  gap: 16px;
+}
+
+.desk-settings-card-content {
+  display: grid;
+  gap: 16px;
+  padding-top: 12px;
+}
+
+.desk-settings-toggles {
+  display: grid;
+  gap: 12px;
+}

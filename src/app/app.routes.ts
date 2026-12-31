@@ -2327,6 +2327,20 @@ export const routes: Routes = [
                 title: 'Support • Teams | mnscloud',
                 data: { supportDesk: 'tenant' },
               },
+              {
+                path: 'support/settings',
+                loadComponent: () =>
+                  import('./pages/support/desk-settings/desk-settings').then(
+                    (m) => m.SupportDeskSettingsPage,
+                  ),
+                canActivate: [permissionGuard],
+                title: 'Support • Desk settings | mnscloud',
+                data: {
+                  supportDesk: 'tenant',
+                  scope: 'tenant',
+                  permission: 'tenant.support.settings.read',
+                },
+              },
               // Channel connections moved to the Conversations module.
               {
                 path: 'support/channels',
