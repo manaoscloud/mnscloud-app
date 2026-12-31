@@ -11,7 +11,7 @@ import { ApiService } from '../../../services/api.service';
 import { RemoteEvent, RemoteRecord, eventData, text, unwrap } from './remote-session';
 import { DEFAULT_SCOPE_MAX_DEVICES, numberOrNull, outOfScopeKey } from './remote-scope';
 
-export type AssistMode = 'manual' | 'copilot';
+export type AssistMode = 'manual' | 'copilot' | 'autonomous';
 
 export type SafeChange = 'routeros_safe_mode' | 'vrp5_schedule_reboot' | 'systemd_deadman';
 
@@ -43,6 +43,8 @@ export type RemoteProposal = {
   DecidedByName?: string | null;
   SrpDecidedAt?: string | null;
   SrpDecisionNote?: string | null;
+  SrpAutonomous?: boolean | number;
+  SrpClass?: 'write_low' | 'write_risky' | string | null;
   SrpExpiresAt?: string | null;
   SrpRevision: number;
   [key: string]: unknown;
@@ -61,6 +63,8 @@ export type SettingsRecord = {
   scopeDefaultBudgetCredits: number | null;
   /** Default limit of devices the AI may attach in a scoped session (1-200). */
   scopeMaxDevices: number;
+  /** Tenant policy returned by the API; enabled by default for older responses. */
+  autonomyEnabled: boolean;
 };
 
 export type ScopeSettingsInput = {
@@ -83,6 +87,7 @@ export function settingsOf(body: Partial<SettingsRecord>, revision = 0): Setting
     scopeDefaultBudgetCredits: budget !== null && budget > 0 ? budget : null,
     scopeMaxDevices:
       maxDevices !== null && maxDevices >= 1 ? Math.round(maxDevices) : DEFAULT_SCOPE_MAX_DEVICES,
+    autonomyEnabled: body.autonomyEnabled !== false,
   };
 }
 
@@ -133,6 +138,18 @@ export function aiErrorKey(code: string): string {
       return 'support.remote.ai.error.AI_SESSION_BUDGET_EXHAUSTED';
     case 'SUPPORT_REMOTE_SCOPE_DISABLED':
       return 'support.remote.scope.error.disabled';
+    case 'SUPPORT_REMOTE_AUTONOMY_DISABLED':
+      return 'support.remote.ai.autonomyDisabled';
+    case 'SUPPORT_REMOTE_AUTONOMY_LEVEL':
+      return 'support.remote.ai.autonomyLevel';
+    case 'SUPPORT_REMOTE_AUTONOMY_LIMIT':
+      return 'support.remote.ai.autonomyLimit';
+    case 'SUPPORT_REMOTE_AUTONOMY_FAILURES':
+      return 'support.remote.ai.autonomyFailures';
+    case 'SUPPORT_REMOTE_AUTONOMY_CUSTOMER':
+      return 'support.remote.ai.autonomyCustomer';
+    case 'SUPPORT_REMOTE_AUTONOMY_BUSY':
+      return 'support.remote.ai.autonomyBusy';
     case 'SUPPORT_REMOTE_AI_UNAVAILABLE':
     case 'PROVIDER_ERROR':
       return 'support.remote.ai.error.PROVIDER_ERROR';
@@ -277,6 +294,10 @@ export function canApprove(proposal: RemoteProposal): boolean {
 }
 export function canReject(proposal: RemoteProposal): boolean {
   return proposal.SrpStatus === 'proposed';
+}
+
+export function isAutonomousProposal(proposal: RemoteProposal): boolean {
+  return proposal.SrpAutonomous === true || Number(proposal.SrpAutonomous) === 1;
 }
 
 export type ChangeResult = {
@@ -529,7 +550,7 @@ export function assistThinking(
 
 export function sessionMode(session: RemoteRecord | null | undefined): AssistMode | 'runbook' {
   const mode = text(session?.['SrsMode']);
-  return mode === 'copilot' || mode === 'runbook' ? mode : 'manual';
+  return mode === 'copilot' || mode === 'autonomous' || mode === 'runbook' ? mode : 'manual';
 }
 
 export type SummaryLanguage = AppLanguage;
@@ -612,6 +633,14 @@ export class RemoteAssistService {
       silent: true,
     });
     return settingsOf(unwrap<Partial<SettingsRecord>>(response) ?? {}, input.revision + 1);
+  }
+
+  async saveAutonomyEnabled(enabled: boolean, revision: number): Promise<SettingsRecord> {
+    const response = await this.api.put<unknown>(`${this.context.base}/settings/autonomy`, {
+      enabled,
+      revision,
+    }, { silent: true });
+    return settingsOf(unwrap<Partial<SettingsRecord>>(response) ?? {}, revision + 1);
   }
 
   /** Stops the AI run of the session (technician or supervisor); ai_stopped ends "thinking". */

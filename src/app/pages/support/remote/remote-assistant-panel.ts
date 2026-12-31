@@ -47,6 +47,7 @@ import {
   canReject,
   changeResults,
   isProposalEvent,
+  isAutonomousProposal,
   proposalChipClass,
   riskChipClass,
   safeChangeKey,
@@ -157,7 +158,7 @@ export type RunbookRequest = {
         width: 20px;
         height: 20px;
       }
-      /* Manual/Copiloto: full-width segmented switch in the theme colors (Material 22 tokens). */
+      /* Assistant modes: full-width segmented switch in the theme colors (Material 22 tokens). */
       mat-button-toggle-group.mode {
         --mat-button-toggle-shape: 20px;
         --mat-button-toggle-height: 38px;
@@ -171,7 +172,7 @@ export type RunbookRequest = {
         --mat-button-toggle-selected-state-text-color: var(--mat-sys-color-on-primary-container);
         --mat-button-toggle-label-text-weight: 500;
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         width: 100%;
         border: 1px solid var(--mat-sys-color-outline, var(--mat-sys-color-on-surface-variant));
         border-radius: 20px;
@@ -631,11 +632,26 @@ export type RunbookRequest = {
         <mat-button-toggle value="copilot">{{
           'support.remote.ai.mode.copilot' | transloco
         }}</mat-button-toggle>
+        <mat-button-toggle
+          value="autonomous"
+          [disabled]="!autonomyEnabled()"
+          [attr.aria-disabled]="!autonomyEnabled()"
+          [matTooltip]="
+            (autonomyEnabled()
+              ? 'support.remote.ai.modeAutonomousHelp'
+              : 'support.remote.ai.autonomyDisabled') | transloco
+          "
+        >{{ 'support.remote.ai.mode.autonomous' | transloco }}</mat-button-toggle>
       </mat-button-toggle-group>
+    }
+    @if (!autonomyEnabled() && technician() && !closed()) {
+      <div class="meta" role="status">{{ 'support.remote.ai.autonomyDisabled' | transloco }}</div>
     }
     <div class="meta">
       {{
-        (mode() === 'copilot'
+        (mode() === 'autonomous'
+          ? 'support.remote.ai.modeAutonomousHelp'
+          : mode() === 'copilot'
           ? 'support.remote.ai.modeCopilotHelp'
           : mode() === 'runbook'
             ? 'support.remote.ai.modeRunbookHelp'
@@ -643,6 +659,26 @@ export type RunbookRequest = {
         ) | transloco
       }}
     </div>
+    @if (mode() === 'autonomous') {
+      <div class="meta autonomous-counter" role="status">
+        {{ 'support.remote.ai.autonomousCounter' | transloco: { count: autonomousChanges() } }}
+      </div>
+    }
+    @if (mode() === 'autonomous' && canStop() && !closed()) {
+      <div class="meta" role="note">
+        {{ 'support.remote.ai.stopAutonomousHelp' | transloco }}
+        <button
+          mat-stroked-button
+          type="button"
+          class="stop-ai"
+          [disabled]="stopping()"
+          (click)="stop()"
+        >
+          <mat-icon>stop_circle</mat-icon>
+          {{ 'support.remote.ai.stop' | transloco }}
+        </button>
+      </div>
+    }
     @if (meterVisible()) {
       <div
         class="ai-meter"
@@ -712,6 +748,11 @@ export type RunbookRequest = {
               </div>
               <div class="meta">
                 {{ proposal.DeviceName }}
+                @if (isAutonomousProposal(proposal)) {
+                  · <span class="status-pill status-chip chip-info">{{
+                    'support.remote.proposal.autonomous' | transloco
+                  }}</span>
+                }
                 @if (proposal.SrpStatus === 'proposed' && proposal.SrpExpiresAt) {
                   ·
                   {{
@@ -1123,7 +1164,7 @@ export type RunbookRequest = {
             <div class="thinking" role="status">
               <mat-icon>hourglass_top</mat-icon>
               {{ 'support.remote.ai.thinking' | transloco }}
-              @if (canStop() && !closed()) {
+              @if (mode() !== 'autonomous' && canStop() && !closed()) {
                 <button
                   mat-stroked-button
                   type="button"
@@ -1320,6 +1361,8 @@ export class SupportRemoteAssistantComponent {
   readonly devices = input<readonly RemoteRecord[]>([]);
   /** "Parar IA": the technician or a supervisor of the session. */
   readonly canStop = input(false);
+  /** Effective support level already established by the console for the active equipment. */
+  readonly effectiveLevel = input<string | null>(null);
   /** "Ampliar orçamento": technician or supervisor with the scope permission. */
   readonly canRaiseBudget = input(false);
   /** The technician who also holds `tenant.support.remote.assist` (chat). */
@@ -1354,6 +1397,7 @@ export class SupportRemoteAssistantComponent {
   private readonly transloco = inject(TranslocoService);
 
   readonly message = signal('');
+  readonly autonomyEnabled = signal(true);
 
   /** Paragraphs and lists of an AI reply (cached per text: change detection runs often). */
   private readonly blockCache = new Map<string, MessageBlock[]>();
@@ -1386,6 +1430,10 @@ export class SupportRemoteAssistantComponent {
   private lastDecision = { uuid: '', at: 0 };
 
   readonly mode = computed<AssistMode | 'runbook'>(() => sessionMode(this.session()));
+  readonly autonomousChanges = computed(() => {
+    const value = Number(this.session()?.['SrsAutoChanges']);
+    return Number.isFinite(value) && value >= 0 ? Math.min(10, Math.floor(value)) : 0;
+  });
   readonly entries = computed(() => assistEntries(this.events()));
   /** Chat rows: consecutive device queries of the assistant collapse into one group. */
   readonly chatItems = computed(() => groupExecEntries(this.entries()));
@@ -1422,6 +1470,9 @@ export class SupportRemoteAssistantComponent {
 
   readonly risk = riskChipClass;
   readonly statusChip = proposalChipClass;
+  /** Template-safe alias for the autonomous proposal badge predicate. */
+  readonly isAutonomousProposal = isAutonomousProposal;
+  readonly autonomousProposal = isAutonomousProposal;
   readonly safeKey = safeChangeKey;
   readonly errorKey = aiErrorKey;
   readonly runChip = runChipClass;
@@ -1439,6 +1490,10 @@ export class SupportRemoteAssistantComponent {
   private runbookTicket = 0;
 
   constructor() {
+    void this.service
+      .settings()
+      .then((settings) => this.autonomyEnabled.set(settings.autonomyEnabled))
+      .catch(() => undefined);
     const timer = setInterval(() => this.now.set(Date.now()), 30000);
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
@@ -1699,11 +1754,34 @@ export class SupportRemoteAssistantComponent {
   async changeMode(value: AssistMode) {
     const session = this.session();
     if (!session || value === this.mode() || this.modeBusy()) return;
+    if (value === 'autonomous' && !this.autonomyEnabled()) return;
+    if (value === 'autonomous') {
+      const levelKey = `support.remote.level.${this.effectiveLevel() || text(session['SrsLevel']) || 'n1'}`;
+      const confirmationKey = 'support.remote.ai.modeAutonomousConfirm';
+      const confirmation = this.transloco.translate(confirmationKey, {
+        level: this.transloco.translate(levelKey),
+      });
+      const confirmed = await this.ask<boolean>(SlowConfirmDialogComponent, {
+        title: this.transloco.translate('support.remote.ai.modeAutonomousConfirmTitle'),
+        // Keep the level visible when a test or an offline shell has no catalog loaded.
+        message: confirmation === confirmationKey ? `${confirmation} (${levelKey})` : confirmation,
+        confirmLabel: this.transloco.translate('support.remote.ai.modeAutonomousConfirmAction'),
+      });
+      if (!confirmed) {
+        const group = this.modeGroup();
+        if (group) group.value = this.mode();
+        return;
+      }
+    }
     this.modeBusy.set(true);
     try {
       await this.service.setMode(this.sessionUUID(), Number(session['SrsRevision']), value);
       this.snack.success(
-        value === 'copilot' ? 'support.remote.ai.modeCopilotOn' : 'support.remote.ai.modeManualOn',
+        value === 'copilot'
+          ? 'support.remote.ai.modeCopilotOn'
+          : value === 'autonomous'
+            ? 'support.remote.ai.modeAutonomousOn'
+            : 'support.remote.ai.modeManualOn',
       );
     } catch (error) {
       this.snack.error(assistRequestErrorKey(error) || 'support.remote.ai.modeFailed', 6000);

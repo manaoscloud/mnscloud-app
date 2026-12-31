@@ -523,6 +523,85 @@ describe('remote assistant AI meter and stop', () => {
     const fixture = await render({ session: { SrsUUID: 's1', SrsMode: 'copilot' }, events: [] });
     expect((fixture.nativeElement as HTMLElement).querySelector('.ai-meter')).toBeNull();
   });
+
+  it('keeps Stop AI available for an autonomous session even when it is idle', async () => {
+    const fixture = await render({
+      session: { ...scopedSession, SrsMode: 'autonomous', AssistRunUUID: null },
+      events: [],
+      technician: true,
+      canStop: true,
+    });
+    const element = fixture.nativeElement as HTMLElement;
+    expect(fixture.componentInstance.thinking()).toBeFalse();
+    const stop = element.querySelector('button.stop-ai') as HTMLButtonElement;
+    expect(stop).not.toBeNull();
+    stop.click();
+    await fixture.whenStable();
+    expect(api.post).toHaveBeenCalledWith(
+      'support/remote/sessions/s1/assist/stop',
+      {},
+      { silent: true },
+    );
+  });
+
+  it('renders the autonomous selector, counter and autonomous proposal badge', async () => {
+    const fixture = await render({
+      session: { ...scopedSession, SrsMode: 'autonomous', SrsAutoChanges: 4 },
+      technician: true,
+    });
+    fixture.componentInstance.proposals.set([
+      {
+        SrpUUID: 'proposal-a',
+        SrpTitle: 'Reversible change',
+        SrpCommands: [],
+        SrpVerify: [],
+        SrpRollback: [],
+        SrpSafeChange: 'routeros_safe_mode',
+        SrpRisk: 'low',
+        SrpStatus: 'applied',
+        SrpRevision: 1,
+        SrpAutonomous: 1,
+      },
+    ]);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.autonomous-counter')?.textContent).toContain('support.remote.ai.autonomousCounter');
+    expect(fixture.componentInstance.autonomousChanges()).toBe(4);
+    expect(element.textContent).toContain('support.remote.proposal.autonomous');
+  });
+
+  it('disables autonomous mode when the tenant policy is off', async () => {
+    const fixture = await render({
+      session: { ...scopedSession, SrsMode: 'copilot' },
+      technician: true,
+    });
+    fixture.componentInstance.autonomyEnabled.set(false);
+    await fixture.whenStable();
+    const toggle = fixture.nativeElement.querySelector(
+      'mat-button-toggle[value="autonomous"]',
+    ) as HTMLElement;
+    expect(toggle.getAttribute('aria-disabled')).toBe('true');
+    expect(fixture.nativeElement.textContent).toContain('support.remote.ai.autonomyDisabled');
+  });
+
+  it('confirms autonomous mode with the console effective level for N2 and N3', async () => {
+    for (const level of ['n2', 'n3']) {
+      const fixture = await render({
+        session: { ...scopedSession, SrsMode: 'copilot', SrsRevision: 8 },
+        technician: true,
+        effectiveLevel: level,
+      });
+      const component = fixture.componentInstance as any;
+      const ask = spyOn(component, 'ask').and.resolveTo(true);
+      await component.changeMode('autonomous');
+      expect(ask).toHaveBeenCalledWith(
+        jasmine.anything(),
+        jasmine.objectContaining({
+          message: jasmine.stringMatching(`support.remote.level.${level}`),
+        }),
+      );
+    }
+  });
 });
 
 describe('remote settings AI scope block', () => {
