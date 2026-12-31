@@ -4389,6 +4389,9 @@
   "Edit secret account": "Editar cuenta de secretos",
   "Bind customers to Master OpenVault servers for Secrets Manager.": "Organice las cuentas de secretos y sus vínculos con clientes y servidores.",
   "Configure customer ownership and OpenVault server placement.": "Configure el nombre, el cliente y el servidor de la cuenta de secretos.",
+  "Platform secret accounts on Master OpenVault servers, without a customer.": "Cuentas de secretos de la plataforma en los servidores OpenVault del Master, sin cliente.",
+  "Configure the name and the OpenVault server of the platform secret account.": "Configure el nombre y el servidor OpenVault de la cuenta de secretos de la plataforma.",
+  "Name or server": "Nombre o servidor",
   "No secret accounts found.": "No se encontraron cuentas de secretos.",
   "Delete secret account": "Eliminar cuenta de secretos",
   "Delete this secret account?": "¿Eliminar esta cuenta de secretos?",
@@ -19724,8 +19727,5 @@
   "sale.stores.appearance.categories": "Categorías del menú",
   "sale.stores.appearance.featured": "Mostrar destacados",
   "sale.stores.appearance.bestSellers": "Mostrar más vendidos",
-  "sale.stores.appearance.newest": "Mostrar novedades",
-  "Platform secret accounts on Master OpenVault servers, without a customer.": "Cuentas de secretos de la plataforma en los servidores OpenVault del Master, sin cliente.",
-  "Configure the name and the OpenVault server of the platform secret account.": "Configure el nombre y el servidor OpenVault de la cuenta de secretos de la plataforma.",
-  "Name or server": "Nombre o servidor"
+  "sale.stores.appearance.newest": "Mostrar novedades"
 }
