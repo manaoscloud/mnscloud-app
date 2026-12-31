@@ -19900,7 +19900,7 @@
   "webhost.serviceDomains.active": "Activo",
   "webhost.serviceDomains.disabled": "Desactivado",
   "webhost.serviceDomains.revision": "Revisión",
-  "nav.monitoring.blocked-operations": "Operaciones bloqueadas",
+  "nav.monitoring.blocked-operations": "Tareas bloqueadas",
   "Blocked operations": "Operaciones bloqueadas",
   "Asynchronous operations that stopped in the blocked state, by queue, action and error code. Read only: nothing is reprocessed or removed here.": "Operaciones asíncronas detenidas en estado bloqueado, por cola, acción y código de error. Solo lectura: aquí no se reprocesa ni se elimina nada.",
   "No blocked operations.": "No hay operaciones bloqueadas.",
