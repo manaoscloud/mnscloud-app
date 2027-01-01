@@ -12,8 +12,9 @@ import {
   ConfigurableCrudRecord,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 
-// Tenant vaults belong to a Cyber Security account (their customer comes from it); platform
-// vaults keep the Master server/customer form.
+// Tenant vaults belong to a Cyber Security account (their customer comes from it). Platform
+// vaults have no tenant owner: the database accepts only customers without an owner there, so the
+// Master form offers no customer (the platform route documents "no tenant owner").
 const CYBER_ACCOUNT_FILTER = {
   key: 'cyberAccountUUID',
   label: 'cyberSecurity.account',
@@ -52,7 +53,19 @@ const CYBER_ACCOUNT_FIELD: ConfigurableCrudField = {
 };
 
 function accountConfig(master: boolean): ConfigurableCrudConfig {
-  if (master) return ACCOUNT_CONFIG;
+  if (master) {
+    const { customerUUID: _customer, ...initialValues } = ACCOUNT_CONFIG.initialValues ?? {};
+    return {
+      ...ACCOUNT_CONFIG,
+      pageDescription: 'Platform secret accounts on Master OpenVault servers, without a customer.',
+      dialogDescription: 'Configure the name and the OpenVault server of the platform secret account.',
+      searchPlaceholder: 'Name or server',
+      listFilters: ACCOUNT_CONFIG.listFilters!.filter((filter) => filter.key !== 'customerUUID'),
+      initialValues,
+      columns: ACCOUNT_CONFIG.columns.filter((column) => column.id !== 'customer'),
+      fields: ACCOUNT_CONFIG.fields.filter((field) => field.key !== 'customerUUID'),
+    };
+  }
   return {
     ...ACCOUNT_CONFIG,
     dialogDescription: 'cyberSecurity.vaultDialogDescription',
@@ -256,7 +269,9 @@ export class CyberSecuritySecretAccountsPage extends ConfigurableCrudPageBase<Co
   protected override async fetchItems(filters: ConfigurableCrudFilters) {
     await Promise.all([
       this.serverOptions().length ? Promise.resolve() : this.loadServers(),
-      this.customerOptions().length ? Promise.resolve() : this.loadCustomers(),
+      this.platformScope() || this.customerOptions().length
+        ? Promise.resolve()
+        : this.loadCustomers(),
       this.platformScope() || this.cyberAccountOptions().length
         ? Promise.resolve()
         : this.loadCyberAccounts(),
@@ -265,9 +280,8 @@ export class CyberSecuritySecretAccountsPage extends ConfigurableCrudPageBase<Co
   }
 
   protected override augmentPayload(payload: ConfigurableCrudRecord): ConfigurableCrudRecord {
-    const owner = this.platformScope()
-      ? { customerUUID: payload['customerUUID'] }
-      : { cyberAccountUUID: payload['cyberAccountUUID'] };
+    // Platform accounts have no owner; tenant accounts belong to a Cyber Security account.
+    const owner = this.platformScope() ? {} : { cyberAccountUUID: payload['cyberAccountUUID'] };
     return {
       name: payload['name'],
       serverUUID: payload['serverUUID'],
@@ -282,7 +296,7 @@ export class CyberSecuritySecretAccountsPage extends ConfigurableCrudPageBase<Co
     try {
       await Promise.all([
         this.loadServers(),
-        this.loadCustomers(),
+        this.platformScope() ? Promise.resolve() : this.loadCustomers(),
         this.platformScope() ? Promise.resolve() : this.loadCyberAccounts(),
       ]);
     } finally {
