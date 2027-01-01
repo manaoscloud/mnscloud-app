@@ -27,6 +27,8 @@ export function logsPayload(
     'syslogTls',
     'dailyCapMb',
     'warnPercent',
+    'journalMinPriority',
+    'journalRateLimit',
   ]) {
     if (field in payload && payload[field] != null && payload[field] !== '')
       payload[field] = Number(payload[field]);
@@ -36,6 +38,23 @@ export function logsPayload(
   delete payload['tlsCertNotAfter'];
   delete payload['tlsReportedAt'];
   if (payload['notes'] === '') payload['notes'] = null;
+  const kind = String(payload['kind'] ?? 'syslog');
+  if (kind === 'agent_journal') {
+    for (const field of ['journalUnitsAllow', 'journalUnitsDeny']) {
+      payload[field] = parseJournalUnits(payload[field]);
+    }
+    // Journal sources always use the TLS listener; UDP/TCP are not valid transports.
+    payload['syslogUdp'] = 0;
+    payload['syslogTcp'] = 0;
+    payload['syslogTls'] = 1;
+  } else {
+    // Do not send LP5-only fields from legacy syslog forms.
+    delete payload['monitoringAgentUUID'];
+    delete payload['journalMinPriority'];
+    delete payload['journalUnitsAllow'];
+    delete payload['journalUnitsDeny'];
+    delete payload['journalRateLimit'];
+  }
   // An empty IPv6 ingest address publishes the node on its private IPv4 only; never sent on create.
   if ('ingestAddress6' in payload) {
     if (!editing) delete payload['ingestAddress6'];
@@ -46,6 +65,19 @@ export function logsPayload(
   if ('dailyCapMb' in payload && (payload['dailyCapMb'] === '' || payload['dailyCapMb'] == null))
     payload['dailyCapMb'] = null;
   return payload;
+}
+
+/** Journal filters are persisted as JSON text by the API but are arrays on the wire. */
+export function parseJournalUnits(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value;
+  if (value === null || value === undefined || value === '') return [];
+  if (typeof value !== 'string') return [value];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [parsed];
+  } catch {
+    return [value];
+  }
 }
 
 export const LOGS_TIER_OPTIONS = [
