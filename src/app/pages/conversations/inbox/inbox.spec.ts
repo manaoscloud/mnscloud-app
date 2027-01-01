@@ -198,7 +198,12 @@ describe('ConversationsInboxPage', () => {
     };
 
     dialogMock = {
-      open: jasmine.createSpy('open').and.returnValue({ afterClosed: () => of(true) }),
+      open: jasmine.createSpy('open').and.returnValue({
+        keydownEvents: () => of<KeyboardEvent>(),
+        afterClosed: () => of({ resolveTicket: false }),
+        updateSize: jasmine.createSpy('updateSize'),
+        updatePosition: jasmine.createSpy('updatePosition'),
+      }),
     };
 
     snackBarMock = {
@@ -226,6 +231,11 @@ describe('ConversationsInboxPage', () => {
         { provide: MatSnackBar, useValue: snackBarMock },
         { provide: DestroyRef, useClass: FakeDestroyRef },
       ],
+    });
+    TestBed.overrideComponent(ConversationsInboxPage, {
+      add: {
+        providers: [{ provide: MatDialog, useValue: dialogMock }],
+      },
     });
   });
 
@@ -418,9 +428,11 @@ describe('ConversationsInboxPage', () => {
 
     await page.resolveConversation(page.selectedConversation()!);
 
-    expect(apiMock.put).toHaveBeenCalledWith('conversations/C2', {
-      CnvRevision: undefined,
-      CnvState: 'resolved',
+    expect(apiMock.post).toHaveBeenCalledWith('conversations/C2/close', {
+      revision: undefined,
+      reasonUUID: undefined,
+      note: undefined,
+      resolveTicket: false,
     });
     expect(page.selectedConversation()).toBeNull();
     expect(page.messages()).toEqual([]);
