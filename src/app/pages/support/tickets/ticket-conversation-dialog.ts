@@ -8,7 +8,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiService } from '../../../services/api.service';
 import { ConfigurableCrudRecord } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { ReportProblemButtonComponent } from '../../../shared/support-report-dialog/report-problem-button';
-import { SupportDesk, supportBase } from '../shared/support-desk';
+import { MnsDateTimePipe } from '../../../shared/date-time/date-time.pipe';
+import { SupportDesk, supportBase, ticketSnapshotInfo } from '../shared/support-desk';
 
 export type TicketConversationMessage = ConfigurableCrudRecord & {
   ConversationUUID?: string;
@@ -31,6 +32,7 @@ export type TicketConversationMessage = ConfigurableCrudRecord & {
     MatIconModule,
     MatProgressSpinnerModule,
     ReportProblemButtonComponent,
+    MnsDateTimePipe,
     TranslocoPipe,
   ],
   template: `
@@ -49,6 +51,27 @@ export type TicketConversationMessage = ConfigurableCrudRecord & {
       </button>
       <mns-report-problem-button />
     </header>
+    <section class="ticket-state" aria-live="polite">
+      @if (conversationClosed()) {
+        <span class="ticket-state-chip">
+          <mat-icon>forum</mat-icon>
+          {{ 'support.ticketLifecycle.conversationClosed' | transloco }}
+        </span>
+      }
+      @if (snapshot().available) {
+        <span class="ticket-state-chip snapshot">
+          <mat-icon>lock</mat-icon>
+          {{ 'support.ticketLifecycle.snapshotSaved' | transloco }}
+          @if (snapshot().at; as at) { · {{ at | mnsDateTime: 'short' : 'short' }} }
+        </span>
+      }
+      @if (isResolved()) {
+        <span class="ticket-state-chip resolved">
+          <mat-icon>task_alt</mat-icon>
+          {{ 'support.ticketLifecycle.ticketResolved' | transloco }}
+        </span>
+      }
+    </section>
     <section class="ticket-history" [attr.aria-busy]="loading()">
       @for (item of items(); track item['MessageUUID']) {
         <article class="ticket-history-item" [class.is-internal]="item['IsInternal']">
@@ -89,6 +112,11 @@ export type TicketConversationMessage = ConfigurableCrudRecord & {
         overflow: auto;
         padding: 16px;
       }
+      .ticket-state { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 0; }
+      .ticket-state-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 10px; background: var(--mns-surface-variant); }
+      .ticket-state-chip mat-icon { font-size: 18px; width: 18px; height: 18px; }
+      .ticket-state-chip.snapshot { background: var(--mns-color-success-container); }
+      .ticket-state-chip.resolved { background: var(--mns-color-primary-container); }
       .ticket-history-item {
         padding: 12px;
         border-radius: 10px;
@@ -125,6 +153,13 @@ export class TicketConversationDialogComponent {
   readonly items = signal<TicketConversationMessage[]>([]);
   readonly nextBefore = signal<string | null>('initial');
   readonly loading = signal(false);
+  readonly snapshot = signal(ticketSnapshotInfo(this.data.ticket));
+  readonly isResolved = signal(String(this.data.ticket['Status'] ?? '') === 'resolved');
+  readonly conversationClosed = signal(
+    ['closed', 'resolved'].includes(
+      String(this.data.ticket['ConversationState'] ?? this.data.ticket['CnvState'] ?? ''),
+    ),
+  );
 
   constructor() {
     void this.loadMore(true);

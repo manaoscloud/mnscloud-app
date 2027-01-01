@@ -29,6 +29,7 @@ import {
   SupportTicketRecord,
   TICKET_STATUS_FILTER_OPTIONS,
   TICKET_STATUS_OPTIONS,
+  agentTimelineCollection,
   attachmentsCollection,
   isCustomerPortalTicket,
   supportBase,
@@ -39,6 +40,7 @@ import {
 } from '../shared/support-desk';
 import { refinementForm } from '../shared/feature-requests';
 import { TicketConversationDialogComponent } from './ticket-conversation-dialog';
+import { TicketTransferDialogComponent } from './ticket-transfer-dialog';
 
 const SUPPORT_QUEUE_OPTIONS = [
   { value: '', label: 'All' },
@@ -222,6 +224,25 @@ function config(
         label: 'support.remote.launch',
         icon: 'support_agent',
         visible: canLaunch,
+      },
+      {
+        key: 'transfer',
+        label: 'support.ticketTransfer.action',
+        icon: 'swap_horiz',
+        visible: (row: ConfigurableCrudRecord) =>
+          !['closed', 'canceled'].includes(String(row['Status'] ?? '')),
+        run: (row: ConfigurableCrudRecord) => {
+          dialog()
+            .open(TicketTransferDialogComponent, { data: { desk, ticket: row } })
+            .afterClosed()
+            .subscribe(() => undefined);
+        },
+      },
+      {
+        key: 'timeline',
+        label: 'support.ticketTimeline.title',
+        icon: 'timeline',
+        collection: (row) => agentTimelineCollection(desk, row, dialog),
       },
       {
         key: 'conversation',
