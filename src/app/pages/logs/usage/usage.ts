@@ -241,9 +241,7 @@ export class LogsUsagePage {
     defaultValue: [] as CostModelRow[],
     params: () => (this.platform ? {} : undefined),
     loader: async () =>
-      normalizeCostModel(
-        (await this.api.get<{ data?: unknown }>('system/logs/cost-model')).data,
-      ),
+      normalizeCostModel((await this.api.get<{ data?: unknown }>('system/logs/cost-model')).data),
   });
 
   readonly costModelRows = computed(() => this.costModel.value());
@@ -269,7 +267,12 @@ export class LogsUsagePage {
         translateValue: true,
       },
       { id: 'cpu', field: 'cpuSecondsPerGB', label: 'logs.cpuSecondsPerGb', kind: 'number' },
-      { id: 'physical', field: 'physicalBytesPerGB', label: 'logs.physicalBytesPerGb', kind: 'number' },
+      {
+        id: 'physical',
+        field: 'physicalBytesPerGB',
+        label: 'logs.physicalBytesPerGb',
+        kind: 'number',
+      },
       { id: 'cost', field: 'costPerGB', label: 'logs.costPerGb', kind: 'number' },
     ],
   });
