@@ -21,6 +21,7 @@ import {
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
 import { MatDialog } from '@angular/material/dialog';
+import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../../services/api.service';
 import { AuthService } from '../../../services/auth.service';
 import {
@@ -34,6 +35,7 @@ import {
   isCustomerPortalTicket,
   supportBase,
   supportDesk,
+  ticketStatusOptionsFor,
   ticketStatusChip,
   ticketSubscriptionID,
   ticketSubscriptionLink,
@@ -231,11 +233,10 @@ function config(
         icon: 'swap_horiz',
         visible: (row: ConfigurableCrudRecord) =>
           !['closed', 'canceled'].includes(String(row['Status'] ?? '')),
-        run: (row: ConfigurableCrudRecord) => {
-          dialog()
-            .open(TicketTransferDialogComponent, { data: { desk, ticket: row } })
-            .afterClosed()
-            .subscribe(() => undefined);
+        run: async (row: ConfigurableCrudRecord) => {
+          await firstValueFrom(
+            dialog().open(TicketTransferDialogComponent, { data: { desk, ticket: row } }).afterClosed(),
+          );
         },
       },
       {
@@ -563,7 +564,7 @@ function config(
         payloadKey: 'status',
         label: 'Status',
         type: 'search-select',
-        options: TICKET_STATUS_OPTIONS,
+        optionsWhen: ({ values }) => ticketStatusOptionsFor(values['status']),
         translateOptions: true,
         required: true,
         span: 1,
