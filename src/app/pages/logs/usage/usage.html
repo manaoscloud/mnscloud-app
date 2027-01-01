@@ -1,0 +1,33 @@
+<mns-page-shell title="logs.usageTitle" description="logs.usageDescription" [loading]="report.isLoading()" (refresh)="refresh()">
+  <section class="content-page-section">
+    <div class="form-grid">
+      <mat-form-field appearance="outline"><mat-label>{{ 'logs.from' | transloco }}</mat-label><input matInput type="date" [value]="from()" (change)="setFilter('from', $any($event.target).value)" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>{{ 'logs.to' | transloco }}</mat-label><input matInput type="date" [value]="to()" (change)="setFilter('to', $any($event.target).value)" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>{{ 'logs.account' | transloco }}</mat-label><mat-select [value]="account()" (selectionChange)="setFilter('account', $event.value)"><mat-option value="">{{ 'logs.allAccounts' | transloco }}</mat-option>@for (item of accounts.value(); track item.uuid) {<mat-option [value]="item.uuid">{{ item.name }}</mat-option>}</mat-select></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>{{ 'logs.tier' | transloco }}</mat-label><mat-select [value]="tier()" (selectionChange)="setFilter('tier', $event.value)"><mat-option value="">{{ 'logs.allTiers' | transloco }}</mat-option>@for (item of ['7d', '30d', '90d', '365d']; track item) {<mat-option [value]="item">{{ ('logs.tiers.' + item) | transloco }}</mat-option>}</mat-select></mat-form-field>
+      <mat-checkbox [checked]="byTier()" (change)="byTier.set($event.checked)">{{ 'logs.showByTier' | transloco }}</mat-checkbox>
+    </div>
+  </section>
+
+  <section class="content-page-section"><mns-trend-chart [title]="'logs.totalGb'" [series]="trendSeries()" [points]="trend()" [language]="language()" [format]="formatGb" /></section>
+  <section class="content-page-section">
+    <header class="content-page-section-header"><h2>{{ 'logs.usageRows' | transloco }}</h2></header>
+    <mns-global-table [config]="usageTable" [rows]="rows()" [loading]="report.isLoading()" />
+  </section>
+
+  @if (platform) {
+    <section class="content-page-section">
+      <header class="content-page-section-header"><h2>{{ 'logs.costModel' | transloco }}</h2></header>
+      @if (costModel.isLoading()) { <p role="status">{{ 'Loading' | transloco }}…</p> }
+      @if (costModel.value(); as model) {
+        <div class="dashboard-grid">
+          <article class="dashboard-metric"><span class="dashboard-metric-label">{{ 'logs.cpuPerGb' | transloco }}</span><strong class="dashboard-metric-value">{{ model['cpuCostPerGb'] ?? '—' }}</strong></article>
+          <article class="dashboard-metric"><span class="dashboard-metric-label">{{ 'logs.costPerGb' | transloco }}</span><strong class="dashboard-metric-value">{{ model['costPerGb'] ?? '—' }}</strong></article>
+          <article class="dashboard-metric"><span class="dashboard-metric-label">{{ 'logs.sampleWindow' | transloco }}</span><strong class="dashboard-metric-value">{{ model['window'] ?? '—' }}</strong></article>
+        </div>
+        <p class="settings-page-note">{{ model['methodology'] ?? ('logs.noRate' | transloco) }}</p>
+      } @else { <p role="status">{{ 'logs.noRate' | transloco }}</p> }
+    </section>
+    <section class="content-page-section"><header class="content-page-section-header"><h2>{{ 'logs.costRates' | transloco }}</h2></header><app-logs-cost-rates /></section>
+  }
+</mns-page-shell>

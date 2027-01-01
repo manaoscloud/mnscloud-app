@@ -3261,6 +3261,17 @@ export const NAV_ITEMS: NavItem[] = [
         entitlementCode: 'module.logs.source',
       },
       {
+        id: 'logs/usage',
+        label: 'nav.logs.usage',
+        icon: 'bar_chart',
+        requiresEnvironment: true,
+        route: '/logs/usage',
+        masterRoute: '/logs/platform/usage',
+        scope: 'both',
+        entitlementCode: 'module.logs.account',
+        permissions: ['tenant.logs.read'],
+      },
+      {
         id: 'logs/searches',
         label: 'nav.logs.searches',
         icon: 'search',
@@ -3280,6 +3291,13 @@ export const NAV_ITEMS: NavItem[] = [
         resourceAccess: 'logsPlatform',
         requiresEnvironment: false,
         children: [
+          {
+            id: 'logs/platform/usage',
+            label: 'nav.logs.platform.usage',
+            icon: 'bar_chart',
+            route: '/logs/platform/usage',
+            requiresEnvironment: false,
+          },
           {
             id: 'logs/platform/accounts',
             label: 'nav.logs.platform.accounts',

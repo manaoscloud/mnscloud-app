@@ -936,6 +936,23 @@ export const routes: Routes = [
               ...cyberSecurityDelegatedRoutes(cyberPlatformGuard),
 
               {
+                path: 'logs/platform/usage',
+                loadComponent: () =>
+                  import('./pages/logs/usage/usage').then((m) => m.LogsUsagePage),
+                canActivate: [logsPlatformGuard],
+                title: 'Logs • Platform • Usage | mnscloud',
+                data: {
+                  scope: 'master',
+                  apiScope: 'platform',
+                  logsPlatform: true,
+                  breadcrumbTrail: [
+                    { label: 'Logs', url: '/logs/platform/accounts' },
+                    { label: 'Platform', url: '/logs/platform/usage' },
+                    { label: 'Usage' },
+                  ],
+                },
+              },
+              {
                 path: 'logs/platform/accounts',
                 loadComponent: () =>
                   import('./pages/logs/accounts/accounts').then((m) => m.LogsAccountPage),
@@ -1004,6 +1021,21 @@ export const routes: Routes = [
                   ),
                 title: 'Authentication',
                 data: { scope: 'tenant', breadcrumb: 'authentication.sessions' },
+              },
+              {
+                path: 'logs/usage',
+                loadComponent: () =>
+                  import('./pages/logs/usage/usage').then((m) => m.LogsUsagePage),
+                canActivate: [permissionGuard],
+                title: 'Logs • Usage | mnscloud',
+                data: {
+                  scope: 'tenant',
+                  permission: 'tenant.logs.read',
+                  breadcrumbTrail: [
+                    { label: 'Logs', url: '/logs/usage' },
+                    { label: 'Usage' },
+                  ],
+                },
               },
               {
                 path: 'logs/searches',
