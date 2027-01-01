@@ -1,5 +1,6 @@
 import { Component, computed, inject, resource, signal } from '@angular/core';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -32,6 +33,21 @@ type UsageResponse = {
   total?: number;
   summary?: UsageSummary[];
 };
+export type CostModelRow = {
+  tier: string;
+  tierDays?: number | null;
+  cpuSecondsPerGB: number | null;
+  physicalBytesPerGB: number | null;
+  costPerGB: number | null;
+  sampleSize?: number | null;
+  windowStart: string | null;
+  windowEnd: string | null;
+  currency?: string | null;
+  cpuCoreHourCost?: number | null;
+  storageGiBDayCost?: number | null;
+  overheadPercent?: number | null;
+  methodology?: string | null;
+};
 
 const tiers = ['7d', '30d', '90d', '365d'] as const;
 
@@ -48,6 +64,48 @@ function defaultFrom(): string {
 function numberValue(value: unknown): number {
   const result = Number(value ?? 0);
   return Number.isFinite(result) ? result : 0;
+}
+
+export function normalizeCostModel(data: unknown): CostModelRow[] {
+  if (!Array.isArray(data)) return [];
+  return data.map((row) => {
+    const item = (row ?? {}) as Record<string, unknown>;
+    return {
+      tier: String(item['tier'] ?? ''),
+      tierDays: item['tierDays'] == null ? null : numberValue(item['tierDays']),
+      cpuSecondsPerGB:
+        item['cpuSecondsPerGB'] == null ? null : numberValue(item['cpuSecondsPerGB']),
+      physicalBytesPerGB:
+        item['physicalBytesPerGB'] == null ? null : numberValue(item['physicalBytesPerGB']),
+      costPerGB: item['costPerGB'] == null ? null : numberValue(item['costPerGB']),
+      sampleSize: item['sampleSize'] == null ? null : numberValue(item['sampleSize']),
+      windowStart: item['windowStart'] == null ? null : String(item['windowStart']),
+      windowEnd: item['windowEnd'] == null ? null : String(item['windowEnd']),
+      currency: item['currency'] == null ? null : String(item['currency']),
+      cpuCoreHourCost:
+        item['cpuCoreHourCost'] == null ? null : numberValue(item['cpuCoreHourCost']),
+      storageGiBDayCost:
+        item['storageGiBDayCost'] == null ? null : numberValue(item['storageGiBDayCost']),
+      overheadPercent:
+        item['overheadPercent'] == null ? null : numberValue(item['overheadPercent']),
+      methodology: item['methodology'] == null ? null : String(item['methodology']),
+    };
+  });
+}
+
+export function costModelHasRate(rows: CostModelRow[]): boolean {
+  return rows.some(
+    (row) =>
+      row.costPerGB !== null ||
+      row.currency != null ||
+      row.cpuCoreHourCost != null ||
+      row.storageGiBDayCost != null ||
+      row.overheadPercent != null,
+  );
+}
+
+export function hasResourceError(error: unknown): boolean {
+  return error !== null && error !== undefined;
 }
 
 export function fillUsageTrend(
@@ -77,6 +135,7 @@ export function fillUsageTrend(
   selector: 'app-logs-usage',
   standalone: true,
   imports: [
+    MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
@@ -100,6 +159,7 @@ export class LogsUsagePage {
   readonly tier = signal('');
   readonly byTier = signal(false);
   readonly language = computed(() => this.i18n.language());
+  readonly hasError = hasResourceError;
   readonly formatGb = (value: number) => value.toFixed(2);
 
   readonly accounts = resource({
@@ -178,11 +238,40 @@ export class LogsUsagePage {
     ],
   });
   readonly costModel = resource({
-    defaultValue: null as Record<string, unknown> | null,
+    defaultValue: [] as CostModelRow[],
     params: () => (this.platform ? {} : undefined),
     loader: async () =>
-      (await this.api.get<{ data?: Record<string, unknown> }>('system/logs/cost-model')).data ??
-      null,
+      normalizeCostModel(
+        (await this.api.get<{ data?: unknown }>('system/logs/cost-model')).data,
+      ),
+  });
+
+  readonly costModelRows = computed(() => this.costModel.value());
+  readonly costModelHasRate = computed(() => costModelHasRate(this.costModelRows()));
+  readonly costModelWindow = computed(() => {
+    const row = this.costModelRows()[0];
+    if (!row?.windowStart || !row.windowEnd) return '—';
+    return `${row.windowStart} – ${row.windowEnd}`;
+  });
+  readonly costModelMethodology = computed(() => this.costModelRows()[0]?.methodology ?? '');
+  readonly costModelTable = defineGlobalTable({
+    key: 'logs/cost-model',
+    uuidField: 'tier',
+    emptyLabel: 'logs.noRate',
+    initialPageSize: 5,
+    pageSizeOptions: [5, 10, 25, 50],
+    columns: [
+      {
+        id: 'tier',
+        field: 'tier',
+        label: 'logs.tier',
+        options: tiers.map((tier) => ({ value: tier, label: `logs.tiers.${tier}` })),
+        translateValue: true,
+      },
+      { id: 'cpu', field: 'cpuSecondsPerGB', label: 'logs.cpuSecondsPerGb', kind: 'number' },
+      { id: 'physical', field: 'physicalBytesPerGB', label: 'logs.physicalBytesPerGb', kind: 'number' },
+      { id: 'cost', field: 'costPerGB', label: 'logs.costPerGb', kind: 'number' },
+    ],
   });
 
   setFilter(kind: 'from' | 'to' | 'account' | 'tier', value: string): void {

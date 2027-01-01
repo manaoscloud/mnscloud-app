@@ -1,4 +1,4 @@
-import { fillUsageTrend } from './usage';
+import { costModelHasRate, fillUsageTrend, hasResourceError, normalizeCostModel } from './usage';
 
 describe('Logs usage trend', () => {
   it('fills missing days with zero values', () => {
@@ -25,5 +25,42 @@ describe('Logs usage trend', () => {
     );
 
     expect(points[0].values).toEqual({ total: 3, '7d': 1, '30d': 2 });
+  });
+});
+
+describe('Logs cost model', () => {
+  it('maps the API array into one row per retention tier', () => {
+    const rows = normalizeCostModel([
+      {
+        tier: '30d',
+        cpuSecondsPerGB: 2.5,
+        physicalBytesPerGB: 3,
+        costPerGB: 0.12,
+        windowStart: '2026-12-01T00:00:00Z',
+        windowEnd: '2026-12-31T00:00:00Z',
+      },
+      { tier: '90d', cpuSecondsPerGB: 4, physicalBytesPerGB: 5, costPerGB: null },
+    ]);
+
+    expect(rows).toEqual([
+      jasmine.objectContaining({ tier: '30d', cpuSecondsPerGB: 2.5, costPerGB: 0.12 }),
+      jasmine.objectContaining({ tier: '90d', physicalBytesPerGB: 5, costPerGB: null }),
+    ]);
+  });
+
+  it('shows no-rate state for an empty model or rows with null cost fields', () => {
+    expect(costModelHasRate(normalizeCostModel([]))).toBeFalse();
+    expect(
+      costModelHasRate(normalizeCostModel([{ tier: '7d', cpuSecondsPerGB: 1, costPerGB: null }])),
+    ).toBeFalse();
+    expect(
+      costModelHasRate(normalizeCostModel([{ tier: '7d', costPerGB: 0.1, currency: 'BRL' }])),
+    ).toBeTrue();
+  });
+
+  it('keeps request failures distinct from the no-rate state', () => {
+    expect(hasResourceError(new Error('request failed'))).toBeTrue();
+    expect(hasResourceError(null)).toBeFalse();
+    expect(costModelHasRate([])).toBeFalse();
   });
 });

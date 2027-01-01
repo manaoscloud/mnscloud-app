@@ -8,7 +8,7 @@ import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 
 const config = defineCrud({
   endpoint: 'system/logs/cost-rates',
-  uuidField: 'LcrUUID',
+  uuidField: 'rateUUID',
   pageTitle: 'logs.costRates',
   pageDescription: 'logs.costRatesDescription',
   initialPageSize: 5,

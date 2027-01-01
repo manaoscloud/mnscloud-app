@@ -946,9 +946,9 @@ export const routes: Routes = [
                   apiScope: 'platform',
                   logsPlatform: true,
                   breadcrumbTrail: [
-                    { label: 'Logs', url: '/logs/platform/accounts' },
-                    { label: 'Platform', url: '/logs/platform/usage' },
-                    { label: 'Usage' },
+                    { label: 'logs.breadcrumb', url: '/logs/platform/accounts' },
+                    { label: 'nav.logs.platform', url: '/logs/platform/usage' },
+                    { label: 'nav.logs.platform.usage' },
                   ],
                 },
               },
@@ -963,9 +963,9 @@ export const routes: Routes = [
                   apiScope: 'platform',
                   logsPlatform: true,
                   breadcrumbTrail: [
-                    { label: 'Logs', url: '/logs/platform/accounts' },
-                    { label: 'Platform', url: '/logs/platform/accounts' },
-                    { label: 'Accounts' },
+                    { label: 'logs.breadcrumb', url: '/logs/platform/accounts' },
+                    { label: 'nav.logs.platform', url: '/logs/platform/accounts' },
+                    { label: 'nav.logs.platform.accounts' },
                   ],
                 },
               },
@@ -980,9 +980,9 @@ export const routes: Routes = [
                   apiScope: 'platform',
                   logsPlatform: true,
                   breadcrumbTrail: [
-                    { label: 'Logs', url: '/logs/platform/accounts' },
-                    { label: 'Platform', url: '/logs/platform/sources' },
-                    { label: 'Sources' },
+                    { label: 'logs.breadcrumb', url: '/logs/platform/accounts' },
+                    { label: 'nav.logs.platform', url: '/logs/platform/sources' },
+                    { label: 'nav.logs.platform.sources' },
                   ],
                 },
               },
@@ -997,9 +997,9 @@ export const routes: Routes = [
                   apiScope: 'platform',
                   logsPlatform: true,
                   breadcrumbTrail: [
-                    { label: 'Logs', url: '/logs/platform/accounts' },
-                    { label: 'Platform', url: '/logs/platform/searches' },
-                    { label: 'Searches' },
+                    { label: 'logs.breadcrumb', url: '/logs/platform/accounts' },
+                    { label: 'nav.logs.platform', url: '/logs/platform/searches' },
+                    { label: 'nav.logs.platform.searches' },
                   ],
                 },
               },
@@ -1031,7 +1031,10 @@ export const routes: Routes = [
                 data: {
                   scope: 'tenant',
                   permission: 'tenant.logs.read',
-                  breadcrumbTrail: [{ label: 'Logs', url: '/logs/usage' }, { label: 'Usage' }],
+                  breadcrumbTrail: [
+                    { label: 'logs.breadcrumb', url: '/logs/usage' },
+                    { label: 'nav.logs.usage' },
+                  ],
                 },
               },
               {

@@ -47,20 +47,29 @@
   </section>
 
   <section class="content-page-section">
-    <mns-trend-chart
-      [title]="'logs.totalGb'"
-      [series]="trendSeries()"
-      [points]="trend()"
-      [language]="language()"
-      [format]="formatGb"
-    />
+    @if (hasError(report.error())) {
+      <p role="alert">{{ 'logs.loadError' | transloco }}</p>
+      <button type="button" mat-stroked-button (click)="report.reload()">
+        {{ 'logs.retry' | transloco }}
+      </button>
+    } @else {
+      <mns-trend-chart
+        [title]="'logs.totalGb'"
+        [series]="trendSeries()"
+        [points]="trend()"
+        [language]="language()"
+        [format]="formatGb"
+      />
+    }
   </section>
-  <section class="content-page-section">
-    <header class="content-page-section-header">
-      <h2>{{ 'logs.usageRows' | transloco }}</h2>
-    </header>
-    <mns-global-table [config]="usageTable" [rows]="rows()" [loading]="report.isLoading()" />
-  </section>
+  @if (!hasError(report.error())) {
+    <section class="content-page-section">
+      <header class="content-page-section-header">
+        <h2>{{ 'logs.usageRows' | transloco }}</h2>
+      </header>
+      <mns-global-table [config]="usageTable" [rows]="rows()" [loading]="report.isLoading()" />
+    </section>
+  }
 
   @if (platform) {
     <section class="content-page-section">
@@ -69,25 +78,25 @@
       </header>
       @if (costModel.isLoading()) {
         <p role="status">{{ 'Loading' | transloco }}…</p>
-      }
-      @if (costModel.value(); as model) {
-        <div class="dashboard-grid">
-          <article class="dashboard-metric">
-            <span class="dashboard-metric-label">{{ 'logs.cpuPerGb' | transloco }}</span
-            ><strong class="dashboard-metric-value">{{ model['cpuCostPerGb'] ?? '—' }}</strong>
-          </article>
-          <article class="dashboard-metric">
-            <span class="dashboard-metric-label">{{ 'logs.costPerGb' | transloco }}</span
-            ><strong class="dashboard-metric-value">{{ model['costPerGb'] ?? '—' }}</strong>
-          </article>
-          <article class="dashboard-metric">
-            <span class="dashboard-metric-label">{{ 'logs.sampleWindow' | transloco }}</span
-            ><strong class="dashboard-metric-value">{{ model['window'] ?? '—' }}</strong>
-          </article>
-        </div>
-        <p class="settings-page-note">{{ model['methodology'] ?? ('logs.noRate' | transloco) }}</p>
-      } @else {
+      } @else if (hasError(costModel.error())) {
+        <p role="alert">{{ 'logs.loadError' | transloco }}</p>
+        <button type="button" mat-stroked-button (click)="costModel.reload()">
+          {{ 'logs.retry' | transloco }}
+        </button>
+      } @else if (!costModelHasRate()) {
         <p role="status">{{ 'logs.noRate' | transloco }}</p>
+      } @else {
+        <mns-global-table
+          [config]="costModelTable"
+          [rows]="costModelRows()"
+          [loading]="costModel.isLoading()"
+        />
+        <p class="settings-page-note">
+          {{ 'logs.sampleWindow' | transloco }}: {{ costModelWindow() }}
+        </p>
+        @if (costModelMethodology()) {
+          <p class="settings-page-note">{{ costModelMethodology() }}</p>
+        }
       }
     </section>
     <section class="content-page-section">
