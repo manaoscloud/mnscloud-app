@@ -64,7 +64,8 @@ describe('webhost connection profile dialog', () => {
     expect(connectionProfileHost(null)).toBe('webhost.connection.notConfigured');
   });
 
-  it('keeps a configured hostname available for copying', () => {
+  it('keeps a configured hostname available for copying', async () => {
+    await create(profile('mail.example.com'));
     expect(connectionProfileHost('mail.example.com')).toBe('mail.example.com');
     expect(fixture.componentInstance.copyValue('mail.example.com', 993, 'ssl')).toBe('mail.example.com:993 (ssl)');
   });
