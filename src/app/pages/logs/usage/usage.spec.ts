@@ -10,7 +10,7 @@ describe('Logs usage trend', () => {
     );
 
     expect(points.map((point) => point.day)).toEqual(['2027-01-01', '2027-01-02', '2027-01-03']);
-    expect(points.map((point) => point.values.total)).toEqual([2, 0, 0]);
+    expect(points.map((point) => point.values['total'])).toEqual([2, 0, 0]);
   });
 
   it('keeps total and per-tier series separate when requested', () => {
