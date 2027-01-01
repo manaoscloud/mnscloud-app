@@ -19491,7 +19491,7 @@
   "conversations.ticketProtocol": "Protocolo",
   "conversations.copyProtocol": "Copiar protocolo",
   "conversations.ticketStatus.open": "Aberto",
-  "conversations.ticketStatus.in_progress": "Em andamento",
+  "conversations.ticketStatus.in_progress": "Em atendimento",
   "conversations.ticketStatus.pending": "Aguardando cliente",
   "conversations.ticketStatus.resolved": "Resolvido",
   "conversations.ticketStatus.closed": "Fechado",

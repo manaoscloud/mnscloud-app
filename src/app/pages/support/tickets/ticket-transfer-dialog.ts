@@ -24,16 +24,21 @@ export function buildTicketTransferPayload(
   idempotencyKey: string,
 ): Record<string, unknown> {
   return {
-    teamUUID,
-    assignedToUserUUID: agentUUID || null,
+    targetTeamUUID: teamUUID || null,
+    targetAssignedToUserUUID: agentUUID || null,
     note: note.trim(),
     expectedRevision,
     idempotencyKey,
   };
 }
 
-export function canSubmitTicketTransfer(teamUUID: string, note: string, online = true): boolean {
-  return Boolean(teamUUID && note.trim() && online);
+export function canSubmitTicketTransfer(
+  teamUUID: string,
+  agentUUID: string,
+  note: string,
+  online = true,
+): boolean {
+  return Boolean((teamUUID || agentUUID) && note.trim() && online);
 }
 
 export function ticketTransferErrorKey(status: number): string {
@@ -84,7 +89,7 @@ export function ticketTransferErrorKey(status: number): string {
       <form class="transfer-form" (ngSubmit)="submit()">
         <mat-form-field appearance="outline">
           <mat-label>{{ 'support.ticketTransfer.team' | transloco }}</mat-label>
-          <mat-select name="team" [(ngModel)]="teamUUID" required (selectionChange)="loadAgents()">
+          <mat-select name="team" [(ngModel)]="teamUUID" (selectionChange)="loadAgents()">
             @for (team of teams(); track lookupId(team)) {
               <mat-option [value]="lookupId(team)">{{ team.Name }}</mat-option>
             }
@@ -92,7 +97,7 @@ export function ticketTransferErrorKey(status: number): string {
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>{{ 'support.ticketTransfer.agent' | transloco }}</mat-label>
-          <mat-select name="agent" [(ngModel)]="agentUUID" [disabled]="!teamUUID || loadingAgents()">
+          <mat-select name="agent" [(ngModel)]="agentUUID" [disabled]="loadingAgents()">
             <mat-option [value]="''">{{ 'support.ticketTransfer.noAgent' | transloco }}</mat-option>
             @for (agent of agents(); track lookupId(agent)) {
               <mat-option [value]="lookupId(agent)">{{ agent.Name }}</mat-option>
@@ -103,7 +108,7 @@ export function ticketTransferErrorKey(status: number): string {
           <mat-label>{{ 'support.ticketTransfer.note' | transloco }}</mat-label>
           <textarea matInput name="note" [(ngModel)]="note" required rows="5"></textarea>
           <mat-hint>{{ 'support.ticketTransfer.noteHelp' | transloco }}</mat-hint>
-          @if (teamUUID && !note.trim()) {
+          @if ((teamUUID || agentUUID) && !note.trim()) {
             <mat-error>{{ 'support.ticketTransfer.noteRequired' | transloco }}</mat-error>
           }
         </mat-form-field>
@@ -149,6 +154,7 @@ export class TicketTransferDialogComponent {
 
   constructor() {
     void this.loadTeams();
+    void this.loadAgents();
   }
 
   lookupId(item: LookupItem): string {
@@ -156,7 +162,12 @@ export class TicketTransferDialogComponent {
   }
 
   canSubmit(): boolean {
-    return canSubmitTicketTransfer(this.teamUUID, this.note, navigator.onLine !== false);
+    return canSubmitTicketTransfer(
+      this.teamUUID,
+      this.agentUUID,
+      this.note,
+      navigator.onLine !== false,
+    );
   }
 
   close(ticket?: ConfigurableCrudRecord): void {
@@ -178,11 +189,13 @@ export class TicketTransferDialogComponent {
   async loadAgents(): Promise<void> {
     this.agentUUID = '';
     this.agents.set([]);
-    if (!this.teamUUID) return;
     this.loadingAgents.set(true);
     try {
+      const team = this.teamUUID
+        ? `&teamUUID=${encodeURIComponent(this.teamUUID)}`
+        : '';
       const response = await this.api.get<{ data?: { items?: LookupItem[] } | LookupItem[] }>(
-        `${supportBase(this.data.desk)}/agents?teamUUID=${encodeURIComponent(this.teamUUID)}&status=1`,
+        `${supportBase(this.data.desk)}/agents?status=1${team}`,
       );
       const data = response.data;
       this.agents.set(Array.isArray(data) ? data : (data?.items ?? []));
@@ -196,7 +209,11 @@ export class TicketTransferDialogComponent {
     this.saving.set(true);
     this.errorKey.set(null);
     try {
-      const response = await this.api.post<{ data?: ConfigurableCrudRecord }>(
+      const response = await this.api.post<{
+        data?:
+          | ConfigurableCrudRecord
+          | { ticket?: ConfigurableCrudRecord; revision?: number };
+      }>(
         `${supportBase(this.data.desk)}/tickets/${encodeURIComponent(String(this.data.ticket['SupportTicketUUID']))}/transfer`,
         buildTicketTransferPayload(
           this.teamUUID,
@@ -207,8 +224,16 @@ export class TicketTransferDialogComponent {
         ),
         { idempotencyKey: this.idempotencyKey },
       );
-      const ticket = response.data ?? this.data.ticket;
-      this.result.set({ ticket, revision: Number(ticket['Revision'] ?? this.data.ticket['Revision'] ?? 0) });
+      const returned = response.data;
+      const envelope =
+        returned && typeof returned === 'object' && 'ticket' in returned
+          ? (returned as { ticket?: ConfigurableCrudRecord; revision?: number })
+          : null;
+      const ticket = envelope?.ticket ?? (returned as ConfigurableCrudRecord | undefined) ?? this.data.ticket;
+      const revision = Number(
+        envelope?.revision ?? ticket['Revision'] ?? this.data.ticket['Revision'] ?? 0,
+      );
+      this.result.set({ ticket, revision });
     } catch (error) {
       const status = Number((error as { status?: number })?.status ?? 0);
       this.errorKey.set(ticketTransferErrorKey(status));

@@ -159,27 +159,28 @@ describe('Support tickets page configuration', () => {
   it('redacts the internal transfer note from the customer-safe timeline event', () => {
     expect(
       ticketTimelineMessage(
-        { Type: 'transfer_public', Message: 'internal secret', DestinationTeamName: 'Financeiro' },
+        { Type: 'transfer', IsInternal: 0, Message: 'internal secret', DestinationTeamName: 'Financeiro' },
         (key) => (key === 'support.ticketTimeline.transferPublicMessage' ? 'Seu chamado foi encaminhado ao setor {{setor}}.' : key),
       ),
     ).toBe('Seu chamado foi encaminhado ao setor Financeiro.');
-    expect(ticketTimelineMessage({ Type: 'transfer', Message: 'internal secret' }, (key) => key)).toBe(
+    expect(ticketTimelineMessage({ Type: 'transfer', IsInternal: 1, Message: 'internal secret' }, (key) => key)).toBe(
       'internal secret',
     );
   });
 
   it('builds a required-note transfer payload with revision and stable idempotency key', () => {
     expect(buildTicketTransferPayload('team', '', '  internal note  ', 7, 'key-1')).toEqual({
-      teamUUID: 'team',
-      assignedToUserUUID: null,
+      targetTeamUUID: 'team',
+      targetAssignedToUserUUID: null,
       note: 'internal note',
       expectedRevision: 7,
       idempotencyKey: 'key-1',
     });
-    expect(canSubmitTicketTransfer('team', ' note ')).toBeTrue();
-    expect(canSubmitTicketTransfer('team', '   ')).toBeFalse();
-    expect(canSubmitTicketTransfer('', 'note')).toBeFalse();
-    expect(canSubmitTicketTransfer('team', 'note', false)).toBeFalse();
+    expect(canSubmitTicketTransfer('team', '', ' note ')).toBeTrue();
+    expect(canSubmitTicketTransfer('', 'agent', ' note ')).toBeTrue();
+    expect(canSubmitTicketTransfer('team', '', '   ')).toBeFalse();
+    expect(canSubmitTicketTransfer('', '', 'note')).toBeFalse();
+    expect(canSubmitTicketTransfer('team', '', 'note', false)).toBeFalse();
     expect(ticketTransferErrorKey(404)).toBe('support.ticketTransfer.notFound');
     expect(ticketTransferErrorKey(409)).toBe('support.ticketTransfer.conflict');
   });

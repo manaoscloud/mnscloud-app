@@ -140,7 +140,6 @@ const EVENT_TYPE_OPTIONS: readonly ConfigurableCrudOption[] = [
   { value: 'priority', label: 'Priority changed' },
   { value: 'assignment', label: 'Assignment changed' },
   { value: 'transfer', label: 'support.ticketTimeline.transfer' },
-  { value: 'transfer_public', label: 'support.ticketTimeline.transferPublic' },
 ];
 
 const ATTACHMENT_KIND_OPTIONS: readonly ConfigurableCrudOption[] = [
@@ -160,7 +159,7 @@ export function ticketTimelineMessage(
   row: ConfigurableCrudRecord,
   translate: (key: string) => string,
 ): string {
-  if (String(row['Type'] ?? '') === 'transfer_public') {
+  if (String(row['Type'] ?? '') === 'transfer' && !Number(row['IsInternal'] ?? 0)) {
     const sector = String(row['DestinationTeamName'] ?? row['TeamName'] ?? row['DestinationName'] ?? '').trim();
     return translate('support.ticketTimeline.transferPublicMessage')
       .replace('{{setor}}', sector)
