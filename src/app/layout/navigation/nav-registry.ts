@@ -2878,6 +2878,15 @@ export const NAV_ITEMS: NavItem[] = [
             entitlementCode: 'module.hosting.webhost.plan',
           },
           {
+            id: 'hosting/webhost/service-domains',
+            label: 'nav.hosting.webhost.service-domains',
+            icon: 'alternate_email',
+            route: '/hosting/webhost/service-domains',
+            masterRoute: '/system/hosting/webhost/service-domains',
+            scope: 'both',
+            entitlementCode: 'module.hosting.webhost.plan',
+          },
+          {
             id: 'hosting/webhost/emails',
             label: 'nav.hosting.webhost.emails',
             icon: 'alternate_email',
