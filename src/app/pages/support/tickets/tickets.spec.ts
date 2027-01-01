@@ -2,11 +2,20 @@ import { supportTicketsConfig } from './tickets';
 import {
   ACTIVE_TICKET_STATUSES,
   TICKET_STATUS_FILTER_OPTIONS,
+  TICKET_STATUS_TRANSITIONS,
   isCustomerPortalTicket,
+  ticketStatusOptionsFor,
+  ticketTimelineMessage,
+  ticketSnapshotInfo,
   ticketSubscriptionID,
   ticketSubscriptionLink,
 } from '../shared/support-desk';
 import { conversationMessagesCollection } from '../shared/support-desk';
+import {
+  buildTicketTransferPayload,
+  canSubmitTicketTransfer,
+  ticketTransferErrorKey,
+} from './ticket-transfer-dialog';
 
 describe('Support tickets page configuration', () => {
   const dummyApi = () => ({}) as any;
@@ -130,5 +139,62 @@ describe('Support tickets page configuration', () => {
     expect(config.columns.find((c) => c.id === 'subscription')).toBeUndefined();
     expect(config.rowActions?.find((a) => a.key === 'open-subscription')).toBeUndefined();
     expect(config.fields.find((f) => f.key === 'ispSubscriptionDisplay')).toBeUndefined();
+  });
+
+  it('exposes only valid T3 lifecycle actions and keeps terminal states terminal', () => {
+    expect(ticketStatusOptionsFor('open').map((option) => option.value)).toEqual([
+      '',
+      'in_progress',
+      'pending',
+      'resolved',
+      'canceled',
+    ]);
+    expect(ticketStatusOptionsFor('resolved').map((option) => option.value)).toEqual(['', 'open', 'closed']);
+    expect(ticketStatusOptionsFor('closed')).toEqual([
+      { value: '', label: 'support.ticketLifecycle.keepCurrent' },
+    ]);
+    expect(TICKET_STATUS_TRANSITIONS.canceled).toEqual([]);
+  });
+
+  it('redacts the internal transfer note from the customer-safe timeline event', () => {
+    expect(
+      ticketTimelineMessage(
+        {
+          Type: 'transfer',
+          IsInternal: 0,
+          Message: 'Seu chamado foi encaminhado ao atendente responsável.',
+          DestinationTeamName: 'Financeiro',
+        },
+        (key) => key,
+      ),
+    ).toBe('Seu chamado foi encaminhado ao atendente responsável.');
+    expect(ticketTimelineMessage({ Type: 'transfer', IsInternal: 1, Message: 'internal secret' }, (key) => key)).toBe(
+      'internal secret',
+    );
+  });
+
+  it('builds a required-note transfer payload with revision and stable idempotency key', () => {
+    expect(buildTicketTransferPayload('team', '', '  internal note  ', 7, 'key-1')).toEqual({
+      targetTeamUUID: 'team',
+      targetAssignedToUserUUID: null,
+      note: 'internal note',
+      expectedRevision: 7,
+      idempotencyKey: 'key-1',
+    });
+    expect(canSubmitTicketTransfer('team', '', ' note ')).toBeTrue();
+    expect(canSubmitTicketTransfer('', 'agent', ' note ')).toBeTrue();
+    expect(canSubmitTicketTransfer('team', '', '   ')).toBeFalse();
+    expect(canSubmitTicketTransfer('', '', 'note')).toBeFalse();
+    expect(canSubmitTicketTransfer('team', '', 'note', false)).toBeFalse();
+    expect(ticketTransferErrorKey(404)).toBe('support.ticketTransfer.notFound');
+    expect(ticketTransferErrorKey(409)).toBe('support.ticketTransfer.conflict');
+  });
+
+  it('shows an immutable snapshot only when the ticket payload says it is available', () => {
+    expect(ticketSnapshotInfo({ Status: 'resolved', ResolutionSnapshotAt: '2027-01-01T00:00:00Z' })).toEqual({
+      available: true,
+      at: '2027-01-01T00:00:00Z',
+    });
+    expect(ticketSnapshotInfo({ Status: 'resolved' })).toEqual({ available: false, at: null });
   });
 });

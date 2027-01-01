@@ -323,6 +323,7 @@
                   }
                   @if (conv.CnvState === 'resolved') {
                     <span class="inbox-ticket-status">
+                      {{ 'support.ticketLifecycle.conversationClosed' | transloco }} ·
                       {{ 'conversations.closedBy.' + (conv.CnvClosedBy || 'system') | transloco }}
                       @if (conv.CloseReasonName) {
                         · {{ conv.CloseReasonName }}
@@ -333,6 +334,11 @@
                           'conversations.reopenCount' | transloco: { count: conv.CnvReopenCount }
                         }}
                       }
+                    </span>
+                  }
+                  @if (conv.SupportTicketStatus === 'resolved') {
+                    <span class="inbox-ticket-status">
+                      {{ 'support.ticketLifecycle.ticketResolved' | transloco }}
                     </span>
                   }
                   @if (conv.ContactPhone) {

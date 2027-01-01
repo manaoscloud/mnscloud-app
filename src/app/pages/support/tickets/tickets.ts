@@ -21,6 +21,7 @@ import {
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 import { quickCreateFor } from '../../../shared/crud/configurable-crud/quick-create';
 import { MatDialog } from '@angular/material/dialog';
+import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../../services/api.service';
 import { AuthService } from '../../../services/auth.service';
 import {
@@ -29,16 +30,19 @@ import {
   SupportTicketRecord,
   TICKET_STATUS_FILTER_OPTIONS,
   TICKET_STATUS_OPTIONS,
+  agentTimelineCollection,
   attachmentsCollection,
   isCustomerPortalTicket,
   supportBase,
   supportDesk,
+  ticketStatusOptionsFor,
   ticketStatusChip,
   ticketSubscriptionID,
   ticketSubscriptionLink,
 } from '../shared/support-desk';
 import { refinementForm } from '../shared/feature-requests';
 import { TicketConversationDialogComponent } from './ticket-conversation-dialog';
+import { TicketTransferDialogComponent } from './ticket-transfer-dialog';
 
 const SUPPORT_QUEUE_OPTIONS = [
   { value: '', label: 'All' },
@@ -222,6 +226,24 @@ function config(
         label: 'support.remote.launch',
         icon: 'support_agent',
         visible: canLaunch,
+      },
+      {
+        key: 'transfer',
+        label: 'support.ticketTransfer.action',
+        icon: 'swap_horiz',
+        visible: (row: ConfigurableCrudRecord) =>
+          !['closed', 'canceled'].includes(String(row['Status'] ?? '')),
+        run: async (row: ConfigurableCrudRecord) => {
+          await firstValueFrom(
+            dialog().open(TicketTransferDialogComponent, { data: { desk, ticket: row } }).afterClosed(),
+          );
+        },
+      },
+      {
+        key: 'timeline',
+        label: 'support.ticketTimeline.title',
+        icon: 'timeline',
+        collection: (row) => agentTimelineCollection(desk, row, dialog),
       },
       {
         key: 'conversation',
@@ -542,7 +564,7 @@ function config(
         payloadKey: 'status',
         label: 'Status',
         type: 'search-select',
-        options: TICKET_STATUS_OPTIONS,
+        optionsWhen: ({ values }) => ticketStatusOptionsFor(values['status']),
         translateOptions: true,
         required: true,
         span: 1,

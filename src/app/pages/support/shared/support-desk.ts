@@ -28,6 +28,10 @@ export type SupportTicketRecord = ConfigurableCrudRecord & {
   ispSubscriptionUUID?: string | null;
   IspSubscriptionID?: string | null;
   ispSubscriptionID?: string | null;
+  ResolutionSnapshotAt?: string | null;
+  ResolutionSnapshotAvailable?: boolean | number | null;
+  ConversationSnapshotAt?: string | null;
+  ConversationSnapshotAvailable?: boolean | number | null;
 };
 
 export function ticketChannelCode(row: ConfigurableCrudRecord): string {
@@ -65,13 +69,41 @@ export function supportBase(desk: SupportDesk): string {
 }
 
 export const TICKET_STATUS_OPTIONS: readonly ConfigurableCrudOption[] = [
-  { value: 'open', label: 'Open' },
-  { value: 'in_progress', label: 'In progress' },
-  { value: 'pending', label: 'Waiting for requester' },
-  { value: 'resolved', label: 'Resolved' },
-  { value: 'closed', label: 'Closed' },
-  { value: 'canceled', label: 'Canceled' },
+  { value: 'open', label: 'conversations.ticketStatus.open' },
+  { value: 'in_progress', label: 'conversations.ticketStatus.in_progress' },
+  { value: 'pending', label: 'conversations.ticketStatus.pending' },
+  { value: 'resolved', label: 'conversations.ticketStatus.resolved' },
+  { value: 'closed', label: 'conversations.ticketStatus.closed' },
+  { value: 'canceled', label: 'conversations.ticketStatus.canceled' },
 ];
+
+/** T3 lifecycle: closed and canceled are terminal, and every other move is explicit. */
+export const TICKET_STATUS_TRANSITIONS: Readonly<Record<string, readonly string[]>> = {
+  open: ['in_progress', 'pending', 'resolved', 'canceled'],
+  in_progress: ['open', 'pending', 'resolved', 'canceled'],
+  pending: ['open', 'in_progress', 'resolved', 'canceled'],
+  resolved: ['open', 'closed'],
+  closed: [],
+  canceled: [],
+};
+
+export function ticketStatusOptionsFor(status: unknown): readonly ConfigurableCrudOption[] {
+  const current = String(status ?? '');
+  const allowed = new Set(TICKET_STATUS_TRANSITIONS[current] ?? []);
+  return [
+    { value: '', label: 'support.ticketLifecycle.keepCurrent' },
+    ...TICKET_STATUS_OPTIONS.filter((option) => allowed.has(String(option.value))),
+  ];
+}
+
+export function ticketSnapshotInfo(row: ConfigurableCrudRecord): {
+  available: boolean;
+  at: string | null;
+} {
+  const at = String(row['ResolutionSnapshotAt'] ?? row['ConversationSnapshotAt'] ?? '').trim();
+  const explicit = row['ResolutionSnapshotAvailable'] ?? row['ConversationSnapshotAvailable'];
+  return { available: explicit === undefined ? Boolean(at) : Boolean(Number(explicit) || explicit === true), at: at || null };
+}
 
 export const ACTIVE_TICKET_STATUSES = ['open', 'in_progress', 'pending'];
 
@@ -107,6 +139,7 @@ const EVENT_TYPE_OPTIONS: readonly ConfigurableCrudOption[] = [
   { value: 'status', label: 'Status changed' },
   { value: 'priority', label: 'Priority changed' },
   { value: 'assignment', label: 'Assignment changed' },
+  { value: 'transfer', label: 'support.ticketTimeline.transfer' },
 ];
 
 const ATTACHMENT_KIND_OPTIONS: readonly ConfigurableCrudOption[] = [
@@ -120,6 +153,18 @@ export const ATTACHMENT_ACCEPT = '.png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.log,.csv
 function statusLabel(value: unknown, translate: (key: string) => string): string {
   const option = TICKET_STATUS_OPTIONS.find((item) => item.value === value);
   return option ? translate(option.label) : '';
+}
+
+export function ticketTimelineMessage(
+  row: ConfigurableCrudRecord,
+  translate: (key: string) => string,
+): string {
+  if (String(row['Type'] ?? '') === 'transfer' && !Number(row['IsInternal'] ?? 0)) {
+    // The API stores the customer-safe message (including agent-only transfers).
+    // Never rebuild it from the team name or expose the internal transfer note.
+    return String(row['Message'] ?? '');
+  }
+  return String(row['Message'] ?? '') || statusLabel(row['StatusTo'], translate);
 }
 
 const optionLabel = (options: readonly ConfigurableCrudOption[], value: unknown) =>
@@ -212,9 +257,11 @@ export function agentTimelineCollection(
         key: 'status',
         label: 'Move ticket to',
         type: 'search-select',
-        options: [{ value: '', label: 'Keep current status' }, ...TICKET_STATUS_OPTIONS],
+        options: ticketStatusOptionsFor(ticket['Status']),
         translateOptions: true,
-        help: 'Use “Waiting for requester” when you asked for information.',
+        help: ['closed', 'canceled'].includes(String(ticket['Status'] ?? ''))
+          ? 'support.ticketLifecycle.terminal'
+          : 'Use “Waiting for requester” when you asked for information.',
       },
     ],
     payload: (values) => ({
@@ -253,7 +300,7 @@ export function agentTimelineCollection(
         width: 'lg',
         rowAction: 'view-message',
         value: (row, translate) =>
-          String(row['Message'] ?? '') || statusLabel(row['StatusTo'], translate),
+          ticketTimelineMessage(row, translate),
       },
       { id: 'internal', field: 'IsInternal', label: 'Internal', kind: 'boolean' },
     ],
