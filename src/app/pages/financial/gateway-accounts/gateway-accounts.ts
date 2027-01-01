@@ -9,13 +9,16 @@ import {
   ConfigurableCrudRowAction,
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import {
+  createPaymentGatewayConfig,
   defaultGatewayOptions,
   GATEWAY_PEM_FIELDS,
   hasWebhook,
   MNSCLOUD_PAY,
-  paymentGatewayConfig,
+  resolveTaxIdentityKind,
+  TaxIdentityKind,
 } from './gateway-accounts-crud';
 import { extractGatewayApiError, openGatewayMethodRoutesDialog } from './method-routes-dialog';
+import { openPayNextStepsDialog } from './pay-next-steps-dialog';
 import { readPemFileInput } from '../../../shared/crud/configurable-crud/pem-file-input';
 
 @Component({
@@ -28,11 +31,28 @@ import { readPemFileInput } from '../../../shared/crud/configurable-crud/pem-fil
 export class FinancialPaymentGatewayPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
   private readonly gatewayOptions =
     signal<readonly ConfigurableCrudOption[]>(defaultGatewayOptions);
+  private readonly taxIdentityKind = signal<TaxIdentityKind>('loading');
   private readonly pemFileNames = new Map<string, string>();
 
   constructor() {
-    super(paymentGatewayConfig);
+    super(
+      createPaymentGatewayConfig({
+        getTaxIdentityKind: () => this.taxIdentityKind?.() ?? 'loading',
+      }),
+    );
     void this.loadCatalog();
+  }
+
+  private async loadTaxIdentity(): Promise<void> {
+    this.taxIdentityKind.set('loading');
+    try {
+      const response = await this.api.get<{ data?: { item?: { TidTaxId?: string | null } } }>(
+        'billing/identity',
+      );
+      this.taxIdentityKind.set(resolveTaxIdentityKind(response?.data?.item?.TidTaxId));
+    } catch {
+      this.taxIdentityKind.set('missing');
+    }
   }
 
   private async loadCatalog(): Promise<void> {
@@ -55,11 +75,13 @@ export class FinancialPaymentGatewayPage extends ConfigurableCrudPageBase<Config
 
   override startCreate(): void {
     this.pemFileNames.clear();
+    void this.loadTaxIdentity();
     super.startCreate();
   }
 
   override startEdit(row: ConfigurableCrudRecord): void {
     this.pemFileNames.clear();
+    void this.loadTaxIdentity();
     super.startEdit(row);
     if (String(row['FgaProvider'] ?? '') === MNSCLOUD_PAY) {
       void this.api
@@ -70,6 +92,7 @@ export class FinancialPaymentGatewayPage extends ConfigurableCrudPageBase<Config
           const sub = res?.data?.item;
           if (sub) {
             if (sub['PtsCompanyType']) this.setFieldValue('companyType', sub['PtsCompanyType']);
+            if (sub['PtsBirthDate']) this.setFieldValue('birthDate', sub['PtsBirthDate']);
             if (sub['PtsIncomeValue'] !== undefined) {
               this.setFieldValue('incomeValue', sub['PtsIncomeValue']);
             }
@@ -92,10 +115,12 @@ export class FinancialPaymentGatewayPage extends ConfigurableCrudPageBase<Config
     const isMnsPay = String(this.formValues()['provider'] ?? '') === MNSCLOUD_PAY;
     if (isMnsPay) {
       const values = this.formValues();
-      const subData = {
-        companyType: values['companyType'] || null,
+      const identityKind =
+        typeof this.taxIdentityKind === 'function' ? this.taxIdentityKind() : 'missing';
+      const subData: Record<string, unknown> = {
+        ...(identityKind === 'cnpj' ? { companyType: values['companyType'] || null } : {}),
         incomeValue: values['incomeValue'] === '' ? null : values['incomeValue'],
-        birthDate: values['birthDate'] || null,
+        ...(identityKind === 'cpf' ? { birthDate: values['birthDate'] || null } : {}),
         mobilePhone: values['mobilePhone'],
         payoutMode: values['payoutMode'],
         payoutMinAmount: values['payoutMinAmount'],
@@ -125,13 +150,28 @@ export class FinancialPaymentGatewayPage extends ConfigurableCrudPageBase<Config
           );
         } else {
           // Setup creates the MNSCloud Pay gateway account itself, with the subaccount.
-          await this.api.post('financial/gateway-accounts/mnscloud-pay/subaccount/setup', subData, {
+          const setupResponse = await this.api.post<{
+            data?: {
+              item?: {
+                PtsKycGeneralStatus?: string | null;
+                PtsKycDocumentationStatus?: string | null;
+              };
+            };
+          }>('financial/gateway-accounts/mnscloud-pay/subaccount/setup', subData, {
             handledErrors: true,
           });
           if (!this.editingRecord()) {
             this.snack.success(this.t('MNSCloud Pay configured.'));
             this.closeDialog();
             this.itemsResource.reload();
+            if (this.dialog) {
+              const item = setupResponse?.data?.item;
+              await openPayNextStepsDialog(this.dialog, {
+                generalStatus: item?.PtsKycGeneralStatus ?? null,
+                documentationStatus: item?.PtsKycDocumentationStatus ?? null,
+                requestApi: this.api,
+              });
+            }
             return;
           }
         }
@@ -197,6 +237,10 @@ export class FinancialPaymentGatewayPage extends ConfigurableCrudPageBase<Config
     action: ConfigurableCrudRowAction,
     row: ConfigurableCrudRecord,
   ): Promise<void> {
+    if (action.key === 'next-steps') {
+      await openPayNextStepsDialog(this.dialog, { requestApi: this.api });
+      return;
+    }
     if (action.key === 'webhook') {
       await this.registerWebhook(row);
       return;
