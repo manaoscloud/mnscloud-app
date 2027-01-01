@@ -2083,6 +2083,18 @@ export const routes: Routes = [
                 title: 'Sale • Price Lists | mnscloud',
               },
               {
+                path: 'sale/stores',
+                loadComponent: () =>
+                  import('./pages/sale/stores/stores').then((m) => m.SaleStoresPage),
+                title: 'Sale • Online stores | mnscloud',
+                canActivate: [permissionGuard],
+                data: {
+                  permission: 'tenant.sale.stores.read',
+                  breadcrumb: 'nav.sale.stores',
+                  mcp: 'read',
+                },
+              },
+              {
                 path: 'sale/seller-ai',
                 loadComponent: () =>
                   import('./pages/sales/seller-ai/seller-ai').then((m) => m.SaleSellerAiPage),
@@ -3489,6 +3501,14 @@ export const routes: Routes = [
                     (m) => m.ConversationsQuickRepliesPage,
                   ),
                 title: 'Conversations • Quick replies | mnscloud',
+              },
+              {
+                path: 'conversations/close-reasons',
+                loadComponent: () =>
+                  import('./pages/conversations/close-reasons/close-reasons').then(
+                    (m) => m.ConversationsCloseReasonsPage,
+                  ),
+                title: 'Conversations • Close reasons | mnscloud',
               },
               {
                 path: 'voip/phone/users',
