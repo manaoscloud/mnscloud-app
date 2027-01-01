@@ -160,10 +160,9 @@ export function ticketTimelineMessage(
   translate: (key: string) => string,
 ): string {
   if (String(row['Type'] ?? '') === 'transfer' && !Number(row['IsInternal'] ?? 0)) {
-    const sector = String(row['DestinationTeamName'] ?? row['TeamName'] ?? row['DestinationName'] ?? '').trim();
-    return translate('support.ticketTimeline.transferPublicMessage')
-      .replace('{{setor}}', sector)
-      .replace('{{sector}}', sector);
+    // The API stores the customer-safe message (including agent-only transfers).
+    // Never rebuild it from the team name or expose the internal transfer note.
+    return String(row['Message'] ?? '');
   }
   return String(row['Message'] ?? '') || statusLabel(row['StatusTo'], translate);
 }

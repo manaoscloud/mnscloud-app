@@ -159,10 +159,15 @@ describe('Support tickets page configuration', () => {
   it('redacts the internal transfer note from the customer-safe timeline event', () => {
     expect(
       ticketTimelineMessage(
-        { Type: 'transfer', IsInternal: 0, Message: 'internal secret', DestinationTeamName: 'Financeiro' },
-        (key) => (key === 'support.ticketTimeline.transferPublicMessage' ? 'Seu chamado foi encaminhado ao setor {{setor}}.' : key),
+        {
+          Type: 'transfer',
+          IsInternal: 0,
+          Message: 'Seu chamado foi encaminhado ao atendente responsável.',
+          DestinationTeamName: 'Financeiro',
+        },
+        (key) => key,
       ),
-    ).toBe('Seu chamado foi encaminhado ao setor Financeiro.');
+    ).toBe('Seu chamado foi encaminhado ao atendente responsável.');
     expect(ticketTimelineMessage({ Type: 'transfer', IsInternal: 1, Message: 'internal secret' }, (key) => key)).toBe(
       'internal secret',
     );
