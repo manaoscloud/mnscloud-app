@@ -119,6 +119,43 @@ export const CONVERSATIONS_ACCOUNTS_CONFIG = defineCrud({
       span: 1,
     },
     {
+      key: 'closeKeywords',
+      source: 'CvaCloseKeywords',
+      label: 'conversations.closeKeywords',
+      help: 'conversations.closeKeywordsHelp',
+      span: 1,
+    },
+    {
+      key: 'closeMessageTemplate',
+      source: 'CvaCloseMessageTemplate',
+      label: 'conversations.closeMessageTemplate',
+      help: 'conversations.closeMessageTemplateHelp',
+      type: 'textarea',
+      span: 4,
+    },
+    {
+      key: 'inactivityWarnMinutes',
+      source: 'CvaInactivityWarnMinutes',
+      label: 'conversations.inactivityWarnMinutes',
+      type: 'number',
+      span: 1,
+    },
+    {
+      key: 'inactivityCloseMinutes',
+      source: 'CvaInactivityCloseMinutes',
+      label: 'conversations.inactivityCloseMinutes',
+      type: 'number',
+      span: 1,
+    },
+    {
+      key: 'inactivityWarnTemplate',
+      source: 'CvaInactivityWarnTemplate',
+      label: 'conversations.inactivityWarnTemplate',
+      help: 'conversations.inactivityWarnTemplateHelp',
+      type: 'textarea',
+      span: 4,
+    },
+    {
       key: 'notes',
       source: 'CvaNotes',
       label: 'Notes',
@@ -136,6 +173,17 @@ export const CONVERSATIONS_ACCOUNTS_CONFIG = defineCrud({
     CvaTicketMode: values['ticketMode'] || 'always',
     CvaTicketGreetingTemplate: values['ticketGreetingTemplate'] || null,
     CvaDefaultTeamStmUUID: values['defaultTeamUUID'] || null,
+    CvaCloseKeywords: values['closeKeywords'] ?? null,
+    CvaCloseMessageTemplate: values['closeMessageTemplate'] ?? null,
+    CvaInactivityWarnMinutes:
+      values['inactivityWarnMinutes'] === '' || values['inactivityWarnMinutes'] == null
+        ? null
+        : Number(values['inactivityWarnMinutes']),
+    CvaInactivityCloseMinutes:
+      values['inactivityCloseMinutes'] === '' || values['inactivityCloseMinutes'] == null
+        ? null
+        : Number(values['inactivityCloseMinutes']),
+    CvaInactivityWarnTemplate: values['inactivityWarnTemplate'] ?? null,
     ...(editing ? { CvaRevision: Number(values['revision']) } : {}),
   }),
   columns: buildAccountColumns(),
