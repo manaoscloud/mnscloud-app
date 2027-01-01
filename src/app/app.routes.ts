@@ -2971,6 +2971,15 @@ export const routes: Routes = [
                     data: { scope: 'tenant', context: 'hosting' },
                   },
                   {
+                    path: 'service-domains',
+                    loadComponent: () =>
+                      import('./pages/hosting/webhost/service-domains/service-domains').then(
+                        (m) => m.HostingWebhostServiceDomainsPage,
+                      ),
+                    title: 'Hosting • Webhost • Service domains | mnscloud',
+                    data: { scope: 'tenant', context: 'hosting' },
+                  },
+                  {
                     path: 'emails',
                     loadComponent: () =>
                       import('./pages/hosting/webhost/emails/emails').then(
@@ -4652,6 +4661,15 @@ export const routes: Routes = [
                         (m) => m.HostingWebhostPlansPage,
                       ),
                     title: 'System Webhost Plans | mnscloud',
+                    data: { scope: 'master', context: 'system' },
+                  },
+                  {
+                    path: 'service-domains',
+                    loadComponent: () =>
+                      import('./pages/hosting/webhost/service-domains/service-domains').then(
+                        (m) => m.HostingWebhostServiceDomainsPage,
+                      ),
+                    title: 'System Webhost Service domains | mnscloud',
                     data: { scope: 'master', context: 'system' },
                   },
                 ],

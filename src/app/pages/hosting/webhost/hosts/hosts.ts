@@ -5,6 +5,7 @@ import { defineCrud } from '../../../../shared/crud/configurable-crud/define-cru
 import { openDataViewerDialog } from '../../../../shared/data-viewer-dialog/data-viewer-dialog';
 import { importAvailable, isObservedHost, unlinkObservedHost } from './import-session';
 import { WebhostImportDialog } from './import-dialog';
+import { WebhostConnectionProfileDialog } from './connection-profile-dialog';
 import { webhostResaleActions } from './resale-actions';
 import { Component, computed, inject, signal } from '@angular/core';
 
@@ -67,6 +68,12 @@ const UNSUSPEND_ACTION: ConfigurableCrudRowAction = {
   label: 'Unsuspend',
   icon: 'play_circle',
   tooltip: 'Unsuspend',
+};
+const CONFIGURE_ACTION: ConfigurableCrudRowAction = {
+  key: 'configure',
+  label: 'webhost.connection.configure',
+  icon: 'mail',
+  tooltip: 'webhost.connection.configure',
 };
 
 /** Filter: provisioned yes/no only (create already queues provision). */
@@ -510,7 +517,7 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
       actions.push(SYNC_ACTION);
       actions.push(suspended ? UNSUSPEND_ACTION : SUSPEND_ACTION);
     }
-    return [...actions, ...webhostResaleActions(row)];
+    return [CONFIGURE_ACTION, ...actions, ...webhostResaleActions(row)];
   }
 
   override async handleRowAction(action: ConfigurableCrudRowAction, row: ConfigurableCrudRecord) {
@@ -568,6 +575,15 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
           this.mutating.set(false);
         }
       }
+      return;
+    }
+    if (action.key === 'configure') {
+      this.dialog.open(WebhostConnectionProfileDialog, {
+        data: { hostUuid: uuid },
+        width: 'min(900px, 96vw)',
+        maxWidth: '96vw',
+        maxHeight: '94vh',
+      });
       return;
     }
     if (!['provision', 'sync', 'suspend', 'unsuspend'].includes(action.key)) {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "7f92de665919",
+  "version": "ca6721494e18",
   "language": "pt-BR",
   "entries": [
     {
@@ -4565,6 +4565,35 @@
         },
         {
           "label": "Anotações",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/hosting/webhost/service-domains",
+      "menuPath": "Hospedagem › Webhosts › Domínios",
+      "scope": "tenant",
+      "title": "Domínios de serviço",
+      "description": "Gerencie os domínios usados pelos aliases de conexão de e-mail do Webhost.",
+      "fields": [
+        {
+          "label": "Domínio",
+          "help": "Informe um nome de domínio completo em minúsculas."
+        },
+        {
+          "label": "Zona DNS",
+          "help": "Selecione a zona DNS que contém este domínio de serviço."
+        },
+        {
+          "label": "Padrão do tenant",
+          "help": ""
+        },
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Revisão",
           "help": ""
         }
       ]
@@ -11883,6 +11912,35 @@
         },
         {
           "label": "Anotações",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/system/hosting/webhost/service-domains",
+      "menuPath": "Hospedagem › Webhosts › Domínios",
+      "scope": "platform",
+      "title": "Domínios de serviço",
+      "description": "Gerencie os domínios usados pelos aliases de conexão de e-mail do Webhost.",
+      "fields": [
+        {
+          "label": "Domínio",
+          "help": "Informe um nome de domínio completo em minúsculas."
+        },
+        {
+          "label": "Zona DNS",
+          "help": "Selecione a zona DNS que contém este domínio de serviço."
+        },
+        {
+          "label": "Padrão do tenant",
+          "help": ""
+        },
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Revisão",
           "help": ""
         }
       ]
