@@ -60,7 +60,6 @@ const config = defineCrud({
       source: 'LcrMethodology',
       label: 'logs.methodology',
       type: 'textarea',
-      rows: 3,
       span: 4,
     },
     { key: 'status', source: 'LcrStatus', label: 'Status', type: 'status' },
