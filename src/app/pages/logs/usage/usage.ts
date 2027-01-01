@@ -7,7 +7,10 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiService } from '../../../services/api.service';
 import { AppI18nService } from '../../../services/app-i18n.service';
 import { RouteScopeService } from '../../../core/scope/route-scope';
-import { GlobalTableComponent, defineGlobalTable } from '../../../shared/crud/configurable-crud/global-table';
+import {
+  GlobalTableComponent,
+  defineGlobalTable,
+} from '../../../shared/crud/configurable-crud/global-table';
 import { TrendChartComponent, TrendPoint, TrendSeries } from '../../../shared/charts/trend-chart';
 import { PageShellComponent } from '../../../shared/pages/page-shell';
 import { LogsCostRatesPage } from './rates';
@@ -23,7 +26,12 @@ type UsageRow = {
   gb: number;
 };
 type UsageSummary = { day: string; tier: string; bytes: number; events: number; gb?: number };
-type UsageResponse = { rows?: UsageRow[]; items?: UsageRow[]; total?: number; summary?: UsageSummary[] };
+type UsageResponse = {
+  rows?: UsageRow[];
+  items?: UsageRow[];
+  total?: number;
+  summary?: UsageSummary[];
+};
 
 const tiers = ['7d', '30d', '90d', '365d'] as const;
 
@@ -42,7 +50,12 @@ function numberValue(value: unknown): number {
   return Number.isFinite(result) ? result : 0;
 }
 
-export function fillUsageTrend(summary: UsageSummary[], from: string, to: string, byTier: boolean): TrendPoint[] {
+export function fillUsageTrend(
+  summary: UsageSummary[],
+  from: string,
+  to: string,
+  byTier: boolean,
+): TrendPoint[] {
   const start = new Date(`${from}T00:00:00Z`);
   const end = new Date(`${to}T00:00:00Z`);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) return [];
@@ -52,7 +65,7 @@ export function fillUsageTrend(summary: UsageSummary[], from: string, to: string
     const values: Record<string, number> = { total: 0 };
     for (const row of summary.filter((item) => item.day === day)) {
       const gb = numberValue(row.gb ?? numberValue(row.bytes) / 1_000_000_000);
-      values.total += gb;
+      values['total'] += gb;
       if (byTier) values[row.tier] = (values[row.tier] ?? 0) + gb;
     }
     points.push({ day, values });
@@ -95,22 +108,30 @@ export class LogsUsagePage {
       const response = await this.api.get<{ data?: { items?: Record<string, unknown>[] } }>(
         'logs/accounts?limit=500&offset=0',
       );
-      return (response.data?.items ?? []).map((row) => ({
-        uuid: String(row['LgaUUID'] ?? row['uuid'] ?? ''),
-        name: String(row['LgaName'] ?? row['name'] ?? ''),
-      })).filter((row) => row.uuid);
+      return (response.data?.items ?? [])
+        .map((row) => ({
+          uuid: String(row['LgaUUID'] ?? row['uuid'] ?? ''),
+          name: String(row['LgaName'] ?? row['name'] ?? ''),
+        }))
+        .filter((row) => row.uuid);
     },
   });
 
   readonly report = resource({
     defaultValue: { rows: [] as UsageRow[], total: 0, summary: [] as UsageSummary[] },
     params: () => ({
-      from: this.from(), to: this.to(), account: this.account(), tier: this.tier(),
+      from: this.from(),
+      to: this.to(),
+      account: this.account(),
+      tier: this.tier(),
       platform: this.platform,
     }),
     loader: async ({ params }) => {
       const query = new URLSearchParams({
-        from: params.from, to: params.to, limit: '500', offset: '0',
+        from: params.from,
+        to: params.to,
+        limit: '500',
+        offset: '0',
       });
       if (params.account) query.set('accountUUID', params.account);
       if (params.tier) query.set('tier', params.tier);
@@ -120,7 +141,8 @@ export class LogsUsagePage {
       const rows = (data.rows ?? data.items ?? []).map((row, index) => ({
         ...row,
         key: row.key ?? `${row.day}:${row.tier}:${row.accountUUID ?? 'internal'}:${index}`,
-        bytes: numberValue(row.bytes), events: numberValue(row.events),
+        bytes: numberValue(row.bytes),
+        events: numberValue(row.events),
         gb: numberValue(row.gb ?? numberValue(row.bytes) / 1_000_000_000),
       }));
       return { rows, total: numberValue(data.total), summary: data.summary ?? [] };
@@ -128,18 +150,29 @@ export class LogsUsagePage {
   });
 
   readonly rows = computed(() => this.report.value().rows);
-  readonly trend = computed(() => fillUsageTrend(this.report.value().summary, this.from(), this.to(), this.byTier()));
+  readonly trend = computed(() =>
+    fillUsageTrend(this.report.value().summary, this.from(), this.to(), this.byTier()),
+  );
   readonly trendSeries = computed<TrendSeries[]>(() => [
     { key: 'total', label: 'logs.totalGb' },
     ...(this.byTier() ? tiers.map((tier) => ({ key: tier, label: `logs.tiers.${tier}` })) : []),
   ]);
   readonly usageTable = defineGlobalTable({
-    key: 'logs/usage', uuidField: 'key', emptyLabel: 'logs.usageEmpty', initialPageSize: 5,
+    key: 'logs/usage',
+    uuidField: 'key',
+    emptyLabel: 'logs.usageEmpty',
+    initialPageSize: 5,
     pageSizeOptions: [5, 10, 25, 50],
     columns: [
       { id: 'day', field: 'day', label: 'logs.day', kind: 'date' },
       { id: 'account', field: 'accountName', label: 'logs.account' },
-      { id: 'tier', field: 'tier', label: 'logs.tier', options: tiers.map((tier) => ({ value: tier, label: `logs.tiers.${tier}` })), translateValue: true },
+      {
+        id: 'tier',
+        field: 'tier',
+        label: 'logs.tier',
+        options: tiers.map((tier) => ({ value: tier, label: `logs.tiers.${tier}` })),
+        translateValue: true,
+      },
       { id: 'gb', field: 'gb', label: 'logs.gb', kind: 'number' },
       { id: 'events', field: 'events', label: 'logs.events', kind: 'number' },
     ],
@@ -147,7 +180,9 @@ export class LogsUsagePage {
   readonly costModel = resource({
     defaultValue: null as Record<string, unknown> | null,
     params: () => (this.platform ? {} : undefined),
-    loader: async () => (await this.api.get<{ data?: Record<string, unknown> }>('system/logs/cost-model')).data ?? null,
+    loader: async () =>
+      (await this.api.get<{ data?: Record<string, unknown> }>('system/logs/cost-model')).data ??
+      null,
   });
 
   setFilter(kind: 'from' | 'to' | 'account' | 'tier', value: string): void {

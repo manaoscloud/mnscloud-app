@@ -1031,10 +1031,7 @@ export const routes: Routes = [
                 data: {
                   scope: 'tenant',
                   permission: 'tenant.logs.read',
-                  breadcrumbTrail: [
-                    { label: 'Logs', url: '/logs/usage' },
-                    { label: 'Usage' },
-                  ],
+                  breadcrumbTrail: [{ label: 'Logs', url: '/logs/usage' }, { label: 'Usage' }],
                 },
               },
               {
