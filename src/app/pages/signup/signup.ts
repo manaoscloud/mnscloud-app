@@ -69,6 +69,16 @@ export function safeSignupLink(value: unknown): string | null {
   }
 }
 
+interface SignupAttributionEntry {
+  coupon?: string;
+  ref?: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  landingPath?: string;
+  timestamp: number;
+}
+
 @Component({
   selector: 'app-signup',
   standalone: true,
@@ -92,16 +102,6 @@ export function safeSignupLink(value: unknown): string | null {
   templateUrl: './signup.html',
   styleUrls: ['./signup.scss'],
 })
-interface SignupAttributionEntry {
-  coupon?: string;
-  ref?: string;
-  utm_source?: string;
-  utm_medium?: string;
-  utm_campaign?: string;
-  landingPath?: string;
-  timestamp: number;
-}
-
 export class Signup {
   private static readonly attributionKey = 'mc_signup_attribution';
   private static readonly attributionTtlMs = 60 * 24 * 60 * 60 * 1000;
@@ -298,7 +298,8 @@ export class Signup {
       localStorage.setItem(Signup.attributionKey, JSON.stringify(entry));
     }
     const entry = this.readAttribution();
-    if (entry?.coupon) this.formModel.update((value) => ({ ...value, couponCode: entry.coupon.toUpperCase() }));
+    const coupon = entry?.coupon;
+    if (coupon) this.formModel.update((value) => ({ ...value, couponCode: coupon.toUpperCase() }));
   }
 
   private readAttribution(): SignupAttributionEntry | null {
