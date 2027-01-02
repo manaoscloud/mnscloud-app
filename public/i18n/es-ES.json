@@ -20032,5 +20032,15 @@
   "webhost.serviceDomains.no": "No",
   "webhost.serviceDomains.active": "Activo",
   "webhost.serviceDomains.disabled": "Desactivado",
-  "webhost.serviceDomains.revision": "Revisión"
+  "webhost.serviceDomains.revision": "Revisión",
+  "nav.monitoring.blocked-operations": "Tareas bloqueadas",
+  "Blocked operations": "Operaciones bloqueadas",
+  "Asynchronous operations that stopped in the blocked state, by queue, action and error code. Read only: nothing is reprocessed or removed here.": "Operaciones asíncronas detenidas en estado bloqueado, por cola, acción y código de error. Solo lectura: aquí no se reprocesa ni se elimina nada.",
+  "No blocked operations.": "No hay operaciones bloqueadas.",
+  "Meaning": "Significado",
+  "Without tenant": "Sin tenant",
+  "Oldest": "Más antigua",
+  "Newest": "Más reciente",
+  "Deadline passed after the effect started": "Plazo vencido después de iniciado el efecto",
+  "Worker stopped during the effect; outcome unknown": "El worker se detuvo durante el efecto; resultado desconocido"
 }
