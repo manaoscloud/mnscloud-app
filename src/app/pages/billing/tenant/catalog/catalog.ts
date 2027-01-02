@@ -217,6 +217,7 @@ export class BillingTenantCatalogPage extends ConfigurableCrudPageBase<
             terms: ['MONTHLY', 'MODULE_MONTHLY'].includes(String(row['BpcBillingMode']))
               ? billingTermOffers(row)
               : [],
+            promotionCode: row.PromotionCode ?? null,
           },
           onEscape: () => binding.ref.close(null),
         },

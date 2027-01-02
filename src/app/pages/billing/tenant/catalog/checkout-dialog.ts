@@ -22,6 +22,7 @@ export interface BillingCheckoutDialogData {
   offerType: string;
   offerUUID: string;
   terms: BillingTermOffer[];
+  promotionCode?: string | null;
 }
 
 export interface BillingCheckoutDialogResult {
@@ -88,7 +89,7 @@ export interface BillingCheckoutDialogResult {
               <mat-label>{{ 'Coupon' | transloco }}</mat-label>
               <input
                 matInput
-                maxlength="120"
+                maxlength="80"
                 [ngModel]="coupon()"
                 (ngModelChange)="coupon.set($event)"
                 (keydown.enter)="applyCoupon()"
@@ -98,6 +99,9 @@ export interface BillingCheckoutDialogResult {
               {{ 'Apply' | transloco }}
             </button>
           </div>
+          @if (couponError()) {
+            <p class="checkout-note checkout-warning">{{ couponError()! | transloco }}</p>
+          }
 
           @if (quote(); as q) {
             @if (q.promotionNote === 'TERM_DISCOUNT_IS_BETTER') {
@@ -273,6 +277,7 @@ export class BillingCheckoutDialogComponent {
   private readonly appliedCoupon = signal<string | null>(null);
   readonly quote = signal<BillingCheckoutQuote | null>(null);
   readonly loading = signal(false);
+  readonly couponError = signal<string | null>(null);
   readonly options = computed(() => [
     { months: 1, discountPercent: 0 },
     ...this.data.terms.map((term) => ({
@@ -286,7 +291,7 @@ export class BillingCheckoutDialogComponent {
   });
 
   constructor() {
-    void this.refresh(1, null);
+    void this.initializeQuote();
   }
 
   termLabel(months: number): string {
@@ -301,6 +306,7 @@ export class BillingCheckoutDialogComponent {
   applyCoupon(): void {
     if (this.loading()) return;
     const code = this.coupon().trim();
+    this.couponError.set(null);
     void this.refresh(this.months(), code || null);
   }
 
@@ -315,7 +321,7 @@ export class BillingCheckoutDialogComponent {
   }
 
   /** The selection changes only with a quote the server accepted, so the confirmed terms are the shown ones. */
-  private async refresh(months: number, code: string | null): Promise<void> {
+  private async refresh(months: number, code: string | null, silent = false): Promise<void> {
     this.loading.set(true);
     try {
       const quote = await this.billing.checkoutQuote(
@@ -324,17 +330,44 @@ export class BillingCheckoutDialogComponent {
         this.data.offerUUID,
         months,
         code,
+        silent,
       );
       if (!quote) return;
       this.quote.set(quote);
       this.months.set(months);
       this.appliedCoupon.set(code);
-    } catch {
+    } catch (error) {
       // The API interceptor presents the rejection (invalid coupon, term not offered); keep the last quote.
       this.coupon.set(this.appliedCoupon() ?? '');
+      if (code && this.isCouponAttemptsExceeded(error)) {
+        this.couponError.set('Too many coupon attempts. Try again in a few minutes.');
+      }
     } finally {
       this.loading.set(false);
     }
+  }
+
+  private async initializeQuote(): Promise<void> {
+    let code = this.data.promotionCode?.trim() || null;
+    if (!code) {
+      try {
+        code = await this.billing.pendingCoupon();
+      } catch {
+        code = null;
+      }
+    }
+    if (code) {
+      this.coupon.set(code);
+      await this.refresh(1, code, true);
+      if (this.quote()) return;
+      // Automatic promotion discovery must never prevent checkout from opening.
+    }
+    await this.refresh(1, null);
+  }
+
+  private isCouponAttemptsExceeded(error: unknown): boolean {
+    const body = (error as { error?: { code?: unknown } } | null)?.error;
+    return (error as { status?: unknown } | null)?.status === 429 && body?.code === 'COUPON_ATTEMPTS_EXCEEDED';
   }
 
   date(value: string | null | undefined): string {

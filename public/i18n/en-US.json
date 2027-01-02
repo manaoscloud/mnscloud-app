@@ -19909,5 +19909,15 @@
   "Oldest": "Oldest",
   "Newest": "Newest",
   "Deadline passed after the effect started": "Deadline passed after the effect started",
-  "Worker stopped during the effect; outcome unknown": "Worker stopped during the effect; outcome unknown"
+  "Worker stopped during the effect; outcome unknown": "Worker stopped during the effect; outcome unknown",
+  "Coupon": "Coupon",
+  "The coupon will be applied to your first subscription.": "The coupon will be applied to your first subscription.",
+  "Generate coupons in bulk": "Generate coupons in bulk",
+  "Prefix": "Prefix",
+  "Quantity": "Quantity",
+  "Max uses": "Max uses",
+  "Max uses per tenant": "Max uses per tenant",
+  "Expiry": "Expiry",
+  "Generate": "Generate",
+  "Too many coupon attempts. Try again in a few minutes.": "Too many coupon attempts. Try again in a few minutes."
 }

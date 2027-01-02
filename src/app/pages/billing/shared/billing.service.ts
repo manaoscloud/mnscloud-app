@@ -767,6 +767,13 @@ export class BillingService {
     return response.data?.item ?? null;
   }
 
+  async bulkCreatePromotionCoupons(promotionUUID: string, payload: Record<string, unknown>) {
+    const response = await this.api.post<{ data?: { items?: Array<{ uuid: string; code: string }>; total?: number } }>(
+      `system/billing/promotions/${promotionUUID}/coupons/bulk`, payload,
+    );
+    return response.data ?? { items: [], total: 0 };
+  }
+
   async updatePromotionCoupon(uuid: string, payload: Record<string, unknown>) {
     const response = await this.api.put<ApiListResponse<BillingPromotionCoupon>>(
       `system/billing/promotion-coupons/${uuid}`,
@@ -888,14 +895,24 @@ export class BillingService {
     offerUUID: string,
     termMonths: number,
     promotionCode: string | null,
+    silent = false,
   ) {
     const params = new URLSearchParams({ offerType, offerUUID });
     if (termMonths > 1) params.set('termMonths', String(termMonths));
     if (promotionCode) params.set('promotionCode', promotionCode);
     const response = await this.api.get<{ data?: { item?: BillingCheckoutQuote } }>(
       `billing/catalog/${priceUUID}/quote?${params}`,
+      { silent },
     );
     return response.data?.item ?? null;
+  }
+
+  async pendingCoupon(): Promise<string | null> {
+    const response = await this.api.get<{ data?: { couponCode?: string | null } }>(
+      'billing/promotions/pending',
+      { silent: true },
+    );
+    return response.data?.couponCode ?? null;
   }
 
   /** Quote of moving a prepaid contract to a longer term (credit of the unused paid time). */
