@@ -84,6 +84,18 @@
               <mat-error>{{ emailError() || '' | transloco }}</mat-error>
             }
           </mat-form-field>
+
+          <mat-form-field appearance="outline" class="span-2">
+            <mat-label>{{ 'Coupon' | transloco }}</mat-label>
+            <input
+              matInput
+              type="text"
+              maxlength="80"
+              [value]="formModel().couponCode"
+              (input)="formModel.update((value) => ({ ...value, couponCode: $any($event.target).value.toUpperCase() }))"
+            />
+            <mat-hint>{{ 'The coupon will be applied to your first subscription.' | transloco }}</mat-hint>
+          </mat-form-field>
         </div>
 
         <!-- Sucesso -->

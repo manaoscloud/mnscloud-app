@@ -19909,5 +19909,15 @@
   "Oldest": "Mais antiga",
   "Newest": "Mais recente",
   "Deadline passed after the effect started": "Prazo vencido depois de iniciado o efeito",
-  "Worker stopped during the effect; outcome unknown": "Worker parou durante o efeito; resultado desconhecido"
+  "Worker stopped during the effect; outcome unknown": "Worker parou durante o efeito; resultado desconhecido",
+  "Coupon": "Cupom",
+  "The coupon will be applied to your first subscription.": "O cupom será aplicado na sua primeira contratação.",
+  "Generate coupons in bulk": "Gerar cupons em lote",
+  "Prefix": "Prefixo",
+  "Quantity": "Quantidade",
+  "Max uses": "Máximo de usos",
+  "Max uses per tenant": "Máximo de usos por tenant",
+  "Expiry": "Expiração",
+  "Generate": "Gerar",
+  "Too many coupon attempts. Try again in a few minutes.": "Muitas tentativas de cupom. Tente novamente em alguns minutos."
 }

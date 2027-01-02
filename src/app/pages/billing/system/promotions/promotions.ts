@@ -6,6 +6,7 @@ import {
   ConfigurableCrudOption,
   ConfigurableCrudPageBase,
   ConfigurableCrudRecord,
+  ConfigurableCrudRowAction,
   ConfigurableCrudSaveContext,
 } from '../../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { BillingPromotion, BillingService } from '../../shared/billing.service';
@@ -20,6 +21,9 @@ import {
   numberOrNull,
 } from '../../shared/billing-crud';
 import { quickCreateFor } from '../../../../shared/crud/configurable-crud/quick-create';
+import { openCrudComponentDialog } from '../../../../shared/dialog/crud-dialog.util';
+import { bindDialogClosed } from '../../../../shared/dialog/dialog-events.util';
+import { BulkCouponsDialogComponent } from './bulk-coupons-dialog';
 
 const PROMOTION_PAYLOAD_KEYS = [
   'code',
@@ -55,6 +59,9 @@ const PROMOTION_CONFIG: ConfigurableCrudConfig = {
   deletedMessage: 'Billing promotion deleted successfully.',
   deleteFailedMessage: 'Failed to delete billing promotion.',
   bulkDelete: 'per-row',
+  rowActions: [
+    { key: 'bulk-coupons', label: 'Generate coupons in bulk', icon: 'playlist_add', visible: (row) => Number(row['BpmRequiresCoupon'] ?? 0) === 1 },
+  ],
   ...BILLING_STATUS_OPTIONS,
   initialValues: {
     code: 'promo.',
@@ -305,6 +312,14 @@ export class BillingSystemPromotionsPage extends ConfigurableCrudPageBase<
   constructor() {
     super(PROMOTION_CONFIG);
     void this.lookups.load();
+  }
+
+  override handleRowAction(action: ConfigurableCrudRowAction, row: BillingPromotion & ConfigurableCrudRecord): void {
+    if (action.key !== 'bulk-coupons') return super.handleRowAction(action, row) as void;
+    const binding = openCrudComponentDialog(this.dialog, BulkCouponsDialogComponent, 'crud-form-dialog', {
+      data: { promotionUUID: this.recordUUID(row) }, onEscape: () => binding.ref.close(null),
+    });
+    bindDialogClosed(binding.ref, (items) => { binding.stop(); if (Array.isArray(items) && items.length) this.refreshList(); }, this.destroyRef);
   }
 
   protected override lookupOptions(key: string): readonly ConfigurableCrudOption[] {

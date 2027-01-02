@@ -93,6 +93,8 @@ export function safeSignupLink(value: unknown): string | null {
   styleUrls: ['./signup.scss'],
 })
 export class Signup {
+  private static readonly attributionKey = 'mc_signup_attribution';
+  private static readonly attributionTtlMs = 60 * 24 * 60 * 60 * 1000;
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly snack = inject(SnackbarService);
@@ -109,6 +111,7 @@ export class Signup {
     dateBirth: null as Date | null,
     password: '',
     inviteCode: String(this.route.snapshot.queryParamMap.get('invite') ?? ''),
+    couponCode: '',
   });
 
   readonly form = form(this.formModel, (field) => {
@@ -157,6 +160,7 @@ export class Signup {
   private readonly captchaPollTimers = new Set<ReturnType<typeof setInterval>>();
 
   constructor() {
+    this.restoreAttribution();
     this.destroyRef.onDestroy(() => {
       this.clearRedirectTimer();
       this.clearCaptchaPollTimers();
@@ -208,6 +212,7 @@ export class Signup {
         dateBirth: dateBirthStr,
         captchaToken: this.captchaToken(),
         inviteCode: this.inviteRequired() ? value.inviteCode.trim() : null,
+        ...this.attributionPayload(value),
       });
 
       if (!result?.message) {
@@ -226,7 +231,9 @@ export class Signup {
         dateBirth: null,
         password: '',
         inviteCode: '',
+        couponCode: '',
       });
+      localStorage.removeItem(Signup.attributionKey);
       this.captchaToken.set(null);
       await this.renderCaptcha(true);
       this.scheduleRedirect();
@@ -246,6 +253,56 @@ export class Signup {
     }
 
     this.isLoading.set(false);
+  }
+
+  private attributionPayload(value: ReturnType<typeof this.formModel>): Record<string, string> {
+    const attribution = this.readAttribution();
+    const fields: Record<string, string> = {};
+    const add = (key: string, candidate: unknown) => {
+      const text = String(candidate ?? '').trim();
+      if (text) fields[key] = text;
+    };
+    add('couponCode', value.couponCode || attribution?.coupon || '');
+    add('referralCode', attribution?.ref || '');
+    add('utmSource', attribution?.utm_source || '');
+    add('utmMedium', attribution?.utm_medium || '');
+    add('utmCampaign', attribution?.utm_campaign || '');
+    if (attribution) add('landingPath', attribution.landingPath || '/signup');
+    return fields;
+  }
+
+  private restoreAttribution(): void {
+    const params = this.route.snapshot.queryParamMap;
+    const keys = ['coupon', 'ref', 'utm_source', 'utm_medium', 'utm_campaign'] as const;
+    const hasQuery = keys.some((key) => Boolean(params.get(key)?.trim()));
+    if (hasQuery) {
+      const entry = {
+        coupon: params.get('coupon')?.trim() ?? '',
+        ref: params.get('ref')?.trim() ?? '',
+        utm_source: params.get('utm_source')?.trim() ?? '',
+        utm_medium: params.get('utm_medium')?.trim() ?? '',
+        utm_campaign: params.get('utm_campaign')?.trim() ?? '',
+        landingPath: '/signup',
+        timestamp: Date.now(),
+      };
+      localStorage.setItem(Signup.attributionKey, JSON.stringify(entry));
+    }
+    const entry = this.readAttribution();
+    if (entry?.coupon) this.formModel.update((value) => ({ ...value, couponCode: entry.coupon.toUpperCase() }));
+  }
+
+  private readAttribution(): Record<string, string> & { timestamp: number } | null {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(Signup.attributionKey) ?? 'null');
+      if (!parsed || typeof parsed !== 'object' || Date.now() - Number(parsed.timestamp) > Signup.attributionTtlMs) {
+        if (parsed) localStorage.removeItem(Signup.attributionKey);
+        return null;
+      }
+      return parsed as Record<string, string> & { timestamp: number };
+    } catch {
+      localStorage.removeItem(Signup.attributionKey);
+      return null;
+    }
   }
 
   private scheduleRedirect() {
