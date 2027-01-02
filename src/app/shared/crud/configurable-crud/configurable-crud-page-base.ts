@@ -510,6 +510,8 @@ export type ConfigurableCrudColumn = {
   translateValue?: boolean;
   /** Renders a copy action beside the displayed value when the record has a value. */
   copyable?: boolean;
+  /** Translation key for the copy button's accessible label and tooltip. */
+  copyLabel?: string;
   /**
    * `secret` columns whose value is not in the list: fetched only on Show/Copy (for example a
    * generated password revealed by a dedicated audited endpoint) and dropped again on hide.

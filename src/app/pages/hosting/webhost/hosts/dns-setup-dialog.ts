@@ -1,10 +1,10 @@
 import { ClipboardModule } from '@angular/cdk/clipboard';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiService } from '../../../../services/api.service';
 import { SnackbarService } from '../../../../services/snackbar.service';
 import { ReportProblemButtonComponent } from '../../../../shared/support-report-dialog/report-problem-button';
@@ -76,15 +76,13 @@ const setupUrl = (uuid: string) => `hosting/webhost/hosts/${uuid}/dns-setup`;
           <section>
             <h3>{{ 'webhost.dns.mode' | transloco }}</h3>
             <div class="mode-controls">
-              <mat-select [value]="item.mode" (selectionChange)="setMode($event.value)" [attr.aria-label]="'webhost.dns.mode' | transloco">
-                @for (mode of modes; track mode) {
-                  @if (item.modesAvailable.includes(mode)) {
-                    <mat-option [value]="mode">{{ ('webhost.dns.modes.' + mode) | transloco }}</mat-option>
-                  }
+              <mat-select [value]="item.mode" (selectionChange)="setMode($event.value)" [aria-label]="'webhost.dns.mode' | transloco">
+                @for (mode of availableModes(); track mode) {
+                  <mat-option [value]="mode">{{ ('webhost.dns.modes.' + mode) | transloco }}</mat-option>
                 }
               </mat-select>
               @if (item.mode === 'M3') {
-                <mat-select [value]="item.partialScope" (selectionChange)="setScope($event.value)" [attr.aria-label]="'webhost.dns.partialScope' | transloco">
+                <mat-select [value]="item.partialScope" (selectionChange)="setScope($event.value)" [aria-label]="'webhost.dns.partialScope' | transloco">
                   <mat-option value="site">{{ 'webhost.dns.scope.site' | transloco }}</mat-option>
                   <mat-option value="email">{{ 'webhost.dns.scope.email' | transloco }}</mat-option>
                 </mat-select>
@@ -135,28 +133,36 @@ const setupUrl = (uuid: string) => `hosting/webhost/hosts/${uuid}/dns-setup`;
 export class WebhostDnsSetupDialog {
   private readonly api = inject(ApiService);
   private readonly snack = inject(SnackbarService);
+  private readonly i18n = inject(TranslocoService);
   private readonly data = inject<WebhostDnsSetupDialogData>(MAT_DIALOG_DATA);
   readonly setup = signal<DnsSetup | null>(null);
   readonly loading = signal(true);
   readonly verifying = signal(false);
   readonly modes: DnsMode[] = ['M1', 'M2', 'M3'];
+  readonly availableModes = computed(() => {
+    const modesAvailable = this.setup()?.modesAvailable ?? [];
+    return this.modes.filter((mode) => modesAvailable.includes(mode));
+  });
   readonly guideSteps = [0, 1, 2] as const;
   readonly recordsTable = defineGlobalTable({
     key: 'webhost-dns-expected-records',
     uuidField: 'key',
     emptyLabel: 'webhost.dns.noRecords',
     columns: [
-      { id: 'name', label: 'Name', field: 'name', copyable: true },
-      { id: 'type', label: 'Type', field: 'type', copyable: true },
-      { id: 'value', label: 'Value', field: 'value', copyable: true },
-      { id: 'ttl', label: 'TTL', field: 'ttl' },
+      { id: 'name', label: 'webhost.dns.fields.name', field: 'name', copyable: true, copyLabel: 'webhost.dns.copy.name' },
+      { id: 'fqdn', label: 'webhost.dns.fields.fqdn', field: 'fqdn', copyable: true, copyLabel: 'webhost.dns.copy.fqdn' },
+      { id: 'type', label: 'webhost.dns.fields.type', field: 'type', copyable: true, copyLabel: 'webhost.dns.copy.type' },
+      { id: 'value', label: 'webhost.dns.fields.value', field: 'value', copyable: true, copyLabel: 'webhost.dns.copy.value' },
+      { id: 'ttl', label: 'webhost.dns.fields.ttl', field: 'ttl', copyable: true, copyLabel: 'webhost.dns.copy.ttl' },
+      { id: 'priority', label: 'webhost.dns.fields.priority', field: 'priority', copyable: true, copyLabel: 'webhost.dns.copy.priority' },
     ],
   });
 
   constructor() { void this.load(); }
 
   recordRows(rows: DnsSetup['expectedRecords']) {
-    return rows.map((row) => ({ ...row, value: row.value ?? 'webhost.dns.pendingValue' }));
+    const pendingValue = this.i18n.translate('webhost.dns.pendingValue');
+    return rows.map((row) => ({ ...row, value: row.value ?? pendingValue }));
   }
 
   copyAll(rows: DnsSetup['expectedRecords']): string {
