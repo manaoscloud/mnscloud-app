@@ -84,6 +84,22 @@
           </div>
         </mat-card-content>
       </mat-card>
+
+      <mat-card appearance="outlined" class="desk-settings-card">
+        <mat-card-header>
+          <mat-card-title>{{ 'support.deskSettings.portalCardTitle' | transloco }}</mat-card-title>
+        </mat-card-header>
+        <mat-card-content class="desk-settings-card-content">
+          <div class="desk-settings-toggles">
+            <mat-slide-toggle [formField]="settingsForm.portalShowAgent">
+              {{ 'support.deskSettings.portalShowAgent' | transloco }}
+            </mat-slide-toggle>
+            <p class="desk-settings-field-help">
+              {{ 'support.deskSettings.portalShowAgentHelp' | transloco }}
+            </p>
+          </div>
+        </mat-card-content>
+      </mat-card>
     </div>
   </fieldset>
 </mns-settings-page>

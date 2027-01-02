@@ -22,6 +22,7 @@ export interface SupportDeskSettings {
   notifyCustomerStatus: boolean;
   notifyTeam: boolean;
   teamEmail: string | null;
+  portalShowAgent: boolean;
   revision: number;
   updatedAt: string | null;
 }
@@ -32,6 +33,7 @@ export type DeskSettingsForm = {
   notifyCustomerStatus: boolean;
   notifyTeam: boolean;
   teamEmail: string;
+  portalShowAgent: boolean;
 };
 
 const EMPTY_FORM: DeskSettingsForm = {
@@ -40,6 +42,7 @@ const EMPTY_FORM: DeskSettingsForm = {
   notifyCustomerStatus: true,
   notifyTeam: true,
   teamEmail: '',
+  portalShowAgent: true,
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -67,6 +70,7 @@ export function unwrapDeskSettings(response: unknown): SupportDeskSettings | nul
     notifyCustomerStatus: Boolean(obj['notifyCustomerStatus']),
     notifyTeam: Boolean(obj['notifyTeam']),
     teamEmail: typeof obj['teamEmail'] === 'string' ? obj['teamEmail'] : null,
+    portalShowAgent: typeof obj['portalShowAgent'] === 'boolean' ? obj['portalShowAgent'] : true,
     revision: obj['revision'],
     updatedAt: typeof obj['updatedAt'] === 'string' ? obj['updatedAt'] : null,
   };
@@ -135,6 +139,7 @@ export class SupportDeskSettingsPage {
     disabled(schema.notifyCustomerStatus, locked);
     disabled(schema.notifyTeam, locked);
     disabled(schema.teamEmail, locked);
+    disabled(schema.portalShowAgent, locked);
     validate(schema.teamEmail, ({ value }) =>
       isValidDeskTeamEmail(String(value() ?? ''))
         ? null
@@ -204,6 +209,7 @@ export class SupportDeskSettingsPage {
           notifyCustomerStatus: Boolean(value.notifyCustomerStatus),
           notifyTeam: Boolean(value.notifyTeam),
           teamEmail: trimmedEmail ? trimmedEmail : null,
+          portalShowAgent: Boolean(value.portalShowAgent),
           revision: this.settings()?.revision ?? 0,
         },
         { handledErrors: true },
@@ -245,6 +251,7 @@ export class SupportDeskSettingsPage {
           notifyCustomerStatus: Boolean(settings.notifyCustomerStatus),
           notifyTeam: Boolean(settings.notifyTeam),
           teamEmail: settings.teamEmail ?? '',
+          portalShowAgent: Boolean(settings.portalShowAgent),
         }
       : { ...EMPTY_FORM };
     this.baseline.set({ ...next });

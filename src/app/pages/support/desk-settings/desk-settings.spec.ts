@@ -21,6 +21,7 @@ describe('support desk settings helpers', () => {
       notifyCustomerStatus: true,
       notifyTeam: true,
       teamEmail: 'desk@example.com',
+      portalShowAgent: false,
       revision: 3,
       updatedAt: '2026-12-31T12:00:00Z',
     };
@@ -28,6 +29,17 @@ describe('support desk settings helpers', () => {
     expect(unwrapDeskSettings(payload)).toEqual(payload);
     expect(unwrapDeskSettings({ data: payload })).toEqual(payload);
     expect(unwrapDeskSettings({ data: { item: payload } })).toEqual(payload);
+    expect(
+      unwrapDeskSettings({
+        notifyCustomerReceived: true,
+        notifyCustomerReply: true,
+        notifyCustomerStatus: true,
+        notifyTeam: true,
+        teamEmail: null,
+        revision: 1,
+        updatedAt: null,
+      })?.portalShowAgent,
+    ).toBeTrue();
     expect(unwrapDeskSettings(null)).toBeNull();
   });
 

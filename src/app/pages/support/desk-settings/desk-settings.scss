@@ -25,3 +25,10 @@
   display: grid;
   gap: 12px;
 }
+
+.desk-settings-field-help {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--mat-sys-color-on-surface-variant);
+}
