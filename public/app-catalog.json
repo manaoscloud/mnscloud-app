@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "7f92de665919",
+  "version": "bcefaddd149d",
   "language": "pt-BR",
   "entries": [
     {
@@ -9390,11 +9390,27 @@
       "menuPath": "Suporte › Plataforma › IA › Artigos",
       "scope": "platform",
       "title": "Artigos de conhecimento",
-      "description": "Respostas de como fazer que o assistente de suporte usa, junto com as telas do App, para responder dúvidas de uso.",
+      "description": "Artigos de como fazer usados pelo assistente de suporte e pelo portal do cliente para responder dúvidas de uso.",
       "fields": [
         {
           "label": "Status",
           "help": ""
+        },
+        {
+          "label": "Slug",
+          "help": "Identificador estável em minúsculas compartilhado entre as versões de idioma, por exemplo internet-status."
+        },
+        {
+          "label": "Idioma",
+          "help": "Idioma desta versão do artigo."
+        },
+        {
+          "label": "Alcance",
+          "help": "Onde o artigo é exibido: Plataforma (assistente) ou Portal do cliente."
+        },
+        {
+          "label": "Módulo",
+          "help": "Escopo opcional de módulo (por exemplo, ISP para artigos do portal do assinante)."
         },
         {
           "label": "Título",
