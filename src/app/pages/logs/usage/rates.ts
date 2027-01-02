@@ -32,6 +32,8 @@ const config = defineCrud({
   pageTitle: 'logs.costRates',
   pageDescription: 'logs.costRatesDescription',
   serverSidePagination: true,
+  searchEnabled: false,
+  statusFilter: false,
   statusMode: 'string',
   activeValue: 'active',
   inactiveValue: 'inactive',
