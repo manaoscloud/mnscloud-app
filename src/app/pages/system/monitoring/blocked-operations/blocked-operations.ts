@@ -13,9 +13,16 @@ const ERROR_MEANINGS: Record<string, string> = {
   EXECUTION_OUTCOME_UNCERTAIN: 'Worker stopped during the effect; outcome unknown',
 };
 
+/** Operation UUIDs of the heads that hold later operations of their resource (API `headUUIDs`). */
+function headUUIDs(row: ConfigurableCrudRecord): string[] {
+  const value = row['headUUIDs'];
+  return Array.isArray(value) ? value.map((item) => String(item)) : [];
+}
+
 /**
  * Read-only platform view of blocked messaging operations (the dispatcher's "Needs attention"
- * alert), grouped by queue, action and error code. No reprocessing or cleanup here.
+ * alert), grouped by queue, action and error code, with the blocked heads that hold later
+ * operations of the same resource (FIFO head of line). No reprocessing or cleanup here.
  */
 const config = defineCrud({
   endpoint: 'system/messaging/operations/blocked-summary',
@@ -51,6 +58,29 @@ const config = defineCrud({
       label: 'Without tenant',
       field: 'platformCount',
       translateValue: false,
+    },
+    {
+      id: 'headCount',
+      label: 'Blocking heads',
+      field: 'headCount',
+      translateValue: false,
+      headerTooltip:
+        'Blocked operations that hold later operations of the same resource (first in its queue order).',
+    },
+    {
+      id: 'waitingCount',
+      label: 'Waiting behind',
+      field: 'waitingCount',
+      translateValue: false,
+    },
+    {
+      id: 'headUUIDs',
+      label: 'Head operations',
+      value: (row) => headUUIDs(row).join(', '),
+      emptyValue: '-',
+      copyable: true,
+      width: 'md',
+      headerTooltip: 'Operation UUIDs of the blocking heads, oldest first (at most 20).',
     },
     { id: 'maxAttemptCount', label: 'Attempts', field: 'maxAttemptCount', translateValue: false },
     { id: 'oldestCreatedAt', label: 'Oldest', kind: 'datetime', field: 'oldestCreatedAt' },

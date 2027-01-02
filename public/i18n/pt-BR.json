@@ -19909,5 +19909,10 @@
   "Oldest": "Mais antiga",
   "Newest": "Mais recente",
   "Deadline passed after the effect started": "Prazo vencido depois de iniciado o efeito",
-  "Worker stopped during the effect; outcome unknown": "Worker parou durante o efeito; resultado desconhecido"
+  "Worker stopped during the effect; outcome unknown": "Worker parou durante o efeito; resultado desconhecido",
+  "Blocking heads": "Cabeças travando",
+  "Waiting behind": "Aguardando atrás",
+  "Head operations": "Operações na cabeça",
+  "Blocked operations that hold later operations of the same resource (first in its queue order).": "Operações bloqueadas que seguram as operações seguintes do mesmo recurso (primeiras na ordem da fila).",
+  "Operation UUIDs of the blocking heads, oldest first (at most 20).": "UUIDs das operações que estão travando, das mais antigas para as mais novas (no máximo 20)."
 }
