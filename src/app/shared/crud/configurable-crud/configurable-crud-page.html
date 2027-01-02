@@ -807,7 +807,8 @@
           mat-icon-button
           type="button"
           class="crud-copy-button"
-          [matTooltip]="'Copy' | transloco"
+          [matTooltip]="(column.copyLabel ?? 'Copy') | transloco"
+          [attr.aria-label]="(column.copyLabel ?? 'Copy') | transloco"
           (click)="copyColumnValue(row, column)"
         >
           <mat-icon>content_copy</mat-icon>
