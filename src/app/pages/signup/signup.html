@@ -94,7 +94,11 @@
               [value]="formModel().couponCode"
               (input)="formModel.update((value) => ({ ...value, couponCode: $any($event.target).value.toUpperCase() }))"
             />
-            <mat-hint>{{ 'The coupon will be applied to your first subscription.' | transloco }}</mat-hint>
+            <mns-field-help
+              matIconSuffix
+              [label]="'Coupon' | transloco"
+              [text]="'The coupon will be applied to your first subscription.' | transloco"
+            />
           </mat-form-field>
         </div>
 

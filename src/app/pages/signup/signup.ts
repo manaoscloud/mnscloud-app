@@ -1,3 +1,4 @@
+import { FieldHelpComponent } from '../../shared/forms/field-help';
 import { AuthShell } from '../../shared/auth-shell/auth-shell';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
@@ -84,6 +85,7 @@ interface SignupAttributionEntry {
   standalone: true,
   imports: [
     AuthShell,
+    FieldHelpComponent,
     FieldErrorKeyPipe,
     TranslocoPipe,
     FormField,
