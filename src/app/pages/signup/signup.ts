@@ -92,6 +92,16 @@ export function safeSignupLink(value: unknown): string | null {
   templateUrl: './signup.html',
   styleUrls: ['./signup.scss'],
 })
+interface SignupAttributionEntry {
+  coupon?: string;
+  ref?: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  landingPath?: string;
+  timestamp: number;
+}
+
 export class Signup {
   private static readonly attributionKey = 'mc_signup_attribution';
   private static readonly attributionTtlMs = 60 * 24 * 60 * 60 * 1000;
@@ -291,14 +301,14 @@ export class Signup {
     if (entry?.coupon) this.formModel.update((value) => ({ ...value, couponCode: entry.coupon.toUpperCase() }));
   }
 
-  private readAttribution(): Record<string, string> & { timestamp: number } | null {
+  private readAttribution(): SignupAttributionEntry | null {
     try {
       const parsed = JSON.parse(localStorage.getItem(Signup.attributionKey) ?? 'null');
       if (!parsed || typeof parsed !== 'object' || Date.now() - Number(parsed.timestamp) > Signup.attributionTtlMs) {
         if (parsed) localStorage.removeItem(Signup.attributionKey);
         return null;
       }
-      return parsed as Record<string, string> & { timestamp: number };
+      return parsed as SignupAttributionEntry;
     } catch {
       localStorage.removeItem(Signup.attributionKey);
       return null;
