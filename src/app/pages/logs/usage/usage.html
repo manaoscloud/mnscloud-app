@@ -1,0 +1,109 @@
+<mns-page-shell
+  title="logs.usageTitle"
+  description="logs.usageDescription"
+  [loading]="report.isLoading()"
+  (refresh)="refresh()"
+>
+  <section class="content-page-section">
+    <div class="form-grid">
+      <mat-form-field appearance="outline"
+        ><mat-label>{{ 'logs.from' | transloco }}</mat-label
+        ><input
+          matInput
+          type="date"
+          [value]="from()"
+          (change)="setFilter('from', $any($event.target).value)"
+      /></mat-form-field>
+      <mat-form-field appearance="outline"
+        ><mat-label>{{ 'logs.to' | transloco }}</mat-label
+        ><input
+          matInput
+          type="date"
+          [value]="to()"
+          (change)="setFilter('to', $any($event.target).value)"
+      /></mat-form-field>
+      <mat-form-field appearance="outline"
+        ><mat-label>{{ 'logs.account' | transloco }}</mat-label
+        ><mat-select [value]="account()" (selectionChange)="setFilter('account', $event.value)"
+          ><mat-option value="">{{ 'logs.allAccounts' | transloco }}</mat-option>
+          @for (item of accounts.value(); track item.uuid) {
+            <mat-option [value]="item.uuid">{{ item.name }}</mat-option>
+          }
+        </mat-select></mat-form-field
+      >
+      <mat-form-field appearance="outline"
+        ><mat-label>{{ 'logs.tier' | transloco }}</mat-label
+        ><mat-select [value]="tier()" (selectionChange)="setFilter('tier', $event.value)"
+          ><mat-option value="">{{ 'logs.allTiers' | transloco }}</mat-option>
+          @for (item of ['7d', '30d', '90d', '365d']; track item) {
+            <mat-option [value]="item">{{ 'logs.tiers.' + item | transloco }}</mat-option>
+          }
+        </mat-select></mat-form-field
+      >
+      <mat-checkbox [checked]="byTier()" (change)="byTier.set($event.checked)">{{
+        'logs.showByTier' | transloco
+      }}</mat-checkbox>
+    </div>
+  </section>
+
+  <section class="content-page-section">
+    @if (hasError(report.error())) {
+      <p role="alert">{{ 'logs.loadError' | transloco }}</p>
+      <button type="button" mat-stroked-button (click)="report.reload()">
+        {{ 'logs.retry' | transloco }}
+      </button>
+    } @else {
+      <mns-trend-chart
+        [title]="'logs.totalGb'"
+        [series]="trendSeries()"
+        [points]="trend()"
+        [language]="language()"
+        [format]="formatGb"
+      />
+    }
+  </section>
+  @if (!hasError(report.error())) {
+    <section class="content-page-section">
+      <header class="content-page-section-header">
+        <h2>{{ 'logs.usageRows' | transloco }}</h2>
+      </header>
+      <mns-global-table [config]="usageTable" [rows]="rows()" [loading]="report.isLoading()" />
+    </section>
+  }
+
+  @if (platform) {
+    <section class="content-page-section">
+      <header class="content-page-section-header">
+        <h2>{{ 'logs.costModel' | transloco }}</h2>
+      </header>
+      @if (costModel.isLoading()) {
+        <p role="status">{{ 'Loading' | transloco }}…</p>
+      } @else if (hasError(costModel.error())) {
+        <p role="alert">{{ 'logs.loadError' | transloco }}</p>
+        <button type="button" mat-stroked-button (click)="costModel.reload()">
+          {{ 'logs.retry' | transloco }}
+        </button>
+      } @else if (!costModelHasRate()) {
+        <p role="status">{{ 'logs.noRate' | transloco }}</p>
+      } @else {
+        <mns-global-table
+          [config]="costModelTable"
+          [rows]="costModelRows()"
+          [loading]="costModel.isLoading()"
+        />
+        <p class="settings-page-note">
+          {{ 'logs.sampleWindow' | transloco }}: {{ costModelWindow() }}
+        </p>
+        @if (costModelMethodology()) {
+          <p class="settings-page-note">{{ costModelMethodology() }}</p>
+        }
+      }
+    </section>
+    <section class="content-page-section">
+      <header class="content-page-section-header">
+        <h2>{{ 'logs.costRates' | transloco }}</h2>
+      </header>
+      <app-logs-cost-rates />
+    </section>
+  }
+</mns-page-shell>

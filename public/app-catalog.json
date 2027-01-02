@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "ca6721494e18",
+  "version": "ce739bdb9a79",
   "language": "pt-BR",
   "entries": [
     {
@@ -6339,6 +6339,14 @@
       ]
     },
     {
+      "route": "/logs/platform/usage",
+      "menuPath": "Logs › Plataforma › Uso",
+      "scope": "platform",
+      "title": "Uso",
+      "description": "Consulte a ingestão diária de logs por conta e faixa de retenção.",
+      "fields": []
+    },
+    {
       "route": "/logs/searches",
       "menuPath": "Logs › Consultas",
       "scope": "tenant",
@@ -6422,6 +6430,14 @@
           "help": ""
         }
       ]
+    },
+    {
+      "route": "/logs/usage",
+      "menuPath": "Logs › Uso",
+      "scope": "tenant",
+      "title": "Uso",
+      "description": "Consulte a ingestão diária de logs por conta e faixa de retenção.",
+      "fields": []
     },
     {
       "route": "/monitoring",

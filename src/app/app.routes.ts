@@ -936,6 +936,23 @@ export const routes: Routes = [
               ...cyberSecurityDelegatedRoutes(cyberPlatformGuard),
 
               {
+                path: 'logs/platform/usage',
+                loadComponent: () =>
+                  import('./pages/logs/usage/usage').then((m) => m.LogsUsagePage),
+                canActivate: [logsPlatformGuard],
+                title: 'Logs • Platform • Usage | mnscloud',
+                data: {
+                  scope: 'master',
+                  apiScope: 'platform',
+                  logsPlatform: true,
+                  breadcrumbTrail: [
+                    { label: 'logs.breadcrumb', url: '/logs/platform/accounts' },
+                    { label: 'nav.logs.platform', url: '/logs/platform/usage' },
+                    { label: 'nav.logs.platform.usage' },
+                  ],
+                },
+              },
+              {
                 path: 'logs/platform/accounts',
                 loadComponent: () =>
                   import('./pages/logs/accounts/accounts').then((m) => m.LogsAccountPage),
@@ -946,9 +963,9 @@ export const routes: Routes = [
                   apiScope: 'platform',
                   logsPlatform: true,
                   breadcrumbTrail: [
-                    { label: 'Logs', url: '/logs/platform/accounts' },
-                    { label: 'Platform', url: '/logs/platform/accounts' },
-                    { label: 'Accounts' },
+                    { label: 'logs.breadcrumb', url: '/logs/platform/accounts' },
+                    { label: 'nav.logs.platform', url: '/logs/platform/accounts' },
+                    { label: 'nav.logs.platform.accounts' },
                   ],
                 },
               },
@@ -963,9 +980,9 @@ export const routes: Routes = [
                   apiScope: 'platform',
                   logsPlatform: true,
                   breadcrumbTrail: [
-                    { label: 'Logs', url: '/logs/platform/accounts' },
-                    { label: 'Platform', url: '/logs/platform/sources' },
-                    { label: 'Sources' },
+                    { label: 'logs.breadcrumb', url: '/logs/platform/accounts' },
+                    { label: 'nav.logs.platform', url: '/logs/platform/sources' },
+                    { label: 'nav.logs.platform.sources' },
                   ],
                 },
               },
@@ -980,9 +997,9 @@ export const routes: Routes = [
                   apiScope: 'platform',
                   logsPlatform: true,
                   breadcrumbTrail: [
-                    { label: 'Logs', url: '/logs/platform/accounts' },
-                    { label: 'Platform', url: '/logs/platform/searches' },
-                    { label: 'Searches' },
+                    { label: 'logs.breadcrumb', url: '/logs/platform/accounts' },
+                    { label: 'nav.logs.platform', url: '/logs/platform/searches' },
+                    { label: 'nav.logs.platform.searches' },
                   ],
                 },
               },
@@ -1004,6 +1021,21 @@ export const routes: Routes = [
                   ),
                 title: 'Authentication',
                 data: { scope: 'tenant', breadcrumb: 'authentication.sessions' },
+              },
+              {
+                path: 'logs/usage',
+                loadComponent: () =>
+                  import('./pages/logs/usage/usage').then((m) => m.LogsUsagePage),
+                canActivate: [permissionGuard],
+                title: 'Logs • Usage | mnscloud',
+                data: {
+                  scope: 'tenant',
+                  permission: 'tenant.logs.read',
+                  breadcrumbTrail: [
+                    { label: 'logs.breadcrumb', url: '/logs/usage' },
+                    { label: 'nav.logs.usage' },
+                  ],
+                },
               },
               {
                 path: 'logs/searches',
