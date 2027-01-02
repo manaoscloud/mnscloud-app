@@ -6,11 +6,40 @@ import {
 } from '../../../shared/crud/configurable-crud/configurable-crud-page-base';
 import { defineCrud } from '../../../shared/crud/configurable-crud/define-crud';
 
+export function isoToLocalDateTime(value: unknown): string {
+  if (!value) return '';
+  const date = new Date(String(value));
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function localDateTimeToIso(value: unknown): string | null {
+  const text = String(value ?? '').trim();
+  if (!text) return null;
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+const statusOptions = [
+  { value: 'active', label: 'logs.statusActive' },
+  { value: 'inactive', label: 'logs.statusInactive' },
+] as const;
+
 const config = defineCrud({
   endpoint: 'system/logs/cost-rates',
   uuidField: 'rateUUID',
   pageTitle: 'logs.costRates',
   pageDescription: 'logs.costRatesDescription',
+  serverSidePagination: true,
+  statusMode: 'string',
+  activeValue: 'active',
+  inactiveValue: 'inactive',
+  statusOptions,
+  listResponse: (data) => {
+    const value = data as { rows?: ConfigurableCrudRecord[]; total?: number } | null;
+    return { items: value?.rows ?? [], total: value?.total };
+  },
   initialPageSize: 5,
   pageSizeOptions: [5, 10, 25, 50],
   initialValues: {
@@ -21,9 +50,18 @@ const config = defineCrud({
     storageGiBDayCost: 0,
     overheadPercent: 0,
     methodology: '',
-    status: 1,
-    revision: 1,
+    status: 'active',
   },
+  payload: (values) => ({
+    effectiveFrom: localDateTimeToIso(values['effectiveFrom']),
+    effectiveTo: localDateTimeToIso(values['effectiveTo']),
+    currency: String(values['currency'] ?? '').trim().toUpperCase(),
+    cpuCoreHourCost: Number(values['cpuCoreHourCost'] ?? 0),
+    storageGiBDayCost: Number(values['storageGiBDayCost'] ?? 0),
+    overheadPercent: Number(values['overheadPercent'] ?? 0),
+    methodology: String(values['methodology'] ?? '').trim(),
+    status: values['status'] === 'inactive' ? 'inactive' : 'active',
+  }),
   fields: [
     {
       key: 'effectiveFrom',
@@ -31,8 +69,15 @@ const config = defineCrud({
       label: 'logs.effectiveFrom',
       type: 'datetime',
       required: true,
+      fromRecord: (value) => isoToLocalDateTime(value),
     },
-    { key: 'effectiveTo', source: 'LcrEffectiveTo', label: 'logs.effectiveTo', type: 'datetime' },
+    {
+      key: 'effectiveTo',
+      source: 'LcrEffectiveTo',
+      label: 'logs.effectiveTo',
+      type: 'datetime',
+      fromRecord: (value) => isoToLocalDateTime(value),
+    },
     { key: 'currency', source: 'LcrCurrency', label: 'logs.currency', required: true },
     {
       key: 'cpuCoreHourCost',
@@ -62,8 +107,13 @@ const config = defineCrud({
       type: 'textarea',
       span: 4,
     },
-    { key: 'status', source: 'LcrStatus', label: 'Status', type: 'status' },
-    { key: 'revision', source: 'LcrRevision', label: 'Revision', type: 'number', hidden: true },
+    {
+      key: 'status',
+      source: 'LcrStatus',
+      label: 'logs.status',
+      type: 'select',
+      options: statusOptions,
+    },
   ],
   columns: [
     { id: 'from', field: 'LcrEffectiveFrom', label: 'logs.effectiveFrom', kind: 'datetime' },
@@ -83,7 +133,7 @@ const config = defineCrud({
       kind: 'number',
     },
     { id: 'overhead', field: 'LcrOverheadPercent', label: 'logs.overheadPercent', kind: 'number' },
-    { id: 'status', field: 'LcrStatus', label: 'Status', kind: 'status' },
+    { id: 'status', field: 'LcrStatus', label: 'logs.status', kind: 'status' },
   ],
 });
 

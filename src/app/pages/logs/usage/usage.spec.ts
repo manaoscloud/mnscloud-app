@@ -1,4 +1,5 @@
 import { costModelHasRate, fillUsageTrend, hasResourceError, normalizeCostModel } from './usage';
+import { isoToLocalDateTime, localDateTimeToIso } from './rates';
 
 describe('Logs usage trend', () => {
   it('fills missing days with zero values', () => {
@@ -62,5 +63,18 @@ describe('Logs cost model', () => {
     expect(hasResourceError(new Error('request failed'))).toBeTrue();
     expect(hasResourceError(null)).toBeFalse();
     expect(costModelHasRate([])).toBeFalse();
+  });
+});
+
+describe('Logs cost rates', () => {
+  it('converts API UTC instants to local datetime-local values and back to ISO', () => {
+    const local = isoToLocalDateTime('2027-01-01T12:34:56.000Z');
+    expect(local).toMatch(/^2027-01-01T\d{2}:34$/);
+    expect(localDateTimeToIso(local)).toMatch(/^2027-01-01T\d{2}:34:00\.000Z$/);
+  });
+
+  it('maps empty datetime-local values to nullable API fields', () => {
+    expect(localDateTimeToIso('')).toBeNull();
+    expect(isoToLocalDateTime(null)).toBe('');
   });
 });

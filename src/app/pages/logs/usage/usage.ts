@@ -94,14 +94,7 @@ export function normalizeCostModel(data: unknown): CostModelRow[] {
 }
 
 export function costModelHasRate(rows: CostModelRow[]): boolean {
-  return rows.some(
-    (row) =>
-      row.costPerGB !== null ||
-      row.currency != null ||
-      row.cpuCoreHourCost != null ||
-      row.storageGiBDayCost != null ||
-      row.overheadPercent != null,
-  );
+  return rows.some((row) => row.costPerGB !== null);
 }
 
 export function hasResourceError(error: unknown): boolean {

@@ -791,6 +791,11 @@ export type ConfigurableCrudConfig = {
   endpoint: string;
   /** Optional read projection; writes keep using endpoint. */
   listUrl?: string;
+  /** Maps a non-standard API list envelope to the rows and total used by the CRUD loader. */
+  listResponse?: (data: unknown) => {
+    items: ConfigurableCrudRecord[];
+    total?: number;
+  };
   /** Optional query encoding for APIs with a single sort parameter. */
   sortQuery?: (field: string, direction: string) => Readonly<Record<string, string>>;
   /** Optional lifecycle endpoint when a resource reads from a projection but creates elsewhere. */
@@ -4435,6 +4440,14 @@ export abstract class ConfigurableCrudPageBase<T extends ConfigurableCrudRecord>
     const response = await this.api.get(`${this.listEndpoint()}?${params.toString()}`);
     assertCurrent();
     const data = (response as { data?: unknown })?.data;
+    const mapped = this.config.listResponse?.(data);
+    if (mapped && Array.isArray(mapped.items)) {
+      if (this.serverSidePagination()) {
+        const total = Number(mapped.total ?? 0);
+        this.serverTotal.set(Number.isFinite(total) ? total : 0);
+      }
+      return mapped.items as T[];
+    }
     if (data && typeof data === 'object' && Array.isArray((data as { items?: unknown }).items)) {
       if (this.serverSidePagination()) {
         const total = Number((data as { total?: unknown }).total ?? 0);
