@@ -1,0 +1,89 @@
+<mns-settings-page
+  [title]="'support.deskSettings.title' | transloco"
+  [description]="'support.deskSettings.description' | transloco"
+  [loading]="loading()"
+  [saving]="saving()"
+  [dirty]="dirty()"
+  [valid]="valid()"
+  [error]="apiError()"
+  (refresh)="reload()"
+  (save)="save()"
+  (cancel)="cancel()"
+>
+  @if (!loading() && !canWrite()) {
+    <p class="desk-settings-notice" role="status">
+      <span class="status-pill status-chip state-chip chip-warning">{{
+        'support.deskSettings.readOnlyBadge' | transloco
+      }}</span>
+      <span>{{ 'support.deskSettings.readOnlyHelp' | transloco }}</span>
+    </p>
+  }
+
+  <fieldset
+    class="settings-page-fields"
+    [disabled]="!canWrite() || loading() || saving()"
+    [attr.inert]="!canWrite() || loading() || saving() ? '' : null"
+  >
+    <div class="desk-settings-cards">
+      <mat-card appearance="outlined" class="desk-settings-card">
+        <mat-card-header>
+          <mat-card-title>{{
+            'support.deskSettings.customerCardTitle' | transloco
+          }}</mat-card-title>
+          <mat-card-subtitle>{{
+            'support.deskSettings.customerCardExplain' | transloco
+          }}</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content class="desk-settings-card-content">
+          <div class="desk-settings-toggles">
+            <mat-slide-toggle [formField]="settingsForm.notifyCustomerReceived">
+              {{ 'support.deskSettings.notifyCustomerReceived' | transloco }}
+            </mat-slide-toggle>
+
+            <mat-slide-toggle [formField]="settingsForm.notifyCustomerReply">
+              {{ 'support.deskSettings.notifyCustomerReply' | transloco }}
+            </mat-slide-toggle>
+
+            <mat-slide-toggle [formField]="settingsForm.notifyCustomerStatus">
+              {{ 'support.deskSettings.notifyCustomerStatus' | transloco }}
+            </mat-slide-toggle>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card appearance="outlined" class="desk-settings-card">
+        <mat-card-header>
+          <mat-card-title>{{ 'support.deskSettings.teamCardTitle' | transloco }}</mat-card-title>
+        </mat-card-header>
+        <mat-card-content class="desk-settings-card-content">
+          <div class="desk-settings-toggles">
+            <mat-slide-toggle [formField]="settingsForm.notifyTeam">
+              {{ 'support.deskSettings.notifyTeam' | transloco }}
+            </mat-slide-toggle>
+          </div>
+
+          <div class="form-grid">
+            <mat-form-field appearance="outline" class="span-1" data-field-key="teamEmail">
+              <mat-label>{{ 'support.deskSettings.teamEmail' | transloco }}</mat-label>
+              <input
+                matInput
+                type="email"
+                [formField]="settingsForm.teamEmail"
+                [mnsInvalid]="teamEmailInvalid()"
+                (input)="clearServerEmailError()"
+              />
+              <mns-field-help
+                matIconSuffix
+                [label]="'support.deskSettings.teamEmail' | transloco"
+                [text]="'support.deskSettings.teamEmailHelp' | transloco"
+              />
+              @if (teamEmailInvalid()) {
+                <mat-error>{{ 'support.deskSettings.invalidTeamEmail' | transloco }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </fieldset>
+</mns-settings-page>

@@ -693,6 +693,17 @@ export const NAV_ITEMS: NavItem[] = [
         route: '/support/ticket-channels',
         masterRoute: '/support/platform/ticket-channels',
       },
+      {
+        id: 'support/settings/notifications',
+        label: 'nav.support.settings.notifications',
+        icon: 'notifications',
+        category: 'settings',
+        scope: 'tenant',
+        entitlementCode: 'module.support.*',
+        requiresEnvironment: true,
+        permissions: ['tenant.support.settings.read'],
+        route: '/support/settings',
+      },
     ],
   },
   // Work orders (generic field service orders: InfraGIS, ISP, Support, lighting)
