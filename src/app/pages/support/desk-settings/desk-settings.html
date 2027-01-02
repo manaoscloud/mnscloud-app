@@ -27,28 +27,24 @@
     <div class="desk-settings-cards">
       <mat-card appearance="outlined" class="desk-settings-card">
         <mat-card-header>
-          <mat-card-title>{{ 'support.deskSettings.customerCardTitle' | transloco }}</mat-card-title>
+          <mat-card-title>{{
+            'support.deskSettings.customerCardTitle' | transloco
+          }}</mat-card-title>
           <mat-card-subtitle>{{
             'support.deskSettings.customerCardExplain' | transloco
           }}</mat-card-subtitle>
         </mat-card-header>
         <mat-card-content class="desk-settings-card-content">
           <div class="desk-settings-toggles">
-            <mat-slide-toggle
-              [formField]="settingsForm.notifyCustomerReceived"
-            >
+            <mat-slide-toggle [formField]="settingsForm.notifyCustomerReceived">
               {{ 'support.deskSettings.notifyCustomerReceived' | transloco }}
             </mat-slide-toggle>
 
-            <mat-slide-toggle
-              [formField]="settingsForm.notifyCustomerReply"
-            >
+            <mat-slide-toggle [formField]="settingsForm.notifyCustomerReply">
               {{ 'support.deskSettings.notifyCustomerReply' | transloco }}
             </mat-slide-toggle>
 
-            <mat-slide-toggle
-              [formField]="settingsForm.notifyCustomerStatus"
-            >
+            <mat-slide-toggle [formField]="settingsForm.notifyCustomerStatus">
               {{ 'support.deskSettings.notifyCustomerStatus' | transloco }}
             </mat-slide-toggle>
           </div>
@@ -61,9 +57,7 @@
         </mat-card-header>
         <mat-card-content class="desk-settings-card-content">
           <div class="desk-settings-toggles">
-            <mat-slide-toggle
-              [formField]="settingsForm.notifyTeam"
-            >
+            <mat-slide-toggle [formField]="settingsForm.notifyTeam">
               {{ 'support.deskSettings.notifyTeam' | transloco }}
             </mat-slide-toggle>
           </div>
@@ -76,7 +70,6 @@
                 type="email"
                 [formField]="settingsForm.teamEmail"
                 [mnsInvalid]="teamEmailInvalid()"
-                [readonly]="!canWrite()"
                 (input)="clearServerEmailError()"
               />
               <mns-field-help

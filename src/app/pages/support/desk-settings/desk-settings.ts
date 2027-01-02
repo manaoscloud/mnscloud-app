@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, resource, signal } from '@angular/core';
-import { FormField, form, validate } from '@angular/forms/signals';
+import { FormField, disabled, form, validate } from '@angular/forms/signals';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -57,9 +57,7 @@ export function unwrapDeskSettings(response: unknown): SupportDeskSettings | nul
   const record = response as Record<string, unknown>;
   const data = record['data'];
   const candidate =
-    data && typeof data === 'object'
-      ? ((data as Record<string, unknown>)['item'] ?? data)
-      : record;
+    data && typeof data === 'object' ? ((data as Record<string, unknown>)['item'] ?? data) : record;
   if (!candidate || typeof candidate !== 'object') return null;
   const obj = candidate as Record<string, unknown>;
   if (typeof obj['revision'] !== 'number') return null;
@@ -111,9 +109,7 @@ export class SupportDeskSettingsPage {
   private readonly snack = inject(SnackbarService);
   private readonly revealInvalid = injectRevealInvalidFields();
 
-  readonly canWrite = computed(() =>
-    this.navAccess.hasPermission('tenant.support.settings.write'),
-  );
+  readonly canWrite = computed(() => this.navAccess.hasPermission('tenant.support.settings.write'));
 
   private readonly settingsResource = resource({
     loader: async () => {
@@ -132,6 +128,13 @@ export class SupportDeskSettingsPage {
   private readonly baseline = signal<DeskSettingsForm>({ ...EMPTY_FORM });
 
   readonly settingsForm = form(this.model, (schema) => {
+    // Users without the write permission see the settings but cannot change them.
+    const locked = () => !this.canWrite();
+    disabled(schema.notifyCustomerReceived, locked);
+    disabled(schema.notifyCustomerReply, locked);
+    disabled(schema.notifyCustomerStatus, locked);
+    disabled(schema.notifyTeam, locked);
+    disabled(schema.teamEmail, locked);
     validate(schema.teamEmail, ({ value }) =>
       isValidDeskTeamEmail(String(value() ?? ''))
         ? null
