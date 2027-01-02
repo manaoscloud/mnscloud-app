@@ -3580,6 +3580,15 @@ export const NAV_ITEMS: NavItem[] = [
         requiresEnvironment: false,
       },
       {
+        id: 'monitoring/blocked-operations',
+        label: 'nav.monitoring.blocked-operations',
+        icon: 'block',
+        category: 'platform',
+        masterRoute: '/system/monitoring/blocked-operations',
+        scope: 'master',
+        requiresEnvironment: false,
+      },
+      {
         id: 'monitoring/approvals',
         label: 'nav.monitoring.approvals',
         icon: 'gavel',
