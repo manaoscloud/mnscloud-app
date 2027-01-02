@@ -2083,6 +2083,18 @@ export const routes: Routes = [
                 title: 'Sale • Price Lists | mnscloud',
               },
               {
+                path: 'sale/stores',
+                loadComponent: () =>
+                  import('./pages/sale/stores/stores').then((m) => m.SaleStoresPage),
+                title: 'Sale • Online stores | mnscloud',
+                canActivate: [permissionGuard],
+                data: {
+                  permission: 'tenant.sale.stores.read',
+                  breadcrumb: 'nav.sale.stores',
+                  mcp: 'read',
+                },
+              },
+              {
                 path: 'sale/seller-ai',
                 loadComponent: () =>
                   import('./pages/sales/seller-ai/seller-ai').then((m) => m.SaleSellerAiPage),
@@ -2973,6 +2985,15 @@ export const routes: Routes = [
                     data: { scope: 'tenant', context: 'hosting' },
                   },
                   {
+                    path: 'service-domains',
+                    loadComponent: () =>
+                      import('./pages/hosting/webhost/service-domains/service-domains').then(
+                        (m) => m.HostingWebhostServiceDomainsPage,
+                      ),
+                    title: 'Hosting • Webhost • Service domains | mnscloud',
+                    data: { scope: 'tenant', context: 'hosting' },
+                  },
+                  {
                     path: 'emails',
                     loadComponent: () =>
                       import('./pages/hosting/webhost/emails/emails').then(
@@ -3505,6 +3526,14 @@ export const routes: Routes = [
                 title: 'Conversations • Quick replies | mnscloud',
               },
               {
+                path: 'conversations/close-reasons',
+                loadComponent: () =>
+                  import('./pages/conversations/close-reasons/close-reasons').then(
+                    (m) => m.ConversationsCloseReasonsPage,
+                  ),
+                title: 'Conversations • Close reasons | mnscloud',
+              },
+              {
                 path: 'voip/phone/users',
                 loadComponent: () =>
                   import('./pages/voip/phone/users/users').then((m) => m.VoipPhoneUsersPage),
@@ -3770,6 +3799,15 @@ export const routes: Routes = [
                     (m) => m.SystemRuntimeClientVersionsPage,
                   ),
                 title: 'System Monitoring • Versions in use | mnscloud',
+                data: { scope: 'master' },
+              },
+              {
+                path: 'monitoring/blocked-operations',
+                loadComponent: () =>
+                  import('./pages/system/monitoring/blocked-operations/blocked-operations').then(
+                    (m) => m.SystemMonitoringBlockedOperationsPage,
+                  ),
+                title: 'System Monitoring • Blocked operations | mnscloud',
                 data: { scope: 'master' },
               },
               {
@@ -4646,6 +4684,15 @@ export const routes: Routes = [
                         (m) => m.HostingWebhostPlansPage,
                       ),
                     title: 'System Webhost Plans | mnscloud',
+                    data: { scope: 'master', context: 'system' },
+                  },
+                  {
+                    path: 'service-domains',
+                    loadComponent: () =>
+                      import('./pages/hosting/webhost/service-domains/service-domains').then(
+                        (m) => m.HostingWebhostServiceDomainsPage,
+                      ),
+                    title: 'System Webhost Service domains | mnscloud',
                     data: { scope: 'master', context: 'system' },
                   },
                 ],

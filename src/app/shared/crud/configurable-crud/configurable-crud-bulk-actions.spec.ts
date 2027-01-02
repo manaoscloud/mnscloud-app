@@ -41,6 +41,27 @@ const config = defineCrud({
   fields: [],
 });
 
+const requestConfig = defineCrud({
+  endpoint: 'test/bulk-requests',
+  uuidField: 'uuid',
+  pageTitle: 'Bulk requests',
+  pageDescription: 'Bulk requests',
+  statusFilter: false,
+  canCreate: false,
+  canEdit: false,
+  canDelete: false,
+  bulkActions: (['post', 'put', 'delete'] as const).map((method) => ({
+    key: method,
+    label: method,
+    icon: 'build',
+    request: { method, endpoint: (ids: string[]) => `test/bulk-requests/${method}`, body: (ids: string[]) => ({ ids }) },
+    run: () => true,
+  })),
+  initialValues: {},
+  columns: [{ id: 'name', label: 'Name', field: 'name', kind: 'identity' }],
+  fields: [],
+});
+
 @Component({
   selector: 'app-bulk-actions-test-page',
   standalone: true,
@@ -53,9 +74,21 @@ class BulkActionsTestPage extends ConfigurableCrudPageBase<ConfigurableCrudRecor
   }
 }
 
+@Component({
+  selector: 'app-bulk-request-test-page',
+  standalone: true,
+  imports: CONFIGURABLE_CRUD_IMPORTS,
+  templateUrl: './configurable-crud-page.html',
+})
+class BulkRequestTestPage extends ConfigurableCrudPageBase<ConfigurableCrudRecord> {
+  constructor() {
+    super(requestConfig);
+  }
+}
+
 describe('Configurable CRUD bulk actions', () => {
-  async function render() {
-    const api = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'delete']);
+  async function render(page = BulkActionsTestPage) {
+    const api = jasmine.createSpyObj<ApiService>('ApiService', ['get', 'post', 'put', 'delete']);
     api.get.and.resolveTo({
       data: {
         items: [
@@ -82,7 +115,7 @@ describe('Configurable CRUD bulk actions', () => {
         ],
       }),
     ).compileComponents();
-    const fixture = TestBed.createComponent(BulkActionsTestPage);
+    const fixture = TestBed.createComponent(page);
     fixture.detectChanges();
     await fixture.whenStable();
     return { fixture, page: fixture.componentInstance, api, snackbar };
@@ -127,5 +160,26 @@ describe('Configurable CRUD bulk actions', () => {
     const { page } = await render();
     expect(page.selectionEnabled()).toBeFalse();
     expect(page.displayedColumns()).not.toContain('select');
+  });
+
+  it('uses the declarative POST, PUT and DELETE requests', async () => {
+    const { page, api } = await render(BulkRequestTestPage);
+    page.selectedUUIDs.set(new Set(['a', 'b']));
+    for (const [index, action] of page.bulkActions().entries()) {
+      if (index > 0) page.selectedUUIDs.set(new Set(['a', 'b']));
+      await page.runBulkAction(action);
+    }
+    expect(api.post).toHaveBeenCalledWith('test/bulk-requests/post', { ids: ['a', 'b'] });
+    expect(api.put).toHaveBeenCalledWith('test/bulk-requests/put', { ids: ['a', 'b'] });
+    expect(api.delete).toHaveBeenCalledWith('test/bulk-requests/delete', { ids: ['a', 'b'] });
+    expect(page.selectedCount()).toBe(0);
+  });
+
+  it('retains selection when a declarative request fails', async () => {
+    const { page, api } = await render(BulkRequestTestPage);
+    api.post.and.rejectWith(new Error('failed'));
+    page.selectedUUIDs.set(new Set(['a']));
+    await expectAsync(page.runBulkAction(page.bulkActions()[0])).toBeRejected();
+    expect(page.selectedCount()).toBe(1);
   });
 });

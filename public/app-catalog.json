@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "1fc3348b6172",
+  "version": "372ba388eb12",
   "language": "pt-BR",
   "entries": [
     {
@@ -984,6 +984,35 @@
         },
         {
           "label": "Observações internas",
+          "help": ""
+        }
+      ]
+    },
+    {
+      "route": "/conversations/close-reasons",
+      "menuPath": "Conversas › Motivos de fechamento",
+      "scope": "tenant",
+      "title": "Motivos de fechamento",
+      "description": "Mantenha os motivos que os atendentes podem usar ao encerrar uma conversa.",
+      "fields": [
+        {
+          "label": "Código",
+          "help": ""
+        },
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Ordem",
+          "help": ""
+        },
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Revisão",
           "help": ""
         }
       ]
@@ -4541,6 +4570,35 @@
       ]
     },
     {
+      "route": "/hosting/webhost/service-domains",
+      "menuPath": "Hospedagem › Webhosts › Domínios",
+      "scope": "tenant",
+      "title": "Domínios de serviço",
+      "description": "Gerencie os domínios usados pelos aliases de conexão de e-mail do Webhost.",
+      "fields": [
+        {
+          "label": "Domínio",
+          "help": "Informe um nome de domínio completo em minúsculas."
+        },
+        {
+          "label": "Zona DNS",
+          "help": "Selecione a zona DNS que contém este domínio de serviço."
+        },
+        {
+          "label": "Padrão do tenant",
+          "help": ""
+        },
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Revisão",
+          "help": ""
+        }
+      ]
+    },
+    {
       "route": "/hosting/webhost/zone-editor",
       "menuPath": "Hospedagem › Webhosts › Editor de zona",
       "scope": "tenant",
@@ -6208,7 +6266,7 @@
       "menuPath": "Logs › Plataforma › Fontes",
       "scope": "platform",
       "title": "Fontes",
-      "description": "Equipamentos autorizados a enviar syslog. O nó aceita apenas linhas vindas do endereço cadastrado; o restante é descartado. Alterações chegam ao nó em cerca de 1 minuto.",
+      "description": "Equipamentos e Agents autorizados a enviar logs. O nó aceita apenas fontes cadastradas; o restante é descartado. Alterações chegam ao nó em cerca de 1 minuto.",
       "fields": [
         {
           "label": "Status",
@@ -6225,6 +6283,14 @@
         {
           "label": "Nome",
           "help": ""
+        },
+        {
+          "label": "Tipo",
+          "help": "Escolha se esta fonte recebe syslog de um equipamento ou o journal do Agent."
+        },
+        {
+          "label": "Agent",
+          "help": "Agent autorizado a enviar o journal desta fonte. O Agent precisa pertencer ao mesmo escopo da conta."
         },
         {
           "label": "Endereço de origem",
@@ -6249,6 +6315,22 @@
         {
           "label": "TLS (6514, recomendado)",
           "help": "Habilita syslog sobre TLS. No RouterOS, use TLS ou UDP; nunca use TCP."
+        },
+        {
+          "label": "Prioridade mínima",
+          "help": "Prioridade máxima aceita do journald, de 0 (emergência) a 7 (depuração). O padrão é 6."
+        },
+        {
+          "label": "Unidades permitidas",
+          "help": "Informe um array JSON com nomes de unidades, por exemplo [\"sshd.service\", \"nginx.service\"]."
+        },
+        {
+          "label": "Unidades bloqueadas",
+          "help": "Informe um array JSON com nomes de unidades, por exemplo [\"sshd.service\", \"nginx.service\"]."
+        },
+        {
+          "label": "Limite de eventos/s",
+          "help": "Máximo de eventos do journal enviados por segundo. O padrão é 200; o limite permitido é de 1 a 5000."
         },
         {
           "label": "Anotações",
@@ -6269,7 +6351,7 @@
       "menuPath": "Logs › Fontes",
       "scope": "tenant",
       "title": "Fontes",
-      "description": "Equipamentos autorizados a enviar syslog. O nó aceita apenas linhas vindas do endereço cadastrado; o restante é descartado. Alterações chegam ao nó em cerca de 1 minuto.",
+      "description": "Equipamentos e Agents autorizados a enviar logs. O nó aceita apenas fontes cadastradas; o restante é descartado. Alterações chegam ao nó em cerca de 1 minuto.",
       "fields": [
         {
           "label": "Status",
@@ -6286,6 +6368,14 @@
         {
           "label": "Nome",
           "help": ""
+        },
+        {
+          "label": "Tipo",
+          "help": "Escolha se esta fonte recebe syslog de um equipamento ou o journal do Agent."
+        },
+        {
+          "label": "Agent",
+          "help": "Agent autorizado a enviar o journal desta fonte. O Agent precisa pertencer ao mesmo escopo da conta."
         },
         {
           "label": "Endereço de origem",
@@ -6310,6 +6400,22 @@
         {
           "label": "TLS (6514, recomendado)",
           "help": "Habilita syslog sobre TLS. No RouterOS, use TLS ou UDP; nunca use TCP."
+        },
+        {
+          "label": "Prioridade mínima",
+          "help": "Prioridade máxima aceita do journald, de 0 (emergência) a 7 (depuração). O padrão é 6."
+        },
+        {
+          "label": "Unidades permitidas",
+          "help": "Informe um array JSON com nomes de unidades, por exemplo [\"sshd.service\", \"nginx.service\"]."
+        },
+        {
+          "label": "Unidades bloqueadas",
+          "help": "Informe um array JSON com nomes de unidades, por exemplo [\"sshd.service\", \"nginx.service\"]."
+        },
+        {
+          "label": "Limite de eventos/s",
+          "help": "Máximo de eventos do journal enviados por segundo. O padrão é 200; o limite permitido é de 1 a 5000."
         },
         {
           "label": "Anotações",
@@ -8209,6 +8315,155 @@
       "title": "Desempenho dos vendedores",
       "description": "Vendas e orçamentos por vendedor em um período inclusivo, incluindo vendedores sem atividade.",
       "fields": []
+    },
+    {
+      "route": "/sale/stores",
+      "menuPath": "Vendas › Loja virtual",
+      "scope": "tenant",
+      "title": "Lojas virtuais",
+      "description": "Gerencie a configuração, os produtos e a publicação da loja.",
+      "fields": [
+        {
+          "label": "Nome",
+          "help": ""
+        },
+        {
+          "label": "Conta",
+          "help": ""
+        },
+        {
+          "label": "Site",
+          "help": ""
+        },
+        {
+          "label": "Revisão",
+          "help": ""
+        },
+        {
+          "label": "Projeção atualizada em {{ProjectedAt}}.",
+          "help": ""
+        },
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Tabela de preço",
+          "help": ""
+        },
+        {
+          "label": "Local de estoque",
+          "help": ""
+        },
+        {
+          "label": "Empresa",
+          "help": ""
+        },
+        {
+          "label": "PIX habilitado",
+          "help": ""
+        },
+        {
+          "label": "Desconto PIX (%)",
+          "help": ""
+        },
+        {
+          "label": "Boleto habilitado",
+          "help": ""
+        },
+        {
+          "label": "Vencimento do boleto (dias)",
+          "help": ""
+        },
+        {
+          "label": "Máximo de parcelas",
+          "help": ""
+        },
+        {
+          "label": "Valor mínimo da parcela",
+          "help": ""
+        },
+        {
+          "label": "Reserva PIX (minutos)",
+          "help": ""
+        },
+        {
+          "label": "Frete grátis a partir de",
+          "help": ""
+        },
+        {
+          "label": "Retirada habilitada",
+          "help": ""
+        },
+        {
+          "label": "Instruções para retirada",
+          "help": ""
+        },
+        {
+          "label": "E-mail",
+          "help": ""
+        },
+        {
+          "label": "Telefone",
+          "help": ""
+        },
+        {
+          "label": "WhatsApp",
+          "help": ""
+        },
+        {
+          "label": "Termos de compra",
+          "help": ""
+        },
+        {
+          "label": "Aviso de privacidade",
+          "help": ""
+        },
+        {
+          "label": "Logo",
+          "help": ""
+        },
+        {
+          "label": "Cor principal",
+          "help": ""
+        },
+        {
+          "label": "Cor secundária",
+          "help": ""
+        },
+        {
+          "label": "Cor de destaque",
+          "help": ""
+        },
+        {
+          "label": "Anúncio",
+          "help": ""
+        },
+        {
+          "label": "Banners (JSON estruturado)",
+          "help": "Informe até 6 banners com title, text, imageObjectUUID e link."
+        },
+        {
+          "label": "Categorias do menu",
+          "help": ""
+        },
+        {
+          "label": "Mostrar destaques",
+          "help": ""
+        },
+        {
+          "label": "Mostrar mais vendidos",
+          "help": ""
+        },
+        {
+          "label": "Mostrar novidades",
+          "help": ""
+        },
+        {
+          "label": "Observações internas",
+          "help": ""
+        }
+      ]
     },
     {
       "route": "/sale/targets",
@@ -11675,6 +11930,35 @@
       ]
     },
     {
+      "route": "/system/hosting/webhost/service-domains",
+      "menuPath": "Hospedagem › Webhosts › Domínios",
+      "scope": "platform",
+      "title": "Domínios de serviço",
+      "description": "Gerencie os domínios usados pelos aliases de conexão de e-mail do Webhost.",
+      "fields": [
+        {
+          "label": "Domínio",
+          "help": "Informe um nome de domínio completo em minúsculas."
+        },
+        {
+          "label": "Zona DNS",
+          "help": "Selecione a zona DNS que contém este domínio de serviço."
+        },
+        {
+          "label": "Padrão do tenant",
+          "help": ""
+        },
+        {
+          "label": "Status",
+          "help": ""
+        },
+        {
+          "label": "Revisão",
+          "help": ""
+        }
+      ]
+    },
+    {
       "route": "/system/hr/rep-p",
       "menuPath": "Recursos humanos › REP-P",
       "scope": "platform",
@@ -11897,6 +12181,14 @@
       "scope": "platform",
       "title": "Acesso de automação",
       "description": "Tokens que os scripts de entrega do workspace usam no lugar de uma pessoa entrar. Cada um só funciona a partir dos endereços permitidos, expira e se renova sozinho. Revogue um para cortar esse acesso na hora.",
+      "fields": []
+    },
+    {
+      "route": "/system/monitoring/blocked-operations",
+      "menuPath": "Monitoramento › Operações bloqueadas",
+      "scope": "platform",
+      "title": "Operações bloqueadas",
+      "description": "Operações assíncronas paradas no estado bloqueado, por fila, ação e código de erro. Somente leitura: nada é reprocessado nem removido aqui.",
       "fields": []
     },
     {
