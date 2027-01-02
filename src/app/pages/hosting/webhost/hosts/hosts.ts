@@ -6,6 +6,7 @@ import { openDataViewerDialog } from '../../../../shared/data-viewer-dialog/data
 import { importAvailable, isObservedHost, unlinkObservedHost } from './import-session';
 import { WebhostImportDialog } from './import-dialog';
 import { WebhostConnectionProfileDialog } from './connection-profile-dialog';
+import { WebhostDnsSetupDialog } from './dns-setup-dialog';
 import { webhostResaleActions } from './resale-actions';
 import { Component, computed, inject, signal } from '@angular/core';
 
@@ -74,6 +75,12 @@ const CONFIGURE_ACTION: ConfigurableCrudRowAction = {
   label: 'webhost.connection.configure',
   icon: 'mail',
   tooltip: 'webhost.connection.configure',
+};
+const DNS_ACTION: ConfigurableCrudRowAction = {
+  key: 'dns',
+  label: 'webhost.dns.action',
+  icon: 'dns',
+  tooltip: 'webhost.dns.action',
 };
 
 /** Filter: provisioned yes/no only (create already queues provision). */
@@ -517,7 +524,7 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
       actions.push(SYNC_ACTION);
       actions.push(suspended ? UNSUSPEND_ACTION : SUSPEND_ACTION);
     }
-    return [CONFIGURE_ACTION, ...actions, ...webhostResaleActions(row)];
+    return [CONFIGURE_ACTION, DNS_ACTION, ...actions, ...webhostResaleActions(row)];
   }
 
   override async handleRowAction(action: ConfigurableCrudRowAction, row: ConfigurableCrudRecord) {
@@ -581,6 +588,15 @@ export class HostingWebhostHostsPage extends ConfigurableCrudPageBase<Configurab
       this.dialog.open(WebhostConnectionProfileDialog, {
         data: { hostUuid: uuid },
         width: 'min(900px, 96vw)',
+        maxWidth: '96vw',
+        maxHeight: '94vh',
+      });
+      return;
+    }
+    if (action.key === 'dns') {
+      this.dialog.open(WebhostDnsSetupDialog, {
+        data: { hostUuid: uuid },
+        width: 'min(1000px, 96vw)',
         maxWidth: '96vw',
         maxHeight: '94vh',
       });
