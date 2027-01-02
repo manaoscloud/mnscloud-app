@@ -19909,5 +19909,10 @@
   "Oldest": "Oldest",
   "Newest": "Newest",
   "Deadline passed after the effect started": "Deadline passed after the effect started",
-  "Worker stopped during the effect; outcome unknown": "Worker stopped during the effect; outcome unknown"
+  "Worker stopped during the effect; outcome unknown": "Worker stopped during the effect; outcome unknown",
+  "Blocking heads": "Blocking heads",
+  "Waiting behind": "Waiting behind",
+  "Head operations": "Head operations",
+  "Blocked operations that hold later operations of the same resource (first in its queue order).": "Blocked operations that hold later operations of the same resource (first in its queue order).",
+  "Operation UUIDs of the blocking heads, oldest first (at most 20).": "Operation UUIDs of the blocking heads, oldest first (at most 20)."
 }
